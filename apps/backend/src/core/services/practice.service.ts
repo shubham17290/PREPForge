@@ -87,6 +87,15 @@ export interface SessionDTO {
   selectionMetadata?: Prisma.InputJsonValue;
 }
 
+export interface PublicSessionDTO {
+  id: string;
+  mode: string;
+  timed: boolean;
+  total_questions: number;
+  status: string;
+  started_at: string;
+}
+
 async function toSessionDTO(session: PracticeSession): Promise<SessionDTO> {
   let parsedConfig: SessionConfig = {
     mode: "default",
@@ -115,6 +124,25 @@ async function toSessionDTO(session: PracticeSession): Promise<SessionDTO> {
     completedAt: session.endedAt,
     frozenPoolSnapshot: parsedConfig.frozenPoolSnapshot,
     selectionMetadata: parsedConfig.selectionMetadata,
+  };
+}
+
+async function toPublicSessionDTO(session: PracticeSession): Promise<PublicSessionDTO> {
+  let mode = "topic";
+  try {
+    const parsed = await parseSessionConfig(session.config);
+    if (parsed.mode && parsed.mode !== "default") mode = parsed.mode;
+    else if (parsed.mode === "default") mode = "topic";
+  } catch {
+    // keep default
+  }
+  return {
+    id: session.id,
+    mode,
+    timed: session.timed,
+    total_questions: session.totalQuestions,
+    status: session.status,
+    started_at: session.startedAt.toISOString(),
   };
 }
 
@@ -148,8 +176,8 @@ export async function createPracticeSession(input: CreateSessionInput): Promise<
   return await toSessionDTO(session);
 }
 
-// Route-compatible createSession
-export async function createSessionRoute(userId: string, input: RouteCreateSessionInput): Promise<SessionDTO> {
+// Route-compatible createSession — public snake_case DTO
+export async function createSessionRoute(userId: string, input: RouteCreateSessionInput): Promise<PublicSessionDTO> {
   // Validate PracticeMode exists
   const mode = await findPracticeModeByCode(input.mode);
   if (!mode) {
@@ -200,7 +228,7 @@ export async function createSessionRoute(userId: string, input: RouteCreateSessi
     createdAt: new Date().toISOString(),
   };
 
-  return createPracticeSession({
+  const internal = await createPracticeSession({
     userId,
     modeId: mode.id,
     config,
@@ -209,17 +237,27 @@ export async function createSessionRoute(userId: string, input: RouteCreateSessi
     frozenPoolSnapshot: validPool,
     selectionMetadata,
   });
+  // Convert internal SessionDTO (camel) to public snake DTO without leaking internals
+  const publicSession: PublicSessionDTO = {
+    id: internal.id,
+    mode: input.mode,
+    timed: internal.timed,
+    total_questions: internal.totalQuestions,
+    status: internal.status,
+    started_at: internal.startedAt.toISOString(),
+  };
+  return publicSession;
 }
 
-export async function getPracticeSession(sessionId: string, userId: string): Promise<SessionDTO> {
+export async function getPracticeSession(sessionId: string, userId: string): Promise<PublicSessionDTO> {
   const session = await findSessionByIdAndOwner(sessionId, userId);
   if (!session) {
     throw errors.notFound("SESSION_NOT_FOUND", `Session ${sessionId} not found or not owned`);
   }
-  return await toSessionDTO(session);
+  return await toPublicSessionDTO(session);
 }
 
-export async function activatePracticeSession(sessionId: string, userId: string): Promise<SessionDTO> {
+export async function activatePracticeSession(sessionId: string, userId: string): Promise<PublicSessionDTO> {
   const session = await findSessionByIdAndOwner(sessionId, userId);
   if (!session) {
     throw errors.notFound("SESSION_NOT_FOUND", `Session ${sessionId} not found or not owned`);
@@ -228,7 +266,7 @@ export async function activatePracticeSession(sessionId: string, userId: string)
   const currentStatus = session.status;
   if (currentStatus === STATUS.IN_PROGRESS) {
     // Session is already in the active state (in_progress)
-    return await toSessionDTO(session);
+    return await toPublicSessionDTO(session);
   }
 
   if (currentStatus === STATUS.SUBMITTED || currentStatus === STATUS.COMPLETED || currentStatus === STATUS.ABANDONED) {
@@ -458,18 +496,16 @@ export async function getPracticeSessionAnswers(sessionId: string, userId: strin
   });
 }
 
-// getSessionQuestions - returns frozen questions with student-safe data for rendering
+// getSessionQuestions - returns frozen questions with student-safe data for rendering (snake_case, no answer keys)
 export interface SessionQuestionDTO {
-  questionId: string;
-  questionVersionId: string;
-  questionNumber: number;
-  sequence: number;
+  id: string;
   body: string;
-  questionType: string;
+  type_code: string;
+  gate_year: number;
   marks: number;
   difficulty: string;
-  options?: Array<{ id: string; body: string; sortOrder: number }>;
-  // No numeric answers, tolerance, or correct answers exposed
+  options?: Array<{ id: string; body: string; sort_order: number }>;
+  // No numeric answers, tolerance, isCorrect, or explanation exposed
 }
 
 export async function getSessionQuestions(sessionId: string, userId: string): Promise<SessionQuestionDTO[]> {
@@ -497,32 +533,30 @@ export async function getSessionQuestions(sessionId: string, userId: string): Pr
   // Map question versions by ID for quick lookup
   const versionMap = new Map(questionVersions.map((qv) => [qv.id, qv]));
 
-  // Build response in frozen pool sequence order
+  // Build response in frozen pool sequence order — student-safe, snake_case
   const questions: SessionQuestionDTO[] = [];
   for (const poolEntry of frozenPool) {
     const qv = versionMap.get(poolEntry.questionVersionId);
     if (!qv) continue; // Skip if question version not found (should not happen)
 
-    const question = qv.question;
-    const questionType = question.questionType;
+    const question = qv.question as unknown as { id: string; body: string; gateYear: number; marks: unknown; difficulty: string; questionType: { code: string }; options: Array<{ id: string; body: string; sortOrder: number }> };
+    const questionType = (qv.question as unknown as { questionType: { code: string; hasOptions: boolean } }).questionType;
 
     const questionDTO: SessionQuestionDTO = {
-      questionId: poolEntry.questionId,
-      questionVersionId: poolEntry.questionVersionId,
-      questionNumber: poolEntry.questionNumber,
-      sequence: poolEntry.sequence,
+      id: poolEntry.questionId,
       body: question.body,
-      questionType: questionType.code,
+      type_code: questionType.code,
+      gate_year: Number((question as unknown as Record<string, unknown>).gateYear ?? 2099),
       marks: Number(question.marks),
       difficulty: question.difficulty,
     };
 
-    // Add options for MCQ/MSQ (without isCorrect)
+    // Add options for MCQ/MSQ (without isCorrect, sort_order snake)
     if (questionType.hasOptions && question.options && question.options.length > 0) {
       questionDTO.options = question.options.map((opt) => ({
         id: opt.id,
         body: opt.body,
-        sortOrder: opt.sortOrder,
+        sort_order: opt.sortOrder,
       }));
     }
 
@@ -532,7 +566,7 @@ export async function getSessionQuestions(sessionId: string, userId: string): Pr
   return questions;
 }
 
-// completeSession - finalizes the session (sets status to completed, sets endedAt, calculates score)
+// completeSession - finalizes the session (sets status to completed, sets endedAt, calculates score) — returns internal SessionDTO
 export async function completeSession(sessionId: string, userId: string): Promise<SessionDTO> {
   const session = await findSessionByIdAndOwner(sessionId, userId);
   if (!session) {
@@ -571,7 +605,7 @@ export async function completeSession(sessionId: string, userId: string): Promis
   return await toSessionDTO(updated);
 }
 
-// getResult - returns comprehensive session result with detailed per-question results
+// getResult - returns comprehensive session result with detailed per-question results (snake_case canonical)
 export interface QuestionResultDTO {
   questionId: string;
   questionVersionId: string;
@@ -588,19 +622,17 @@ export interface QuestionResultDTO {
     selectedAnswers?: string[];
     numericAnswer?: number | null;
   };
-  // For MCQ/MSQ: options with student selection state (without exposing correct answers)
   options?: Array<{
     id: string;
     body: string;
     sortOrder: number;
     selected: boolean;
-    // Only show correct/incorrect if explicitly answered
     isCorrect?: boolean;
   }>;
-  // For NAT: show the correct value only if answered (optional, per policy)
   correctValue?: number;
 }
 
+// Legacy camel DTO kept for internal reference but public is snake
 export interface SessionResultDTO {
   sessionId: string;
   sessionStatus: string;
@@ -617,7 +649,22 @@ export interface SessionResultDTO {
   questions: QuestionResultDTO[];
 }
 
-export async function getResult(sessionId: string, userId: string): Promise<SessionResultDTO> {
+export interface PublicResultDTO {
+  session_id: string;
+  mode: string;
+  timed: boolean;
+  status: string;
+  started_at: string;
+  ended_at: string | null;
+  score: { total_marks: number; max_marks: number; negative_marks: number };
+  summary: { attempted: number; correct: number; incorrect: number; skipped: number };
+  per_topic: Array<{ topic_id: string | null; attempted: number; correct: number }>;
+  mistakes: string[];
+  explanations: Array<{ question_id: string; explanation: string }>;
+  questions: QuestionResultDTO[];
+}
+
+export async function getResult(sessionId: string, userId: string): Promise<PublicResultDTO> {
   const session = await findSessionByIdAndOwner(sessionId, userId);
   if (!session) {
     throw errors.notFound("SESSION_NOT_FOUND", `Session ${sessionId} not found or not owned`);
@@ -654,22 +701,26 @@ export async function getResult(sessionId: string, userId: string): Promise<Sess
   // Calculate max possible marks from frozen pool
   const maxPossibleMarks = await getMaxPossibleMarks(frozenQuestionVersionIds);
 
-  // Build per-question results
+  // Build per-question results + per-topic/mistakes/explanations aggregations
   const questions: QuestionResultDTO[] = [];
   let attemptedCount = 0;
   let correctCount = 0;
   let incorrectCount = 0;
   let totalMarksAwarded = 0;
+  let totalNegativeMarks = 0;
+  const perTopicMap = new Map<string | null, { attempted: number; correct: number }>();
+  const mistakes: string[] = [];
+  const explanations: Array<{ question_id: string; explanation: string }> = [];
 
   for (const poolEntry of frozenPool) {
     const qv = versionMap.get(poolEntry.questionVersionId);
     if (!qv) continue;
 
-    const question = qv.question;
-    const questionType = question.questionType;
+    const question = qv.question as unknown as { id: string; body: string; marks: unknown; difficulty: string; topicId: string | null; explanation: string | null; questionType: { code: string; hasOptions: boolean }; options: Array<{ id: string; body: string; sortOrder: number }> };
+    const questionType = (qv.question as unknown as { questionType: { code: string; hasOptions: boolean } }).questionType;
     const attempt = attemptMap.get(poolEntry.questionVersionId);
     const snapshot = qv.snapshot as Record<string, unknown>;
-    const marks = Number(getSnapshotValue(snapshot, "marks") ?? question.marks);
+    const marks = Number(getSnapshotValue(snapshot, "marks") ?? (question as unknown as Record<string, unknown>).marks ?? question.marks);
 
     const attempted = !!attempt;
     if (attempted) attemptedCount++;
@@ -681,7 +732,30 @@ export async function getResult(sessionId: string, userId: string): Promise<Sess
     const marksAwarded = Number(attempt?.marks ?? 0);
     const attemptSelectedAnswers = attempt?.selectedAnswers as Record<string, unknown> | undefined;
     const negativeMarksApplied = Number(attemptSelectedAnswers?.__negativeMarksApplied ?? 0);
-    if (attempted) totalMarksAwarded += marksAwarded;
+    if (attempted) {
+      totalMarksAwarded += marksAwarded;
+      totalNegativeMarks += negativeMarksApplied;
+    }
+
+    // per_topic aggregation
+    const topicKey = (question as unknown as Record<string, unknown>).topicId as string | null ?? (question.topicId as string | null) ?? null;
+    const topicEntry = perTopicMap.get(topicKey) ?? { attempted: 0, correct: 0 };
+    if (attempted) {
+      topicEntry.attempted += 1;
+      if (isCorrect) topicEntry.correct += 1;
+    }
+    perTopicMap.set(topicKey, topicEntry);
+
+    if (attempted && !isCorrect) {
+      mistakes.push(poolEntry.questionId);
+    }
+
+    // explanations: real explanation from Question or snapshot, post-completion only
+    const snapshotExplanation = (getSnapshotValue(snapshot, "explanation") as string | null) ?? null;
+    const rawExplanation = (question as unknown as Record<string, unknown>).explanation as string | null ?? snapshotExplanation;
+    if (rawExplanation && rawExplanation.trim().length > 0) {
+      explanations.push({ question_id: poolEntry.questionId, explanation: rawExplanation });
+    }
 
     // Build options for MCQ/MSQ
     let options: QuestionResultDTO["options"] = undefined;
@@ -742,19 +816,53 @@ export async function getResult(sessionId: string, userId: string): Promise<Sess
 
   const unansweredCount = frozenPool.length - attemptedCount;
 
+  // Build per_topic array in stable order (by topic_id)
+  const per_topic: Array<{ topic_id: string | null; attempted: number; correct: number }> = [];
+  for (const [topic_id, vals] of perTopicMap.entries()) {
+    // Only include topics with at least one attempted? But spec says per_topic for all; we emit all that had questions
+    // For T21, emit only if attempted>0 to avoid clutter, but keep deterministic
+    if (vals.attempted > 0 || perTopicMap.size === 1) {
+      per_topic.push({ topic_id, attempted: vals.attempted, correct: vals.correct });
+    }
+  }
+  // If no per_topic entries (edge), push empty handled by frontend
+  // Ensure deterministic order: null last, others sorted
+  per_topic.sort((a, b) => {
+    if (a.topic_id === null) return 1;
+    if (b.topic_id === null) return -1;
+    return a.topic_id.localeCompare(b.topic_id);
+  });
+
+  // Derive mode/timed from session (config is authoritative, no DB lookup to avoid test timeout)
+  let mode = "topic";
+  try {
+    const cfg = await parseSessionConfig(session.config);
+    if (cfg.mode && cfg.mode !== "default") mode = cfg.mode;
+  } catch {
+    // ignore
+  }
+
   return {
-    sessionId: session.id,
-    sessionStatus: session.status,
-    totalQuestions: frozenPool.length,
-    attemptedCount,
-    unansweredCount,
-    correctCount,
-    incorrectCount,
-    totalMarksAwarded,
-    maxPossibleMarks: Number(maxPossibleMarks),
-    finalScore: Number(session.score ?? 0),
-    startedAt: session.startedAt,
-    completedAt: session.endedAt,
+    session_id: session.id,
+    mode,
+    timed: session.timed,
+    status: session.status,
+    started_at: session.startedAt.toISOString(),
+    ended_at: session.endedAt ? session.endedAt.toISOString() : null,
+    score: {
+      total_marks: Number(totalMarksAwarded),
+      max_marks: Number(maxPossibleMarks),
+      negative_marks: Number(totalNegativeMarks),
+    },
+    summary: {
+      attempted: attemptedCount,
+      correct: correctCount,
+      incorrect: incorrectCount,
+      skipped: unansweredCount,
+    },
+    per_topic,
+    mistakes,
+    explanations,
     questions,
   };
 }

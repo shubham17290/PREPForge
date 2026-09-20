@@ -116,7 +116,9 @@ practiceRouter.post(
       ]);
     }
 
-    ok(res, 200, await practiceService.completeSession(sessionId, req.principal?.id as string));
+    await practiceService.completeSession(sessionId, req.principal?.id as string);
+    // Return canonical result (same as GET /:id/result) — one clear contract for completed session
+    ok(res, 200, await practiceService.getResult(sessionId, req.principal?.id as string));
   }),
 );
 

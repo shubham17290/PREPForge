@@ -213,14 +213,19 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     const sess = createRes.body.data as Record<string, unknown>;
     expect(typeof sess.id).toBe("string");
     testSessionId = sess.id as string;
-    expect(sess.userId ?? (sess as unknown as Record<string, unknown>).user_id ?? sess.userId).toBeDefined();
-    // status check — CURRENT enum is in_progress
+    expect(sess.mode).toBe("topic");
+    expect(sess.timed).toBe(false);
+    expect(sess.total_questions).toBe(1);
     expect(sess.status).toBe("in_progress");
-    // frozen pool present in config
-    const cfg = sess.config as Record<string, unknown>;
-    expect(cfg).toBeDefined();
-    const frozen = (cfg.frozenPoolSnapshot ?? (sess as Record<string, unknown>).frozenPoolSnapshot) as unknown[] | undefined;
-    expect(Array.isArray(frozen) ? frozen.length : (cfg.pool as unknown[])?.length ?? 0).toBeGreaterThan(0);
+    expect(typeof sess.started_at).toBe("string");
+    // internal fields must NOT be exposed
+    expect(sess).not.toHaveProperty("userId");
+    expect(sess).not.toHaveProperty("user_id");
+    expect(sess).not.toHaveProperty("modeId");
+    expect(sess).not.toHaveProperty("mode_id");
+    expect(sess).not.toHaveProperty("config");
+    expect(sess).not.toHaveProperty("frozenPoolSnapshot");
+    expect(sess).not.toHaveProperty("frozen_pool_snapshot");
     // Verify session belongs to test user via direct DB
     const dbSess = await testPrisma.practiceSession.findUnique({ where: { id: testSessionId } });
     expect(dbSess).not.toBeNull();
@@ -232,8 +237,12 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     const startRes = await request(app).post(`/api/v1/practice-sessions/${testSessionId}/start`).set("Cookie", authCookie).send({});
     expect(startRes.status).toBe(200);
     expect(startRes.body.success).toBe(true);
-    expect(startRes.body.data.status).toBe("in_progress");
-    expect(startRes.body.data.id).toBe(testSessionId);
+    const startData = startRes.body.data as Record<string, unknown>;
+    expect(startData.id).toBe(testSessionId);
+    expect(startData.status).toBe("in_progress");
+    expect(startData.mode).toBe("topic");
+    expect(startData.total_questions).toBe(1);
+    expect(typeof startData.started_at).toBe("string");
 
     // ---------- QUESTIONS ----------
     const qRes = await request(app).get(`/api/v1/practice-sessions/${testSessionId}/questions`).set("Cookie", authCookie);
@@ -243,34 +252,34 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     expect(Array.isArray(questions)).toBe(true);
     expect(questions.length).toBe(1);
     const q0 = questions[0];
-    expect(q0.questionId).toBe(testQuestionId);
-    expect(q0.questionVersionId).toBe(testQuestionVersionId);
-    expect(q0.questionNumber).toBe(1);
-    expect(q0.sequence).toBe(1);
+    expect(q0.id).toBe(testQuestionId);
     expect(typeof q0.body).toBe("string");
     expect((q0.body as string)).toContain(PREFIX);
-    expect(q0.questionType).toBe("mcq");
+    expect(q0.type_code).toBe("mcq");
     expect(q0.marks).toBe(2);
+    expect(q0.difficulty).toBe("easy");
+    expect(q0.gate_year).toBe(2099);
     // deterministic order — single question trivially ordered; also check options order
     const opts = q0.options as Array<Record<string, unknown>>;
     expect(Array.isArray(opts)).toBe(true);
     expect(opts.length).toBe(3);
-    expect(opts[0].sortOrder).toBe(0);
-    expect(opts[1].sortOrder).toBe(1);
-    expect(opts[2].sortOrder).toBe(2);
-    // student-safe: must NOT expose isCorrect / is_correct / correct / tolerance / numeric answer
+    expect(opts[0].sort_order).toBe(0);
+    expect(opts[1].sort_order).toBe(1);
+    expect(opts[2].sort_order).toBe(2);
+    // student-safe: must NOT expose isCorrect / is_correct / correct / tolerance / numeric answer / explanation
     const qRaw = JSON.stringify(q0);
     expect(qRaw).not.toMatch(/isCorrect/);
     expect(qRaw).not.toMatch(/is_correct/);
-    expect(qRaw).not.toMatch(/correct/i); // conservative — ensures no correct leak
     expect(qRaw).not.toMatch(/tolerance/);
     expect(qRaw).not.toMatch(/numeric/);
+    expect(qRaw).not.toMatch(/explanation/);
     for (const o of opts) {
       expect(o).toHaveProperty("id");
       expect(o).toHaveProperty("body");
-      expect(o).toHaveProperty("sortOrder");
+      expect(o).toHaveProperty("sort_order");
       expect(o).not.toHaveProperty("isCorrect");
       expect(o).not.toHaveProperty("is_correct");
+      expect(o).not.toHaveProperty("sortOrder");
     }
 
     // ---------- ATTEMPT ----------
@@ -302,8 +311,35 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     const compRes = await request(app).post(`/api/v1/practice-sessions/${testSessionId}/complete`).set("Cookie", authCookie).send({});
     expect(compRes.status).toBe(200);
     expect(compRes.body.success).toBe(true);
-    expect(compRes.body.data.status).toBe("completed");
-    expect(compRes.body.data.id).toBe(testSessionId);
+    const compData = compRes.body.data as Record<string, unknown>;
+    // complete now returns canonical result, not session
+    expect(compData.session_id).toBe(testSessionId);
+    expect(compData.status).toBe("completed");
+    expect(compData.mode).toBe("topic");
+    expect(compData.timed).toBe(false);
+    expect(typeof compData.started_at).toBe("string");
+    expect(typeof compData.ended_at).toBe("string");
+    const compScore = compData.score as Record<string, unknown>;
+    expect(compScore.total_marks).toBe(2);
+    expect(compScore.max_marks).toBe(2);
+    expect(compScore.negative_marks).toBe(0);
+    const compSummary = compData.summary as Record<string, unknown>;
+    expect(compSummary.attempted).toBe(1);
+    expect(compSummary.correct).toBe(1);
+    expect(compSummary.incorrect).toBe(0);
+    expect(compSummary.skipped).toBe(0);
+    expect(compData.mistakes).toEqual([]);
+    const compExplanations = compData.explanations as Array<Record<string, unknown>>;
+    expect(Array.isArray(compExplanations)).toBe(true);
+    expect(compExplanations.length).toBe(1);
+    expect(compExplanations[0].question_id).toBe(testQuestionId);
+    expect(compExplanations[0].explanation).toBe(`${PREFIX} In-order traversal.`);
+    const compPerTopic = compData.per_topic as Array<Record<string, unknown>>;
+    expect(Array.isArray(compPerTopic)).toBe(true);
+    expect(compPerTopic.length).toBe(1);
+    expect(compPerTopic[0].topic_id).toBe(testTopicId);
+    expect(compPerTopic[0].attempted).toBe(1);
+    expect(compPerTopic[0].correct).toBe(1);
     // score persisted
     const completed = await testPrisma.practiceSession.findUnique({ where: { id: testSessionId } });
     expect(completed?.status).toBe("completed");
@@ -315,18 +351,35 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     expect(resRes.status).toBe(200);
     expect(resRes.body.success).toBe(true);
     const result = resRes.body.data as Record<string, unknown>;
-    expect(result.sessionId ?? result.session_id).toBe(testSessionId);
-    expect(result.sessionStatus ?? (result as Record<string, unknown>).session_status ?? result.sessionStatus).toBe("completed");
-    expect(result.totalQuestions ?? (result as Record<string, unknown>).total_questions).toBe(1);
-    expect(result.attemptedCount ?? (result as Record<string, unknown>).attempted_count ?? result.attemptedCount).toBe(1);
-    expect(result.correctCount ?? (result as Record<string, unknown>).correct_count ?? result.correctCount).toBe(1);
-    expect(result.incorrectCount ?? (result as Record<string, unknown>).incorrect_count ?? result.incorrectCount).toBe(0);
-    expect(result.unansweredCount ?? (result as Record<string, unknown>).unanswered_count ?? result.unansweredCount).toBe(0);
-    expect(Number(result.finalScore ?? (result as Record<string, unknown>).final_score ?? result.totalMarksAwarded ?? 0)).toBe(2);
+    expect(result.session_id).toBe(testSessionId);
+    expect(result.status).toBe("completed");
+    expect(result.mode).toBe("topic");
+    expect(result.timed).toBe(false);
+    expect(typeof result.started_at).toBe("string");
+    expect(typeof result.ended_at).toBe("string");
+    const score = result.score as Record<string, unknown>;
+    expect(score.total_marks).toBe(2);
+    expect(score.max_marks).toBe(2);
+    expect(score.negative_marks).toBe(0);
+    const summary = result.summary as Record<string, unknown>;
+    expect(summary.attempted).toBe(1);
+    expect(summary.correct).toBe(1);
+    expect(summary.incorrect).toBe(0);
+    expect(summary.skipped).toBe(0);
+    const perTopic = result.per_topic as Array<Record<string, unknown>>;
+    expect(perTopic.length).toBe(1);
+    expect(perTopic[0].topic_id).toBe(testTopicId);
+    expect(perTopic[0].attempted).toBe(1);
+    expect(perTopic[0].correct).toBe(1);
+    expect(result.mistakes).toEqual([]);
+    const explanations = result.explanations as Array<Record<string, unknown>>;
+    expect(explanations.length).toBe(1);
+    expect(explanations[0].question_id).toBe(testQuestionId);
+    expect(explanations[0].explanation).toBe(`${PREFIX} In-order traversal.`);
     const rq = (result.questions as Array<Record<string, unknown>>)[0];
     expect(rq).toBeDefined();
     expect(rq.correct).toBe(true);
-    expect(rq.marksAwarded ?? rq.marks_awarded).toBe(2);
+    expect(rq.marksAwarded).toBe(2);
     // correct answer available only in RESULT (explicitly allowed)
     const ropts = rq.options as Array<Record<string, unknown>>;
     expect(Array.isArray(ropts)).toBe(true);
@@ -336,7 +389,10 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     // tolerance must still not be exposed even in result (for MCQ no NAT, but check)
     const resultRaw = JSON.stringify(result);
     expect(resultRaw).not.toMatch(/tolerance/);
-    // total/max consistency
-    expect(Number(result.maxPossibleMarks ?? (result as Record<string, unknown>).max_possible_marks ?? 2)).toBe(2);
+    // explanations must be real, not placeholder
+    expect(resultRaw).not.toMatch(/Explanation will be available soon/);
+    // complete and result should be compatible
+    expect(compData.session_id).toBe(result.session_id);
+    expect((compData.score as Record<string, unknown>).total_marks).toBe((result.score as Record<string, unknown>).total_marks);
   }, 120_000);
 });

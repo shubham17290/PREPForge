@@ -263,9 +263,14 @@ describe("Practice service", () => {
     expect(createSessionMock).not.toHaveBeenCalled();
   });
 
-  it("retrieves an owned session using owner-scoped lookup", async () => {
+  it("retrieves an owned session using owner-scoped lookup and returns public snake DTO", async () => {
     findSessionMock.mockResolvedValue(makeSession());
-    expect(await getPracticeSession("session-1", "user-1")).toMatchObject({ id: "session-1", userId: "user-1" });
+    const result = await getPracticeSession("session-1", "user-1");
+    expect(result).toMatchObject({ id: "session-1", status: "in_progress" });
+    expect(result.total_questions).toBe(10);
+    expect(typeof result.started_at).toBe("string");
+    expect(result).not.toHaveProperty("userId");
+    expect(result).not.toHaveProperty("modeId");
     expect(findSessionMock).toHaveBeenCalledWith("session-1", "user-1");
   });
 
@@ -274,9 +279,13 @@ describe("Practice service", () => {
     await expect(getPracticeSession(value, "other-user")).rejects.toMatchObject({ code: "SESSION_NOT_FOUND" });
   });
 
-  it("returns existing in_progress session on activate", async () => {
+  it("returns existing in_progress session on activate as public DTO", async () => {
     findSessionMock.mockResolvedValue(makeSession());
-    expect(await activatePracticeSession("session-1", "user-1")).toMatchObject({ status: "in_progress" });
+    const result = await activatePracticeSession("session-1", "user-1");
+    expect(result.status).toBe("in_progress");
+    expect(result.id).toBe("session-1");
+    expect(typeof result.started_at).toBe("string");
+    expect(result).not.toHaveProperty("userId");
     expect(sessionUpdateMock).not.toHaveBeenCalled();
   });
 
@@ -349,7 +358,7 @@ describe("Practice service", () => {
     expect(createSessionMock).not.toHaveBeenCalled();
   });
 
-  it("createSessionRoute builds frozen pool from eligible published questions", async () => {
+  it("createSessionRoute builds frozen pool from eligible published questions and returns public snake_case DTO", async () => {
     findPracticeModeMock.mockResolvedValue({ id: "mode-1", code: "topic", name: "Topic" });
     // @ts-expect-error - test mock with partial data
     findEligiblePublishedQuestionsMock.mockResolvedValue([
@@ -357,6 +366,7 @@ describe("Practice service", () => {
       { id: "q-2", versions: [{ id: "qv-2", questionId: "q-2", version: 1, snapshot: {}, reason: null, createdById: "user-1", createdAt: new Date() }], questionType: { id: "qt-1", code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false } },
     ] as unknown);
     createSessionMock.mockResolvedValue(makeSession({
+      id: "session-new",
       config: {
         mode: "topic",
         filters: { topic_id: "topic-1" },
@@ -375,6 +385,10 @@ describe("Practice service", () => {
           createdAt: "2026-01-01T00:00:00Z",
         },
       },
+      totalQuestions: 2,
+      status: "in_progress",
+      timed: false,
+      startedAt: new Date("2026-01-01T00:00:00Z"),
     }));
 
     const result = await createSessionRoute("user-1", {
@@ -387,16 +401,17 @@ describe("Practice service", () => {
       topic_id: "topic-1",
       limit: 2,
     }));
-    expect(result.frozenPoolSnapshot).toEqual([
-      { questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 },
-      { questionId: "q-2", questionVersionId: "qv-2", questionNumber: 2, sequence: 2 },
-    ]);
-    expect(result.selectionMetadata).toMatchObject({
-      poolSnapshot: [
-        { questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 },
-        { questionId: "q-2", questionVersionId: "qv-2", questionNumber: 2, sequence: 2 },
-      ],
-    });
+    // Public DTO is snake_case, no internals
+    expect(result.id).toBe("session-new");
+    expect(result.mode).toBe("topic");
+    expect(result.timed).toBe(false);
+    expect(result.total_questions).toBe(2);
+    expect(result.status).toBe("in_progress");
+    expect(typeof result.started_at).toBe("string");
+    expect(result).not.toHaveProperty("userId");
+    expect(result).not.toHaveProperty("modeId");
+    expect(result).not.toHaveProperty("config");
+    expect(result).not.toHaveProperty("frozenPoolSnapshot");
     expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({
       frozenPoolSnapshot: [
         { questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 },
