@@ -94,6 +94,7 @@ export interface CreatedSession {
   total_questions: number;
   status: SessionStatus;
   started_at: string;
+  expires_at: string | null;
 }
 
 // Canonical SessionState is identical to CreatedSession (single public session DTO)

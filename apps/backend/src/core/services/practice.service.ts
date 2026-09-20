@@ -1,5 +1,6 @@
 ﻿// PHASE 12G-T10 Practice Service Layer
 import { errors } from "../errors";
+import { config } from "../config/env";
 
 import {
   createSession as createSessionRepo,
@@ -29,6 +30,36 @@ const STATUS = {
   ABANDONED: "abandoned",
 } as const;
 
+// ─── Timed enforcement — server authoritative deadline ───────────────────────
+export function getTimedDurationMs(totalQuestions: number): number {
+  return totalQuestions * config.practice.timedSecondsPerQuestion * 1000;
+}
+
+export async function getDeadlineForSession(session: PracticeSession): Promise<Date | null> {
+  if (!session.timed) return null;
+  try {
+    const cfgMaybe = parseSessionConfig(session.config) as SessionConfig | Promise<SessionConfig>;
+    const cfg = cfgMaybe instanceof Promise ? await cfgMaybe : cfgMaybe;
+    if (cfg.deadline) {
+      const d = new Date(cfg.deadline);
+      if (!isNaN(d.getTime())) return d;
+    }
+    if (cfg.timedDurationMs && typeof cfg.timedDurationMs === "number" && cfg.timedDurationMs > 0) {
+      return new Date(session.startedAt.getTime() + cfg.timedDurationMs);
+    }
+    // Fallback: derive from startedAt + per-question duration (ensures legacy timed sessions still enforce)
+    const durationMs = getTimedDurationMs(session.totalQuestions);
+    return new Date(session.startedAt.getTime() + durationMs);
+  } catch {
+    return null;
+  }
+}
+
+export async function isTimedExpired(session: PracticeSession, now = new Date()): Promise<boolean> {
+  const deadline = await getDeadlineForSession(session);
+  return deadline !== null && now.getTime() >= deadline.getTime();
+}
+
 export interface CreateSessionInput {
   userId: string;
   modeId?: string;
@@ -37,6 +68,7 @@ export interface CreateSessionInput {
   totalQuestions: number;
   frozenPoolSnapshot?: Prisma.InputJsonValue;
   selectionMetadata?: Prisma.InputJsonValue;
+  startedAt?: Date;
 }
 
 export interface RouteCreateSessionInput {
@@ -87,6 +119,8 @@ export interface SessionDTO {
   completedAt: Date | null;
   frozenPoolSnapshot?: Prisma.InputJsonValue;
   selectionMetadata?: Prisma.InputJsonValue;
+  deadline?: string | null;
+  timedDurationMs?: number | null;
 }
 
 export interface PublicSessionDTO {
@@ -96,6 +130,7 @@ export interface PublicSessionDTO {
   total_questions: number;
   status: string;
   started_at: string;
+  expires_at: string | null;
 }
 
 async function toSessionDTO(session: PracticeSession): Promise<SessionDTO> {
@@ -114,6 +149,7 @@ async function toSessionDTO(session: PracticeSession): Promise<SessionDTO> {
     }
   }
 
+  const deadlineDate = await getDeadlineForSession(session as PracticeSession);
   return {
     id: session.id,
     userId: session.userId,
@@ -126,6 +162,8 @@ async function toSessionDTO(session: PracticeSession): Promise<SessionDTO> {
     completedAt: session.endedAt,
     frozenPoolSnapshot: parsedConfig.frozenPoolSnapshot,
     selectionMetadata: parsedConfig.selectionMetadata,
+    deadline: deadlineDate ? deadlineDate.toISOString() : null,
+    timedDurationMs: parsedConfig.timedDurationMs ?? null,
   };
 }
 
@@ -138,6 +176,7 @@ async function toPublicSessionDTO(session: PracticeSession): Promise<PublicSessi
   } catch {
     // keep default
   }
+  const deadline = await getDeadlineForSession(session);
   return {
     id: session.id,
     mode,
@@ -145,6 +184,7 @@ async function toPublicSessionDTO(session: PracticeSession): Promise<PublicSessi
     total_questions: session.totalQuestions,
     status: session.status,
     started_at: session.startedAt.toISOString(),
+    expires_at: deadline ? deadline.toISOString() : null,
   };
 }
 
@@ -159,21 +199,38 @@ export async function createPracticeSession(input: CreateSessionInput): Promise<
     throw errors.validation([{ field: "totalQuestions", code: "INVALID", message: "totalQuestions must be a positive number" }]);
   }
 
-  const config = input.config ?? {
+  const baseConfig = input.config ?? {
     mode: "default",
     filters: {},
     question_count: input.totalQuestions,
     pool: null,
   };
 
+  const isTimed = input.timed ?? false;
+  let finalConfig: SessionConfig = baseConfig;
+  let startedAt = input.startedAt;
+  if (isTimed) {
+    const durationMs = getTimedDurationMs(input.totalQuestions);
+    const now = startedAt ?? new Date();
+    startedAt = now;
+    const deadline = new Date(now.getTime() + durationMs);
+    // Server authoritative — ignore any client-supplied deadline
+    finalConfig = {
+      ...baseConfig,
+      timedDurationMs: durationMs,
+      deadline: deadline.toISOString(),
+    };
+  }
+
   const session = await createSessionRepo({
     userId: input.userId,
     modeId: input.modeId,
-    config,
-    timed: input.timed ?? false,
+    config: finalConfig,
+    timed: isTimed,
     totalQuestions: input.totalQuestions,
     frozenPoolSnapshot: input.frozenPoolSnapshot,
     selectionMetadata: input.selectionMetadata,
+    ...(startedAt ? { startedAt } : {}),
   });
   return await toSessionDTO(session);
 }
@@ -260,6 +317,7 @@ export async function createSessionRoute(userId: string, input: RouteCreateSessi
     total_questions: internal.totalQuestions,
     status: internal.status,
     started_at: internal.startedAt.toISOString(),
+    expires_at: internal.deadline ?? null,
   };
   return publicSession;
 }
@@ -305,6 +363,10 @@ export async function savePracticeAnswer(input: SaveAnswerInput): Promise<void> 
     throw errors.conflict("INVALID_SESSION_STATE", `Cannot save answer in status "${session.status}"`);
   }
 
+  if (session.timed && await isTimedExpired(session)) {
+    throw errors.sessionExpired();
+  }
+
   const upsertInput: Parameters<typeof upsertAnswer>[0] = {
     sessionId: input.sessionId,
     userId: input.userId,
@@ -334,6 +396,10 @@ export async function recordAttemptRoute(sessionId: string, userId: string, inpu
 
   if (session.status !== STATUS.IN_PROGRESS) {
     throw errors.conflict("INVALID_SESSION_STATE", `Cannot save answer in status "${session.status}"`);
+  }
+
+  if (session.timed && await isTimedExpired(session)) {
+    throw errors.sessionExpired();
   }
 
   // Parse session config to get frozen pool
