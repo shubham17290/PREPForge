@@ -77,6 +77,7 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
               <button
                 key={option.id}
                 type="button"
+                data-testid={`option-${option.id}`}
                 role={multi ? "checkbox" : "radio"}
                 aria-checked={isSelected}
                 disabled={disabled}
@@ -110,6 +111,7 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
         Your answer
         <input
           type="text"
+          data-testid="nat-input"
           inputMode="decimal"
           autoComplete="off"
           disabled={disabled}
@@ -133,6 +135,7 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
         Unit (optional)
         <input
           type="text"
+          data-testid="nat-unit-input"
           disabled={disabled}
           value={unit}
           onChange={(event) => {

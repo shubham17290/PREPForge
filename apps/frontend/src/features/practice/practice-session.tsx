@@ -322,6 +322,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
             </span>
             <button
               type="button"
+              data-testid="bookmark-button"
               onClick={() => void toggleBookmark()}
               aria-label={
                 bookmarksByQuestion[question.id] ? "Remove bookmark" : "Bookmark this question"
@@ -394,6 +395,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <button
           type="button"
+          data-testid="mark-review-button"
           onClick={() =>
             setMarked((currentMarked) => {
               const nextMarked = new Set(currentMarked);
@@ -411,7 +413,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         >
           ⚑ {marked.has(question.id) ? "Marked for review" : "Mark for review"}
         </button>
-        <Button onClick={() => void persistAnswer()} loading={saving} disabled={isLocked}>
+        <Button data-testid="save-answer-button" onClick={() => void persistAnswer()} loading={saving} disabled={isLocked}>
           {graded ? "Update answer" : "Save answer"}
         </Button>
       </div>
@@ -495,7 +497,7 @@ function Palette({
   onGo: (index: number) => void;
 }) {
   return (
-    <ol className="flex flex-1 flex-wrap justify-center gap-1" aria-label="Question palette">
+    <ol className="flex flex-1 flex-wrap justify-center gap-1" aria-label="Question palette" data-testid="palette">
       {Array.from({ length: total }).map((_, index) => {
         const id = ids[index];
         const itemResult = id ? isGraded(id) : undefined;
@@ -511,6 +513,7 @@ function Palette({
           <li key={id ?? index}>
             <button
               type="button"
+              data-testid={`palette-cell-${index + 1}`}
               onClick={() => onGo(index)}
               aria-label={`Question ${index + 1}${itemResult ? (itemResult.is_correct ? ", correct" : ", incorrect") : isMarked(id) ? ", marked for review" : ", unanswered"}`}
               aria-current={index === current || undefined}
