@@ -74,6 +74,13 @@ export function updateSessionStatus(sessionId: string, status: string, userId: s
   return prisma.practiceSession.update({ where: { id: sessionId, userId }, data: { status } });
 }
 
+export function updateSessionForStart(sessionId: string, userId: string, startedAt: Date, config: SessionConfig) {
+  return prisma.practiceSession.update({
+    where: { id: sessionId, userId },
+    data: { startedAt, config: config as Prisma.InputJsonObject },
+  });
+}
+
 export function completeSession(sessionId: string, userId: string, score?: Prisma.Decimal) {
   return prisma.practiceSession.update({
     where: { id: sessionId, userId },

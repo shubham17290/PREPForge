@@ -10,6 +10,7 @@ import {
   SessionConfig,
   upsertAnswer,
   completeSession as completeSessionRepo,
+  updateSessionForStart,
   findPracticeModeByCode,
   findEligiblePublishedQuestions,
   findPublishedQuestionsByIds,
@@ -44,12 +45,7 @@ export async function getDeadlineForSession(session: PracticeSession): Promise<D
       const d = new Date(cfg.deadline);
       if (!isNaN(d.getTime())) return d;
     }
-    if (cfg.timedDurationMs && typeof cfg.timedDurationMs === "number" && cfg.timedDurationMs > 0) {
-      return new Date(session.startedAt.getTime() + cfg.timedDurationMs);
-    }
-    // Fallback: derive from startedAt + per-question duration (ensures legacy timed sessions still enforce)
-    const durationMs = getTimedDurationMs(session.totalQuestions);
-    return new Date(session.startedAt.getTime() + durationMs);
+    return null;
   } catch {
     return null;
   }
@@ -208,18 +204,14 @@ export async function createPracticeSession(input: CreateSessionInput): Promise<
 
   const isTimed = input.timed ?? false;
   let finalConfig: SessionConfig = baseConfig;
-  let startedAt = input.startedAt;
   if (isTimed) {
     const durationMs = getTimedDurationMs(input.totalQuestions);
-    const now = startedAt ?? new Date();
-    startedAt = now;
-    const deadline = new Date(now.getTime() + durationMs);
-    // Server authoritative — ignore any client-supplied deadline
+    // Server authoritative — ignore any client-supplied deadline; deadline anchored at START, not CREATE
     finalConfig = {
       ...baseConfig,
       timedDurationMs: durationMs,
-      deadline: deadline.toISOString(),
     };
+    if (finalConfig.deadline) delete (finalConfig as Record<string, unknown>).deadline;
   }
 
   const session = await createSessionRepo({
@@ -230,7 +222,7 @@ export async function createPracticeSession(input: CreateSessionInput): Promise<
     totalQuestions: input.totalQuestions,
     frozenPoolSnapshot: input.frozenPoolSnapshot,
     selectionMetadata: input.selectionMetadata,
-    ...(startedAt ? { startedAt } : {}),
+    ...(input.startedAt ? { startedAt: input.startedAt } : {}),
   });
   return await toSessionDTO(session);
 }
@@ -338,7 +330,23 @@ export async function activatePracticeSession(sessionId: string, userId: string)
 
   const currentStatus = session.status;
   if (currentStatus === STATUS.IN_PROGRESS) {
-    // Session is already in the active state (in_progress)
+    // For timed sessions, anchor deadline at START (not CREATE). First START sets startedAt + deadline.
+    if (session.timed) {
+      try {
+        const cfgMaybe = parseSessionConfig(session.config) as SessionConfig | Promise<SessionConfig>;
+        const cfg = cfgMaybe instanceof Promise ? await cfgMaybe : cfgMaybe;
+        if (!cfg.deadline) {
+          const now = new Date();
+          const durationMs = getTimedDurationMs(session.totalQuestions);
+          const deadline = new Date(now.getTime() + durationMs);
+          const newConfig: SessionConfig = { ...cfg, timedDurationMs: durationMs, deadline: deadline.toISOString() };
+          const updated = await updateSessionForStart(sessionId, userId, now, newConfig);
+          return await toPublicSessionDTO(updated);
+        }
+      } catch {
+        // If config malformed, fall back to existing session
+      }
+    }
     return await toPublicSessionDTO(session);
   }
 
