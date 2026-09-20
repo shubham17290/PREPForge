@@ -121,6 +121,26 @@ export function findEligiblePublishedQuestions(filters: {
   });
 }
 
+export function findPublishedQuestionsByIds(questionIds: string[], limit: number) {
+  if (questionIds.length === 0) return Promise.resolve([] as Awaited<ReturnType<typeof findEligiblePublishedQuestions>>);
+  return prisma.question.findMany({
+    where: {
+      id: { in: questionIds },
+      status: "published",
+    },
+    include: {
+      versions: {
+        where: { question: { status: "published" } },
+        orderBy: { version: "desc" },
+        take: 1,
+      },
+      questionType: true,
+    },
+    orderBy: { id: "asc" },
+    take: limit,
+  });
+}
+
 export interface AnswerUpsertInput {
   sessionId: string;
   userId: string;

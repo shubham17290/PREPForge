@@ -11,11 +11,13 @@ import {
   completeSession as completeSessionRepo,
   findPracticeModeByCode,
   findEligiblePublishedQuestions,
+  findPublishedQuestionsByIds,
   getQuestionVersionsByIds,
   getQuestionVersionsWithSnapshotByIds,
   calculateSessionScore,
   getMaxPossibleMarks,
 } from "../repositories/practice.repo";
+import { incorrectAttemptsForUser } from "../repositories/student.repo";
 import type { PracticeSession, Prisma } from "@prisma/client";
 import { gradePracticeAnswer } from "../grading/grading.service";
 
@@ -186,18 +188,31 @@ export async function createSessionRoute(userId: string, input: RouteCreateSessi
 
   const questionCount = input.questionCount ?? 20;
 
-  // Select eligible published questions based on filters
-  const eligibleQuestions = await findEligiblePublishedQuestions({
-    subject_id: input.filters.subject_id as string | undefined,
-    topic_id: input.filters.topic_id as string | undefined,
-    year: input.filters.year as number | undefined,
-    difficulty: input.filters.difficulty as string | undefined,
-    question_types: input.filters.question_types as string[] | undefined,
-    limit: questionCount,
-  });
+  let eligibleQuestions: Awaited<ReturnType<typeof findEligiblePublishedQuestions>>;
+  if (input.mode === "mistake") {
+    // Use existing owner-scoped mistake logic — only that user's incorrect attempts
+    const mistakeRows = await incorrectAttemptsForUser(userId, {});
+    const uniqueMistakeIds = [...new Set(mistakeRows.map((row) => row.questionId))];
+    // Deterministic selection via existing ordering (orderBy id asc) and limit
+    // Resolve only published questions with valid published QuestionVersions
+    eligibleQuestions = await findPublishedQuestionsByIds(uniqueMistakeIds, questionCount);
+    if (eligibleQuestions.length < questionCount) {
+      throw errors.noMatchingQuestions();
+    }
+  } else {
+    // Select eligible published questions based on filters
+    eligibleQuestions = await findEligiblePublishedQuestions({
+      subject_id: input.filters.subject_id as string | undefined,
+      topic_id: input.filters.topic_id as string | undefined,
+      year: input.filters.year as number | undefined,
+      difficulty: input.filters.difficulty as string | undefined,
+      question_types: input.filters.question_types as string[] | undefined,
+      limit: questionCount,
+    });
 
-  if (eligibleQuestions.length < questionCount) {
-    throw errors.noMatchingQuestions();
+    if (eligibleQuestions.length < questionCount) {
+      throw errors.noMatchingQuestions();
+    }
   }
 
   // Build frozen pool snapshot

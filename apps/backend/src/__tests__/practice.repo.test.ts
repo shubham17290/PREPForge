@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 const db = vi.hoisted(() => ({
   practiceSession: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
   attempt: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), findMany: vi.fn() },
+  question: { findMany: vi.fn() },
   questionVersion: { findMany: vi.fn() },
   $transaction: vi.fn(),
 }));
@@ -12,6 +13,7 @@ import {
   createSession, findSessionByIdAndOwner, updateSessionStatus,
   upsertAnswer, listAnswersForSession, parseSessionConfig,
   getQuestionVersionsByIds, getMaxPossibleMarks,
+  findPublishedQuestionsByIds,
 } from "../core/repositories/practice.repo";
 
 const input = {
@@ -140,5 +142,29 @@ describe("Practice repository compatibility", () => {
       where: { id: { in: ["qv-1", "qv-2", "qv-3"] } },
       select: { snapshot: true },
     });
+  });
+
+  it("findPublishedQuestionsByIds returns only published questions ordered by id asc with valid version (T23.2)", async () => {
+    db.question.findMany.mockResolvedValue([]);
+    expect(await findPublishedQuestionsByIds(["q-2", "q-1"], 2)).toEqual([]);
+    expect(db.question.findMany).toHaveBeenCalledWith({
+      where: { id: { in: ["q-2", "q-1"] }, status: "published" },
+      include: {
+        versions: {
+          where: { question: { status: "published" } },
+          orderBy: { version: "desc" },
+          take: 1,
+        },
+        questionType: true,
+      },
+      orderBy: { id: "asc" },
+      take: 2,
+    });
+  });
+
+  it("findPublishedQuestionsByIds returns empty array for empty input without DB call", async () => {
+    db.question.findMany.mockClear();
+    expect(await findPublishedQuestionsByIds([], 5)).toEqual([]);
+    expect(db.question.findMany).not.toHaveBeenCalled();
   });
 });

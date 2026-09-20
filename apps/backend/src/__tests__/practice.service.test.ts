@@ -16,6 +16,7 @@ vi.mock("../core/repositories/practice.repo", () => ({
   findPracticeModeByCode: vi.fn(),
   findPublishedQuestionVersion: vi.fn(),
   findEligiblePublishedQuestions: vi.fn().mockResolvedValue([]),
+  findPublishedQuestionsByIds: vi.fn().mockResolvedValue([]),
   getQuestionVersionsByIds: vi.fn().mockResolvedValue([]),
   getQuestionVersionsWithSnapshotByIds: vi.fn().mockResolvedValue([]),
   calculateSessionScore: vi.fn().mockResolvedValue(new Prisma.Decimal(0)),
@@ -40,6 +41,10 @@ completeSession: vi.fn().mockImplementation(async (sessionId: string, userId: st
   }),
 }));
 
+vi.mock("../core/repositories/student.repo", () => ({
+  incorrectAttemptsForUser: vi.fn().mockResolvedValue([]),
+}));
+
 import {
   activatePracticeSession,
   createPracticeSession,
@@ -59,10 +64,12 @@ import {
   findPracticeModeByCode,
   findPublishedQuestionVersion,
   findEligiblePublishedQuestions,
+  findPublishedQuestionsByIds,
   getQuestionVersionsByIds,
   getQuestionVersionsWithSnapshotByIds,
   calculateSessionScore,
 } from "../core/repositories/practice.repo";
+import { incorrectAttemptsForUser } from "../core/repositories/student.repo";
 import type { QuestionVersion } from "@prisma/client";
 
 type SessionRow = NonNullable<Awaited<ReturnType<typeof findSessionByIdAndOwner>>>;
@@ -75,9 +82,11 @@ const sessionUpdateMock = vi.mocked(updateSessionStatus);
 const findPracticeModeMock = vi.mocked(findPracticeModeByCode);
 const findPublishedQuestionVersionMock = vi.mocked(findPublishedQuestionVersion);
 const findEligiblePublishedQuestionsMock = vi.mocked(findEligiblePublishedQuestions);
+const findPublishedQuestionsByIdsMock = vi.mocked(findPublishedQuestionsByIds);
 const getQuestionVersionsByIdsMock = vi.mocked(getQuestionVersionsByIds);
 const getQuestionVersionsWithSnapshotByIdsMock = vi.mocked(getQuestionVersionsWithSnapshotByIds);
 const calculateSessionScoreMock = vi.mocked(calculateSessionScore);
+const incorrectAttemptsForUserMock = vi.mocked(incorrectAttemptsForUser);
 
 function makeSession(overrides: Partial<SessionRow> = {}): SessionRow {
   return {
@@ -228,6 +237,9 @@ beforeEach(() => {
   getQuestionVersionsByIdsMock.mockResolvedValue([]);
   getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([]);
   calculateSessionScoreMock.mockResolvedValue(new Prisma.Decimal(0));
+  findEligiblePublishedQuestionsMock.mockResolvedValue([]);
+  findPublishedQuestionsByIdsMock.mockResolvedValue([]);
+  incorrectAttemptsForUserMock.mockResolvedValue([]);
 });
 
 describe("Practice service", () => {
@@ -742,6 +754,262 @@ describe("Practice service", () => {
 
     // verify calculateSessionScore was called with the frozen pool's questionVersionIds
     expect(calculateSessionScore).toHaveBeenCalledWith("session-1", ["qv-1", "qv-2"]);
+  });
+
+  // ─── T23.2 Mistake Practice Pool ──────────────────────────────────────────
+  describe("Mistake mode createSessionRoute", () => {
+    function makeMistakeEligible(ids: string[]) {
+      return ids.map((id) => ({
+        id,
+        versions: [{ id: `qv-${id}`, questionId: id, version: 1, snapshot: {}, reason: null, createdById: "user-1", createdAt: new Date() }],
+        questionType: { id: "qt-1", code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false },
+      })) as unknown as Awaited<ReturnType<typeof findPublishedQuestionsByIds>>;
+    }
+
+    it("1. User with mistakes receives only their mistake questions (owner-scoped, frozen, deterministic)", async () => {
+      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      incorrectAttemptsForUserMock.mockResolvedValue([
+        { questionId: "q-mistake-1", answeredAt: new Date("2026-01-02"), topicId: "t1", subjectId: "s1" },
+        { questionId: "q-mistake-2", answeredAt: new Date("2026-01-01"), topicId: "t1", subjectId: "s1" },
+      ]);
+      findPublishedQuestionsByIdsMock.mockResolvedValue(makeMistakeEligible(["q-mistake-1", "q-mistake-2"]));
+      createSessionMock.mockResolvedValue(makeSession({
+        id: "session-mistake",
+        config: {
+          mode: "mistake",
+          filters: {},
+          question_count: 2,
+          pool: ["q-mistake-1", "q-mistake-2"],
+          frozenPoolSnapshot: [
+            { questionId: "q-mistake-1", questionVersionId: "qv-q-mistake-1", questionNumber: 1, sequence: 1 },
+            { questionId: "q-mistake-2", questionVersionId: "qv-q-mistake-2", questionNumber: 2, sequence: 2 },
+          ],
+          selectionMetadata: {
+            poolSnapshot: [
+              { questionId: "q-mistake-1", questionVersionId: "qv-q-mistake-1", questionNumber: 1, sequence: 1 },
+              { questionId: "q-mistake-2", questionVersionId: "qv-q-mistake-2", questionNumber: 2, sequence: 2 },
+            ],
+            shuffleSeed: 123,
+            createdAt: "2026-01-01T00:00:00Z",
+          },
+        },
+        totalQuestions: 2,
+        status: "in_progress",
+        timed: false,
+        startedAt: new Date("2026-01-01T00:00:00Z"),
+      }));
+
+      const result = await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2 });
+
+      expect(incorrectAttemptsForUserMock).toHaveBeenCalledWith("user-1", {});
+      // Must use ONLY mistake IDs — deterministic orderBy id asc via repository
+      expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith(
+        expect.arrayContaining(["q-mistake-1", "q-mistake-2"]),
+        2,
+      );
+      // Never falls back to generic pool for mistake mode
+      expect(findEligiblePublishedQuestionsMock).not.toHaveBeenCalled();
+      // Frozen pool contains exactly those mistakes in deterministic order
+      expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({
+        userId: "user-1",
+        modeId: "mode-mistake",
+        totalQuestions: 2,
+        frozenPoolSnapshot: [
+          { questionId: "q-mistake-1", questionVersionId: "qv-q-mistake-1", questionNumber: 1, sequence: 1 },
+          { questionId: "q-mistake-2", questionVersionId: "qv-q-mistake-2", questionNumber: 2, sequence: 2 },
+        ],
+      }));
+      // Public DTO sanity + no leakage
+      expect(result.id).toBe("session-mistake");
+      expect(result.mode).toBe("mistake");
+      expect(result.total_questions).toBe(2);
+      expect(result).not.toHaveProperty("frozenPoolSnapshot");
+    });
+
+    it("2. Non-mistake questions are excluded (only incorrect attempts count)", async () => {
+      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      // Only one mistake; generic pool would have many published questions, but mistake pool must not include them
+      incorrectAttemptsForUserMock.mockResolvedValue([
+        { questionId: "q-mistake-only", answeredAt: new Date(), topicId: null, subjectId: "s1" },
+      ]);
+      findPublishedQuestionsByIdsMock.mockResolvedValue(makeMistakeEligible(["q-mistake-only"]));
+      createSessionMock.mockResolvedValue(makeSession({
+        id: "session-mistake-2",
+        config: { mode: "mistake", filters: {}, question_count: 1, pool: ["q-mistake-only"] },
+        totalQuestions: 1,
+        status: "in_progress",
+      }));
+
+      await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 1 });
+
+      // Ensure repository was queried with ONLY the mistake ID, not a broader filter
+      const calledIds = findPublishedQuestionsByIdsMock.mock.calls[0][0] as string[];
+      expect(calledIds).toEqual(["q-mistake-only"]);
+      expect(calledIds).not.toContain("q-non-mistake");
+      expect(calledIds).not.toContain("q-correct-only");
+      expect(findEligiblePublishedQuestionsMock).not.toHaveBeenCalled();
+      // Frozen pool must not contain non-mistake IDs
+      const frozen = createSessionMock.mock.calls[0][0].frozenPoolSnapshot as Array<{ questionId: string }>;
+      expect(frozen.map((f) => f.questionId)).toEqual(["q-mistake-only"]);
+    });
+
+    it("3. Another user's mistake is excluded (ownership enforced)", async () => {
+      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      // user-1 has only q-mistake-user1; user-2's mistake q-mistake-user2 must never appear for user-1
+      incorrectAttemptsForUserMock.mockResolvedValue([
+        { questionId: "q-mistake-user1", answeredAt: new Date(), topicId: null, subjectId: "s1" },
+      ]);
+      findPublishedQuestionsByIdsMock.mockResolvedValue(makeMistakeEligible(["q-mistake-user1"]));
+      createSessionMock.mockResolvedValue(makeSession({
+        id: "session-mistake-own",
+        config: { mode: "mistake", filters: {}, question_count: 1, pool: ["q-mistake-user1"] },
+        totalQuestions: 1,
+        status: "in_progress",
+      }));
+
+      await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 1 });
+
+      expect(incorrectAttemptsForUserMock).toHaveBeenCalledWith("user-1", {});
+      expect(incorrectAttemptsForUserMock).not.toHaveBeenCalledWith("user-2", expect.anything());
+      const ids = findPublishedQuestionsByIdsMock.mock.calls[0][0] as string[];
+      expect(ids).not.toContain("q-mistake-user2");
+      expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({
+        userId: "user-1",
+        frozenPoolSnapshot: expect.arrayContaining([expect.objectContaining({ questionId: "q-mistake-user1" })]),
+      }));
+    });
+
+    it("4. question_count is respected (deterministic slicing)", async () => {
+      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      // User has 5 distinct mistakes
+      incorrectAttemptsForUserMock.mockResolvedValue([
+        { questionId: "q-m1", answeredAt: new Date("2026-01-05"), topicId: null, subjectId: "s1" },
+        { questionId: "q-m2", answeredAt: new Date("2026-01-04"), topicId: null, subjectId: "s1" },
+        { questionId: "q-m3", answeredAt: new Date("2026-01-03"), topicId: null, subjectId: "s1" },
+        { questionId: "q-m4", answeredAt: new Date("2026-01-02"), topicId: null, subjectId: "s1" },
+        { questionId: "q-m5", answeredAt: new Date("2026-01-01"), topicId: null, subjectId: "s1" },
+      ]);
+      // Repository deterministic orderBy id asc then take 2 => q-m1, q-m2 (lexicographically)
+      findPublishedQuestionsByIdsMock.mockResolvedValue(makeMistakeEligible(["q-m1", "q-m2"]));
+      createSessionMock.mockResolvedValue(makeSession({
+        id: "session-mistake-limited",
+        config: { mode: "mistake", filters: {}, question_count: 2, pool: ["q-m1", "q-m2"] },
+        totalQuestions: 2,
+        status: "in_progress",
+      }));
+
+      const result = await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2 });
+
+      expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith(expect.any(Array), 2);
+      expect(findPublishedQuestionsByIdsMock.mock.calls[0][1]).toBe(2);
+      expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({ totalQuestions: 2 }));
+      expect(result.total_questions).toBe(2);
+      const frozen = createSessionMock.mock.calls[0][0].frozenPoolSnapshot as Array<{ questionId: string }>;
+      expect(frozen.length).toBe(2);
+      // Deterministic: repository already sorts by id asc
+      expect(frozen[0].questionId < frozen[1].questionId).toBe(true);
+    });
+
+    it("5. Selected pool is frozen (frozenPoolSnapshot + selectionMetadata preserved, never regenerated)", async () => {
+      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      incorrectAttemptsForUserMock.mockResolvedValue([
+        { questionId: "q-mistake-1", answeredAt: new Date(), topicId: null, subjectId: "s1" },
+        { questionId: "q-mistake-2", answeredAt: new Date(), topicId: null, subjectId: "s1" },
+      ]);
+      findPublishedQuestionsByIdsMock.mockResolvedValue(makeMistakeEligible(["q-mistake-1", "q-mistake-2"]));
+      const expectedFrozen = [
+        { questionId: "q-mistake-1", questionVersionId: "qv-q-mistake-1", questionNumber: 1, sequence: 1 },
+        { questionId: "q-mistake-2", questionVersionId: "qv-q-mistake-2", questionNumber: 2, sequence: 2 },
+      ];
+      createSessionMock.mockResolvedValue(makeSession({
+        id: "session-mistake-frozen",
+        config: {
+          mode: "mistake",
+          filters: {},
+          question_count: 2,
+          pool: ["q-mistake-1", "q-mistake-2"],
+          frozenPoolSnapshot: expectedFrozen,
+          selectionMetadata: { poolSnapshot: expectedFrozen, shuffleSeed: 999, createdAt: "2026-01-01T00:00:00Z" },
+        },
+        totalQuestions: 2,
+        status: "in_progress",
+      }));
+
+      await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2, question_count: 2 } as unknown as Parameters<typeof createSessionRoute>[1]);
+
+      expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({
+        frozenPoolSnapshot: expectedFrozen,
+        selectionMetadata: expect.objectContaining({ poolSnapshot: expectedFrozen }),
+      }));
+      const cfg = createSessionMock.mock.calls[0][0].config as { mode: string; pool: string[] };
+      expect(cfg.mode).toBe("mistake");
+      expect(cfg.pool).toEqual(["q-mistake-1", "q-mistake-2"]);
+      // Ensure version IDs are frozen exactly like existing modes
+      expect(expectedFrozen[0].questionVersionId).toBe("qv-q-mistake-1");
+    });
+
+    it("6a. No-mistake case follows existing insufficient-question behavior (422 NO_MATCHING_QUESTIONS)", async () => {
+      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      incorrectAttemptsForUserMock.mockResolvedValue([]);
+      findPublishedQuestionsByIdsMock.mockResolvedValue([]);
+
+      await expect(createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 1 })).rejects.toMatchObject({
+        code: "NO_MATCHING_QUESTIONS",
+      });
+      expect(createSessionMock).not.toHaveBeenCalled();
+      expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith([], 1);
+    });
+
+    it("6b. Insufficient-mistake case follows existing insufficient-question behavior", async () => {
+      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      // Only 1 mistake but request 2
+      incorrectAttemptsForUserMock.mockResolvedValue([
+        { questionId: "q-only-one", answeredAt: new Date(), topicId: null, subjectId: "s1" },
+      ]);
+      findPublishedQuestionsByIdsMock.mockResolvedValue(makeMistakeEligible(["q-only-one"]));
+
+      await expect(createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2 })).rejects.toMatchObject({
+        code: "NO_MATCHING_QUESTIONS",
+      });
+      expect(createSessionMock).not.toHaveBeenCalled();
+    });
+
+    it("6c. Draft/unpublished mistake excluded and triggers insufficient behavior", async () => {
+      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      // User has 2 mistakes, but one is draft (so findPublished returns only 1)
+      incorrectAttemptsForUserMock.mockResolvedValue([
+        { questionId: "q-published-mistake", answeredAt: new Date(), topicId: null, subjectId: "s1" },
+        { questionId: "q-draft-mistake", answeredAt: new Date(), topicId: null, subjectId: "s1" },
+      ]);
+      // Simulate repository filtering out draft: only published returned
+      findPublishedQuestionsByIdsMock.mockResolvedValue(makeMistakeEligible(["q-published-mistake"]));
+
+      await expect(createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2 })).rejects.toMatchObject({
+        code: "NO_MATCHING_QUESTIONS",
+      });
+      expect(createSessionMock).not.toHaveBeenCalled();
+      // Verify we queried with both IDs but DB filtered draft out via status=published
+      expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith(
+        expect.arrayContaining(["q-published-mistake", "q-draft-mistake"]),
+        2,
+      );
+    });
+
+    it("6d. Mistake question without valid published QuestionVersion triggers insufficient behavior", async () => {
+      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      incorrectAttemptsForUserMock.mockResolvedValue([
+        { questionId: "q-no-version", answeredAt: new Date(), topicId: null, subjectId: "s1" },
+      ]);
+      // Simulate DB returning question but with empty versions (no valid published version)
+      findPublishedQuestionsByIdsMock.mockResolvedValue([
+        { id: "q-no-version", versions: [], questionType: { id: "qt-1", code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false } } as unknown as Awaited<ReturnType<typeof findPublishedQuestionsByIds>>[number],
+      ]);
+
+      await expect(createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 1 })).rejects.toMatchObject({
+        code: "NO_MATCHING_QUESTIONS",
+      });
+      expect(createSessionMock).not.toHaveBeenCalled();
+    });
   });
 });
 
