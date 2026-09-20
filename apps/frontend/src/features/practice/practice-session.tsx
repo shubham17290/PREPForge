@@ -97,19 +97,18 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         }
         if (draft) hydratedDrafts[qid] = draft;
         // Hydrate correctness badge only from persisted isCorrect/marks (already computed, not answer key)
-        const isCorrect = attempt.isCorrect as boolean | undefined;
-        const marks = attempt.marks as number;
+        // For timed in_progress, isCorrect/marks are null (withheld until completed) — still hydrate as "answered" without verdict
+        const isCorrect = attempt.isCorrect as boolean | null;
+        const marks = attempt.marks as number | null;
         const attemptId = attempt.attemptId as string;
         const timeTaken = attempt.timeTakenSeconds as number;
-        if (typeof isCorrect === "boolean") {
-          hydratedResults[qid] = {
-            attempt_id: attemptId,
-            question_id: qid,
-            is_correct: isCorrect,
-            marks,
-            time_taken_seconds: timeTaken,
-          };
-        }
+        hydratedResults[qid] = {
+          attempt_id: attemptId,
+          question_id: qid,
+          is_correct: isCorrect,
+          marks,
+          time_taken_seconds: timeTaken,
+        };
         if (attempt.markedForReview) hydratedMarked.add(qid);
       }
 
@@ -187,14 +186,18 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       setResults((currentResults) => ({ ...currentResults, [question.id]: result }));
       setSavedFlash(true);
       setTimeout(() => setSavedFlash(false), 1600);
-      notify(
-        result.is_correct
-          ? "Correct! 🎉"
-          : result.marks > 0
-            ? `Saved — partial credit (+${result.marks})`
-            : "Saved — incorrect",
-        result.is_correct ? "success" : "error"
-      );
+      if (result.is_correct === null || result.is_correct === undefined) {
+        notify("Answer saved — awaiting result", "info");
+      } else {
+        notify(
+          result.is_correct
+            ? "Correct! 🎉"
+            : (result.marks ?? 0) > 0
+              ? `Saved — partial credit (+${result.marks})`
+              : "Saved — incorrect",
+          result.is_correct ? "success" : "error"
+        );
+      }
     } catch (error) {
       if (error instanceof ApiError && error.code === "CONFLICT_SESSION_NOT_LIVE")
         setNotLive("completed");
@@ -339,6 +342,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
             if (marked.has(item.id)) return "marked";
             const itemResult = results[item.id];
             if (!itemResult) return "unanswered";
+            if (itemResult.is_correct === null || itemResult.is_correct === undefined) return "answered";
             return itemResult.is_correct ? "correct" : "incorrect";
           })}
         />
@@ -353,11 +357,11 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         <Badge tone={question.marks >= 2 ? "warning" : "neutral"}>
           {question.marks} mark{question.marks === 1 ? "" : "s"}
         </Badge>
-        {graded && (
-          <Badge tone={graded.is_correct ? "success" : graded.marks > 0 ? "warning" : "danger"}>
+        {graded && graded.is_correct !== null && graded.is_correct !== undefined && (
+          <Badge tone={graded.is_correct ? "success" : (graded.marks ?? 0) > 0 ? "warning" : "danger"}>
             {graded.is_correct
               ? "✓ Correct"
-              : graded.marks > 0
+              : (graded.marks ?? 0) > 0
                 ? `◐ Partial +${graded.marks}`
                 : "✗ Incorrect"}
           </Badge>
@@ -378,14 +382,14 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
             gradedResult={graded ?? null}
           />
         </div>
-        {graded && (
+        {graded && graded.is_correct !== null && graded.is_correct !== undefined && (
           <p
             role="status"
             className={`mt-4 rounded-md2 px-3 py-2 text-sm font-medium ${graded.is_correct ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}
           >
             {graded.is_correct
               ? `Correct — +${graded.marks} marks`
-              : graded.marks > 0
+              : (graded.marks ?? 0) > 0
                 ? `Partially correct — +${graded.marks} marks (full marks need the exact correct set)`
                 : `Incorrect — ${graded.marks} marks`}
           </p>
@@ -505,9 +509,11 @@ function Palette({
           id && isMarked(id)
             ? "border-warning bg-warning-soft text-warning"
             : itemResult
-              ? itemResult.is_correct
-                ? "border-success bg-success-soft text-success"
-                : "border-danger bg-danger-soft text-danger"
+              ? itemResult.is_correct === null || itemResult.is_correct === undefined
+                ? "border-primary bg-[color:var(--primary-soft)]"
+                : itemResult.is_correct
+                  ? "border-success bg-success-soft text-success"
+                  : "border-danger bg-danger-soft text-danger"
               : "border-line bg-surface text-muted";
         return (
           <li key={id ?? index}>
@@ -515,7 +521,7 @@ function Palette({
               type="button"
               data-testid={`palette-cell-${index + 1}`}
               onClick={() => onGo(index)}
-              aria-label={`Question ${index + 1}${itemResult ? (itemResult.is_correct ? ", correct" : ", incorrect") : isMarked(id) ? ", marked for review" : ", unanswered"}`}
+              aria-label={`Question ${index + 1}${itemResult ? (itemResult.is_correct === null || itemResult.is_correct === undefined ? ", answered" : itemResult.is_correct ? ", correct" : ", incorrect") : isMarked(id) ? ", marked for review" : ", unanswered"}`}
               aria-current={index === current || undefined}
               className={`size-9 rounded-md2 border text-xs font-semibold transition-transform ${stateClass} ${
                 index === current ? "ring-2 ring-primary ring-offset-1" : ""

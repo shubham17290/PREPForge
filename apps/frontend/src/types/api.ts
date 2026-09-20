@@ -113,8 +113,8 @@ export interface SessionQuestion {
 export interface SessionAttemptView {
   attempt_id: string;
   question_id: string | null;
-  is_correct: boolean;
-  marks: number;
+  is_correct: boolean | null;
+  marks: number | null;
   time_taken_seconds: number;
 }
 
@@ -126,8 +126,8 @@ export interface PersistedAttempt {
   numericAnswer: number | null;
   answerState?: string;
   markedForReview?: boolean;
-  isCorrect: boolean;
-  marks: number;
+  isCorrect: boolean | null;
+  marks: number | null;
   timeTakenSeconds: number;
   attemptId: string;
 }
@@ -135,8 +135,8 @@ export interface PersistedAttempt {
 export interface AttemptResponse {
   attempt_id: string;
   question_id: string;
-  is_correct: boolean;
-  marks: number;
+  is_correct: boolean | null;
+  marks: number | null;
   time_taken_seconds: number;
 }
 

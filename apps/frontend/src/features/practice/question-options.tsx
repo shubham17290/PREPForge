@@ -56,15 +56,15 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
             const isSelected = currentIds.has(option.id);
             let stateClass = "border-line bg-surface hover:border-primary";
             if (isSelected && !gradedResult) stateClass = "border-primary bg-[color:var(--primary-soft)]";
-            if (gradedResult) {
-              // Reveal limited to what grading returned for THIS submission (no correct-id leak).
+            if (gradedResult && gradedResult.is_correct !== null && gradedResult.is_correct !== undefined) {
+              // Reveal limited to what grading returned for THIS submission (no correct-id leak). For timed in_progress, is_correct is null → no reveal.
               stateClass = isSelected
                 ? gradedResult.is_correct
                   ? "border-success bg-success-soft"
                   : "border-danger bg-danger-soft"
                 : "border-line bg-surface opacity-70";
             }
-            const glyph = gradedResult
+            const glyph = gradedResult && gradedResult.is_correct !== null && gradedResult.is_correct !== undefined
               ? isSelected
                 ? gradedResult.is_correct
                   ? "✓"
@@ -123,7 +123,7 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
           }}
           placeholder="e.g. 10 or 1.5e-3"
           className={`mt-1 touch-target w-full rounded-sm2 border px-3 py-2 font-mono text-base ${
-            gradedResult
+            gradedResult && gradedResult.is_correct !== null && gradedResult.is_correct !== undefined
               ? gradedResult.is_correct
                 ? "border-success bg-success-soft"
                 : "border-danger bg-danger-soft"

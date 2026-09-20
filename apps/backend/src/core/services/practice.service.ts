@@ -85,8 +85,8 @@ export interface RecordAttemptResult {
   payload: {
     attempt_id: string;
     question_id: string;
-    is_correct: boolean;
-    marks: number;
+    is_correct: boolean | null;
+    marks: number | null;
     time_taken_seconds: number;
   };
 }
@@ -524,14 +524,15 @@ export async function recordAttemptRoute(sessionId: string, userId: string, inpu
   // Persist and get the actual attempt back
   const attempt = await upsertAnswer(upsertInput);
 
-  // Return real attempt data with grading result
+  // For timed in_progress, withhold verdict (is_correct/marks) until completed; untimed shows instantly
+  const shouldHideVerdict = session.timed && session.status === STATUS.IN_PROGRESS;
   return {
     created: true,
     payload: {
       attempt_id: attempt.id,
       question_id: input.question_id,
-      is_correct: gradingResult.correct,
-      marks: gradingResult.marksAwarded,
+      is_correct: shouldHideVerdict ? null : gradingResult.correct,
+      marks: shouldHideVerdict ? null : gradingResult.marksAwarded,
       time_taken_seconds: input.time_taken_seconds,
     },
   };
@@ -592,6 +593,7 @@ export async function getPracticeSessionAnswers(sessionId: string, userId: strin
     throw errors.notFound("SESSION_NOT_FOUND", `Session ${sessionId} not found or not owned`);
   }
   const answers = await listAnswersForSession(sessionId);
+  const shouldHideVerdict = session.timed && session.status === STATUS.IN_PROGRESS;
   return answers.map((row) => {
     const raw = row.selectedAnswers;
     const state = raw !== null && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
@@ -604,8 +606,8 @@ export async function getPracticeSessionAnswers(sessionId: string, userId: strin
       numericAnswer: (state.numericAnswer as number | null | undefined) ?? null,
       answerState: state.__answerState as string | undefined,
       markedForReview: state.__markedForReview as boolean | undefined,
-      isCorrect: (row as unknown as { isCorrect: boolean }).isCorrect,
-      marks: Number((row as unknown as { marks: unknown }).marks ?? 0),
+      isCorrect: shouldHideVerdict ? null : (row as unknown as { isCorrect: boolean }).isCorrect,
+      marks: shouldHideVerdict ? null : Number((row as unknown as { marks: unknown }).marks ?? 0),
       timeTakenSeconds: (row as unknown as { timeTakenSeconds: number }).timeTakenSeconds ?? 0,
       attemptId: (row as unknown as { id: string }).id,
     };

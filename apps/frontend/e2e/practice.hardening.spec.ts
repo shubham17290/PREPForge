@@ -278,11 +278,21 @@ test("NAT — within tolerance correct, outside incorrect", async ({ page }) => 
     const input = page.getByTestId("nat-input");
     await expect(input).toBeVisible();
     await input.fill("42");
-    const attemptPromise = page.waitForResponse((r) => r.url().includes("/attempts") && r.request().method() === "POST", { timeout: 10000 });
+    const attemptPromise = page.waitForResponse(async (r) => {
+      if (r.url().includes("/attempts") && r.request().method() === "POST") {
+        const json = await r.json().catch(() => null);
+        console.log("NAT correct attempt response", JSON.stringify(json));
+        return true;
+      }
+      return false;
+    }, { timeout: 10000 });
     await page.getByTestId("save-answer-button").click();
     await attemptPromise;
+    await page.waitForTimeout(200);
+    const body = await page.textContent("body");
+    console.log("NAT page body after correct", body?.slice(0, 2000));
     await expect(page.getByText(/Correct/).first()).toBeVisible({ timeout: 10000 });
-    await page.getByTestId("palette-cell-1").click(); // stay
+    await expect(page.getByTestId("palette-cell-1")).toHaveAttribute("aria-label", /correct/);
   });
   // Second NAT incorrect (new user/session to isolate)
   await withSingleQuestionIntercept(page, async () => {
