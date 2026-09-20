@@ -96,14 +96,17 @@ export interface CreatedSession {
   started_at: string;
 }
 
+// Canonical SessionState is identical to CreatedSession (single public session DTO)
+export type SessionState = CreatedSession;
+
 export interface SessionQuestion {
   id: string;
   body: string;
   type_code: QuestionTypeCode;
+  gate_year: number;
   marks: number;
   difficulty: string;
-  gate_year: number;
-  options: Array<{ id: string; body: string }>;
+  options: Array<{ id: string; body: string; sort_order: number }>;
 }
 
 export interface SessionAttemptView {
@@ -112,17 +115,6 @@ export interface SessionAttemptView {
   is_correct: boolean;
   marks: number;
   time_taken_seconds: number;
-}
-
-export interface SessionState {
-  session_id: string;
-  mode: string;
-  timed: boolean;
-  status: SessionStatus;
-  started_at: string;
-  total_questions: number;
-  questions: SessionQuestion[];
-  attempts: SessionAttemptView[];
 }
 
 export interface AttemptResponse {
@@ -145,6 +137,22 @@ export interface SessionResult {
   per_topic: Array<{ topic_id: string | null; attempted: number; correct: number }>;
   mistakes: string[];
   explanations: Array<{ question_id: string; explanation: string }>;
+  questions: Array<{
+    questionId: string;
+    questionVersionId: string;
+    questionNumber: number;
+    sequence: number;
+    questionType: string;
+    marks: number;
+    difficulty: string;
+    attempted: boolean;
+    correct: boolean;
+    marksAwarded: number;
+    negativeMarksApplied: number;
+    studentAnswer: { selectedAnswers?: string[]; numericAnswer?: number | null };
+    options?: Array<{ id: string; body: string; sortOrder: number; selected: boolean; isCorrect?: boolean }>;
+    correctValue?: number;
+  }>;
 }
 
 // ─── Analytics / dashboard ───────────────────────────────────────────────────

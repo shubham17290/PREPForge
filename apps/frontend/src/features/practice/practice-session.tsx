@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ApiError } from "@/lib/api";
 import { practiceService, questionsService, studentService } from "@/services";
-import type { AttemptResponse, PublicQuestion, SessionState } from "@/types/api";
+import type { AttemptResponse, PublicQuestion, SessionQuestion, SessionState } from "@/types/api";
 import { Button } from "@/components/ui/button";
 import { Badge, difficultyTone, SegmentProgress } from "@/components/ui/card";
 import { ErrorState, Spinner } from "@/components/ui/states";
@@ -20,6 +20,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const { notify } = useToast();
 
   const [state, setState] = useState<SessionState | null>(null);
+  const [questions, setQuestions] = useState<SessionQuestion[]>([]);
   const [meta, setMeta] = useState<Record<string, PublicQuestion>>({});
   const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(true);
@@ -44,7 +45,6 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     try {
       let sessionState: SessionState;
       try {
-        // Start is idempotent while live; builds the server-side pool on first call.
         sessionState = await practiceService.start(sessionId);
       } catch (error) {
         if (error instanceof ApiError && error.status === 409) {
@@ -58,68 +58,14 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         throw error;
       }
 
-      // Fallback: backend may return SessionDTO without questions/attempts (legacy contract).
-      // If questions missing, fetch via dedicated questions endpoint and map backend DTO → frontend SessionQuestion.
-      let normalizedQuestions: SessionState["questions"] = (sessionState.questions as unknown as SessionState["questions"] | undefined) ?? [];
-      const rawQuestions = sessionState.questions as unknown as Array<Record<string, unknown>> | undefined;
-      const needsFetch = !Array.isArray(rawQuestions) || rawQuestions.length === 0;
-      if (needsFetch) {
-        try {
-          const fetched = await practiceService.questions(sessionId);
-          // Map backend SessionQuestionDTO (questionId, questionType, etc.) → frontend SessionQuestion (id, type_code, gate_year)
-          normalizedQuestions = (fetched as unknown as Array<Record<string, unknown>>).map((q) => ({
-            id: (q.id ?? q.questionId ?? q.question_id) as string,
-            body: q.body as string,
-            type_code: (q.type_code ?? q.questionType ?? "mcq") as SessionState["questions"][number]["type_code"],
-            marks: q.marks as number,
-            difficulty: q.difficulty as string,
-            gate_year: (q.gate_year ?? (q as Record<string, unknown>).gateYear ?? 2099) as number,
-            options: (q.options as SessionState["questions"][number]["options"]) ?? [],
-          })) as unknown as SessionState["questions"];
-          // Patch sessionState for downstream
-          (sessionState as unknown as Record<string, unknown>).questions = normalizedQuestions;
-        } catch {
-          normalizedQuestions = [];
-        }
-      } else if (rawQuestions && rawQuestions.length > 0 && !(rawQuestions[0] as Record<string, unknown>).id) {
-        // Normalize shape: backend may use questionId / questionType
-        normalizedQuestions = rawQuestions.map((q) => ({
-          id: (q.id ?? q.questionId ?? q.question_id) as string,
-          body: q.body as string,
-          type_code: (q.type_code ?? q.questionType ?? "mcq") as SessionState["questions"][number]["type_code"],
-          marks: q.marks as number,
-          difficulty: q.difficulty as string,
-          gate_year: (q.gate_year ?? (q as Record<string, unknown>).gateYear ?? 2099) as number,
-          options: (q.options as SessionState["questions"][number]["options"]) ?? [],
-        })) as unknown as SessionState["questions"];
-        (sessionState as unknown as Record<string, unknown>).questions = normalizedQuestions;
-      }
+      setState(sessionState);
 
-      // Normalize snake/camel mismatch from backend SessionDTO (id → session_id, startedAt → started_at)
-      (sessionState as unknown as Record<string, unknown>).session_id ??= (sessionState as unknown as Record<string, unknown>).id ?? (sessionState as unknown as Record<string, unknown>).sessionId ?? sessionId;
-      (sessionState as unknown as Record<string, unknown>).started_at ??= (sessionState as unknown as Record<string, unknown>).startedAt;
-      (sessionState as unknown as Record<string, unknown>).total_questions ??= (sessionState as unknown as Record<string, unknown>).totalQuestions;
+      const fetchedQuestions = await practiceService.questions(sessionId);
+      setQuestions(fetchedQuestions);
+      setResults({});
 
-      const attemptsArray = (sessionState.attempts as unknown as SessionState["attempts"] | undefined) ?? [];
-      setState({ ...sessionState, questions: normalizedQuestions, attempts: attemptsArray } as SessionState);
-
-      const resultsMap: Record<string, AttemptResponse> = {};
-      for (const attempt of attemptsArray) {
-        if (attempt.question_id) {
-          resultsMap[attempt.question_id] = {
-            attempt_id: attempt.attempt_id,
-            question_id: attempt.question_id,
-            is_correct: attempt.is_correct,
-            marks: attempt.marks,
-            time_taken_seconds: attempt.time_taken_seconds,
-          };
-        }
-      }
-      setResults(resultsMap);
-
-      // Enrich header badges (subject/topic) from public question details.
       const details = await Promise.allSettled(
-        (normalizedQuestions as unknown as Array<{ id: string }>).map((item) => questionsService.get((item as unknown as { id: string }).id))
+        fetchedQuestions.map((item) => questionsService.get(item.id))
       );
       const metaMap: Record<string, PublicQuestion> = {};
       details.forEach((entry) => {
@@ -148,7 +94,6 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Elapsed timer ticks every second while the session is live (server anchor).
   useEffect(() => {
     if (!state || state.status !== "in_progress") return;
     const interval = setInterval(() => setNow(Date.now()), 1000);
@@ -166,8 +111,8 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
   async function persistAnswer() {
     if (!state || !question) return;
-    const qid = (question as unknown as Record<string, unknown>).id ?? (question as unknown as Record<string, unknown>).questionId;
-    const draft = drafts[qid as string];
+    const qid = question.id;
+    const draft = drafts[qid];
     if (!draft) {
       notify("Select an answer first", "error");
       return;
@@ -178,10 +123,9 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         3600,
         Math.max(0, Math.floor((now - questionStartRef.current) / 1000))
       );
-      const sid = (state as unknown as Record<string, unknown>).session_id ?? (state as unknown as Record<string, unknown>).id ?? (state as unknown as Record<string, unknown>).sessionId;
-      const result = await practiceService.attempt(sid as string, {
-        question_id: qid as string,
-        answer: draft as Record<string, unknown>,
+      const result = await practiceService.attempt(state.id, {
+        question_id: qid,
+        answer: draft,
         time_taken_seconds: elapsed,
       });
       setResults((currentResults) => ({ ...currentResults, [question.id]: result }));
@@ -230,9 +174,8 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     if (!state) return;
     setCompleting(true);
     try {
-      const sid = (state as unknown as Record<string, unknown>).session_id ?? (state as unknown as Record<string, unknown>).id ?? (state as unknown as Record<string, unknown>).sessionId ?? sessionId;
-      await practiceService.complete(sid as string);
-      router.push(`/results/${sid}`);
+      await practiceService.complete(state.id);
+      router.push(`/results/${state.id}`);
     } catch (error) {
       if (error instanceof ApiError && error.code === "CONFLICT_SESSION_NOT_LIVE") {
         setNotLive("completed");
@@ -282,7 +225,6 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     );
   }
 
-  const questions = state?.questions ?? [];
   const question = questions[current];
   const answeredCount = Object.keys(results).length;
 
@@ -308,7 +250,6 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
   return (
     <div className="mx-auto flex max-w-content flex-col px-4 pb-28 sm:px-8">
-      {/* Sticky header: counter + timer + bookmark + segment progress */}
       <header className="sticky top-[57px] z-20 -mx-4 mb-4 border-b border-line bg-surface/95 px-4 py-2 backdrop-blur sm:-mx-8 sm:px-8">
         <div className="flex items-center justify-between gap-3 py-1">
           <p aria-live="polite" className="text-sm font-semibold">
@@ -346,7 +287,6 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         />
       </header>
 
-      {/* Meta badges row */}
       <div className="flex flex-wrap items-center gap-1.5">
         {questionMeta && <Badge tone="info">{questionMeta.subject.name}</Badge>}
         {questionMeta?.topic && <Badge tone="neutral">{questionMeta.topic.name}</Badge>}
@@ -368,7 +308,6 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         {marked.has(question.id) && <Badge tone="warning">⚑ Marked</Badge>}
       </div>
 
-      {/* Question body */}
       <main className="mt-4 rounded-md2 border border-line bg-surface p-5 shadow-low">
         <p className="whitespace-pre-wrap text-base leading-relaxed">{question.body}</p>
         <div className="mt-6">
@@ -396,7 +335,6 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         )}
       </main>
 
-      {/* Per-question actions */}
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <button
           type="button"
@@ -425,7 +363,6 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         {savedFlash ? "Answer saved ✓" : ""}
       </p>
 
-      {/* Navigation bar: sticky bottom on mobile (Phase 5 §11) */}
       <nav
         aria-label="Question navigation"
         className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 px-4 py-2 backdrop-blur sm:static sm:mt-6 sm:border-0 sm:bg-transparent sm:px-0"
