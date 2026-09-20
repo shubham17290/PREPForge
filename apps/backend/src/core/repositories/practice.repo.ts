@@ -217,11 +217,14 @@ export function listAnswersForSession(sessionId: string) {
     where: { sessionId },
     orderBy: { sequence: "asc" },
     select: {
+      id: true,
       questionVersionId: true,
       sequence: true,
       selectedAnswers: true,
       isCorrect: true,
       marks: true,
+      timeTakenSeconds: true,
+      questionVersion: { select: { questionId: true } },
     },
   });
 }

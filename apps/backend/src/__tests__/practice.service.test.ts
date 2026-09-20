@@ -357,14 +357,29 @@ describe("Practice service", () => {
 
   it("returns student state without grading metadata or answer keys", async () => {
     findSessionMock.mockResolvedValue(makeSession({ status: "in_progress" }));
-    listAnswersMock.mockResolvedValue([{ questionVersionId: "qv-1", sequence: 1, selectedAnswers: {
+    listAnswersMock.mockResolvedValue([{ id: "attempt-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {
       values: ["A"], numericAnswer: null, __answerState: "answered", __markedForReview: true,
       __negativeMarksApplied: 1, correctOptions: ["B"], numericAnswerKey: 42, score: 10, correct: false,
-    }, isCorrect: false, marks: new Prisma.Decimal(0) } ]);
-    expect(await getPracticeSessionAnswers("session-1", "user-1")).toEqual([{
-      questionVersionId: "qv-1", questionNumber: 1, selectedAnswers: ["A"], numericAnswer: null,
-      answerState: "answered", markedForReview: true,
+    }, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 12, questionVersion: { questionId: "q-1" } } as unknown as Awaited<ReturnType<typeof listAnswersForSession>>[number] ]);
+    const result = await getPracticeSessionAnswers("session-1", "user-1");
+    expect(result).toEqual([{
+      questionId: "q-1",
+      questionVersionId: "qv-1",
+      questionNumber: 1,
+      selectedAnswers: ["A"],
+      numericAnswer: null,
+      answerState: "answered",
+      markedForReview: true,
+      isCorrect: false,
+      marks: 0,
+      timeTakenSeconds: 12,
+      attemptId: "attempt-1",
     }]);
+    // Ensure no answer key leak
+    const raw = JSON.stringify(result[0]);
+    expect(raw).not.toMatch(/correctOptions/);
+    expect(raw).not.toMatch(/numericAnswerKey/);
+    expect(raw).not.toMatch(/tolerance/);
     expect(listAnswersMock).toHaveBeenCalledWith("session-1");
   });
 
@@ -1032,6 +1047,7 @@ describe("Practice service", () => {
       const hasDeadlineProp = Object.prototype.hasOwnProperty.call(overrides, "deadline");
       const deadline = hasDeadlineProp ? (overrides.deadline as string | null) : new Date(startedAt.getTime() + durationMs).toISOString();
       const { deadline: _dl, startedAt: _sa, ...restOverrides } = overrides as Record<string, unknown>;
+      void _dl; void _sa;
       const configDeadline = deadline === null ? undefined : deadline;
       return makeSession({
         timed: true,
@@ -1060,6 +1076,7 @@ describe("Practice service", () => {
       const startedAt = overrides.startedAt ?? new Date("2026-01-01T00:00:00Z");
       const durationMs = getTimedDurationMs(totalQuestions);
       const { startedAt: _sa, ...rest } = overrides as Record<string, unknown>;
+      void _sa;
       return makeSession({
         timed: true,
         totalQuestions,
@@ -1078,7 +1095,6 @@ describe("Practice service", () => {
         },
         status: "in_progress",
         ...rest as Partial<SessionRow>,
-        startedAt,
       });
     }
 

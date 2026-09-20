@@ -12,6 +12,7 @@ import type {
   LoginResult,
   MistakeItem,
   Paginated,
+  PersistedAttempt,
   PerformanceOverview,
   PublicQuestion,
   SessionQuestion,
@@ -90,6 +91,7 @@ export const practiceService = {
     sessionId: string,
     body: { question_id: string; answer: Record<string, unknown>; time_taken_seconds: number },
   ) => api.post<AttemptResponse>(`/practice-sessions/${sessionId}/attempts`, body),
+  attempts: (sessionId: string) => api.get<PersistedAttempt[]>(`/practice-sessions/${sessionId}/attempts`),
   complete: (sessionId: string) =>
     api.post<SessionResult>(`/practice-sessions/${sessionId}/complete`, { unanswered_policy: "skipped" }),
   result: (sessionId: string) => api.get<SessionResult>(`/practice-sessions/${sessionId}/result`),

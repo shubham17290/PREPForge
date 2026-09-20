@@ -594,14 +594,20 @@ export async function getPracticeSessionAnswers(sessionId: string, userId: strin
   const answers = await listAnswersForSession(sessionId);
   return answers.map((row) => {
     const raw = row.selectedAnswers;
-    const state = raw !== null && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    const state = raw !== null && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
+    const qv = (row as unknown as { questionVersion?: { questionId: string } }).questionVersion;
     return {
+      questionId: qv?.questionId ?? null,
       questionVersionId: row.questionVersionId,
       questionNumber: row.sequence,
-      selectedAnswers: Array.isArray(raw) ? raw : state.values,
-      numericAnswer: state.numericAnswer,
-      answerState: state.__answerState,
-      markedForReview: state.__markedForReview,
+      selectedAnswers: Array.isArray(raw) ? (raw as unknown as string[]) : (state.values as unknown as string[] | undefined),
+      numericAnswer: (state.numericAnswer as number | null | undefined) ?? null,
+      answerState: state.__answerState as string | undefined,
+      markedForReview: state.__markedForReview as boolean | undefined,
+      isCorrect: (row as unknown as { isCorrect: boolean }).isCorrect,
+      marks: Number((row as unknown as { marks: unknown }).marks ?? 0),
+      timeTakenSeconds: (row as unknown as { timeTakenSeconds: number }).timeTakenSeconds ?? 0,
+      attemptId: (row as unknown as { id: string }).id,
     };
   });
 }

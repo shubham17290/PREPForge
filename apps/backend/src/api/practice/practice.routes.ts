@@ -139,6 +139,14 @@ practiceRouter.get(
 );
 
 practiceRouter.get(
+  "/:id/attempts",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    ok(res, 200, await practiceService.getPracticeSessionAnswers(sessionIdOr404(req.params["id"]), req.principal?.id as string));
+  }),
+);
+
+practiceRouter.get(
   "/:id/result",
   requireAuth,
   asyncHandler(async (req, res) => {

@@ -118,6 +118,20 @@ export interface SessionAttemptView {
   time_taken_seconds: number;
 }
 
+export interface PersistedAttempt {
+  questionId: string | null;
+  questionVersionId: string;
+  questionNumber: number;
+  selectedAnswers: string[] | null;
+  numericAnswer: number | null;
+  answerState?: string;
+  markedForReview?: boolean;
+  isCorrect: boolean;
+  marks: number;
+  timeTakenSeconds: number;
+  attemptId: string;
+}
+
 export interface AttemptResponse {
   attempt_id: string;
   question_id: string;

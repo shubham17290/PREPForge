@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ApiError } from "@/lib/api";
 import { practiceService, questionsService, studentService } from "@/services";
-import type { AttemptResponse, PublicQuestion, SessionQuestion, SessionState } from "@/types/api";
+import type { AttemptResponse, PersistedAttempt, PublicQuestion, SessionQuestion, SessionState } from "@/types/api";
 import { Button } from "@/components/ui/button";
 import { Badge, difficultyTone, SegmentProgress } from "@/components/ui/card";
 import { ErrorState, Spinner } from "@/components/ui/states";
@@ -62,7 +62,60 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
       const fetchedQuestions = await practiceService.questions(sessionId);
       setQuestions(fetchedQuestions);
-      setResults({});
+
+      // Rehydrate persisted attempts (idempotent, safe for in_progress)
+      let persisted: PersistedAttempt[] = [];
+      try {
+        persisted = await practiceService.attempts(sessionId);
+      } catch {
+        persisted = [];
+      }
+
+      const hydratedDrafts: Record<string, AnswerDraft> = {};
+      const hydratedResults: Record<string, AttemptResponse> = {};
+      const hydratedMarked = new Set<string>();
+
+      // Map questionId -> question for type-aware draft reconstruction (strip correct answer/tolerance)
+      const questionMap = new Map(fetchedQuestions.map((q) => [q.id, q]));
+      for (const attempt of persisted) {
+        const qid = attempt.questionId as string | null;
+        if (!qid || !questionMap.has(qid)) continue;
+        const question = questionMap.get(qid)!;
+        // Reconstruct draft from persisted selectedAnswers/numericAnswer (do not expose correct answer)
+        let draft: AnswerDraft = null;
+        const selected = attempt.selectedAnswers as unknown as string[] | null;
+        const numeric = attempt.numericAnswer as unknown as number | null;
+        if (numeric !== null && numeric !== undefined) {
+          draft = { value: String(numeric) };
+        } else if (selected && Array.isArray(selected) && selected.length > 0) {
+          if (question.type_code === "msq") {
+            draft = { option_ids: selected };
+          } else {
+            // mcq single
+            draft = selected.length === 1 ? { option_id: selected[0] } : { option_ids: selected };
+          }
+        }
+        if (draft) hydratedDrafts[qid] = draft;
+        // Hydrate correctness badge only from persisted isCorrect/marks (already computed, not answer key)
+        const isCorrect = attempt.isCorrect as boolean | undefined;
+        const marks = attempt.marks as number;
+        const attemptId = attempt.attemptId as string;
+        const timeTaken = attempt.timeTakenSeconds as number;
+        if (typeof isCorrect === "boolean") {
+          hydratedResults[qid] = {
+            attempt_id: attemptId,
+            question_id: qid,
+            is_correct: isCorrect,
+            marks,
+            time_taken_seconds: timeTaken,
+          };
+        }
+        if (attempt.markedForReview) hydratedMarked.add(qid);
+      }
+
+      setDrafts(hydratedDrafts);
+      setResults(hydratedResults);
+      setMarked(hydratedMarked);
 
       const details = await Promise.allSettled(
         fetchedQuestions.map((item) => questionsService.get(item.id))
@@ -100,8 +153,11 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     return () => clearInterval(interval);
   }, [state]);
 
-  const elapsedSeconds = useMemo(() => {
+  const displaySeconds = useMemo(() => {
     if (!state) return 0;
+    if (state.timed && state.expires_at) {
+      return Math.max(0, Math.floor((new Date(state.expires_at).getTime() - now) / 1000));
+    }
     return Math.max(0, Math.floor((now - new Date(state.started_at).getTime()) / 1000));
   }, [state, now]);
 
@@ -262,7 +318,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
               }`}
               data-testid="timer"
             >
-              ⏱ {formatSeconds(elapsedSeconds)}
+              ⏱ {formatSeconds(displaySeconds)}
             </span>
             <button
               type="button"
