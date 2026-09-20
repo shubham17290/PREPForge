@@ -95,6 +95,11 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         (sessionState as unknown as Record<string, unknown>).questions = normalizedQuestions;
       }
 
+      // Normalize snake/camel mismatch from backend SessionDTO (id → session_id, startedAt → started_at)
+      (sessionState as unknown as Record<string, unknown>).session_id ??= (sessionState as unknown as Record<string, unknown>).id ?? (sessionState as unknown as Record<string, unknown>).sessionId ?? sessionId;
+      (sessionState as unknown as Record<string, unknown>).started_at ??= (sessionState as unknown as Record<string, unknown>).startedAt;
+      (sessionState as unknown as Record<string, unknown>).total_questions ??= (sessionState as unknown as Record<string, unknown>).totalQuestions;
+
       const attemptsArray = (sessionState.attempts as unknown as SessionState["attempts"] | undefined) ?? [];
       setState({ ...sessionState, questions: normalizedQuestions, attempts: attemptsArray } as SessionState);
 
@@ -225,8 +230,9 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     if (!state) return;
     setCompleting(true);
     try {
-      await practiceService.complete(state.session_id);
-      router.push(`/results/${state.session_id}`);
+      const sid = (state as unknown as Record<string, unknown>).session_id ?? (state as unknown as Record<string, unknown>).id ?? (state as unknown as Record<string, unknown>).sessionId ?? sessionId;
+      await practiceService.complete(sid as string);
+      router.push(`/results/${sid}`);
     } catch (error) {
       if (error instanceof ApiError && error.code === "CONFLICT_SESSION_NOT_LIVE") {
         setNotLive("completed");
