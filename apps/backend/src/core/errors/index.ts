@@ -25,6 +25,7 @@ const ErrorCodes = {
   CONFLICT_CODE_EXISTS: "CONFLICT_CODE_EXISTS",
   NO_MATCHING_QUESTIONS: "NO_MATCHING_QUESTIONS",
   QUESTION_NOT_IN_SESSION: "QUESTION_NOT_IN_SESSION",
+  SESSION_EXPIRED: "SESSION_EXPIRED",
   INVALID_ANSWER: "INVALID_ANSWER",
   RATE_LIMITED: "RATE_LIMITED",
   INTERNAL_ERROR: "INTERNAL_ERROR",
@@ -85,6 +86,9 @@ export const errors = {
   },
   questionNotInSession(): AppError {
     return new AppError(422, ErrorCodes.QUESTION_NOT_IN_SESSION, "Question is not part of this session pool.");
+  },
+  sessionExpired(msg = "Timed session deadline has passed. No further attempts accepted."): AppError {
+    return new AppError(409, ErrorCodes.SESSION_EXPIRED, msg);
   },
   rateLimited(retryAfterSeconds: number): AppError {
     return new AppError(429, ErrorCodes.RATE_LIMITED, "Too many requests. Please retry later.", [], {

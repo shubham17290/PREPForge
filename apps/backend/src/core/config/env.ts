@@ -48,6 +48,7 @@ export const config = {
     maxQuestions: 50,
     defaultQuestions: positiveInt(process.env.PRACTICE_DEFAULT_COUNT, 20),
     abandonWindowMs: positiveInt(process.env.PRACTICE_ABANDON_HOURS, 24) * 60 * 60 * 1000,
+    timedSecondsPerQuestion: positiveInt(process.env.PRACTICE_TIMED_SECONDS_PER_QUESTION, 120),
   },
 
   analytics: {

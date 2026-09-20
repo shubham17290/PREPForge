@@ -15,6 +15,8 @@ export interface SessionConfig {
   pool: string[] | null;
   frozenPoolSnapshot?: Prisma.InputJsonValue;
   selectionMetadata?: Prisma.InputJsonValue;
+  deadline?: string;
+  timedDurationMs?: number;
 }
 
 export function parseSessionConfig(config: unknown): SessionConfig {
@@ -30,6 +32,8 @@ export function parseSessionConfig(config: unknown): SessionConfig {
     pool: value.pool ?? null,
     frozenPoolSnapshot: value.frozenPoolSnapshot,
     selectionMetadata: value.selectionMetadata,
+    deadline: value.deadline,
+    timedDurationMs: value.timedDurationMs,
   };
 }
 
@@ -42,6 +46,7 @@ export function createSession(input: {
   status?: string;
   frozenPoolSnapshot?: Prisma.InputJsonValue;
   selectionMetadata?: Prisma.InputJsonValue;
+  startedAt?: Date;
 }) {
   const config = {
     ...input.config,
@@ -56,6 +61,7 @@ export function createSession(input: {
       timed: input.timed,
       totalQuestions: input.totalQuestions,
       status: input.status ?? "in_progress",
+      ...(input.startedAt ? { startedAt: input.startedAt } : {}),
     },
   });
 }
