@@ -569,6 +569,65 @@ describe("Practice service", () => {
     expect(result.payload.marks).toBe(2);
   });
 
+  it.each(["10", "1.5", "1.5e3", "1.5e-3"])("recordAttemptRoute accepts valid NAT string '%s'", async (val) => {
+    findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
+    // Use a snapshot where numeric answer is the parsed value itself for this test
+    const numericVal = Number(val);
+    getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
+      makeQuestionVersionWithSnapshot("qv-1", {
+        questionType: { code: "nat", hasOptions: false, hasNumeric: true, supportsMultiple: false },
+        numericAnswers: [{ numericValue: numericVal, toleranceAbs: 0.01, toleranceRel: 0, unit: "", precision: 2 }],
+        marks: 2,
+        negativeMarks: 0.5,
+      }),
+    ]);
+    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 30, answeredAt: new Date(), responseVersion: 1 });
+
+    const result = await recordAttemptRoute("session-1", "user-1", {
+      question_id: "q-1",
+      answer: { value: val },
+      time_taken_seconds: 30,
+    });
+
+    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
+      questionVersionId: "qv-1",
+      numericAnswer: numericVal,
+    }));
+    expect(result.payload.is_correct).toBe(true);
+  });
+
+  it.each(["", "abc", "1abc", "NaN", "Infinity", "inf"])("recordAttemptRoute rejects invalid NAT string '%s'", async (val) => {
+    findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
+    getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
+      makeQuestionVersionWithSnapshot("qv-1", makeNATSnapshot()),
+    ]);
+
+    await expect(
+      recordAttemptRoute("session-1", "user-1", {
+        question_id: "q-1",
+        answer: { value: val },
+        time_taken_seconds: 30,
+      })
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    expect(upsertAnswerMock).not.toHaveBeenCalled();
+  });
+
+  it.each([NaN, Infinity, -Infinity])("recordAttemptRoute rejects invalid NAT numeric %s", async (val) => {
+    findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
+    getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
+      makeQuestionVersionWithSnapshot("qv-1", makeNATSnapshot()),
+    ]);
+
+    await expect(
+      recordAttemptRoute("session-1", "user-1", {
+        question_id: "q-1",
+        answer: { value: val },
+        time_taken_seconds: 30,
+      })
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    expect(upsertAnswerMock).not.toHaveBeenCalled();
+  });
+
   it("recordAttemptRoute updates existing answer instead of duplicating", async () => {
     findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
     getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([

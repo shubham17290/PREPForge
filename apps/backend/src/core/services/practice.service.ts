@@ -355,8 +355,29 @@ export async function recordAttemptRoute(sessionId: string, userId: string, inpu
       selectedAnswers = [answer.option_id];
     } else if ("option_ids" in answer && Array.isArray(answer.option_ids)) {
       selectedAnswers = answer.option_ids as string[];
-    } else if ("value" in answer && typeof answer.value === "number") {
-      numericAnswer = answer.value;
+    } else if ("value" in answer) {
+      const raw = (answer as Record<string, unknown>).value;
+      if (typeof raw === "number") {
+        if (!Number.isFinite(raw)) {
+          throw errors.validation([{ field: "answer.value", code: "VALIDATION_INVALID_VALUE", message: "Numeric answer must be a finite number." }]);
+        }
+        numericAnswer = raw;
+      } else if (typeof raw === "string") {
+        const trimmed = raw.trim();
+        if (trimmed.length === 0) {
+          throw errors.validation([{ field: "answer.value", code: "VALIDATION_INVALID_VALUE", message: "Numeric answer must not be empty." }]);
+        }
+        if (!/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(trimmed)) {
+          throw errors.validation([{ field: "answer.value", code: "VALIDATION_INVALID_VALUE", message: "Numeric answer must be a valid number." }]);
+        }
+        const parsed = Number(trimmed);
+        if (!Number.isFinite(parsed)) {
+          throw errors.validation([{ field: "answer.value", code: "VALIDATION_INVALID_VALUE", message: "Numeric answer must be a finite number." }]);
+        }
+        numericAnswer = parsed;
+      } else if (raw !== undefined && raw !== null) {
+        throw errors.validation([{ field: "answer.value", code: "VALIDATION_INVALID_VALUE", message: "Numeric answer must be a number or numeric string." }]);
+      }
     }
   }
 
