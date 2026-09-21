@@ -247,8 +247,8 @@ test("History: filter by status Completed → only completed shown", async ({ pa
   await expect(page.getByTestId("history-item")).toHaveCount(2, { timeout: 10000 });
   await page.getByTestId("filter-status-completed").click();
   await expect(page.getByTestId("history-item")).toHaveCount(1, { timeout: 10000 });
-  await expect(page.getByText("Completed")).toBeVisible();
-  await expect(page.getByText("In Progress")).not.toBeVisible();
+  await expect(page.getByTestId("history-item").getByText("Completed")).toBeVisible();
+  await expect(page.getByTestId("history-item").getByText("In Progress")).not.toBeVisible();
 });
 
 test("History: in_progress card → Resume navigates to /practice/{id}", async ({ page }) => {
