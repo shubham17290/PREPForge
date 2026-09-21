@@ -9,6 +9,7 @@ import type {
   BookmarkItem,
   CreatedSession,
   CurrentUser,
+  DifficultyItem,
   HistoryItem,
   LoginResult,
   MistakeItem,
@@ -23,6 +24,8 @@ import type {
   SubjectSummary,
   TopicPerformance,
   TopicSummary,
+  TrendPoint,
+  TypeItem,
   WeakTopic,
 } from "@/types/api";
 
@@ -34,6 +37,7 @@ export type {
   AuditEntry,
   BookmarkItem,
   CreatedSession,
+  DifficultyItem,
   HistoryItem,
   LoginResult,
   MistakeItem,
@@ -46,6 +50,8 @@ export type {
   SubjectSummary,
   TopicPerformance,
   TopicSummary,
+  TrendPoint,
+  TypeItem,
   WeakTopic,
 };
 
@@ -116,6 +122,9 @@ export const analyticsService = {
   topics: (page = 1) => api.get<Paginated<TopicPerformance>>(`/performance/topics${qs({ page })}`),
   dashboardSummary: () => api.get<PerformanceOverview>("/dashboard/summary"),
   dashboardWeak: (limit = 5) => api.get<WeakTopic[]>(`/dashboard/weak${qs({ limit })}`),
+  difficulty: () => api.get<Paginated<DifficultyItem>>("/performance/difficulty"),
+  types: () => api.get<Paginated<TypeItem>>("/performance/types"),
+  trend: (weeks = 12) => api.get<{ points: TrendPoint[] }>(`/performance/trend${qs({ weeks })}`),
 };
 
 // ─── Admin ───────────────────────────────────────────────────────────────────

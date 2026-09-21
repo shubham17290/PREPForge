@@ -19,6 +19,7 @@ export const NAV = [
   { href: "/history", label: "History" },
   { href: "/bookmarks", label: "Bookmarks" },
   { href: "/mistakes", label: "Mistakes" },
+  { href: "/analytics", label: "Analytics" },
 ] as const;
 
 export const ADMIN_NAV = { href: "/admin", label: "Admin" };

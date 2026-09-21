@@ -124,3 +124,40 @@ analyticsRouter.get(
     ok(res, 200, await analyticsService.dashboardWeakTopics(req.principal?.id as string, limit));
   }),
 );
+
+analyticsRouter.get(
+  "/performance/difficulty",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const v = new Validator(req.query);
+    v.strictKeys([]);
+    v.finish();
+    const result = await analyticsService.performanceDifficulty(req.principal?.id as string);
+    ok(res, 200, { items: result.items, meta: result.meta });
+  }),
+);
+
+analyticsRouter.get(
+  "/performance/types",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const v = new Validator(req.query);
+    v.strictKeys([]);
+    v.finish();
+    const result = await analyticsService.performanceByType(req.principal?.id as string);
+    ok(res, 200, { items: result.items, meta: result.meta });
+  }),
+);
+
+analyticsRouter.get(
+  "/performance/trend",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const v = new Validator(req.query);
+    v.strictKeys(["weeks"]);
+    const weeks = v.int("weeks", { min: 1, max: 52 }) ?? 12;
+    v.finish();
+    const result = await analyticsService.performanceTrend(req.principal?.id as string, weeks);
+    ok(res, 200, { points: result.points });
+  }),
+);

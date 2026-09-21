@@ -224,6 +224,29 @@ export interface WeakTopic {
   recommendation: { mode: string; filters: { topic_id?: string }; timed: boolean };
 }
 
+export interface DifficultyItem {
+  difficulty: string;
+  attempts: number;
+  correct: number;
+  accuracy: number;
+  avg_time_s: number;
+}
+
+export interface TypeItem {
+  type_code: string;
+  attempts: number;
+  correct: number;
+  accuracy: number;
+  avg_time_s: number;
+}
+
+export interface TrendPoint {
+  week: string;
+  attempts: number;
+  accuracy: number;
+  avg_time_s: number;
+}
+
 // ─── Bookmarks / mistakes ────────────────────────────────────────────────────
 export interface BookmarkItem {
   id: string;

@@ -198,3 +198,98 @@ export async function dashboardWeakTopics(userId: string, limit: number) {
 
   return ranked;
 }
+
+export interface DifficultyItem {
+  difficulty: string;
+  attempts: number;
+  correct: number;
+  accuracy: number;
+  avg_time_s: number;
+}
+
+export async function performanceDifficulty(
+  userId: string,
+): Promise<{ items: DifficultyItem[]; meta: { page: number; page_size: number; total: number } }> {
+  const facts = await analyticsRepo.attemptFactsForUser(userId);
+  const stats = new Map<string | null, GroupStats>();
+  fold(stats, facts, (row) => row.difficulty ?? "unknown");
+
+  const all: DifficultyItem[] = [...stats.entries()].map(([difficulty, entry]) => ({
+    difficulty: difficulty as string,
+    attempts: entry.attempts,
+    correct: entry.correct,
+    accuracy: accuracyOf(entry),
+    avg_time_s: Math.round(entry.total_time_s / entry.attempts),
+  }));
+  all.sort((a, b) => a.difficulty.localeCompare(b.difficulty));
+
+  return { items: all, meta: { page: 1, page_size: 100, total: all.length } };
+}
+
+export interface TypeItem {
+  type_code: string;
+  attempts: number;
+  correct: number;
+  accuracy: number;
+  avg_time_s: number;
+}
+
+export async function performanceByType(
+  userId: string,
+): Promise<{ items: TypeItem[]; meta: { page: number; page_size: number; total: number } }> {
+  const facts = await analyticsRepo.attemptFactsForUser(userId);
+  const stats = new Map<string | null, GroupStats>();
+  fold(stats, facts, (row) => row.questionTypeCode ?? "unknown");
+
+  const all: TypeItem[] = [...stats.entries()].map(([type, entry]) => ({
+    type_code: type as string,
+    attempts: entry.attempts,
+    correct: entry.correct,
+    accuracy: accuracyOf(entry),
+    avg_time_s: Math.round(entry.total_time_s / entry.attempts),
+  }));
+  all.sort((a, b) => a.type_code.localeCompare(b.type_code));
+
+  return { items: all, meta: { page: 1, page_size: 100, total: all.length } };
+}
+
+export interface TrendPoint {
+  week: string;
+  attempts: number;
+  accuracy: number;
+  avg_time_s: number;
+}
+
+function isoWeekKey(date: Date): string {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const year = d.getUTCFullYear();
+  const yearStart = new Date(Date.UTC(year, 0, 1));
+  const week = Math.ceil(((d.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
+  return `${year}-W${String(week).padStart(2, "0")}`;
+}
+
+export async function performanceTrend(
+  userId: string,
+  weeks = 12,
+): Promise<{ points: TrendPoint[] }> {
+  const facts = await analyticsRepo.attemptFactsForUser(userId);
+  const stats = new Map<string, GroupStats>();
+  fold(stats, facts, (row) => isoWeekKey(row.answeredAt));
+
+  const sortedKeys = [...stats.keys()].filter((k): k is string => k !== null).sort();
+  const recentKeys = sortedKeys.slice(-weeks);
+
+  const points: TrendPoint[] = recentKeys.map((week) => {
+    const entry = stats.get(week)!;
+    return {
+      week,
+      attempts: entry.attempts,
+      accuracy: accuracyOf(entry),
+      avg_time_s: Math.round(entry.total_time_s / entry.attempts),
+    };
+  });
+
+  return { points };
+}

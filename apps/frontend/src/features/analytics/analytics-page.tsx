@@ -12,6 +12,9 @@ export function AnalyticsPage() {
   const subjects = useApi(() => analyticsService.subjects(1), []);
   const topics = useApi(() => analyticsService.topics(1), []);
   const weak = useApi(() => analyticsService.dashboardWeak(10), []);
+  const difficulty = useApi(() => analyticsService.difficulty(), []);
+  const types = useApi(() => analyticsService.types(), []);
+  const trend = useApi(() => analyticsService.trend(12), []);
 
   const loading = overview.loading || subjects.loading || topics.loading;
   const error = overview.error;
@@ -65,6 +68,81 @@ export function AnalyticsPage() {
           {topicItems.length === 0 && <p className="py-4 text-center text-sm text-muted">No data yet.</p>}
         </Card>
       </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardTitle>Accuracy by difficulty</CardTitle>
+          {difficulty.loading ? (
+            <SkeletonList rows={3} />
+          ) : difficulty.error ? (
+            <ErrorState error={difficulty.error} retry={difficulty.retry} />
+          ) : (
+            <>
+              <BarRows
+                items={(difficulty.data?.items ?? []).map((d) => ({
+                  id: d.difficulty,
+                  label: d.difficulty,
+                  accuracy: d.accuracy,
+                  attempts: d.attempts,
+                  extra: `avg ${formatSeconds(d.avg_time_s)}`,
+                }))}
+              />
+              {(difficulty.data?.items ?? []).length === 0 && <p className="py-4 text-center text-sm text-muted">No data yet.</p>}
+            </>
+          )}
+        </Card>
+
+        <Card>
+          <CardTitle>Accuracy by question type</CardTitle>
+          {types.loading ? (
+            <SkeletonList rows={3} />
+          ) : types.error ? (
+            <ErrorState error={types.error} retry={types.retry} />
+          ) : (
+            <>
+              <BarRows
+                items={(types.data?.items ?? []).map((t) => ({
+                  id: t.type_code,
+                  label: t.type_code.toUpperCase(),
+                  accuracy: t.accuracy,
+                  attempts: t.attempts,
+                  extra: `avg ${formatSeconds(t.avg_time_s)}`,
+                }))}
+              />
+              {(types.data?.items ?? []).length === 0 && <p className="py-4 text-center text-sm text-muted">No data yet.</p>}
+            </>
+          )}
+        </Card>
+      </div>
+
+      <Card className="mt-6">
+        <CardTitle>Accuracy trend (last 12 weeks)</CardTitle>
+        {trend.loading ? (
+          <SkeletonList rows={3} />
+        ) : trend.error ? (
+          <ErrorState error={trend.error} retry={trend.retry} />
+        ) : (trend.data?.points ?? []).length === 0 ? (
+          <p className="py-4 text-center text-sm text-muted">No trend data yet.</p>
+        ) : (
+          <div className="flex items-end gap-1 py-2" role="img" aria-label="Accuracy trend">
+            {(trend.data?.points ?? []).map((p) => {
+              const h = Math.round(p.accuracy * 100);
+              return (
+                <div key={p.week} className="flex flex-1 flex-col items-center gap-1">
+                  <div
+                    className={`w-full rounded-t ${h >= 60 ? "bg-success" : h >= 45 ? "bg-warning" : "bg-danger"}`}
+                    style={{ height: `${Math.max(h, 4)}px` }}
+                    title={`${p.week}: ${h}% · ${p.attempts}Q`}
+                  />
+                  <span className="text-[10px] text-muted">{p.week.slice(5)}</span>
+                  <span className="text-[10px] font-medium">{h}%</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <p className="mt-2 text-xs text-muted">Weeks oldest → newest. Hover/tilt for details — bars show accuracy, label shows week.</p>
+      </Card>
 
       <Card className="mt-6 border-warning/40">
         <CardTitle>Weak topics &amp; recommendations</CardTitle>

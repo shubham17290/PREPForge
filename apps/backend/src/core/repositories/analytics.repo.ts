@@ -8,6 +8,9 @@ export interface AttemptFactRow {
   answeredAt: Date;
   subjectId: string;
   topicId: string | null;
+  questionId: string;
+  difficulty: string;
+  questionTypeCode: string;
 }
 
 /** Per-user attempt facts for on-the-fly analytics (no pre-aggregation, Phase 4 §11). */
@@ -21,7 +24,17 @@ export async function attemptFactsForUser(userId: string): Promise<AttemptFactRo
       timeTakenSeconds: true,
       answeredAt: true,
       questionVersion: {
-        select: { question: { select: { subjectId: true, topicId: true } } },
+        select: {
+          question: {
+            select: {
+              id: true,
+              subjectId: true,
+              topicId: true,
+              difficulty: true,
+              questionType: { select: { code: true } },
+            },
+          },
+        },
       },
     },
   });
@@ -31,6 +44,9 @@ export async function attemptFactsForUser(userId: string): Promise<AttemptFactRo
     answeredAt: row.answeredAt,
     subjectId: row.questionVersion.question.subjectId,
     topicId: row.questionVersion.question.topicId,
+    questionId: row.questionVersion.question.id,
+    difficulty: row.questionVersion.question.difficulty ?? "unknown",
+    questionTypeCode: row.questionVersion.question.questionType.code ?? "unknown",
   }));
 }
 
