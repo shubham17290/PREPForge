@@ -9,6 +9,7 @@ import type {
   BookmarkItem,
   CreatedSession,
   CurrentUser,
+  HistoryItem,
   LoginResult,
   MistakeItem,
   Paginated,
@@ -33,6 +34,7 @@ export type {
   AuditEntry,
   BookmarkItem,
   CreatedSession,
+  HistoryItem,
   LoginResult,
   MistakeItem,
   Paginated,
@@ -95,6 +97,8 @@ export const practiceService = {
   complete: (sessionId: string) =>
     api.post<SessionResult>(`/practice-sessions/${sessionId}/complete`, { unanswered_policy: "skipped" }),
   result: (sessionId: string) => api.get<SessionResult>(`/practice-sessions/${sessionId}/result`),
+  history: (params: { page?: number; page_size?: number; status?: string; mode?: string } = {}) =>
+    api.get<Paginated<HistoryItem>>(`/practice-sessions${qs(params as Record<string, string | number | undefined>)}`),
 };
 
 // ─── Bookmarks / mistakes / analytics / dashboard ────────────────────────────

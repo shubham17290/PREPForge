@@ -1,11 +1,11 @@
 // PHASE 8 — Practice sessions API (Phase 4 §2.4, §3.2.5–3.2.8, §8)
 import { Router } from "express";
 import { requireAuth } from "../../core/middleware/auth";
-import { DIFFICULTIES, PRACTICE_MODE_CODES, QUESTION_TYPE_CODES } from "../../core/config/env";
+import { DIFFICULTIES, PRACTICE_MODE_CODES, QUESTION_TYPE_CODES, SESSION_STATUSES } from "../../core/config/env";
 import { isUuid, Validator } from "../../core/validation/schema";
 import { errors } from "../../core/errors";
 import * as practiceService from "../../core/services/practice.service";
-import { asyncHandler, ok } from "../../core/utils/http";
+import { asyncHandler, ok, pageParams, paginationMeta } from "../../core/utils/http";
 
 export const practiceRouter = Router();
 
@@ -61,6 +61,32 @@ practiceRouter.post(
       questionCount: questionCount ?? 20,
     });
     ok(res, 201, data);
+  }),
+);
+
+practiceRouter.get(
+  "/",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const v = new Validator(req.query);
+    v.strictKeys(["page", "page_size", "status", "mode"]);
+    const status = v.string("status");
+    const mode = v.string("mode");
+    v.finish();
+    if (status !== undefined && !(SESSION_STATUSES as readonly string[]).includes(status)) {
+      throw errors.validation([{ field: "status", code: "VALIDATION_INVALID_VALUE", message: "Invalid status. Allowed: in_progress, submitted, completed, abandoned." }]);
+    }
+    if (mode !== undefined && !(PRACTICE_MODE_CODES as readonly string[]).includes(mode)) {
+      throw errors.validation([{ field: "mode", code: "VALIDATION_INVALID_VALUE", message: "Invalid mode. Allowed: subject, topic, year, difficulty, mistake, custom." }]);
+    }
+    const query = pageParams(req.query["page"], req.query["page_size"]);
+    const { items, total } = await practiceService.listPracticeSessions(req.principal?.id as string, {
+      page: query.page,
+      pageSize: query.pageSize,
+      ...(status ? { status } : {}),
+      ...(mode ? { mode } : {}),
+    });
+    ok(res, 200, { items, meta: paginationMeta(query, total) });
   }),
 );
 

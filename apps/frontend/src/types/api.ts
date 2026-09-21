@@ -170,6 +170,19 @@ export interface SessionResult {
   }>;
 }
 
+export interface HistoryItem {
+  id: string;
+  mode: string;
+  timed: boolean;
+  total_questions: number;
+  status: SessionStatus;
+  started_at: string;
+  ended_at: string | null;
+  expires_at: string | null;
+  score: { total_marks: number; max_marks: number; negative_marks: number } | null;
+  summary: { attempted: number; correct: number; incorrect: number; skipped: number } | null;
+}
+
 // ─── Analytics / dashboard ───────────────────────────────────────────────────
 export interface PerformanceOverview {
   total_attempts: number;

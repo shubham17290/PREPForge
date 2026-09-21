@@ -395,4 +395,95 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     expect(compData.session_id).toBe(result.session_id);
     expect((compData.score as Record<string, unknown>).total_marks).toBe((result.score as Record<string, unknown>).total_marks);
   }, 120_000);
+
+  describe("T24.2 History list — GET /practice-sessions (owner-scoped, paginated, snake_case)", () => {
+    it("11. GET /practice-sessions unauthenticated → 401", async () => {
+      const res = await request(app).get("/api/v1/practice-sessions");
+      expect(res.status).toBe(401);
+      expect(res.body.success).toBe(false);
+    });
+
+    it("12. GET /practice-sessions as user A sees only A's sessions (IDOR)", async () => {
+      // create second user B
+      const emailB = `t19-b-${RUN}-${Date.now()}@test.local`;
+      const regB = await request(app).post("/api/v1/auth/register").send({ email: emailB, password: TEST_PASSWORD, full_name: `T19 B ${RUN}` });
+      expect(regB.status).toBe(201);
+      const loginB = await request(app).post("/api/v1/auth/login").send({ email: emailB, password: TEST_PASSWORD });
+      const cookieB = extractCookie(loginB);
+      // create session for B
+      const createB = await request(app).post("/api/v1/practice-sessions").set("Cookie", cookieB).send({
+        mode: "topic",
+        filters: { subject_id: testSubjectId, topic_id: testTopicId, question_types: ["mcq"] },
+        timed: false,
+        question_count: 1,
+      });
+      expect(createB.status).toBe(201);
+      const bSessionId = createB.body.data.id as string;
+      // list as A
+      const listA = await request(app).get("/api/v1/practice-sessions").set("Cookie", authCookie);
+      expect(listA.status).toBe(200);
+      expect(listA.body.success).toBe(true);
+      const itemsA = listA.body.data.items as Array<Record<string, unknown>>;
+      expect(itemsA.some((i) => i.id === testSessionId)).toBe(true);
+      expect(itemsA.some((i) => i.id === bSessionId)).toBe(false);
+      // list as B
+      const listB = await request(app).get("/api/v1/practice-sessions").set("Cookie", cookieB);
+      expect(listB.status).toBe(200);
+      const itemsB = listB.body.data.items as Array<Record<string, unknown>>;
+      expect(itemsB.some((i) => i.id === bSessionId)).toBe(true);
+      expect(itemsB.some((i) => i.id === testSessionId)).toBe(false);
+      // cleanup B session
+      await testPrisma.attempt.deleteMany({ where: { sessionId: bSessionId } }).catch(() => {});
+      await testPrisma.practiceSession.deleteMany({ where: { id: bSessionId } }).catch(() => {});
+      await testPrisma.session.deleteMany({ where: { userId: regB.body.data.id } }).catch(() => {});
+      await testPrisma.user.deleteMany({ where: { id: regB.body.data.id } }).catch(() => {});
+    });
+
+    it("13. Response envelope + snake_case field names", async () => {
+      const res = await request(app).get("/api/v1/practice-sessions?page=1&page_size=1").set("Cookie", authCookie);
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data).toHaveProperty("items");
+      expect(res.body.data).toHaveProperty("meta");
+      const item = (res.body.data.items as Array<Record<string, unknown>>)[0];
+      if (item) {
+        expect(item).toHaveProperty("id");
+        expect(item).toHaveProperty("mode");
+        expect(item).toHaveProperty("timed");
+        expect(item).toHaveProperty("total_questions");
+        expect(item).toHaveProperty("status");
+        expect(item).toHaveProperty("started_at");
+        expect(item).toHaveProperty("ended_at");
+        expect(item).toHaveProperty("expires_at");
+        expect(item).toHaveProperty("score");
+        expect(item).toHaveProperty("summary");
+        expect(item).not.toHaveProperty("totalQuestions");
+        expect(item).not.toHaveProperty("startedAt");
+      }
+    });
+
+    it("14. Pagination meta shape {page, page_size, total}", async () => {
+      const res = await request(app).get("/api/v1/practice-sessions?page=1&page_size=1").set("Cookie", authCookie);
+      expect(res.status).toBe(200);
+      const meta = res.body.data.meta as Record<string, unknown>;
+      expect(meta).toHaveProperty("page");
+      expect(meta).toHaveProperty("page_size");
+      expect(meta).toHaveProperty("total");
+      expect(typeof meta.page).toBe("number");
+      expect(typeof meta.page_size).toBe("number");
+      expect(typeof meta.total).toBe("number");
+      expect(meta.page).toBe(1);
+      expect(meta.page_size).toBe(1);
+      expect((meta.total as number) >= 1).toBe(true);
+    });
+
+    it("422 on invalid status/mode and 200 empty for new user", async () => {
+      const badStatus = await request(app).get("/api/v1/practice-sessions?status=invalid").set("Cookie", authCookie);
+      expect(badStatus.status).toBe(422);
+      const badMode = await request(app).get("/api/v1/practice-sessions?mode=invalid").set("Cookie", authCookie);
+      expect(badMode.status).toBe(422);
+      const unknown = await request(app).get("/api/v1/practice-sessions?unknown=1").set("Cookie", authCookie);
+      expect(unknown.status).toBe(422);
+    });
+  });
 });

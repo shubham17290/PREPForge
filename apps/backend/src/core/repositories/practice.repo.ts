@@ -66,6 +66,28 @@ export function createSession(input: {
   });
 }
 
+export async function listSessionsForUser(
+  userId: string,
+  params: { page: number; pageSize: number; status?: string; mode?: string },
+): Promise<{ rows: Array<{ id: string; userId: string; modeId: string; config: unknown; timed: boolean; totalQuestions: number; status: string; startedAt: Date; endedAt: Date | null; abandonedAt: Date | null; score: unknown; mode: { code: string } }>; total: number }> {
+  const where: Prisma.PracticeSessionWhereInput = {
+    userId,
+    ...(params.status ? { status: params.status } : {}),
+    ...(params.mode ? { mode: { code: params.mode } } : {}),
+  };
+  const [rows, total] = await prisma.$transaction([
+    prisma.practiceSession.findMany({
+      where,
+      orderBy: { startedAt: "desc" },
+      skip: (params.page - 1) * params.pageSize,
+      take: params.pageSize,
+      include: { mode: { select: { code: true } } },
+    }),
+    prisma.practiceSession.count({ where }),
+  ]);
+  return { rows, total };
+}
+
 export function findSessionByIdAndOwner(id: string, userId: string) {
   return prisma.practiceSession.findFirst({ where: { id, userId } });
 }
@@ -77,7 +99,7 @@ export function updateSessionStatus(sessionId: string, status: string, userId: s
 export function updateSessionForStart(sessionId: string, userId: string, startedAt: Date, config: SessionConfig) {
   return prisma.practiceSession.update({
     where: { id: sessionId, userId },
-    data: { startedAt, config: config as Prisma.InputJsonObject },
+    data: { startedAt, config: config as unknown as Prisma.InputJsonObject },
   });
 }
 
@@ -295,5 +317,21 @@ export function getMaxPossibleMarks(frozenQuestionVersionIds: string[]) {
       return sum + marks;
     }, 0);
     return new Prisma.Decimal(total);
+  });
+}
+
+export function listAttemptsForSessions(sessionIds: string[]) {
+  if (sessionIds.length === 0) return Promise.resolve([] as Array<{ sessionId: string; isCorrect: boolean; marks: Prisma.Decimal; selectedAnswers: Prisma.JsonValue }>);
+  return prisma.attempt.findMany({
+    where: { sessionId: { in: sessionIds } },
+    select: { sessionId: true, isCorrect: true, marks: true, selectedAnswers: true },
+  });
+}
+
+export function getQuestionVersionSnapshotsBulk(questionVersionIds: string[]) {
+  if (questionVersionIds.length === 0) return Promise.resolve([] as Array<{ id: string; snapshot: Prisma.JsonValue }>);
+  return prisma.questionVersion.findMany({
+    where: { id: { in: questionVersionIds } },
+    select: { id: true, snapshot: true },
   });
 }

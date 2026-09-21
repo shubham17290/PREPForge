@@ -6,6 +6,9 @@ import {
   createSession as createSessionRepo,
   findSessionByIdAndOwner,
   listAnswersForSession,
+  listAttemptsForSessions,
+  getQuestionVersionSnapshotsBulk,
+  listSessionsForUser,
   parseSessionConfig,
   SessionConfig,
   upsertAnswer,
@@ -211,7 +214,7 @@ export async function createPracticeSession(input: CreateSessionInput): Promise<
       ...baseConfig,
       timedDurationMs: durationMs,
     };
-    if (finalConfig.deadline) delete (finalConfig as Record<string, unknown>).deadline;
+    if (finalConfig.deadline) delete (finalConfig as unknown as Record<string, unknown>).deadline;
   }
 
   const session = await createSessionRepo({
@@ -983,6 +986,151 @@ export async function getResult(sessionId: string, userId: string): Promise<Publ
     explanations,
     questions,
   };
+}
+
+export interface HistoryItemDTO {
+  id: string;
+  mode: string;
+  timed: boolean;
+  total_questions: number;
+  status: string;
+  started_at: string;
+  ended_at: string | null;
+  expires_at: string | null;
+  score: { total_marks: number; max_marks: number; negative_marks: number } | null;
+  summary: { attempted: number; correct: number; incorrect: number; skipped: number } | null;
+}
+
+export async function listPracticeSessions(
+  userId: string,
+  query: { page: number; pageSize: number; status?: string; mode?: string },
+): Promise<{ items: HistoryItemDTO[]; total: number }> {
+  const { rows, total } = await listSessionsForUser(userId, query);
+
+  if (rows.length === 0) {
+    return { items: [], total };
+  }
+
+  const sessionIds = rows.map((r) => r.id);
+
+  // N+1 prevention: single bulk fetch for all attempts of the page
+  const allAttempts = await listAttemptsForSessions(sessionIds);
+
+  // Group attempts by sessionId in memory
+  const attemptsBySession = new Map<string, Array<{ isCorrect: boolean; marks: unknown; selectedAnswers: unknown }>>();
+  for (const a of allAttempts) {
+    const arr = attemptsBySession.get(a.sessionId) ?? [];
+    arr.push(a as unknown as { isCorrect: boolean; marks: unknown; selectedAnswers: unknown });
+    attemptsBySession.set(a.sessionId, arr);
+  }
+
+  // Collect all frozen versionIds for max_marks bulk fetch (avoids per-row getMaxPossibleMarks)
+  const allVersionIds: string[] = [];
+  const versionIdsBySession = new Map<string, string[]>();
+  for (const row of rows) {
+    let ids: string[] = [];
+    try {
+      const cfg = await parseSessionConfig(row.config);
+      const snap = cfg.frozenPoolSnapshot as Array<{ questionVersionId: string }> | undefined;
+      if (snap && Array.isArray(snap)) {
+        ids = snap.map((e) => String(e.questionVersionId)).filter(Boolean);
+      }
+    } catch {
+      ids = [];
+    }
+    versionIdsBySession.set(row.id, ids);
+    allVersionIds.push(...ids);
+  }
+  const uniqueVersionIds = [...new Set(allVersionIds)];
+  const snapshots = await getQuestionVersionSnapshotsBulk(uniqueVersionIds);
+  const snapshotMap = new Map<string, number>();
+  for (const v of snapshots) {
+    const snap = v.snapshot as unknown as Record<string, unknown>;
+    snapshotMap.set(v.id, Number((snap as Record<string, unknown>)?.marks ?? 0));
+  }
+
+  const items: HistoryItemDTO[] = [];
+  for (const row of rows) {
+    let mode = row.mode.code;
+    try {
+      const cfg = await parseSessionConfig(row.config);
+      if (cfg.mode && cfg.mode !== "default") mode = cfg.mode;
+    } catch {
+      // keep db mode
+    }
+    const deadline = await getDeadlineForSession(row as unknown as PracticeSession);
+    const expires_at = deadline ? deadline.toISOString() : null;
+    const started_at = row.startedAt.toISOString();
+    const ended_at = row.endedAt ? (row.endedAt as Date).toISOString() : null;
+
+    const isCompleted = row.status === STATUS.COMPLETED || row.status === STATUS.SUBMITTED;
+    if (!isCompleted) {
+      items.push({
+        id: row.id,
+        mode,
+        timed: row.timed,
+        total_questions: row.totalQuestions,
+        status: row.status,
+        started_at,
+        ended_at,
+        expires_at,
+        score: null,
+        summary: null,
+      });
+      continue;
+    }
+
+    const attempts = attemptsBySession.get(row.id) ?? [];
+    const attempted = attempts.length;
+    const correct = attempts.filter((a) => (a as { isCorrect: boolean }).isCorrect).length;
+    const incorrect = attempted - correct;
+    const skipped = Math.max(0, row.totalQuestions - attempted);
+    // Reuse getResult rule: skipped = total_questions - attempted (frozenPool length === totalQuestions)
+    // For correctness, ensure skipped matches frozenPool length if available
+    // but totalQuestions is authoritative per overwrite.
+
+    let totalMarks = 0;
+    let negativeMarks = 0;
+    for (const a of attempts) {
+      totalMarks += Number((a as { marks: unknown }).marks ?? 0);
+      const sa = (a as { selectedAnswers: unknown }).selectedAnswers as Record<string, unknown> | null;
+      if (sa && typeof sa === "object" && "__negativeMarksApplied" in sa) {
+        negativeMarks += Number((sa as Record<string, unknown>).__negativeMarksApplied ?? 0);
+      }
+    }
+
+    const ids = versionIdsBySession.get(row.id) ?? [];
+    let maxMarks = 0;
+    for (const vid of ids) {
+      maxMarks += snapshotMap.get(vid) ?? 0;
+    }
+    // Fallback: if snapshots missing (e.g., no frozenPool), max = totalMarks (or 0)
+    // Keep maxMarks as 0 if no snapshot data to avoid inflating.
+
+    items.push({
+      id: row.id,
+      mode,
+      timed: row.timed,
+      total_questions: row.totalQuestions,
+      status: row.status,
+      started_at,
+      ended_at,
+      expires_at,
+      score: {
+        total_marks: Number(totalMarks),
+        max_marks: Number(maxMarks),
+        negative_marks: Number(negativeMarks),
+      },
+      summary: {
+        attempted,
+        correct,
+        incorrect,
+        skipped,
+      },
+    });
+  }
+
+  return { items, total };
 }
 
 // Compatibility aliases for routes
