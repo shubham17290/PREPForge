@@ -10,6 +10,7 @@ import { subjectsRouter } from "./api/subjects/subjects.routes";
 import { questionsRouter } from "./api/questions/questions.routes";
 import { practiceRouter } from "./api/practice/practice.routes";
 import { bookmarksRouter } from "./api/bookmarks/bookmarks.routes";
+import { notesRouter } from "./api/notes/notes.routes";
 import { analyticsRouter } from "./api/analytics/analytics.routes";
 import { adminRouter } from "./api/admin/admin.routes";
 
@@ -64,6 +65,7 @@ api.use("/subjects", subjectsRouter);
 api.use("/questions", questionsRouter);
 api.use("/practice-sessions", practiceRouter);
 api.use("/bookmarks", bookmarksRouter);
+api.use("/notes", notesRouter);
 api.use("/", analyticsRouter);
 api.use("/admin", adminRouter);
 

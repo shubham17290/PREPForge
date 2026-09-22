@@ -13,6 +13,7 @@ import type {
   HistoryItem,
   LoginResult,
   MistakeItem,
+  NoteItem,
   Paginated,
   PersistedAttempt,
   PerformanceOverview,
@@ -41,6 +42,7 @@ export type {
   HistoryItem,
   LoginResult,
   MistakeItem,
+  NoteItem,
   Paginated,
   PerformanceOverview,
   PublicQuestion,
@@ -107,13 +109,24 @@ export const practiceService = {
     api.get<Paginated<HistoryItem>>(`/practice-sessions${qs(params as Record<string, string | number | undefined>)}`),
 };
 
-// ─── Bookmarks / mistakes / analytics / dashboard ────────────────────────────
+// ─── Bookmarks / mistakes / notes / analytics / dashboard ──────────────────
 export const studentService = {
   bookmarks: (page = 1) => api.get<Paginated<BookmarkItem>>(`/bookmarks${qs({ page })}`),
   addBookmark: (questionId: string) => api.post<{ id: string; question_id: string }>("/bookmarks", { question_id: questionId }),
   removeBookmark: (id: string) => api.del<void>(`/bookmarks/${id}`),
   mistakes: (page = 1, filters: { topic_id?: string; subject_id?: string } = {}) =>
     api.get<Paginated<MistakeItem>>(`/mistakes${qs({ page, ...filters })}`),
+};
+
+export const notesService = {
+  list: (params: { page?: number; page_size?: number } = {}) =>
+    api.get<Paginated<NoteItem>>(`/notes${qs(params as Record<string, string | number | undefined>)}`),
+  get: (id: string) => api.get<NoteItem>(`/notes/${id}`),
+  create: (body: { question_id: string; body: string }) =>
+    api.post<NoteItem>("/notes", body),
+  update: (id: string, body: { body: string }) =>
+    api.patch<NoteItem>(`/notes/${id}`, body),
+  remove: (id: string) => api.del<void>(`/notes/${id}`),
 };
 
 export const analyticsService = {

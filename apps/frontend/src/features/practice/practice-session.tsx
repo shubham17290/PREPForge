@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ApiError } from "@/lib/api";
-import { practiceService, questionsService, studentService } from "@/services";
-import type { AttemptResponse, PersistedAttempt, PublicQuestion, SessionQuestion, SessionState } from "@/types/api";
+import { notesService, practiceService, questionsService, studentService } from "@/services";
+import type { AttemptResponse, NoteItem, PersistedAttempt, PublicQuestion, SessionQuestion, SessionState } from "@/types/api";
 import { Button } from "@/components/ui/button";
 import { Badge, difficultyTone, SegmentProgress } from "@/components/ui/card";
 import { ErrorState, Spinner } from "@/components/ui/states";
@@ -30,6 +30,10 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const [results, setResults] = useState<Record<string, AttemptResponse>>({});
   const [marked, setMarked] = useState<Set<string>>(new Set());
   const [bookmarksByQuestion, setBookmarksByQuestion] = useState<Record<string, string>>({});
+  const [notesByQuestion, setNotesByQuestion] = useState<Record<string, NoteItem>>({});
+  const [noteModalOpen, setNoteModalOpen] = useState(false);
+  const [noteDraft, setNoteDraft] = useState("");
+  const [noteSaving, setNoteSaving] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -143,6 +147,14 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         setBookmarksByQuestion(map);
       })
       .catch(() => undefined);
+    void notesService
+      .list({ page: 1, page_size: 100 })
+      .then((page) => {
+        const map: Record<string, NoteItem> = {};
+        for (const item of page.items ?? []) map[item.question_id] = item;
+        setNotesByQuestion(map);
+      })
+      .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -226,6 +238,66 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       }
     } catch (error) {
       notify(error instanceof ApiError ? error.message : "Bookmark failed", "error");
+    }
+  }
+
+  function openNoteModal() {
+    if (!question) return;
+    const existing = notesByQuestion[question.id];
+    setNoteDraft(existing ? existing.body : "");
+    setNoteModalOpen(true);
+  }
+
+  async function saveNote() {
+    if (!question) return;
+    const trimmed = noteDraft.trim();
+    if (trimmed.length === 0) {
+      notify("Note must be 1–1000 characters.", "error");
+      return;
+    }
+    if (trimmed.length > 1000) {
+      notify("Note must be at most 1000 characters.", "error");
+      return;
+    }
+    setNoteSaving(true);
+    try {
+      const existing = notesByQuestion[question.id];
+      if (existing) {
+        const updated = await notesService.update(existing.id, { body: trimmed });
+        setNotesByQuestion((prev) => ({ ...prev, [question.id]: updated }));
+        notify("Note updated", "success");
+      } else {
+        const created = await notesService.create({ question_id: question.id, body: trimmed });
+        setNotesByQuestion((prev) => ({ ...prev, [question.id]: created }));
+        notify("Note saved", "success");
+      }
+      setNoteModalOpen(false);
+    } catch (error) {
+      notify(error instanceof ApiError ? error.message : "Could not save note.", "error");
+    } finally {
+      setNoteSaving(false);
+    }
+  }
+
+  async function deleteNote() {
+    if (!question) return;
+    const existing = notesByQuestion[question.id];
+    if (!existing) return;
+    setNoteSaving(true);
+    try {
+      await notesService.remove(existing.id);
+      setNotesByQuestion((prev) => {
+        const next = { ...prev };
+        delete next[question.id];
+        return next;
+      });
+      notify("Note deleted", "info");
+      setNoteModalOpen(false);
+      setNoteDraft("");
+    } catch (error) {
+      notify(error instanceof ApiError ? error.message : "Could not delete note.", "error");
+    } finally {
+      setNoteSaving(false);
     }
   }
 
@@ -334,6 +406,16 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
               className="touch-target rounded-md2 border border-line bg-surface px-2 text-lg"
             >
               {bookmarksByQuestion[question.id] ? "★" : "☆"}
+            </button>
+            <button
+              type="button"
+              data-testid="note-button"
+              onClick={openNoteModal}
+              aria-label={notesByQuestion[question.id] ? "Edit note" : "Add note"}
+              aria-pressed={Boolean(notesByQuestion[question.id])}
+              className={`touch-target rounded-md2 border px-2 text-lg ${notesByQuestion[question.id] ? "border-warning bg-warning-soft text-warning" : "border-line bg-surface"}`}
+            >
+              {notesByQuestion[question.id] ? "📝" : "📄"}
             </button>
           </div>
         </div>
@@ -479,6 +561,44 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
           <Button loading={completing} onClick={() => void onComplete()}>
             Submit &amp; view result
           </Button>
+        </div>
+      </Modal>
+
+      <Modal open={noteModalOpen} title={notesByQuestion[question.id] ? "Edit note" : "Add note"} onClose={() => setNoteModalOpen(false)}>
+        <label htmlFor="practice-note-body" className="text-sm font-medium">
+          Your note (plain text, 1–1000 chars)
+        </label>
+        <textarea
+          id="practice-note-body"
+          data-testid="note-editor"
+          className="mt-2 min-h-[120px] w-full rounded-md2 border border-line bg-surface p-3 text-sm leading-relaxed focus:border-primary focus:outline-none"
+          value={noteDraft}
+          onChange={(e) => setNoteDraft(e.target.value)}
+          maxLength={1000}
+          placeholder="Write a personal note for this question..."
+        />
+        <p className="mt-1 text-xs text-muted">{noteDraft.length} / 1000</p>
+        <div className="mt-4 flex justify-between gap-2">
+          {notesByQuestion[question.id] ? (
+            <Button variant="secondary" onClick={() => void deleteNote()} disabled={noteSaving}>
+              Delete
+            </Button>
+          ) : (
+            <span />
+          )}
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={() => setNoteModalOpen(false)} disabled={noteSaving}>
+              Cancel
+            </Button>
+            <Button
+              data-testid="note-save-button"
+              onClick={() => void saveNote()}
+              loading={noteSaving}
+              disabled={noteDraft.trim().length === 0}
+            >
+              Save
+            </Button>
+          </div>
         </div>
       </Modal>
     </div>

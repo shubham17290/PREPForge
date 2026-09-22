@@ -247,7 +247,23 @@ export interface TrendPoint {
   avg_time_s: number;
 }
 
-// ─── Bookmarks / mistakes ────────────────────────────────────────────────────
+// ─── Bookmarks / mistakes / notes ────────────────────────────────────────────
+export interface NoteItem {
+  id: string;
+  question_id: string;
+  body: string;
+  created_at: string;
+  updated_at: string;
+  question?: {
+    id: string;
+    body: string;
+    difficulty: string | null;
+    gate_year: number | null;
+    subject?: { id: string; code: string; name: string };
+    topic?: { id: string; name: string } | null;
+  };
+}
+
 export interface BookmarkItem {
   id: string;
   created_at: string;

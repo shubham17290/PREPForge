@@ -1,18 +1,91 @@
 // PG-STD-QD — Standalone question view (student-safe: answers/explanations are never exposed by the API).
 // Deep-linked from Bookmarks and Mistakes; keeps those screens free of 404s during the demo.
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useApi } from "@/hooks/use-api";
-import { questionsService } from "@/services";
+import { notesService, questionsService } from "@/services";
+import type { NoteItem } from "@/types/api";
 import { Badge, Card, CardTitle, difficultyTone } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Breadcrumb } from "@/components/layout/navigation";
 import { ErrorState, SkeletonList } from "@/components/ui/states";
+import { useToast } from "@/components/ui/overlay";
+import { ApiError } from "@/lib/api";
 
 export function QuestionDetailPage({ questionId }: { questionId: string }) {
   const { data, loading, error, retry } = useApi(
     () => questionsService.get(questionId),
     [questionId],
   );
+  const { notify } = useToast();
+  const [note, setNote] = useState<NoteItem | null>(null);
+  const [noteLoading, setNoteLoading] = useState(true);
+  const [noteDraft, setNoteDraft] = useState("");
+  const [noteEditing, setNoteEditing] = useState(false);
+  const [noteSaving, setNoteSaving] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    notesService
+      .list({ page: 1, page_size: 100 })
+      .then((page) => {
+        if (cancelled) return;
+        const found = (page.items ?? []).find((n) => n.question_id === questionId) ?? null;
+        setNote(found);
+        if (found) setNoteDraft(found.body);
+      })
+      .catch(() => {
+        if (!cancelled) setNote(null);
+      })
+      .finally(() => {
+        if (!cancelled) setNoteLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [questionId]);
+
+  async function saveNote() {
+    const trimmed = noteDraft.trim();
+    if (trimmed.length === 0 || trimmed.length > 1000) {
+      notify("Note must be 1–1000 characters.", "error");
+      return;
+    }
+    setNoteSaving(true);
+    try {
+      if (note) {
+        const updated = await notesService.update(note.id, { body: trimmed });
+        setNote(updated);
+        notify("Note updated", "success");
+      } else {
+        const created = await notesService.create({ question_id: questionId, body: trimmed });
+        setNote(created);
+        notify("Note saved", "success");
+      }
+      setNoteEditing(false);
+    } catch (e) {
+      notify(e instanceof ApiError ? e.message : "Could not save note.", "error");
+    } finally {
+      setNoteSaving(false);
+    }
+  }
+
+  async function deleteNote() {
+    if (!note) return;
+    setNoteSaving(true);
+    try {
+      await notesService.remove(note.id);
+      setNote(null);
+      setNoteDraft("");
+      setNoteEditing(false);
+      notify("Note deleted", "info");
+    } catch (e) {
+      notify(e instanceof ApiError ? e.message : "Could not delete note.", "error");
+    } finally {
+      setNoteSaving(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -69,6 +142,72 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
           </Badge>
         </div>
         <p className="mt-4 whitespace-pre-wrap text-base leading-relaxed">{data.body}</p>
+      </Card>
+
+      {/* Your note — plain text, owner-scoped, D4 whitespace-pre-wrap */}
+      <Card className="mt-4">
+        <CardTitle>Your note</CardTitle>
+        {noteLoading ? (
+          <p className="text-sm text-muted">Loading note…</p>
+        ) : noteEditing || !note ? (
+          <>
+            <label htmlFor="question-note-body" className="text-sm font-medium">
+              {note ? "Edit your note (plain text, 1–1000 chars)" : "Add a personal note for this question"}
+            </label>
+            <textarea
+              id="question-note-body"
+              data-testid="note-editor"
+              className="mt-2 min-h-[100px] w-full rounded-md2 border border-line bg-surface p-3 text-sm leading-relaxed focus:border-primary focus:outline-none"
+              value={noteDraft}
+              onChange={(e) => setNoteDraft(e.target.value)}
+              maxLength={1000}
+              placeholder="Write your note..."
+            />
+            <p className="mt-1 text-xs text-muted">{noteDraft.length} / 1000</p>
+            <div className="mt-3 flex gap-2">
+              <Button
+                data-testid="note-save-button"
+                onClick={() => void saveNote()}
+                loading={noteSaving}
+                disabled={noteDraft.trim().length === 0}
+              >
+                {note ? "Update note" : "Save note"}
+              </Button>
+              {noteEditing && (
+                <Button variant="secondary" onClick={() => setNoteEditing(false)} disabled={noteSaving}>
+                  Cancel
+                </Button>
+              )}
+              {note && (
+                <Button variant="secondary" onClick={() => void deleteNote()} disabled={noteSaving}>
+                  Delete
+                </Button>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <p data-testid="note-body" className="whitespace-pre-wrap text-sm leading-relaxed">
+              {note.body}
+            </p>
+            <div className="mt-3 flex gap-2">
+              <Button
+                data-testid="note-edit-button"
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setNoteDraft(note.body);
+                  setNoteEditing(true);
+                }}
+              >
+                Edit
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => void deleteNote()} disabled={noteSaving}>
+                Delete
+              </Button>
+            </div>
+          </>
+        )}
       </Card>
 
       {/* Encouragement + next step */}
