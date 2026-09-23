@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gate_pyq_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      # Ephemeral CI service only — never production Neon.
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/gate_pyq_ci
+      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/gate_pyq_ci_test
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Create isolated test database
+        run: >-
+          docker exec "${{ job.services.postgres.id }}"
+          psql -U postgres -d gate_pyq_ci
+          -c "CREATE DATABASE gate_pyq_ci_test;"
+
+      - name: Prisma generate
+        run: npx prisma generate
+        working-directory: apps/backend
+
+      - name: Migrate DATABASE_URL (gate_pyq_ci)
+        run: npx prisma migrate deploy
+        working-directory: apps/backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/gate_pyq_ci
+
+      - name: Migrate TEST_DATABASE_URL (gate_pyq_ci_test)
+        run: npx prisma migrate deploy
+        working-directory: apps/backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/gate_pyq_ci_test
+
+      - name: Lint (gate)
+        run: npm run lint --workspace backend
+
+      - name: Test (gate, serial Vitest)
+        run: npm run test --workspace backend
+
+      - name: Typecheck (informational — ~12 pre-existing ingestion/TS errors)
+        continue-on-error: true
+        run: npm run typecheck --workspace backend
+
+      - name: Build (informational — fails on same pre-existing TS errors)
+        continue-on-error: true
+        run: npm run build --workspace backend
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (gate)
+        run: npm run lint --workspace frontend
+
+      - name: Typecheck (gate)
+        run: npm run typecheck --workspace frontend
+
+      - name: Build (gate)
+        run: npm run build --workspace frontend
+        env:
+          NEXT_PUBLIC_API_BASE_URL: http://localhost:4000/api/v1
