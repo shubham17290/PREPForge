@@ -67,6 +67,16 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/gate_pyq_ci_test
 
+      - name: Seed DATABASE_URL (gate_pyq_ci)
+        run: npm run prisma:seed --workspace backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/gate_pyq_ci
+
+      - name: Seed TEST_DATABASE_URL (gate_pyq_ci_test)
+        run: npm run prisma:seed --workspace backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/gate_pyq_ci_test
+
       - name: Lint (gate)
         run: npm run lint --workspace backend
 
