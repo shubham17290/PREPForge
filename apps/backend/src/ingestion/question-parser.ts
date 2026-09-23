@@ -57,19 +57,6 @@ const HEADER_PATTERNS = [
   /^Q\.\d+\s*[–-]\s*Q\.\d+\s+Carry/i,
 ];
 
-const OPTION_PATTERNS = [
-  // "(A) body" — label in parens at line start, followed by the option body.
-  /^\s*\(\s*([A-D])\s*\)\s*(.+)$/m,
-  // "[A] body" — label in brackets at line start.
-  /^\s*\[\s*([A-D])\s*\]\s*(.+)$/m,
-  // "A. body" — label followed by a period then the body.
-  /^\s*([A-D])\.\s+(.+)$/m,
-];
-
-// A lone "(A)" on a single line denotes an option label with no inline body (the
-// body follows on subsequent lines) — e.g. GATE options drawn as diagrams/trees.
-const STANDALONE_OPTION_LABEL_PATTERN = /^\s*\([A-D]\)\s*$/;
-
 const ANSWER_KEY_PATTERNS = [
   /answer\s*[:=]\s*([A-D])/i,
   /correct\s*(?:answer|option)\s*[:=]\s*([A-D])/i,
@@ -167,10 +154,12 @@ function extractOptions(text: string, type: ParsedQuestion['type']): ParsedOptio
   for (const rawLine of lines) {
     const trimmed = rawLine.trim();
 
-    // Does this line start a new option label? Handles "(A) body", "(A)", "[A] body",
+    // Does this line start a new option label? Handles "(A) body", "(A)",
     // and "A. body". Anchored to line start so mid-line tokens like "det(A)" or
     // stem sentences like "A 4 kilobyte..." are never treated as labels.
-    const match = trimmed.match(/^\s*(?:\(\s*([A-D])\s*\)|[\[][A-D][]]\s*|([A-D])\.\s*)(.*)$/);
+    // (The former "[A] body" alternative used an empty character class and never
+    // matched; it was removed as dead syntax without changing parser behavior.)
+    const match = trimmed.match(/^\s*(?:\(\s*([A-D])\s*\)|([A-D])\.\s*)(.*)$/);
     if (match) {
       flush();
       label = (match[1] || match[2]).toUpperCase();

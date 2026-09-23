@@ -1564,7 +1564,7 @@ describe("Practice service", () => {
       });
       findSessionMock.mockResolvedValue(timedSession);
       listAnswersMock.mockResolvedValue([
-        { id: "a1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: { values: ["opt-2"] }, isCorrect: true, marks: new Prisma.Decimal(2), timeTakenSeconds: 5, questionVersion: { questionId: "q-1" } } as any,
+        { id: "a1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: { values: ["opt-2"] }, isCorrect: true, marks: new Prisma.Decimal(2), timeTakenSeconds: 5, questionVersion: { questionId: "q-1" } } as unknown as Awaited<ReturnType<typeof listAnswersForSession>>[number],
       ]);
       const result = await getPracticeSessionAnswers("session-1", "user-1");
       expect(result[0].isCorrect).toBeNull();
@@ -1594,7 +1594,7 @@ describe("Practice service", () => {
       });
       findSessionMock.mockResolvedValue(completedTimed);
       listAnswersMock.mockResolvedValue([
-        { id: "a1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: { values: ["opt-2"] }, isCorrect: true, marks: new Prisma.Decimal(2), timeTakenSeconds: 5, questionVersion: { questionId: "q-1" } } as any,
+        { id: "a1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: { values: ["opt-2"] }, isCorrect: true, marks: new Prisma.Decimal(2), timeTakenSeconds: 5, questionVersion: { questionId: "q-1" } } as unknown as Awaited<ReturnType<typeof listAnswersForSession>>[number],
       ]);
       const attempts = await getPracticeSessionAnswers("session-1", "user-1");
       expect(attempts[0].isCorrect).toBe(true);
@@ -1605,7 +1605,7 @@ describe("Practice service", () => {
         makeQuestionVersionWithSnapshot("qv-2", makeMCQSnapshot()),
       ]);
       listAnswersMock.mockResolvedValue([
-        { questionVersionId: "qv-1", sequence: 1, selectedAnswers: { values: ["opt-2"] }, isCorrect: true, marks: new Prisma.Decimal(2) } as any,
+        { questionVersionId: "qv-1", sequence: 1, selectedAnswers: { values: ["opt-2"] }, isCorrect: true, marks: new Prisma.Decimal(2) } as unknown as Awaited<ReturnType<typeof listAnswersForSession>>[number],
       ]);
       getMaxPossibleMarksMock.mockResolvedValue(new Prisma.Decimal(4));
       const result = await getResult("session-1", "user-1");
@@ -1657,7 +1657,7 @@ describe("Practice service", () => {
       });
       findSessionMock.mockResolvedValue(untimed);
       listAnswersMock.mockResolvedValue([
-        { id: "a1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: { values: ["opt-2"] }, isCorrect: true, marks: new Prisma.Decimal(2), timeTakenSeconds: 5, questionVersion: { questionId: "q-1" } } as any,
+        { id: "a1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: { values: ["opt-2"] }, isCorrect: true, marks: new Prisma.Decimal(2), timeTakenSeconds: 5, questionVersion: { questionId: "q-1" } } as unknown as Awaited<ReturnType<typeof listAnswersForSession>>[number],
       ]);
       const result = await getPracticeSessionAnswers("session-1", "user-1");
       expect(result[0].isCorrect).toBe(true);
