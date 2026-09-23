@@ -1,5 +1,4 @@
 // T24.4 — Notes E2E: empty, create/edit/delete, NAV
-// @ts-nocheck
 import { test, expect } from "@playwright/test";
 
 const RUN = Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 5);
@@ -127,7 +126,7 @@ test.afterAll(async () => {
   }
 });
 
-async function registerUser(page, email, password, fullName) {
+async function registerUser(page: import("@playwright/test").Page, email: string, password: string, fullName: string) {
   await page.goto("/register");
   await expect(page.getByRole("heading", { name: "Create your free account" })).toBeVisible();
   await page.getByLabel("Full name").fill(fullName);
