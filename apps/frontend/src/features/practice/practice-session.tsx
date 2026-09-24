@@ -347,7 +347,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
           </Link>
           <Link
             href={`/results/${sessionId}`}
-            className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 font-medium text-white"
+            className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 font-medium text-fill-ink"
           >
             View result
           </Link>

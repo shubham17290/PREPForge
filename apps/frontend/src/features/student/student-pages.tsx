@@ -119,7 +119,7 @@ export function MistakesPage() {
         <h1 className="text-2xl font-bold">Mistake review</h1>
         <Link
           href="/practice?mode=mistake"
-          className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 text-sm font-medium text-white"
+          className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 text-sm font-medium text-fill-ink"
         >
           Practice mistakes →
         </Link>

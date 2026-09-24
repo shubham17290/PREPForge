@@ -342,7 +342,7 @@ function StepTitle({ step, title }: { step: string; title: string }) {
     <div className="mb-4 flex items-center gap-2.5">
       <span
         aria-hidden="true"
-        className="grid size-7 place-items-center rounded-full bg-[color:var(--accent)] text-xs font-bold text-white"
+        className="grid size-7 place-items-center rounded-full bg-[color:var(--accent)] text-xs font-bold text-fill-ink"
       >
         {step}
       </span>

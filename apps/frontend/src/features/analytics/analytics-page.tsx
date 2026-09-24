@@ -157,7 +157,7 @@ export function AnalyticsPage() {
               </div>
               <Link
                 href={`/practice?mode=topic&topic_id=${topic.topic_id}`}
-                className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 py-2 text-center text-sm font-medium text-white"
+                className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 py-2 text-center text-sm font-medium text-fill-ink"
               >
                 Practice this topic →
               </Link>

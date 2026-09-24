@@ -81,7 +81,7 @@ export function HistoryList() {
               onClick={() => onStatus(f.value)}
               aria-pressed={status === f.value}
               data-testid={`filter-status-${f.value || "all"}`}
-              className={`rounded-full px-3 py-1 text-sm font-medium ${status === f.value ? "bg-primary text-white" : "border border-line bg-surface text-muted hover:border-primary"}`}
+              className={`rounded-full px-3 py-1 text-sm font-medium ${status === f.value ? "bg-primary text-fill-ink" : "border border-line bg-surface text-muted hover:border-primary"}`}
             >
               {f.label}
             </button>
@@ -96,7 +96,7 @@ export function HistoryList() {
               onClick={() => onMode(f.value)}
               aria-pressed={mode === f.value}
               data-testid={`filter-mode-${f.value || "all"}`}
-              className={`rounded-full px-3 py-1 text-sm font-medium ${mode === f.value ? "bg-primary text-white" : "border border-line bg-surface text-muted hover:border-primary"}`}
+              className={`rounded-full px-3 py-1 text-sm font-medium ${mode === f.value ? "bg-primary text-fill-ink" : "border border-line bg-surface text-muted hover:border-primary"}`}
             >
               {f.label}
             </button>
@@ -154,7 +154,7 @@ export function HistoryList() {
                       <Link
                         href={`/practice/${session.id}`}
                         data-testid={`resume-${session.id}`}
-                        className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 text-sm font-medium text-white hover:bg-primary/90"
+                        className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 text-sm font-medium text-fill-ink hover:bg-primary/90"
                       >
                         Resume
                       </Link>

@@ -221,7 +221,7 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
           {topic && (
             <Link
               href={`/practice?mode=topic&topic_id=${topic.id}&subject_id=${subject.id}`}
-              className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 text-sm font-medium text-white hover:bg-[color:var(--primary-strong)]"
+              className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 text-sm font-medium text-fill-ink hover:bg-[color:var(--primary-strong)]"
             >
               Practice this topic →
             </Link>

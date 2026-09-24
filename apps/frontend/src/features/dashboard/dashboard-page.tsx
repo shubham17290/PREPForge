@@ -38,7 +38,7 @@ export function DashboardPage() {
         {lastSession && lastSession.status === "in_progress" && (
           <Link
             href={`/practice/${lastSession.id}`}
-            className="touch-target inline-flex items-center rounded-md2 bg-[color:var(--accent)] px-4 py-2 text-sm font-medium text-white hover:bg-[color:var(--accent-strong)]"
+            className="touch-target inline-flex items-center rounded-md2 bg-[color:var(--accent)] px-4 py-2 text-sm font-medium text-fill-ink hover:bg-[color:var(--accent-strong)]"
           >
             Resume last session →
           </Link>
@@ -56,7 +56,7 @@ export function DashboardPage() {
       <nav aria-label="Quick actions" className="mt-6 flex flex-wrap gap-2">
         <Link
           href="/practice"
-          className="touch-target inline-flex items-center gap-1.5 rounded-md2 bg-[color:var(--accent)] px-4 py-2 text-sm font-medium text-white hover:bg-[color:var(--accent-strong)]"
+          className="touch-target inline-flex items-center gap-1.5 rounded-md2 bg-[color:var(--accent)] px-4 py-2 text-sm font-medium text-fill-ink hover:bg-[color:var(--accent-strong)]"
         >
           ⚡ Start practice
         </Link>

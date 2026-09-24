@@ -5,10 +5,11 @@ export const BRAND = {
   name: "PREPForge",
   tagline: "Forge your GATE CS & IT prep with real previous-year questions.",
   shortName: "PF",
-  // A "forge" accent (teal) paired with the existing academic indigo primary.
-  accent: "#0d9488", // teal-600
-  accentSoft: "#ccfbf1", // teal-100
-  accentInk: "#134e4a", // teal-900
+  // A "forge" accent (amber) paired with the existing academic primary —
+  // teal merged into amber (PD-1 Decision 2 / PD-2a D3). Mirrors --accent tokens.
+  accent: "#f59e0b", // amber-500
+  accentSoft: "rgba(245, 158, 11, 0.14)", // amber @ 14% wash
+  accentInk: "#fde68a", // amber-200 (text on dark accent wash)
 } as const;
 
 /** Canonical student navigation. Keep in sync with the navbar. */

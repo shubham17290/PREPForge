@@ -76,7 +76,7 @@ export function AdminQuestionsPage() {
               <option key={status} value={status}>{status}</option>
             ))}
           </select>
-          <Link href="/admin/questions/new" className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 text-sm font-medium text-white">
+          <Link href="/admin/questions/new" className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 text-sm font-medium text-fill-ink">
             New question
           </Link>
         </div>

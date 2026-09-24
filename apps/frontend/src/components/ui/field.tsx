@@ -39,7 +39,7 @@ function FieldShell({
 }
 
 const inputBase =
-  "touch-target w-full rounded-sm2 border bg-surface px-3 py-2 text-[15px] text-ink placeholder:text-muted/70 focus:border-primary disabled:opacity-60";
+  "touch-target w-full rounded-sm2 border bg-surface px-3 py-2 text-[15px] text-ink placeholder:text-muted focus:border-primary disabled:opacity-60";
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement>, FieldProps {
   mono?: boolean;

@@ -34,10 +34,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             role={item.tone === "error" ? "alert" : "status"}
             className={`pointer-events-auto w-full max-w-md rounded-md2 px-4 py-3 text-sm font-medium shadow-med ${
               item.tone === "success"
-                ? "bg-success text-white"
+                ? "bg-success text-fill-ink"
                 : item.tone === "error"
-                  ? "bg-danger text-white"
-                  : "bg-ink text-white"
+                  ? "bg-danger text-fill-ink"
+                  : "bg-info text-fill-ink"
             }`}
           >
             {item.message}
@@ -96,7 +96,7 @@ export function Modal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div
         ref={panelRef}
         role="dialog"

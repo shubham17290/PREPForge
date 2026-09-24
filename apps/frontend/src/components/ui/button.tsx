@@ -13,10 +13,10 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const variantClass: Record<Variant, string> = {
   primary:
-    "bg-primary text-white hover:bg-[color:var(--primary-strong)] disabled:bg-primary-soft",
+    "bg-primary text-fill-ink hover:bg-[color:var(--primary-strong)] disabled:bg-primary-soft disabled:text-muted focus-visible:shadow-glow",
   secondary:
     "bg-surface text-ink border border-line hover:border-muted disabled:text-muted",
-  danger: "bg-danger text-white hover:brightness-90 disabled:opacity-50",
+  danger: "bg-danger text-fill-ink hover:brightness-90 disabled:opacity-50",
   ghost: "bg-transparent text-primary hover:bg-[color:var(--primary-soft)]",
 };
 
@@ -41,7 +41,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {loading && (
         <span
           aria-hidden="true"
-          className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+          className="size-4 animate-spin rounded-full border-2 border-line border-t-current"
         />
       )}
       {children}

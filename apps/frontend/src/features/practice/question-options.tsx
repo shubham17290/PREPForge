@@ -88,7 +88,7 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
                   aria-hidden="true"
                   className={`grid size-5 shrink-0 place-items-center border ${
                     multi ? "rounded-sm2" : "rounded-full"
-                  } ${isSelected ? "border-primary bg-primary text-xs text-white" : "border-muted"}`}
+                  } ${isSelected ? "border-primary bg-primary text-xs text-fill-ink" : "border-muted"}`}
                 >
                   {glyph}
                 </span>

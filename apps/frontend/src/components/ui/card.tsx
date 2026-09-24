@@ -17,8 +17,8 @@ export function CardTitle({ children, as: Tag = "h2" }: { children: ReactNode; a
 type BadgeTone = "neutral" | "info" | "success" | "warning" | "danger";
 
 const toneClass: Record<BadgeTone, string> = {
-  neutral: "bg-gray-100 text-muted",
-  info: "bg-info/10 text-info",
+  neutral: "bg-surface-2 text-muted",
+  info: "bg-info-soft text-info",
   success: "bg-success-soft text-success",
   warning: "bg-warning-soft text-warning",
   danger: "bg-danger-soft text-danger",
@@ -57,7 +57,7 @@ export function StatCard({
 }) {
   return (
     <div
-      className={`rounded-md2 border bg-surface p-4 shadow-low ${emphasis ? "border-primary/40 bg-[color:var(--primary-soft)]" : "border-line"}`}
+      className={`rounded-md2 border p-4 shadow-low ${emphasis ? "border-primary bg-[color:var(--primary-soft)]" : "border-line bg-surface"}`}
     >
       <p className="text-xs font-medium uppercase tracking-wide text-muted">{label}</p>
       <p className={`mt-1 text-2xl font-bold ${emphasis ? "text-primary" : "text-ink"}`}>{value}</p>

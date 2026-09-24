@@ -46,7 +46,7 @@ export function EmptyState({
 export function ErrorState({ error, retry }: { error: { code: string; message: string }; retry?: () => void }) {
   const forbidden = error.code === "FORBIDDEN_ROLE" || error.code === "FORBIDDEN_NOT_OWNER";
   return (
-    <div role="alert" className="flex flex-col items-center gap-3 rounded-md2 border border-danger/30 bg-danger-soft px-6 py-10 text-center">
+    <div role="alert" className="flex flex-col items-center gap-3 rounded-md2 border border-danger bg-danger-soft px-6 py-10 text-center">
       <span aria-hidden="true" className="text-3xl">{forbidden ? "🔒" : "⚠️"}</span>
       <p className="font-medium text-danger">{error.message}</p>
       {retry && (
