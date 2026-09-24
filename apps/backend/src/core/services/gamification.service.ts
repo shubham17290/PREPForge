@@ -4,6 +4,7 @@ import { errors } from "../errors";
 import type { XpEvent } from "@prisma/client";
 import * as gamificationRepo from "../repositories/gamification.repo";
 import type { XpDbClient } from "../repositories/gamification.repo";
+import { LEVEL_THRESHOLDS } from "../config/levels";
 
 export const XP_EVENT_TYPES = [
   "first_correct",
@@ -153,4 +154,44 @@ export function computeAttemptXp(input: {
   }
 
   return null;
+}
+
+// ─── G3 — level system (pure compute + DB-backed summary) ────────────────────
+
+export interface LevelInfo {
+  level: number;
+  current_xp: number;
+  next_threshold_xp: number | null;
+}
+
+/**
+ * Pure level decision. No DB access, no side effects.
+ * current_xp = progress WITHIN the current level (totalXp - level start).
+ * Negative / non-finite input clamps to 0 (L1).
+ */
+export function computeLevel(totalXp: number): LevelInfo {
+  const total = Number.isFinite(totalXp) && totalXp > 0 ? Math.floor(totalXp) : 0;
+
+  let level = 1;
+  for (let i = 0; i < LEVEL_THRESHOLDS.length; i++) {
+    if (total >= LEVEL_THRESHOLDS[i]) {
+      level = i + 1;
+    } else {
+      break;
+    }
+  }
+
+  const currentThreshold = LEVEL_THRESHOLDS[level - 1];
+  const next = level < LEVEL_THRESHOLDS.length ? LEVEL_THRESHOLDS[level] : null;
+  return {
+    level,
+    current_xp: total - currentThreshold,
+    next_threshold_xp: next,
+  };
+}
+
+/** DB-backed level summary: sums the XP ledger, then applies the pure curve. */
+export async function getLevelSummary(userId: string, tx?: XpDbClient): Promise<LevelInfo> {
+  const total = await sumXpForUser(userId, tx);
+  return computeLevel(total);
 }
