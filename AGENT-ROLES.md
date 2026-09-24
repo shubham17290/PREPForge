@@ -406,7 +406,8 @@ Automatic deployment → NEVER
 ```
 
 Human authorization remains required wherever the repository rules
-require it.
+require it. After any authorized Git operation, the Git/CI/PR/merge stages
+follow `AGENTS.md` §13 (Git & PR workflow).
 
 ## Safety rules (inherited and explicit)
 

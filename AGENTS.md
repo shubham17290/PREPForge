@@ -185,8 +185,8 @@ Notes:
   12G-T21 — Practice backend contract alignment ...
   ```
 
-- Do **not** invent a new branching strategy yet.
-- Do **not** configure automated commits, hooks, or bots yet.
+- The branch strategy is defined in §13; do not invent strategies beyond
+  it, and do not configure automated commits, hooks, or bots.
 - Do not commit secrets, `.env` files, or real connection strings (`.env` is
   git-ignored; only `.env.example` is tracked).
 - Leave unrelated working-tree files alone; stage only what the task changed.
@@ -276,3 +276,262 @@ rule in this file. Non-negotiable kernel:
 - Coordination on bounded tasks — task intake, routing, handoffs, the
   review PASS/FAIL loop, fix-cycle limit, and BLOCKED escalation — follows
   the **Coordination workflow** section of `AGENT-ROLES.md`.
+
+## 13. Git & PR workflow
+
+Git and GitHub operations are governed here; the authorization kernel
+lives in §8 and is never waived by this section. Nothing below runs
+automatically — this is policy, not automation.
+
+### Core principle
+
+```text
+TASK
+ ↓
+IMPLEMENTATION
+ ↓
+TESTING
+ ↓
+REVIEW PASS
+ ↓
+HUMAN / TASK AUTHORIZATION
+ ↓
+GIT OPERATION
+ ↓
+CI
+ ↓
+PR REVIEW
+ ↓
+MERGE AUTHORIZATION
+```
+
+A successful implementation does NOT automatically authorize: commit,
+push, PR creation, merge, or deployment. Each is a separate action with
+its own authorization.
+
+### Branch strategy
+
+```text
+main
+ │
+ ├── feature/<bounded-task>
+ ├── fix/<bounded-task>
+ ├── test/<bounded-task>
+ └── chore/<bounded-task>
+```
+
+- **`main`** — stable integration branch; no direct AI feature
+  development; protected by CI/review policy where repository
+  capabilities permit.
+- **Task branches** — used for substantive development work. Names are
+  short, describe the bounded task, and avoid sensitive or ambiguous
+  content. Examples: `feature/nat-practice-review`, `fix/session-expiry`,
+  `test/question-isolation`, `chore/api-validation`.
+- Do not create branches for documentation-only inspection work unless
+  the task workflow requires it.
+
+### Branch creation authorization
+
+Creating a branch is a Git operation: agents have **no implicit
+permission** to create branches (§8). Branch creation requires explicit
+task/user authorization, and the Orchestrator cannot self-authorize it
+merely because a task is being executed. If authorized, perform only the
+required branch operation.
+
+### Commit policy
+
+A commit may occur only when all four conditions hold:
+
+1. task scope is complete for that commit
+2. required verification has passed
+3. review requirements for that task are satisfied
+4. the commit is explicitly authorized (§8)
+
+Agents must NOT: auto-commit after every file change; create noisy
+checkpoint commits; amend unrelated commits; rewrite history casually;
+squash or rebase without authorization; commit secrets or local
+configuration; commit temporary or debug files.
+
+Before commit, run `git status`, `git diff`, and `git diff --cached` —
+only intended files may be committed (§8 staging rule).
+
+### Commit structure
+
+Commit subjects follow the existing **task-ID prefix convention** (§8),
+e.g. `T24.4 Notes Module — ...`. An optional type qualifier — `feat:`,
+`fix:`, `test:`, `docs:`, `chore:` — may be added when the task calls
+for it (e.g. `fix: T24.3 — START-anchored deadline`), never replacing
+the task/phase linkage.
+
+Rules: describe the actual change; never claim tests passed unless they
+did; do not hide unrelated changes; no secrets; no vague subjects
+(`changes`, `update`, `fix stuff`). No conventional-commit enforcement
+tooling is introduced.
+
+### Push policy
+
+Push is always a separate authorization step:
+
+```text
+Implementation → Review → PASS
+                         ↓
+                 Human authorization
+                         ↓
+                       Push
+```
+
+No agent may assume "the task passed, therefore I can push." Before
+pushing verify: branch, remote, working tree, intended commit,
+destination branch, and absence of unexpected commits. Never force-push
+unless explicitly authorized and the exact reason is documented.
+
+### Pull request policy
+
+```text
+Task branch → Commit → Push → Pull Request → CI → Review → Merge authorization
+```
+
+A PR should contain: concise summary, problem/task, implementation
+summary, tests/verification, known limitations, safety notes, and the
+related issue or task if available.
+
+Do not create a PR automatically merely because a branch was pushed. PR
+creation requires explicit authorization unless a future phase explicitly
+defines a different policy.
+
+### CI requirement
+
+```text
+PR → GitHub Actions → CI
+```
+
+CI is defined in `.github/workflows/ci.yml` (runs on pushes and PRs to
+`main`). A PR must not be considered merge-ready while required checks
+fail.
+
+- **Required CI failures** — must be resolved before merge.
+- **Informational/pre-existing failures** — must be documented and never
+  falsely represented as green.
+
+Current baseline: backend lint and tests are required gates; frontend
+lint, typecheck, and build are required gates; backend typecheck and
+build contain documented pre-existing baseline errors (§6) and run as
+informational steps (`continue-on-error` in `ci.yml`). Do not silently
+convert an informational baseline failure into a new "green" claim.
+
+### Merge policy
+
+```text
+Implementation → Testing PASS → Review PASS → CI PASS
+    → Human / authorized merge decision → Merge
+```
+
+Agents must NOT self-authorize merge. Do not merge a PR because tests
+were run locally, the Review agent passed, CI is merely queued, or the
+change "looks safe." All required merge conditions must be satisfied.
+
+### Main branch safety
+
+Do not casually modify `main`. Before any direct main-branch operation
+verify: explicit authorization, current HEAD, working tree, and the
+intended operation. Avoid force push, history rewriting, destructive
+reset, branch deletion, and mass file deletion unless explicitly
+authorized and required.
+
+### Failed CI workflow
+
+```text
+CI FAIL → Classify → NEW / PRE-EXISTING / ENVIRONMENT / TEST-ISOLATION
+```
+
+(Classification with evidence: §6; `AGENT-ROLES.md` failure
+classification.)
+
+If the failure is caused by the current task: CI failure → relevant
+implementation agent → fix → testing → review → CI again (the Phase 4.3
+fix cycle — maximum 2, then BLOCKED). Do not bypass required CI checks.
+Do not change CI merely to make a failing task appear green. If the
+failure is genuinely pre-existing: document the evidence, do not falsely
+claim green, and determine whether the task can safely proceed.
+
+### Conflict / rebase policy
+
+If the task branch diverges from `main`:
+
+1. stop before rewriting history
+2. inspect the divergence
+3. determine whether the task requires synchronization
+4. obtain authorization before any rebase/merge that rewrites or alters
+   task history
+
+Do not automatically rebase because `main` changed. On conflict:
+
+```text
+CONFLICT → STOP → Report conflicting files + reason
+    → Human / authorized decision
+```
+
+Do not silently resolve ambiguous semantic conflicts.
+
+### Rollback / recovery
+
+- **Uncommitted changes** — restore only explicitly identified
+  unintended changes. Never `git reset --hard` or `git clean -fd`
+  without explicit authorization.
+- **Committed but unpushed** — do not rewrite history casually.
+- **Pushed work** — prefer a new corrective commit or PR over rewriting
+  shared history.
+- **Production/deployment** — Git rollback is NOT equivalent to
+  production rollback; deployment recovery remains a separate concern.
+
+### Secrets and sensitive files
+
+Before commit check for: `.env`, API keys, tokens, credentials, private
+keys, database URLs, and generated local configuration. Never commit
+production credentials — in particular real `DATABASE_URL`,
+`DATABASE_URL_UNPOOLED`, or `TEST_DATABASE_URL` values. Repository `.env`
+files remain local; only non-secret examples (`.env.example`) are tracked
+(§8, §9).
+
+### Git hygiene
+
+Before commit or PR run `git status`, `git diff`, and `git diff --stat`.
+Check for unrelated files, temporary files, debug logs, generated
+artifacts, accidental environment files, build output, editor metadata,
+and unrelated formatting changes. Do not clean unrelated repository debt
+as part of a bounded task (§7).
+
+### Integration with the task workflow
+
+```text
+USER TASK
+    ↓
+ORCHESTRATOR
+    ↓
+AUDIT + SCOPE
+    ↓
+ROUTE
+    ↓
+IMPLEMENTATION
+    ↓
+TESTING
+    ↓
+REVIEW
+    ↓
+PASS
+    ↓
+AUTHORIZED GIT OPERATION
+    ↓
+CI
+    ↓
+PR REVIEW
+    ↓
+AUTHORIZED MERGE
+    ↓
+STOP
+```
+
+Failure path: `FAIL → TARGETED FIX → TESTING → REVIEW → CI`. All Phase
+4.3 fix-cycle limits and BLOCKED escalation rules (`AGENT-ROLES.md`
+coordination workflow) remain active; this section only adds the
+Git/CI/PR stages after an authorized operation.
