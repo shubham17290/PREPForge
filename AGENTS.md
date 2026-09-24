@@ -273,3 +273,6 @@ rule in this file. Non-negotiable kernel:
   **STOP**s when its assigned responsibility is done.
 - The Orchestrator coordinates handoffs and reports; it does not override
   this file, the user's boundaries, or its own authorization limits.
+- Coordination on bounded tasks — task intake, routing, handoffs, the
+  review PASS/FAIL loop, fix-cycle limit, and BLOCKED escalation — follows
+  the **Coordination workflow** section of `AGENT-ROLES.md`.

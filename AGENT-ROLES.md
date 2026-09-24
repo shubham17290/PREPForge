@@ -174,6 +174,240 @@ Anything unresolved.
 The agent must **STOP** after completing its assigned responsibility
 (`AGENTS.md` §10, §11) — no follow-on phases, no self-directed next tasks.
 
+## Coordination workflow
+
+How the roles above cooperate on one bounded development task. This is a
+process definition only — no runtime agents or automation — and it inherits
+`AGENTS.md` (especially §8, §10, §11) and every rule in this file.
+
+### Lifecycle
+
+```text
+USER TASK
+    ↓
+ORCHESTRATOR
+    ↓
+TASK AUDIT
+    ↓
+SCOPE + ACCEPTANCE CRITERIA
+    ↓
+TASK ROUTING
+    ↓
+┌──────────────────────────────┐
+│ Backend / Frontend / Testing │
+└──────────────────────────────┘
+    ↓
+IMPLEMENTATION
+    ↓
+TESTING / VERIFICATION
+    ↓
+REVIEW AGENT
+    ↓
+   ┌───────────────┐
+   │               │
+  PASS            FAIL
+   │               │
+   ↓               ↓
+REPORT         TARGETED FIX
+   │               ↓
+   │          TESTING AGAIN
+   │               ↓
+   │          REVIEW AGAIN
+   │               │
+   └───────→ STOP ←┘
+```
+
+### Task intake
+
+The Orchestrator extracts from every task: objective, scope, affected
+area, acceptance criteria, constraints, required verification, explicit
+exclusions, and authorization level (including whether commit/push is
+authorized — §8). If a task is ambiguous or materially underspecified, the
+Orchestrator raises the ambiguity instead of silently expanding scope
+(§10); see Blockers and escalation.
+
+### Task routing
+
+| Task type   | Route                                                |
+| ----------- | ---------------------------------------------------- |
+| Backend     | Orchestrator → Backend → Testing → Review            |
+| Frontend    | Orchestrator → Frontend → Testing → Review           |
+| Test-only   | Orchestrator → Testing → Review                      |
+| Cross-stack | Orchestrator → Backend → Frontend → Testing → Review |
+| Review-only | Orchestrator → Review                                |
+
+For cross-stack tasks (e.g., API + frontend integration) the Backend →
+Frontend order stands unless repository evidence requires otherwise. Do
+not force unnecessary roles into a task.
+
+### Parallel vs sequential
+
+Parallel work is allowed only when all of these hold:
+
+- scopes are clearly independent
+- agents will not edit the same files
+- there is no dependency between outputs
+- the Orchestrator has explicitly separated the scopes
+
+Otherwise run sequentially (e.g., Backend API change → Frontend
+integration → Testing → Review). Never encourage parallel edits to the
+same files.
+
+### Handoff rules
+
+Every handoff uses the handoff contract above, plus:
+
+1. A handoff cannot silently expand scope (§10).
+2. The receiving agent acknowledges the actual scope it is taking.
+3. If a dependency is missing, the agent reports BLOCKED.
+4. Missing requirements are never invented.
+5. Decisions already made by the Orchestrator are preserved unless new
+   repository evidence contradicts them.
+6. Findings are returned to the Orchestrator or the relevant
+   implementation agent.
+
+### Implementation → Testing boundary
+
+After implementation, the implementation agent reports: files changed,
+behavior changed, acceptance criteria addressed, tests already run, and
+known limitations. The Testing agent then verifies the relevant behavior
+**independently** — never "the implementer says it works, therefore it
+works." Testing must not silently rewrite unrelated production behavior;
+production-code defects are handed back to the relevant implementation
+agent, then re-tested.
+
+### Testing → Review boundary
+
+Testing completes before normal review. Testing reports **PASS / FAIL /
+BLOCKED** with: tests executed, results, failures, failure
+classification, coverage relevant to the task, and environment/safety
+observations.
+
+### Review workflow
+
+The Review agent evaluates the completed task against: requirements,
+scope boundaries, architecture (§2), database and production safety
+(§3, §9), test sufficiency, regression risk, code quality (unnecessary
+changes, duplication, maintainability), and contract compatibility (§7).
+
+**Review PASS** → Orchestrator final report → **STOP**. No automatic
+commit, push, PR, or deployment — those remain separately authorized
+operations (§8).
+
+**Review FAIL** → return only actionable findings, classified as:
+
+- **REQUIRED FIX** — enters the fix cycle
+- **OPTIONAL IMPROVEMENT** — recorded, not blocking
+- **OUT OF SCOPE** — reported, not fixed
+
+Only REQUIRED FIX items re-enter:
+
+```text
+REVIEW FAIL
+     ↓
+REQUIRED FIXES
+     ↓
+Relevant Implementation Agent
+     ↓
+Testing
+     ↓
+Review
+```
+
+Do not restart the entire task unnecessarily.
+
+### Fix-cycle limit
+
+A fix cycle is Implementation/Fix → Testing → Review; the initial
+implementation does not count. **Maximum 2 fix cycles per task.** If
+review still fails after the maximum: **BLOCKED** → Orchestrator → human
+decision required. Do not continue automatically.
+
+### Blockers and escalation
+
+Stop and escalate when:
+
+- requirements are materially ambiguous
+- required access is unavailable
+- production access appears necessary
+- database safety cannot be guaranteed
+- task scope conflicts with repository rules
+- agents disagree about architecture
+- required information is missing
+- review remains failed after the maximum fix cycles
+- a destructive operation appears necessary
+- an unrelated pre-existing failure prevents reliable verification
+
+The Orchestrator reports:
+
+```text
+BLOCKED
+Reason:
+Evidence:
+What is needed:
+```
+
+It must not invent a workaround that changes task scope.
+
+### Failure classification
+
+Every failure is classified with evidence, preserving the project
+distinction in `AGENTS.md` §6:
+
+- **NEW** — introduced by the current task.
+- **PRE-EXISTING** — already present before the task; evidence required,
+  never claimed merely because it is inconvenient.
+- **ENVIRONMENT** — caused by environment, tooling, or configuration.
+- **TEST-ISOLATION** — caused by test ordering, shared state, fixtures,
+  or database isolation.
+
+### Acceptance criteria tracking
+
+The Orchestrator tracks every acceptance criterion to a terminal state:
+
+```text
+AC-1  PASS
+AC-2  PASS
+AC-3  FAIL
+```
+
+Allowed states: **PASS**, **FAIL**, **BLOCKED**, **NOT APPLICABLE**. A
+task cannot be reported complete while required criteria remain
+unresolved.
+
+### Final states
+
+- **PASS** — all required acceptance criteria satisfied and Review passed.
+- **FAIL** — execution attempted but required criteria not satisfied.
+- **BLOCKED** — execution cannot safely continue without human input,
+  access, or decision.
+
+The Orchestrator must never convert FAIL/BLOCKED into PASS merely because
+implementation was attempted.
+
+### Final report
+
+Use the `AGENTS.md` §11 template and add: Task, Final Status, Acceptance
+Criteria (tracked), Agents Used, Execution Flow, Review Result, and Fix
+Cycles Used. The report must clearly distinguish the implementation
+result, the testing result, the review result, and the final task status.
+
+### Safety inheritance
+
+Coordination creates no exceptions to `AGENTS.md` or this file:
+
+```text
+Production DB        → NEVER
+Implicit Git write   → NEVER
+Scope expansion      → NEVER
+Destructive DB ops   → NEVER
+Fabricated content   → NEVER
+Automatic deployment → NEVER
+```
+
+Human authorization remains required wherever the repository rules
+require it.
+
 ## Safety rules (inherited and explicit)
 
 All roles inherit `AGENTS.md`; the principles below are called out because
