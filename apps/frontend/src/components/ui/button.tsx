@@ -13,7 +13,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const variantClass: Record<Variant, string> = {
   primary:
-    "bg-primary text-white hover:bg-[color:var(--primary-strong)] disabled:bg-[#9aa7e0]",
+    "bg-primary text-white hover:bg-[color:var(--primary-strong)] disabled:bg-primary-soft",
   secondary:
     "bg-surface text-ink border border-line hover:border-muted disabled:text-muted",
   danger: "bg-danger text-white hover:brightness-90 disabled:opacity-50",

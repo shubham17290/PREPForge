@@ -93,9 +93,9 @@ export function PasswordInput(props: InputProps) {
         type="button"
         onClick={() => setVisible((value) => !value)}
         aria-label={visible ? "Hide password" : "Show password"}
-        className="absolute right-2 top-[30px] rounded p-1.5 text-muted hover:text-ink"
+        className="absolute right-1 top-[28px] min-h-11 rounded px-2 text-xs font-medium text-muted hover:text-ink"
       >
-        {visible ? "🙈" : "👁"}
+        {visible ? "Hide" : "Show"}
       </button>
     </div>
   );

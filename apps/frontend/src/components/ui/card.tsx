@@ -18,7 +18,7 @@ type BadgeTone = "neutral" | "info" | "success" | "warning" | "danger";
 
 const toneClass: Record<BadgeTone, string> = {
   neutral: "bg-gray-100 text-muted",
-  info: "bg-blue-50 text-info",
+  info: "bg-info/10 text-info",
   success: "bg-success-soft text-success",
   warning: "bg-warning-soft text-warning",
   danger: "bg-danger-soft text-danger",
@@ -85,6 +85,38 @@ export function SegmentProgress({
                 : "bg-line";
         return <span key={index} className={`h-1.5 flex-1 rounded-full ${color}`} />;
       })}
+    </div>
+  );
+}
+
+/** Accuracy-style progress bar. Thresholds: ≥60 success, 45–59 warning, <45 danger. */
+export function ProgressBar({
+  value,
+  label,
+  showLabel = false,
+}: {
+  value: number;
+  label?: string;
+  showLabel?: boolean;
+}) {
+  const percent = Math.min(100, Math.max(0, value));
+  const tone =
+    percent >= 60 ? "bg-success" : percent >= 45 ? "bg-warning" : "bg-danger";
+  const aria = label ? `${label}: ${percent}%` : `${percent}%`;
+  return (
+    <div>
+      {showLabel && (
+        <div className="mb-1 flex items-baseline justify-between text-sm">
+          <span className="min-w-0 truncate font-medium">{label}</span>
+          <span aria-hidden="true" className="shrink-0 text-xs text-muted">{percent}%</span>
+        </div>
+      )}
+      <div role="img" aria-label={aria} className="h-2 overflow-hidden rounded-full bg-line">
+        <div
+          className={`h-full rounded-full transition-[width] duration-150 ease-out ${tone}`}
+          style={{ width: `${percent}%` }}
+        />
+      </div>
     </div>
   );
 }
