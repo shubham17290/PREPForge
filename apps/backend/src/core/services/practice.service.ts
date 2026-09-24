@@ -21,10 +21,12 @@ import {
   getQuestionVersionsWithSnapshotByIds,
   calculateSessionScore,
   getMaxPossibleMarks,
+  listPriorAttemptFactsForQuestion,
 } from "../repositories/practice.repo";
 import { incorrectAttemptsForUser } from "../repositories/student.repo";
 import type { PracticeSession, Prisma } from "@prisma/client";
 import { gradePracticeAnswer } from "../grading/grading.service";
+import { grantXp, computeAttemptXp } from "./gamification.service";
 
 
 const STATUS = {
@@ -524,8 +526,35 @@ export async function recordAttemptRoute(sessionId: string, userId: string, inpu
     negativeMarksApplied: gradingResult.negativeMarksApplied,
   };
 
-  // Persist and get the actual attempt back
-  const attempt = await upsertAnswer(upsertInput);
+  // Persist and get the actual attempt back (XP hook runs inside the same tx via input.onPersisted)
+  const attempt = await upsertAnswer({
+    ...upsertInput,
+    onPersisted: async (tx, persistedAttempt) => {
+      const priorFacts = await listPriorAttemptFactsForQuestion(userId, input.question_id, tx);
+      const priorHistory = priorFacts.filter((fact) => fact.attemptId !== persistedAttempt.id);
+      const computed = computeAttemptXp({
+        userId,
+        attemptId: persistedAttempt.id,
+        questionId: input.question_id,
+        isCorrect: persistedAttempt.isCorrect,
+        priorHistory,
+      });
+      if (computed) {
+        const granted = await grantXp(
+          {
+            userId,
+            eventType: computed.eventType,
+            points: computed.points,
+            idempotencyKey: computed.idempotencyKey,
+            referenceId: persistedAttempt.id,
+          },
+          tx,
+        );
+        // granted=false (P2002 duplicate) is normal idempotent replay — do not throw.
+        void granted;
+      }
+    },
+  });
 
   // For timed in_progress, withhold verdict (is_correct/marks) until completed; untimed shows instantly
   const shouldHideVerdict = session.timed && session.status === STATUS.IN_PROGRESS;
@@ -721,8 +750,20 @@ export async function completeSession(sessionId: string, userId: string): Promis
   // Calculate aggregate score from graded attempts in the frozen pool
   const score = await calculateSessionScore(sessionId, frozenQuestionVersionIds);
 
-  // Complete the session with the calculated score (atomic transaction)
-  const updated = await completeSessionRepo(sessionId, userId, score);
+  // Session XP: mode from config (validated at create via findPracticeModeByCode);
+  // "mistake" matches createSessionRoute and PRACTICE_MODE_CODES.
+  const sessionPoints = parsedConfig.mode === "mistake" ? 3 : 5;
+
+  // Complete the session; grant session XP immediately after the status write in the same call (no new tx).
+  const updated = await completeSessionRepo(sessionId, userId, score, async () => {
+    await grantXp({
+      userId,
+      eventType: "session_complete",
+      points: sessionPoints,
+      idempotencyKey: `session_complete:${userId}:${sessionId}`,
+      referenceId: sessionId,
+    });
+  });
   return await toSessionDTO(updated);
 }
 

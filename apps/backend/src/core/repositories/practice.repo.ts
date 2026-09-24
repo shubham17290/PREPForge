@@ -1,5 +1,5 @@
 // Persistence compatibility for the current PracticeSession / Attempt schema.
-import { Prisma } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import { prisma } from "./prisma";
 
 export interface SessionConfig {
@@ -103,11 +103,21 @@ export function updateSessionForStart(sessionId: string, userId: string, started
   });
 }
 
-export function completeSession(sessionId: string, userId: string, score?: Prisma.Decimal) {
-  return prisma.practiceSession.update({
-    where: { id: sessionId, userId },
-    data: { status: "completed", endedAt: new Date(), score },
-  });
+export function completeSession(
+  sessionId: string,
+  userId: string,
+  score?: Prisma.Decimal,
+  afterPersist?: () => Promise<void>,
+) {
+  return prisma.practiceSession
+    .update({
+      where: { id: sessionId, userId },
+      data: { status: "completed", endedAt: new Date(), score },
+    })
+    .then(async (session) => {
+      if (afterPersist) await afterPersist();
+      return session;
+    });
 }
 
 export function findPracticeModeByCode(code: string) {
@@ -192,6 +202,8 @@ export interface AnswerUpsertInput {
   answerState?: string;
   markedForReview?: boolean;
   negativeMarksApplied?: number;
+  /** Optional post-persist hook inside the attempt transaction (not part of the DB write). */
+  onPersisted?: (tx: Prisma.TransactionClient, attempt: { id: string; isCorrect: boolean }) => Promise<void>;
 }
 
 export function upsertAnswer(input: AnswerUpsertInput) {
@@ -218,20 +230,56 @@ export function upsertAnswer(input: AnswerUpsertInput) {
       ...(input.marks !== undefined ? { marks: input.marks } : {}),
       ...(input.timeTakenSeconds !== undefined ? { timeTakenSeconds: input.timeTakenSeconds } : {}),
     };
-    if (existing) return tx.attempt.update({ where: { id: existing.id }, data });
-    return tx.attempt.create({
-      data: {
-        ...data,
-        sessionId: input.sessionId,
-        userId: input.userId,
-        questionVersionId: input.questionVersionId,
-        // Required legacy columns, not a grading decision; never exposed by the service.
-        isCorrect: input.isCorrect ?? false,
-        marks: input.marks ?? 0,
-        timeTakenSeconds: input.timeTakenSeconds ?? 0,
-      },
-    });
+    const attempt = existing
+      ? await tx.attempt.update({ where: { id: existing.id }, data })
+      : await tx.attempt.create({
+          data: {
+            ...data,
+            sessionId: input.sessionId,
+            userId: input.userId,
+            questionVersionId: input.questionVersionId,
+            // Required legacy columns, not a grading decision; never exposed by the service.
+            isCorrect: input.isCorrect ?? false,
+            marks: input.marks ?? 0,
+            timeTakenSeconds: input.timeTakenSeconds ?? 0,
+          },
+        });
+    if (input.onPersisted) {
+      await input.onPersisted(tx, { id: attempt.id, isCorrect: attempt.isCorrect });
+    }
+    return attempt;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+}
+
+export interface PriorAttemptFactRow {
+  attemptId: string;
+  isCorrect: boolean;
+  answeredAt: Date;
+}
+
+/** Attempt facts for one question (join Attempt → QuestionVersion → Question.id), ordered answeredAt asc. */
+export async function listPriorAttemptFactsForQuestion(
+  userId: string,
+  questionId: string,
+  db: Prisma.TransactionClient | PrismaClient = prisma,
+): Promise<PriorAttemptFactRow[]> {
+  const rows = await db.attempt.findMany({
+    where: {
+      userId,
+      questionVersion: { questionId },
+    },
+    orderBy: { answeredAt: "asc" },
+    select: {
+      id: true,
+      isCorrect: true,
+      answeredAt: true,
+    },
+  });
+  return rows.map((row) => ({
+    attemptId: row.id,
+    isCorrect: row.isCorrect,
+    answeredAt: row.answeredAt,
+  }));
 }
 
 export function listAnswersForSession(sessionId: string) {

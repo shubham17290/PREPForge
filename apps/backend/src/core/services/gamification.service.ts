@@ -94,3 +94,63 @@ export async function sumXpForUser(userId: string, tx?: XpDbClient): Promise<num
   }
   return gamificationRepo.sumXpForUser(userId, tx);
 }
+
+// ─── G2 — pure attempt XP decision (no DB) ──────────────────────────────────
+
+export interface PriorAttemptFact {
+  attemptId: string;
+  isCorrect: boolean;
+  answeredAt: Date;
+}
+
+export interface ComputedAttemptXp {
+  eventType: "first_correct" | "recovery_correct";
+  points: number;
+  idempotencyKey: string;
+}
+
+/**
+ * Pure decision for attempt XP. priorHistory must be ordered asc and must NOT
+ * include the current attempt. No DB access.
+ */
+export function computeAttemptXp(input: {
+  userId: string;
+  attemptId: string;
+  questionId: string;
+  isCorrect: boolean;
+  priorHistory: PriorAttemptFact[];
+}): ComputedAttemptXp | null {
+  if (!input.isCorrect) {
+    return null;
+  }
+
+  let hasPriorCorrect = false;
+  let lastWrongAttemptId: string | null = null;
+
+  for (const fact of input.priorHistory) {
+    if (fact.isCorrect) {
+      hasPriorCorrect = true;
+      lastWrongAttemptId = null;
+    } else {
+      lastWrongAttemptId = fact.attemptId;
+    }
+  }
+
+  if (lastWrongAttemptId !== null) {
+    return {
+      eventType: "recovery_correct",
+      points: 4,
+      idempotencyKey: `recovery_correct:${input.userId}:${input.questionId}:${lastWrongAttemptId}`,
+    };
+  }
+
+  if (!hasPriorCorrect) {
+    return {
+      eventType: "first_correct",
+      points: 2,
+      idempotencyKey: `first_correct:${input.userId}:${input.questionId}`,
+    };
+  }
+
+  return null;
+}
