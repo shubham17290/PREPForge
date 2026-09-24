@@ -257,3 +257,19 @@ Every task's final report must state:
    schema/migration/seed/CI changes, destructive operations.
 7. **Remaining issues** — gaps discovered but left untouched because they
    are out of scope.
+
+## 12. Specialized agent roles
+
+Development tasks may be handled by logical agent roles — **Orchestrator,
+Backend, Frontend, Testing, Review** — defined in `AGENT-ROLES.md`. They are
+responsibility boundaries, not separate processes, and they inherit every
+rule in this file. Non-negotiable kernel:
+
+- No role has implicit access to the production database (§3, §9).
+- No role has implicit Git write authorization — commits/pushes only when
+  the task explicitly authorizes them (§8).
+- No role may silently expand scope (§10) or bypass the §11 lifecycle.
+- Every role returns the completion contract from `AGENT-ROLES.md` and
+  **STOP**s when its assigned responsibility is done.
+- The Orchestrator coordinates handoffs and reports; it does not override
+  this file, the user's boundaries, or its own authorization limits.
