@@ -68,6 +68,14 @@ PostgreSQL
 - Backend integration suites share **one** test database;
   `apps/backend/vitest.config.ts` sets `fileParallelism: false` for this
   reason. Do not make integration test files run in parallel.
+- **Local verification must target isolated PostgreSQL explicitly.**
+  `@prisma/client` auto-loads `.env`, and a local `.env` may resolve
+  `DATABASE_URL` to production Neon. Before any test or Prisma command run
+  locally, set `DATABASE_URL`, `TEST_DATABASE_URL`, and
+  `DATABASE_URL_UNPOOLED` in the shell to isolated local databases and
+  confirm the resolved host is **not** `*.neon.tech`. CI does the equivalent
+  with ephemeral service databases (`.github/workflows/ci.yml`); local runs
+  must not silently fall back to `.env` defaults.
 
 ## 4. PYQ / content integrity
 
@@ -166,6 +174,9 @@ Notes:
 
 ## 8. Git discipline
 
+- **Do not commit, amend, revert, push, open PRs, or touch branches unless
+  the task explicitly authorizes it.** Leaving changes in the working tree
+  for review is the default outcome of any task.
 - Commit subjects follow the current **task-ID prefix convention**, e.g.:
 
   ```text
@@ -203,3 +214,46 @@ Notes:
   rather than fixing it silently (unless the task explicitly allows it).
 - When acceptance criteria are given, treat them as the finish line: verify,
   report, and stop.
+
+## 11. Development task workflow
+
+Every AI-assisted development task in this repository follows one lifecycle.
+Task/phase instructions define _what_ to finish; this section defines _how_
+to get there without collateral damage.
+
+```text
+TASK → AUDIT → SCOPE → IMPLEMENT → VERIFY → REVIEW → REPORT → STOP
+```
+
+- **TASK** — read the assignment fully, including its scope/STOP rules.
+- **AUDIT** — before changing anything: read the target files and their
+  surroundings, search for existing patterns/helpers, and inspect git/CI
+  state (§7 "Inspect before modifying"). Never skip this step.
+- **SCOPE** — restate the bounded change set: which files may change and what
+  is explicitly out of scope. No unrelated refactoring, no opportunistic
+  cleanups, no "while I'm here" fixes — report out-of-scope findings instead
+  (§7, §10).
+- **IMPLEMENT** — smallest change that satisfies the task; respect content
+  integrity (§4), architecture (§2), and database safety (§3, §9).
+- **VERIFY** — run the checks appropriate to the changed files using the real
+  commands in §6, against **isolated local databases only** (§3). Separate
+  pre-existing failures from failures your change introduced (§6).
+- **REVIEW** — diff the working tree against the scope: only intended files
+  changed? contracts preserved? acceptance criteria met?
+- **REPORT** — produce the final report (template below), then **STOP**. Do
+  not start the next phase or task even if it is an obvious follow-up (§10).
+
+### Final report template
+
+Every task's final report must state:
+
+1. **Files changed** — exact paths (or "none").
+2. **Implementation summary** — what was done and why, briefly.
+3. **Tests run** — exact commands executed.
+4. **Verification results** — pass/fail per command.
+5. **Pre-existing failures** — anything already red before the change, listed
+   separately from item 4 (§6).
+6. **Safety checks** — production DB contact (must be NO for normal tasks),
+   schema/migration/seed/CI changes, destructive operations.
+7. **Remaining issues** — gaps discovered but left untouched because they
+   are out of scope.
