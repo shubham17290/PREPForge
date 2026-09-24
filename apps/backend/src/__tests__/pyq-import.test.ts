@@ -157,6 +157,21 @@ afterAll(async () => {
 // invoked from any route. Every test below uses in-memory StagingOutput objects.
 
 describe("PYQ importer — keyless drafts through the approved policy path", () => {
+  // Same structured-validation assertion pattern as content-integrity.test.ts:
+  // AppError 422 / VALIDATION_ERROR with the machine code in details[].code.
+  async function expectValidationError(promise: Promise<unknown>, code: string): Promise<void> {
+    let caught: unknown;
+    try {
+      await promise;
+    } catch (error) {
+      caught = error;
+    }
+    const err = caught as { status?: number; code?: string; details?: Array<{ code: string }> } | undefined;
+    expect(err?.status).toBe(422);
+    expect(err?.code).toBe("VALIDATION_ERROR");
+    expect(err?.details?.some((d) => d.code === code)).toBe(true);
+  }
+
   it("imports a keyless MCQ as a DRAFT with no invented correct flag", async () => {
     const result = await importPyqStagingArtifact({
       artifact: makeArtifact([{ question_number: 51, type: "mcq", options: keylessOptions(["A", "B", "C", "D"]) }]),
@@ -204,7 +219,7 @@ describe("PYQ importer — keyless drafts through the approved policy path", () 
       options: keylessOptions(["A", "B"]),
     };
         // The import path (allowKeylessDraft) accepts it; the default create gate does not.
-    await expect(validateQuestionInput(keylessMcqPayload, "create")).rejects.toThrow("VALIDATION_MCQ_ONE_CORRECT");
+    await expectValidationError(validateQuestionInput(keylessMcqPayload, "create"), "VALIDATION_MCQ_ONE_CORRECT");
   });
 });
 
@@ -323,8 +338,12 @@ describe("PYQ importer — identity, null-preservation, and atomicity", () => {
   });
 
   it("rejects an unusable config (no artifact) before any write", async () => {
+    // Earlier tests in this file legitimately create SOURCE_PREFIX rows, so the
+    // check is a before/after snapshot: this rejected call must add none.
+    const sourcesBefore = await prisma.questionSource.count({ where: { name: { startsWith: SOURCE_PREFIX } } });
     await expect(importPyqStagingArtifact({ ...importerConfig() })).rejects.toThrow(PYQ_IMPORT_ERRORS.CONFIG_INVALID);
-    expect((await prisma.questionSource.findMany({ where: { name: { startsWith: SOURCE_PREFIX } } })).length).toBe(0);
+    const sourcesAfter = await prisma.questionSource.count({ where: { name: { startsWith: SOURCE_PREFIX } } });
+    expect(sourcesAfter).toBe(sourcesBefore);
   });
 
   it("is atomic per question: an FK failure rolls back the QuestionSource write", async () => {
