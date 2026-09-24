@@ -60,6 +60,7 @@ model User {
   createdQuestions    Question[]           @relation("QuestionCreatedBy")
   reviewedQuestions   Question[]           @relation("QuestionReviewedBy")
   questionVersions    QuestionVersion[]
+  xpEvents            XpEvent[]
 
   @@map("users")
 }
@@ -321,6 +322,25 @@ model Attempt {
   @@index([questionVersionId], map: "ix_attempts_question_version_id")
   @@index([sessionId], map: "ix_attempts_session_id")
   @@map("attempts")
+}
+
+// ─────────────────────────────────────────────────────────────
+// GAMIFICATION — XP LEDGER (Phase G1; additive only)
+// ─────────────────────────────────────────────────────────────
+
+model XpEvent {
+  id             String   @id @default(uuid(7)) @map("id")
+  userId         String   @map("user_id")
+  eventType      String   @map("event_type")
+  points         Int      @map("points")
+  idempotencyKey String   @unique(map: "uq_xp_events_idempotency_key") @map("idempotency_key")
+  grantedAt      DateTime @default(now()) @map("granted_at") @db.Timestamptz
+  referenceId    String?  @map("reference_id")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId, grantedAt], map: "ix_xp_events_user_id_granted_at")
+  @@map("xp_events")
 }
 
 // ─────────────────────────────────────────────────────────────
