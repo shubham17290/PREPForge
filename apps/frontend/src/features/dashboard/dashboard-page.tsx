@@ -9,6 +9,10 @@ import { Badge, Card, StatCard } from "@/components/ui/card";
 import { ErrorState, SkeletonList } from "@/components/ui/states";
 import { formatAccuracy, formatSeconds } from "@/utils/format";
 import { BRAND } from "@/lib/brand";
+import { AnimatedCounter, RevealOnScroll } from "@/components/motion";
+
+const formatCount = (n: number) => String(Math.round(n));
+const formatStreak = (n: number) => `${Math.round(n)}d`;
 
 /** PD-2c section header: amber eyebrow + h2 + optional right-aligned link. */
 function SectionHeader({
@@ -21,18 +25,20 @@ function SectionHeader({
   action?: { href: string; label: string };
 }) {
   return (
-    <div className="mb-3 flex items-center gap-2">
-      <span className="text-xs font-medium uppercase tracking-wide text-primary">{eyebrow}</span>
-      <h2 className="text-lg font-semibold text-ink">{title}</h2>
-      {action && (
-        <Link
-          href={action.href}
-          className="ml-auto text-sm font-medium text-muted transition-colors duration-150 hover:text-primary"
-        >
-          {action.label} →
-        </Link>
-      )}
-    </div>
+    <RevealOnScroll y={20}>
+      <div className="mb-3 flex items-center gap-2">
+        <span className="text-xs font-medium uppercase tracking-wide text-primary">{eyebrow}</span>
+        <h2 className="text-lg font-semibold text-ink">{title}</h2>
+        {action && (
+          <Link
+            href={action.href}
+            className="ml-auto text-sm font-medium text-muted transition-colors duration-150 hover:text-primary"
+          >
+            {action.label} →
+          </Link>
+        )}
+      </div>
+    </RevealOnScroll>
   );
 }
 
@@ -106,81 +112,113 @@ export function DashboardPage() {
 
         {/* 2. Stat row */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" role="list">
-          <StatCard label="Accuracy" value={formatAccuracy(overview?.accuracy)} emphasis />
-          <StatCard label="Attempts" value={overview?.total_attempts ?? 0} />
-          <StatCard label="Avg time / Q" value={formatSeconds(overview?.avg_time_s)} />
-          <StatCard label="Streak" value={`${streakDays}d`} sub={streakDays > 0 ? "Keep it going!" : undefined} />
+          <StatCard
+            label="Accuracy"
+            emphasis
+            value={
+              overview?.accuracy == null ? (
+                "—"
+              ) : (
+                <AnimatedCounter value={overview.accuracy} format={formatAccuracy} />
+              )
+            }
+          />
+          <StatCard
+            label="Attempts"
+            value={<AnimatedCounter value={overview?.total_attempts ?? 0} format={formatCount} />}
+          />
+          <StatCard
+            label="Avg time / Q"
+            value={
+              overview?.avg_time_s == null ? (
+                "—"
+              ) : (
+                <AnimatedCounter value={overview.avg_time_s} format={formatSeconds} />
+              )
+            }
+          />
+          <StatCard
+            label="Streak"
+            value={<AnimatedCounter value={streakDays} format={formatStreak} />}
+            sub={streakDays > 0 ? "Keep it going!" : undefined}
+          />
         </div>
 
         {/* 3. Weak topics + subject bars */}
         <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
-          <Card className="border-warning/40 bg-warning-soft/40 p-4">
-            <SectionHeader eyebrow="Focus" title="Weak topics" />
-            <p className="-mt-2 mb-3 text-xs text-muted">Accuracy below 45% with at least 5 attempts.</p>
-            <ul className="flex flex-col gap-1.5">
-              {(weak.data ?? []).map((topic) => (
-                <li
-                  key={topic.topic_id}
-                  className="flex items-center gap-2 rounded-md2 border border-warning/30 bg-surface px-3 py-2"
-                >
-                  <span className="min-w-0 flex-1 truncate font-medium">
-                    {topic.topic_name ?? "Topic"}
-                    <span className="ml-2 text-xs font-normal text-muted">{topic.attempts} attempts</span>
-                  </span>
-                  <Badge tone="danger">{formatAccuracy(topic.accuracy)}</Badge>
-                  <Link
-                    href={`/practice?mode=topic&topic_id=${topic.topic_id}`}
-                    className="shrink-0 text-sm font-medium text-muted transition-colors duration-150 hover:text-primary"
+          <RevealOnScroll delay={0}>
+            <Card className="h-full border-warning/40 bg-warning-soft/40 p-4">
+              <SectionHeader eyebrow="Focus" title="Weak topics" />
+              <p className="-mt-2 mb-3 text-xs text-muted">Accuracy below 45% with at least 5 attempts.</p>
+              <ul className="flex flex-col gap-1.5">
+                {(weak.data ?? []).map((topic) => (
+                  <li
+                    key={topic.topic_id}
+                    className="flex items-center gap-2 rounded-md2 border border-warning/30 bg-surface px-3 py-2"
                   >
-                    Practice →
-                  </Link>
-                </li>
-              ))}
-              {(weak.data ?? []).length === 0 && (
-                <li className="rounded-md2 border border-dashed border-line bg-surface px-4 py-6 text-center text-sm text-muted">
-                  No weak topics detected — great work!
-                </li>
-              )}
-            </ul>
-          </Card>
+                    <span className="min-w-0 flex-1 truncate font-medium">
+                      {topic.topic_name ?? "Topic"}
+                      <span className="ml-2 text-xs font-normal text-muted">{topic.attempts} attempts</span>
+                    </span>
+                    <Badge tone="danger">{formatAccuracy(topic.accuracy)}</Badge>
+                    <Link
+                      href={`/practice?mode=topic&topic_id=${topic.topic_id}`}
+                      className="shrink-0 text-sm font-medium text-muted transition-colors duration-150 hover:text-primary"
+                    >
+                      Practice →
+                    </Link>
+                  </li>
+                ))}
+                {(weak.data ?? []).length === 0 && (
+                  <li className="rounded-md2 border border-dashed border-line bg-surface px-4 py-6 text-center text-sm text-muted">
+                    No weak topics detected — great work!
+                  </li>
+                )}
+              </ul>
+            </Card>
+          </RevealOnScroll>
 
-          <Card className="p-4">
-            <SectionHeader eyebrow="Progress" title="Subject performance" action={{ href: "/subjects", label: "All subjects" }} />
-            <BarList
-              items={(subjects.data?.items ?? []).map((subject) => ({
-                id: subject.subject_id,
-                label: subject.subject_name ?? "Subject",
-                accuracy: subject.accuracy,
-                attempts: subject.attempts,
-                href: `/subjects/${subject.subject_id}/topics`,
-              }))}
-            />
-            {(subjects.data?.items ?? []).length === 0 && (
-              <EmptyHint text="Attempt a few questions to see subject-wise strength." href="/practice" cta="Start practice" />
-            )}
-          </Card>
+          <RevealOnScroll delay={100}>
+            <Card className="h-full p-4">
+              <SectionHeader eyebrow="Progress" title="Subject performance" action={{ href: "/subjects", label: "All subjects" }} />
+              <BarList
+                items={(subjects.data?.items ?? []).map((subject) => ({
+                  id: subject.subject_id,
+                  label: subject.subject_name ?? "Subject",
+                  accuracy: subject.accuracy,
+                  attempts: subject.attempts,
+                  href: `/subjects/${subject.subject_id}/topics`,
+                }))}
+              />
+              {(subjects.data?.items ?? []).length === 0 && (
+                <EmptyHint text="Attempt a few questions to see subject-wise strength." href="/practice" cta="Start practice" />
+              )}
+            </Card>
+          </RevealOnScroll>
         </div>
 
         {/* 4. Topic leaderboard (compact) */}
-        <Card className="p-4">
-          <SectionHeader eyebrow="Topics" title="Topic leaderboard" action={{ href: "/analytics", label: "Analytics" }} />
-          <ul className="divide-y divide-line">
-            {(topics.data?.items ?? []).slice(0, 8).map((topic) => (
-              <li key={topic.topic_id} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0 flex-1 truncate">
-                  {topic.topic_name ?? topic.topic_id}
-                  <span className="ml-2 text-xs text-muted">{topic.attempts} attempts</span>
-                </span>
-                <span className={`text-sm font-semibold ${topic.accuracy >= 0.6 ? "text-success" : topic.accuracy >= 0.45 ? "text-warning" : "text-danger"}`}>
-                  {formatAccuracy(topic.accuracy)}
-                </span>
-              </li>
-            ))}
-            {(topics.data?.items ?? []).length === 0 && (
-              <li className="py-4 text-center text-sm text-muted">No topic data yet.</li>
-            )}
-          </ul>
-        </Card>
+        <RevealOnScroll delay={200}>
+          <Card className="p-4">
+            <SectionHeader eyebrow="Topics" title="Topic leaderboard" action={{ href: "/analytics", label: "Analytics" }} />
+            <ul className="divide-y divide-line">
+              {(topics.data?.items ?? []).slice(0, 8).map((topic) => (
+                <li key={topic.topic_id} className="flex items-center justify-between gap-3 py-2">
+                  <span className="min-w-0 flex-1 truncate">
+                    {topic.topic_name ?? topic.topic_id}
+                    <span className="ml-2 text-xs text-muted">{topic.attempts} attempts</span>
+                  </span>
+                  <span className={`text-sm font-semibold ${topic.accuracy >= 0.6 ? "text-success" : topic.accuracy >= 0.45 ? "text-warning" : "text-danger"}`}>
+                    {formatAccuracy(topic.accuracy)}
+                  </span>
+                </li>
+              ))}
+              {(topics.data?.items ?? []).length === 0 && (
+                <li className="py-4 text-center text-sm text-muted">No topic data yet.</li>
+              )}
+            </ul>
+          </Card>
+        </RevealOnScroll>
       </div>
     </div>
   );

@@ -3,14 +3,17 @@ import io
 REPO = r"D:\005 Projects\gate cs and it pyq acer\apps\backend\src\core\repositories\practice.repo.ts"
 SVC = r"D:\005 Projects\gate cs and it pyq acer\apps\backend\src\core\services\practice.service.ts"
 
+
 def load(p):
     with io.open(p, "r", encoding="utf-8-sig", newline="") as f:
         return f.read()
+
 
 def save(p, t):
     t = t.replace("\r\n", "\n").replace("\r", "\n")
     with io.open(p, "w", encoding="utf-8", newline="\n") as f:
         f.write("﻿" + t.lstrip("﻿"))
+
 
 # --- REPO FIX 1: unused _userId param referenced as userId ---
 t = load(REPO)
@@ -25,8 +28,8 @@ print("REPO fix1 OK")
 s = load(SVC)
 
 # Fix A: drop unused AnswerUpdateInput import
-old_imp = '  parseSessionConfig,\n  AnswerUpdateInput,\n  SessionConfig,'
-new_imp = '  parseSessionConfig,\n  SessionConfig,'
+old_imp = "  parseSessionConfig,\n  AnswerUpdateInput,\n  SessionConfig,"
+new_imp = "  parseSessionConfig,\n  SessionConfig,"
 assert s.count(old_imp) == 1, "import count=%d" % s.count(old_imp)
 s = s.replace(old_imp, new_imp)
 
