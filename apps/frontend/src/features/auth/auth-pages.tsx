@@ -1,6 +1,8 @@
 "use client";
+
 // PG-AUTH-LGN / PG-AUTH-RGN / PG-AUTH-RST — centered auth card forms (Phase 5 §4.2).
-import { useState } from "react";
+
+import { useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authService } from "@/services";
@@ -9,7 +11,16 @@ import { Button } from "@/components/ui/button";
 import { Input, PasswordInput } from "@/components/ui/field";
 import { useAuth } from "@/hooks/use-auth";
 
-function AuthCard({ title, children }: { title: string; children: React.ReactNode }) {
+// -----------------------------------------------------------------------------
+// AuthCard
+// -----------------------------------------------------------------------------
+
+interface AuthCardProps {
+  readonly title: string;
+  readonly children: ReactNode;
+}
+
+function AuthCard({ title, children }: AuthCardProps) {
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-10">
       <div className="rounded-lg2 border border-line bg-surface p-6 shadow-low sm:p-8">
@@ -20,6 +31,36 @@ function AuthCard({ title, children }: { title: string; children: React.ReactNod
   );
 }
 
+AuthCard.displayName = "AuthCard";
+
+// -----------------------------------------------------------------------------
+// Shared error handling
+// -----------------------------------------------------------------------------
+
+interface FormErrorState {
+  readonly fields: Record<string, string>;
+  readonly message: string;
+}
+
+const EMPTY_FORM_ERROR: FormErrorState = { fields: {}, message: "" };
+
+function describeError(error: unknown): FormErrorState {
+  if (error instanceof ApiError) {
+    return {
+      fields: error.fieldErrors ?? {},
+      message: error.message,
+    };
+  }
+  if (error instanceof Error) {
+    return { fields: {}, message: error.message || "Something went wrong." };
+  }
+  return { fields: {}, message: "Something went wrong." };
+}
+
+// -----------------------------------------------------------------------------
+// LoginPage
+// -----------------------------------------------------------------------------
+
 export function LoginPage() {
   const { login } = useAuth();
   const router = useRouter();
@@ -28,23 +69,19 @@ export function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState("");
+  const [formError, setFormError] = useState<FormErrorState>(EMPTY_FORM_ERROR);
   const [loading, setLoading] = useState(false);
 
-  async function onSubmit(event: React.FormEvent) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setErrors({});
-    setFormError("");
+    setFormError(EMPTY_FORM_ERROR);
     setLoading(true);
+
     try {
-      await login(email.trim(), password);
+      await login({ email: email.trim(), password });
       router.push(next.startsWith("/") ? next : "/dashboard");
     } catch (error) {
-      if (error instanceof ApiError) {
-        setErrors(error.fieldErrors);
-        setFormError(error.message);
-      }
+      setFormError(describeError(error));
     } finally {
       setLoading(false);
     }
@@ -59,7 +96,7 @@ export function LoginPage() {
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          error={errors["email"]}
+          error={formError.fields["email"]}
           autoComplete="email"
         />
         <PasswordInput
@@ -67,32 +104,54 @@ export function LoginPage() {
           required
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          error={errors["password"]}
+          error={formError.fields["password"]}
           autoComplete="current-password"
         />
-        {formError && (
-          <p role="alert" className="rounded-md2 bg-danger-soft px-3 py-2 text-sm font-medium text-danger">
-            {formError}
+        {formError.message && (
+          <p
+            role="alert"
+            className="rounded-md2 bg-danger-soft px-3 py-2 text-sm font-medium text-danger"
+          >
+            {formError.message}
           </p>
         )}
-        <Button type="submit" loading={loading}>Log in</Button>
+        <Button type="submit" loading={loading}>
+          Log in
+        </Button>
       </form>
+
       <div className="mt-4 rounded-md2 border border-accent/40 bg-accent-soft px-3 py-2.5 text-sm">
         <p className="font-semibold text-accent-ink">Demo access</p>
         <p className="mt-0.5 text-xs leading-relaxed text-muted">
           Seed account for the demo:
           <br />
-          <code className="font-mono font-medium text-accent-ink">dev-seed@gate-pyq.local</code> ·{" "}
-          <code className="font-mono font-medium text-accent-ink">dev-passw0rd-1</code>
+          <code className="font-mono font-medium text-accent-ink">
+            dev-seed@gate-pyq.local
+          </code>{" "}
+          ·{" "}
+          <code className="font-mono font-medium text-accent-ink">
+            dev-passw0rd-1
+          </code>
         </p>
       </div>
+
       <div className="mt-4 flex items-center justify-between text-sm">
-        <Link href="/reset-password" className="text-muted hover:text-primary">Forgot password?</Link>
-        <Link href="/register" className="font-medium text-primary">Create account</Link>
+        <Link href="/reset-password" className="text-muted hover:text-primary">
+          Forgot password?
+        </Link>
+        <Link href="/register" className="font-medium text-primary">
+          Create account
+        </Link>
       </div>
     </AuthCard>
   );
 }
+
+LoginPage.displayName = "LoginPage";
+
+// -----------------------------------------------------------------------------
+// RegisterPage
+// -----------------------------------------------------------------------------
 
 export function RegisterPage() {
   const { register, login } = useAuth();
@@ -101,25 +160,28 @@ export function RegisterPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState("");
+  const [formError, setFormError] = useState<FormErrorState>(EMPTY_FORM_ERROR);
   const [loading, setLoading] = useState(false);
 
-  async function onSubmit(event: React.FormEvent) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setErrors({});
-    setFormError("");
+    setFormError(EMPTY_FORM_ERROR);
     setLoading(true);
+
+    const trimmedEmail = email.trim();
+    const trimmedName = fullName.trim();
+
     try {
-      await register({ email: email.trim(), password, full_name: fullName.trim() });
+      await register({
+        email: trimmedEmail,
+        password,
+        full_name: trimmedName,
+      });
       // Auto-login right after successful registration.
-      await login(email.trim(), password);
+      await login({ email: trimmedEmail, password });
       router.push("/dashboard");
     } catch (error) {
-      if (error instanceof ApiError) {
-        setErrors(error.fieldErrors);
-        setFormError(error.message);
-      }
+      setFormError(describeError(error));
     } finally {
       setLoading(false);
     }
@@ -133,7 +195,7 @@ export function RegisterPage() {
           required
           value={fullName}
           onChange={(event) => setFullName(event.target.value)}
-          error={errors["full_name"]}
+          error={formError.fields["full_name"]}
           hint="2–80 characters"
           autoComplete="name"
         />
@@ -143,7 +205,7 @@ export function RegisterPage() {
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          error={errors["email"]}
+          error={formError.fields["email"]}
           autoComplete="email"
         />
         <PasswordInput
@@ -151,24 +213,38 @@ export function RegisterPage() {
           required
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          error={errors["password"]}
+          error={formError.fields["password"]}
           hint="8–72 characters with at least 1 letter and 1 digit"
           autoComplete="new-password"
         />
-        {formError && (
-          <p role="alert" className="rounded-md2 bg-danger-soft px-3 py-2 text-sm font-medium text-danger">
-            {formError}
+        {formError.message && (
+          <p
+            role="alert"
+            className="rounded-md2 bg-danger-soft px-3 py-2 text-sm font-medium text-danger"
+          >
+            {formError.message}
           </p>
         )}
-        <Button type="submit" loading={loading}>Create account</Button>
+        <Button type="submit" loading={loading}>
+          Create account
+        </Button>
       </form>
+
       <p className="mt-4 text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-medium text-primary">Log in</Link>
+        <Link href="/login" className="font-medium text-primary">
+          Log in
+        </Link>
       </p>
     </AuthCard>
   );
 }
+
+RegisterPage.displayName = "RegisterPage";
+
+// -----------------------------------------------------------------------------
+// ResetPasswordPage
+// -----------------------------------------------------------------------------
 
 export function ResetPasswordPage() {
   const [email, setEmail] = useState("");
@@ -176,15 +252,16 @@ export function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function onSubmit(event: React.FormEvent) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setLoading(true);
+
     try {
       await authService.resetPassword(email.trim());
       setSent(true);
-    } catch (error_) {
-      setError(error_ instanceof ApiError ? error_.message : "Something went wrong.");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Something went wrong.");
     } finally {
       setLoading(false);
     }
@@ -193,8 +270,12 @@ export function ResetPasswordPage() {
   return (
     <AuthCard title="Reset your password">
       {sent ? (
-        <p role="status" className="rounded-md2 bg-success-soft px-3 py-3 text-sm text-success">
-          If an account exists for that email, a reset link has been generated. Check your inbox.
+        <p
+          role="status"
+          className="rounded-md2 bg-success-soft px-3 py-3 text-sm text-success"
+        >
+          If an account exists for that email, a reset link has been generated.
+          Check your inbox.
         </p>
       ) : (
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
@@ -206,13 +287,23 @@ export function ResetPasswordPage() {
             onChange={(event) => setEmail(event.target.value)}
             autoComplete="email"
           />
-          {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
-          <Button type="submit" loading={loading}>Send reset link</Button>
+          {error && (
+            <p role="alert" className="text-sm font-medium text-danger">
+              {error}
+            </p>
+          )}
+          <Button type="submit" loading={loading}>
+            Send reset link
+          </Button>
         </form>
       )}
       <p className="mt-4 text-center text-sm text-muted">
-        <Link href="/login" className="font-medium text-primary">Back to log in</Link>
+        <Link href="/login" className="font-medium text-primary">
+          Back to log in
+        </Link>
       </p>
     </AuthCard>
   );
 }
+
+ResetPasswordPage.displayName = "ResetPasswordPage";
