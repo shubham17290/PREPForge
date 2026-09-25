@@ -1,15 +1,25 @@
 "use client";
+
 // PD-2b — left icon rail: fixed 64px icon-only nav (desktop), user menu at bottom.
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { NAV } from "@/lib/brand";
+import { cn } from "@/lib/utils";
+
+// ----------------------------------------------------------------------
+// Icons
+// ----------------------------------------------------------------------
 
 /** Hand-drawn 24px stroke icons (stroke=currentColor). Each ≤3 subpaths. */
+const ICON_DASHBOARD = "M4 11l8-7 8 7M6 9.5V20h12V9.5";
+
 const PATHS: Record<string, string> = {
-  dashboard: "M4 11l8-7 8 7M6 9.5V20h12V9.5",
-  subjects: "M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5V5.5zM4 20.5A2.5 2.5 0 016.5 18H20",
+  dashboard: ICON_DASHBOARD,
+  subjects:
+    "M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5V5.5zM4 20.5A2.5 2.5 0 016.5 18H20",
   practice: "M13 2L4 14h6l-1 8 9-12h-6l1-8z",
   history: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2",
   bookmarks: "M7 3h10v18l-5-4-5 4V3z",
@@ -25,7 +35,14 @@ const PATHS: Record<string, string> = {
   login: "M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3",
 };
 
-export function NavGlyph({ icon, className = "size-6" }: { icon: string; className?: string }) {
+const FALLBACK_PATH = ICON_DASHBOARD;
+
+interface NavGlyphProps {
+  readonly icon: string;
+  readonly className?: string;
+}
+
+export const NavGlyph = memo(function NavGlyph({ icon, className = "size-6" }: NavGlyphProps) {
   return (
     <svg
       aria-hidden="true"
@@ -38,24 +55,36 @@ export function NavGlyph({ icon, className = "size-6" }: { icon: string; classNa
       className={className}
       focusable="false"
     >
-      <path d={PATHS[icon] ?? PATHS.dashboard} />
+      <path d={PATHS[icon] ?? FALLBACK_PATH} />
     </svg>
   );
-}
+});
+
+// ----------------------------------------------------------------------
+// Route / icon helpers
+// ----------------------------------------------------------------------
+
+const ICON_BY_HREF: Record<string, string> = {
+  "/dashboard": "dashboard",
+  "/subjects": "subjects",
+  "/admin/subjects": "subjects",
+  "/practice": "practice",
+  "/history": "history",
+  "/bookmarks": "bookmarks",
+  "/mistakes": "mistakes",
+  "/analytics": "analytics",
+  "/notes": "notes",
+  "/admin/topics": "topics",
+  "/admin/questions": "questions",
+  "/admin/audit": "audit",
+};
 
 export function iconFor(href: string): string {
-  if (href === "/dashboard") return "dashboard";
-  if (href === "/subjects" || href === "/admin/subjects") return "subjects";
-  if (href === "/practice") return "practice";
-  if (href === "/history") return "history";
-  if (href === "/bookmarks") return "bookmarks";
-  if (href === "/mistakes") return "mistakes";
-  if (href === "/analytics") return "analytics";
-  if (href === "/notes") return "notes";
-  if (href === "/admin/topics") return "topics";
-  if (href === "/admin/questions") return "questions";
-  if (href === "/admin/audit") return "audit";
-  return "dashboard";
+  return ICON_BY_HREF[href] ?? "dashboard";
+}
+
+export function isActiveRoute(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 /** Canonical admin sections — mirrors the in-page Admin sections nav. */
@@ -66,19 +95,139 @@ export const ADMIN_LINKS = [
   { href: "/admin/audit", label: "Audit log" },
 ] as const;
 
-export function isActiveRoute(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`);
+// ----------------------------------------------------------------------
+// Sub-components
+// ----------------------------------------------------------------------
+
+interface RailLinkProps {
+  readonly href: string;
+  readonly label: string;
+  readonly active: boolean;
 }
 
-const RAIL_LINK =
-  "flex size-11 items-center justify-center rounded-md2 transition-colors duration-150";
+function RailLink({ href, label, active }: RailLinkProps) {
+  return (
+    <li>
+      <Link
+        href={href}
+        aria-label={label}
+        title={label}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "flex size-11 items-center justify-center rounded-md2 transition-colors duration-150",
+          active ? "bg-primary-soft text-primary" : "text-muted hover:bg-surface-2 hover:text-ink"
+        )}
+      >
+        <NavGlyph icon={iconFor(href)} />
+      </Link>
+    </li>
+  );
+}
+
+interface UserMenuProps {
+  readonly displayName: string;
+  readonly initial: string;
+  readonly onLogout: () => void;
+}
+
+function UserMenu({ displayName, initial, onLogout }: UserMenuProps) {
+  const pathname = usePathname();
+  const [openedAt, setOpenedAt] = useState<string | null>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  // Derived state: menu is only "open" if it was opened at the current path.
+  // Route change => openedAt !== pathname => auto-closes. No effect needed.
+  const open = openedAt === pathname;
+
+  const close = useCallback(() => setOpenedAt(null), []);
+  const toggle = useCallback(
+    () => setOpenedAt((prev) => (prev === pathname ? null : pathname)),
+    [pathname]
+  );
+
+  // Close on outside click + Escape.
+  // setState runs inside event listeners (not during effect body),
+  // so it does NOT violate react-hooks/set-state-in-effect.
+  useEffect(() => {
+    if (!open) return;
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!wrapperRef.current?.contains(event.target as Node)) close();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, close]);
+
+  return (
+    <div ref={wrapperRef} className="relative">
+      <div
+        role="menu"
+        aria-label="Account"
+        hidden={!open}
+        className="absolute bottom-0 left-full z-40 ml-2 w-44 rounded-md2 border border-line bg-surface p-1.5 shadow-med"
+      >
+        <p className="truncate px-2.5 py-1.5 text-xs text-muted" aria-hidden="true">
+          {displayName}
+        </p>
+        <Link
+          role="menuitem"
+          href="/profile"
+          onClick={close}
+          className="flex items-center gap-2 rounded-sm2 px-2.5 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-2"
+        >
+          <NavGlyph icon="profile" className="size-5" />
+          Profile
+        </Link>
+        <button
+          role="menuitem"
+          type="button"
+          onClick={() => {
+            close();
+            onLogout();
+          }}
+          className="flex w-full items-center gap-2 rounded-sm2 px-2.5 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-2"
+        >
+          <NavGlyph icon="logout" className="size-5" />
+          Log out
+        </button>
+      </div>
+
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={`Account menu for ${displayName}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title="Account"
+        className="grid size-9 place-items-center rounded-full bg-[color:var(--accent-soft)] text-sm font-bold text-[color:var(--accent-ink)] transition-colors duration-150 hover:bg-surface-2"
+      >
+        <span aria-hidden="true">{initial}</span>
+      </button>
+    </div>
+  );
+}
+
+// ----------------------------------------------------------------------
+// Rail
+// ----------------------------------------------------------------------
 
 export function Rail() {
   const { user, status, logout } = useAuth();
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
+
   const authenticated = status === "authenticated";
   const isAdmin = user?.role === "admin";
+
+  const displayName = user?.full_name ?? user?.email ?? "Account";
+  const initial = (user?.full_name ?? user?.email ?? "U").slice(0, 1).toUpperCase();
 
   return (
     <nav
@@ -96,22 +245,14 @@ export function Rail() {
 
       {authenticated && (
         <ul className="mt-4 flex flex-col items-center gap-1">
-          {NAV.map((link) => {
-            const active = isActiveRoute(pathname, link.href);
-            return (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  aria-label={link.label}
-                  title={link.label}
-                  aria-current={active ? "page" : undefined}
-                  className={`${RAIL_LINK} ${active ? "bg-primary-soft text-primary" : "text-muted hover:bg-surface-2 hover:text-ink"}`}
-                >
-                  <NavGlyph icon={iconFor(link.href)} />
-                </Link>
-              </li>
-            );
-          })}
+          {NAV.map((link) => (
+            <RailLink
+              key={link.href}
+              href={link.href}
+              label={link.label}
+              active={isActiveRoute(pathname, link.href)}
+            />
+          ))}
         </ul>
       )}
 
@@ -119,87 +260,27 @@ export function Rail() {
         <>
           <div aria-hidden="true" className="my-3 h-px w-10 bg-line" />
           <ul className="flex flex-col items-center gap-1">
-            {ADMIN_LINKS.map((link) => {
-              const active = isActiveRoute(pathname, link.href);
-              return (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    aria-label={link.label}
-                    title={link.label}
-                    aria-current={active ? "page" : undefined}
-                    className={`${RAIL_LINK} ${active ? "bg-primary-soft text-primary" : "text-muted hover:bg-surface-2 hover:text-ink"}`}
-                  >
-                    <NavGlyph icon={iconFor(link.href)} />
-                  </Link>
-                </li>
-              );
-            })}
+            {ADMIN_LINKS.map((link) => (
+              <RailLink
+                key={link.href}
+                href={link.href}
+                label={link.label}
+                active={isActiveRoute(pathname, link.href)}
+              />
+            ))}
           </ul>
         </>
       )}
 
       <div className="mt-auto flex flex-col items-center gap-2">
         {authenticated ? (
-          <div className="relative">
-            {menuOpen && (
-              <button
-                type="button"
-                aria-hidden="true"
-                tabIndex={-1}
-                onClick={() => setMenuOpen(false)}
-                className="fixed inset-0 z-30 cursor-default bg-transparent"
-              />
-            )}
-            <div
-              role="menu"
-              aria-label="Account"
-              hidden={!menuOpen}
-              className="absolute bottom-0 left-full z-40 ml-2 w-44 rounded-md2 border border-line bg-surface p-1.5 shadow-med"
-            >
-              <p className="truncate px-2.5 py-1.5 text-xs text-muted" aria-hidden="true">
-                {user?.full_name ?? user?.email ?? "Account"}
-              </p>
-              <Link
-                role="menuitem"
-                href="/profile"
-                onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-2 rounded-sm2 px-2.5 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-2"
-              >
-                <NavGlyph icon="profile" className="size-5" />
-                Profile
-              </Link>
-              <button
-                role="menuitem"
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  void logout();
-                }}
-                className="flex w-full items-center gap-2 rounded-sm2 px-2.5 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-2"
-              >
-                <NavGlyph icon="logout" className="size-5" />
-                Log out
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => setMenuOpen((open) => !open)}
-              aria-label={`Account menu for ${user?.full_name ?? user?.email ?? "user"}`}
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              title="Account"
-              className="grid size-9 place-items-center rounded-full bg-[color:var(--accent-soft)] text-sm font-bold text-[color:var(--accent-ink)] transition-colors duration-150 hover:bg-surface-2"
-            >
-              <span aria-hidden="true">{(user?.full_name ?? "U").slice(0, 1).toUpperCase()}</span>
-            </button>
-          </div>
+          <UserMenu displayName={displayName} initial={initial} onLogout={() => void logout()} />
         ) : (
           <Link
             href="/login"
             aria-label="Log in"
             title="Log in"
-            className={`${RAIL_LINK} text-muted hover:bg-surface-2 hover:text-ink`}
+            className="flex size-11 items-center justify-center rounded-md2 text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
           >
             <NavGlyph icon="login" />
           </Link>
