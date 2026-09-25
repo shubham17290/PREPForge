@@ -10,6 +10,7 @@ import { Card, CardTitle, StatCard, Badge } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ErrorState, SkeletonList } from "@/components/ui/states";
 import { Breadcrumb } from "@/components/layout/navigation";
+import { AnimatedCounter, RevealOnScroll } from "@/components/motion";
 import { formatAccuracy } from "@/utils/format";
 
 export function ResultPage({ sessionId }: { sessionId?: string }) {
@@ -56,14 +57,14 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
         </p>
       </section>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Score" value={`${data.score.total_marks}`} sub={`of ${data.score.max_marks} max`} emphasis />
-        <StatCard label="Negative marks" value={data.score.negative_marks} />
-        <StatCard label="Attempted" value={data.summary.attempted} sub={`${data.summary.incorrect} incorrect`} />
+      <RevealOnScroll y={20} className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label="Score" value={<AnimatedCounter value={data.score.total_marks} />} sub={`of ${data.score.max_marks} max`} emphasis />
+        <StatCard label="Negative marks" value={<AnimatedCounter value={data.score.negative_marks} />} />
+        <StatCard label="Attempted" value={<AnimatedCounter value={data.summary.attempted} />} sub={`${data.summary.incorrect} incorrect`} />
         <StatCard label="Mode" value={data.mode} sub={data.timed ? "timed" : "untimed"} />
-      </div>
+      </RevealOnScroll>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <RevealOnScroll y={20} className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>
           <CardTitle>Per-topic breakdown</CardTitle>
           <ul className="flex flex-col gap-3">
@@ -120,32 +121,34 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
             </ul>
           )}
         </Card>
-      </div>
+      </RevealOnScroll>
 
-      <Card className="mt-6">
-        <CardTitle>Explanations</CardTitle>
-        {data.explanations.length === 0 ? (
-          <p className="py-2 text-center text-sm text-muted">No explanations available for this session.</p>
-        ) : (
-          <ul className="divide-y divide-line">
-            {data.explanations.map((entry, index) => (
-              <li key={entry.question_id} className="py-3">
-                <details open={index === 0}>
-                  <summary className="cursor-pointer touch-target text-sm font-medium">
-                    Explanation #{index + 1}
-                  </summary>
-                  <p className="mt-2 whitespace-pre-wrap text-sm text-muted">{entry.explanation}</p>
-                </details>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <RevealOnScroll y={20}>
+        <Card className="mt-6">
+          <CardTitle>Explanations</CardTitle>
+          {data.explanations.length === 0 ? (
+            <p className="py-2 text-center text-sm text-muted">No explanations available for this session.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {data.explanations.map((entry, index) => (
+                <li key={entry.question_id} className="py-3">
+                  <details open={index === 0}>
+                    <summary className="cursor-pointer touch-target text-sm font-medium">
+                      Explanation #{index + 1}
+                    </summary>
+                    <p className="mt-2 whitespace-pre-wrap text-sm text-muted">{entry.explanation}</p>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </RevealOnScroll>
 
-      <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+      <RevealOnScroll y={20} className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
         <Link href="/practice?mode=mistake"><Button size="lg">Practice mistakes again</Button></Link>
         <Link href="/dashboard"><Button size="lg" variant="secondary">Back to dashboard</Button></Link>
-      </div>
+      </RevealOnScroll>
     </div>
   );
 }

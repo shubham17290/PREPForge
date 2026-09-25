@@ -15,6 +15,16 @@ import { QuestionOptions } from "./question-options";
 
 type AnswerDraft = Record<string, unknown> | null;
 
+// ANM-5b D1 — VERY-LOW motion budget: toggle pulses (user-action-driven only) + save press feedback.
+const ANM5_CSS = `
+@keyframes anm5-pulse { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.anm5-pulse { display: inline-block; animation: anm5-pulse 180ms ease-out; }
+.anm5-press:active { transform: scale(0.98); transition: transform 150ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .anm5-pulse { animation: none; }
+  .anm5-press:active { transform: none; transition: none; }
+}`;
+
 export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const router = useRouter();
   const { notify } = useToast();
@@ -36,6 +46,8 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const [noteSaving, setNoteSaving] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
+  const [bookmarkPulse, setBookmarkPulse] = useState(0);
+  const [markPulse, setMarkPulse] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [notLive, setNotLive] = useState<"completed" | "abandoned" | null>(null);
@@ -230,10 +242,12 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
           delete next[question.id];
           return next;
         });
+        setBookmarkPulse((key) => key + 1);
         notify("Bookmark removed", "info");
       } else {
         const created = await studentService.addBookmark(question.id);
         setBookmarksByQuestion((current) => ({ ...current, [created.question_id]: created.id }));
+        setBookmarkPulse((key) => key + 1);
         notify("Bookmarked ⭐", "success");
       }
     } catch (error) {
@@ -381,6 +395,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
   return (
     <div className="mx-auto flex max-w-content flex-col px-4 pb-28 sm:px-8">
+      <style dangerouslySetInnerHTML={{ __html: ANM5_CSS }} />
       <header className="sticky top-0 z-20 -mx-4 mb-4 border-b border-line bg-surface/95 px-4 py-2 backdrop-blur sm:-mx-8 sm:px-8">
         <div className="flex items-center justify-between gap-3 py-1">
           <p aria-live="polite" className="text-sm font-semibold">
@@ -405,7 +420,9 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
               aria-pressed={Boolean(bookmarksByQuestion[question.id])}
               className="touch-target rounded-md2 border border-line bg-surface px-2 text-lg"
             >
-              {bookmarksByQuestion[question.id] ? "★" : "☆"}
+              <span key={bookmarkPulse} className={bookmarkPulse > 0 ? "anm5-pulse" : undefined}>
+                {bookmarksByQuestion[question.id] ? "★" : "☆"}
+              </span>
             </button>
             <button
               type="button"
@@ -482,14 +499,15 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         <button
           type="button"
           data-testid="mark-review-button"
-          onClick={() =>
+          onClick={() => {
             setMarked((currentMarked) => {
               const nextMarked = new Set(currentMarked);
               if (nextMarked.has(question.id)) nextMarked.delete(question.id);
               else nextMarked.add(question.id);
               return nextMarked;
-            })
-          }
+            });
+            setMarkPulse((key) => key + 1);
+          }}
           aria-pressed={marked.has(question.id)}
           className={`touch-target inline-flex items-center justify-center gap-1.5 rounded-md2 border px-4 text-sm font-medium ${
             marked.has(question.id)
@@ -497,9 +515,11 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
               : "border-line bg-surface text-muted"
           }`}
         >
-          ⚑ {marked.has(question.id) ? "Marked for review" : "Mark for review"}
+          <span key={markPulse} className={markPulse > 0 ? "anm5-pulse" : undefined}>
+            ⚑ {marked.has(question.id) ? "Marked for review" : "Mark for review"}
+          </span>
         </button>
-        <Button data-testid="save-answer-button" onClick={() => void persistAnswer()} loading={saving} disabled={isLocked}>
+        <Button data-testid="save-answer-button" className="anm5-press" onClick={() => void persistAnswer()} loading={saving} disabled={isLocked}>
           {graded ? "Update answer" : "Save answer"}
         </Button>
       </div>
