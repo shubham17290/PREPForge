@@ -381,7 +381,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
   return (
     <div className="mx-auto flex max-w-content flex-col px-4 pb-28 sm:px-8">
-      <header className="sticky top-[57px] z-20 -mx-4 mb-4 border-b border-line bg-surface/95 px-4 py-2 backdrop-blur sm:-mx-8 sm:px-8">
+      <header className="sticky top-0 z-20 -mx-4 mb-4 border-b border-line bg-surface/95 px-4 py-2 backdrop-blur sm:-mx-8 sm:px-8">
         <div className="flex items-center justify-between gap-3 py-1">
           <p aria-live="polite" className="text-sm font-semibold">
             Question {current + 1} of {questions.length}
