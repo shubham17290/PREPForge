@@ -18,7 +18,7 @@ export function Navbar() {
         <Link href="/" className="touch-target flex items-center gap-2.5 font-bold">
           <span
             aria-hidden="true"
-            className="grid size-9 place-items-center rounded-md2 bg-[color:var(--accent)] text-white"
+            className="grid size-9 place-items-center rounded-md2 bg-[color:var(--accent)] text-fill-ink"
           >
             ⚒
           </span>
@@ -72,7 +72,7 @@ export function Navbar() {
               <Link href="/login" className="touch-target inline-flex items-center px-3 text-sm font-medium text-muted hover:text-ink">
                 Log in
               </Link>
-              <Link href="/register" className="touch-target inline-flex items-center rounded-md2 bg-[color:var(--accent)] px-3.5 text-sm font-medium text-white hover:bg-[color:var(--accent-strong)]">
+              <Link href="/register" className="touch-target inline-flex items-center rounded-md2 bg-[color:var(--accent)] px-3.5 text-sm font-medium text-fill-ink hover:bg-[color:var(--accent-strong)]">
                 Create account
               </Link>
             </>

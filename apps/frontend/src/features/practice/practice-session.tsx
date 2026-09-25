@@ -389,7 +389,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
           <div className="flex items-center gap-2">
             <span
               className={`rounded-full px-3 py-1 font-mono text-sm font-semibold ${
-                state?.timed ? "bg-danger-soft text-danger" : "bg-gray-100 text-muted"
+                state?.timed ? "bg-danger-soft text-danger" : "bg-surface-2 text-muted"
               }`}
               data-testid="timer"
             >
