@@ -1,50 +1,82 @@
 "use client";
-// ANM-1 3.3 — CursorGlow: amber radial glow trailing the pointer (hover-capable md+ only).
+
+// ANM-1 3.3 — CursorGlow: amber radial glow trailing the pointer
+// (hover-capable, md+ viewports only).
+
 import { useEffect, useRef } from "react";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { useDesktopHoverCapable } from "./use-desktop-hover";
 
+// -----------------------------------------------------------------------------
+// Types
+// -----------------------------------------------------------------------------
+
 export interface CursorGlowProps {
   /** Glow circle diameter in px. Default 280. */
-  radius?: number;
+  readonly radius?: number;
   /** Peak opacity of the glow. Default 0.06. */
-  opacity?: number;
-  /** CSS color for the radial gradient center. Default amber token. */
-  color?: string;
+  readonly opacity?: number;
+  /** CSS color for the radial gradient center. Defaults to the primary token. */
+  readonly color?: string;
 }
 
-export function CursorGlow({ radius = 280, opacity = 0.06, color = "var(--primary)" }: CursorGlowProps) {
+// -----------------------------------------------------------------------------
+// Constants
+// -----------------------------------------------------------------------------
+
+const DEFAULT_RADIUS = 280;
+const DEFAULT_OPACITY = 0.06;
+const DEFAULT_COLOR = "var(--primary, #f59e0b)";
+
+const LERP = 0.18; // Interpolation factor per animation frame.
+const SNAP_THRESHOLD = 0.5; // px — stop the rAF loop when this close.
+const OFFSCREEN = -9999; // Initial coordinate, keeps the glow off-screen.
+
+// -----------------------------------------------------------------------------
+// Component
+// -----------------------------------------------------------------------------
+
+export function CursorGlow({
+  radius = DEFAULT_RADIUS,
+  opacity = DEFAULT_OPACITY,
+  color = DEFAULT_COLOR,
+}: CursorGlowProps) {
   const reduced = useReducedMotion();
   const desktopHover = useDesktopHoverCapable();
-  // D2 gate: disabled entirely on reduced-motion / non-hover / <md devices.
+
+  // Gate: disable entirely on reduced-motion or non-hover / <md devices.
   const enabled = desktopHover && !reduced;
+
   const glowRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!enabled) return;
     const el = glowRef.current;
     if (!el) return;
-    // Hidden until the first pointer move. Applied post-mount (not in SSR markup)
-    // so no stylesheet/rule ships an opacity:0 that only JS can flip.
+
+    // Hidden until the first pointer move. Applied post-mount (not in the
+    // static markup) so no stylesheet ever ships an `opacity: 0` that only
+    // JS can flip back.
     el.style.opacity = "0";
 
-    let frame = 0;
+    let frameId = 0;
     let running = false;
     let moved = false;
-    let targetX = -9999;
-    let targetY = -9999;
-    let curX = -9999;
-    let curY = -9999;
-    const lerp = 0.18;
+
+    let targetX = OFFSCREEN;
+    let targetY = OFFSCREEN;
+    let curX = OFFSCREEN;
+    let curY = OFFSCREEN;
 
     const tick = () => {
-      curX += (targetX - curX) * lerp;
-      curY += (targetY - curY) * lerp;
+      curX += (targetX - curX) * LERP;
+      curY += (targetY - curY) * LERP;
       el.style.transform = `translate3d(${curX - radius}px, ${curY - radius}px, 0)`;
-      if (Math.abs(targetX - curX) > 0.5 || Math.abs(targetY - curY) > 0.5) {
-        frame = requestAnimationFrame(tick);
+
+      if (Math.abs(targetX - curX) > SNAP_THRESHOLD || Math.abs(targetY - curY) > SNAP_THRESHOLD) {
+        frameId = requestAnimationFrame(tick);
       } else {
-        frame = 0;
+        frameId = 0;
         running = false;
       }
     };
@@ -52,27 +84,32 @@ export function CursorGlow({ radius = 280, opacity = 0.06, color = "var(--primar
     const onPointerMove = (event: PointerEvent) => {
       targetX = event.clientX;
       targetY = event.clientY;
+
       if (!moved) {
-        // Snap on first move so the glow never streaks in from the origin.
+        // Snap on the first move so the glow never streaks in from the origin.
         moved = true;
         curX = targetX;
         curY = targetY;
         el.style.opacity = String(opacity);
       }
+
       if (!running) {
         running = true;
-        frame = requestAnimationFrame(tick);
+        frameId = requestAnimationFrame(tick);
       }
     };
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+
     return () => {
       window.removeEventListener("pointermove", onPointerMove);
-      if (frame) cancelAnimationFrame(frame);
+      if (frameId) cancelAnimationFrame(frameId);
     };
   }, [enabled, radius, opacity]);
 
   if (!enabled) return null;
+
+  const diameter = radius * 2;
 
   return (
     <div
@@ -80,12 +117,13 @@ export function CursorGlow({ radius = 280, opacity = 0.06, color = "var(--primar
       aria-hidden="true"
       className="pointer-events-none fixed left-0 top-0 -z-10"
       style={{
-        width: radius * 2,
-        height: radius * 2,
+        width: diameter,
+        height: diameter,
         borderRadius: "50%",
-        transform: "translate3d(-9999px, -9999px, 0)",
+        transform: `translate3d(${OFFSCREEN}px, ${OFFSCREEN}px, 0)`,
         transition: "opacity 300ms linear",
         backgroundImage: `radial-gradient(circle, ${color}, transparent 70%)`,
+        willChange: "transform",
       }}
     />
   );

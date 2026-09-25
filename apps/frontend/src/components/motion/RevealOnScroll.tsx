@@ -1,23 +1,58 @@
 "use client";
-// ANM-1 3.4 — RevealOnScroll: opacity+translate reveal on IntersectionObserver entry (once default).
-import { useEffect, useRef, useState } from "react";
+
+// ANM-1 3.4 — RevealOnScroll: opacity + translate reveal on IntersectionObserver
+// entry (once=true by default). SSR-first: content is visible in the markup.
+
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type HTMLAttributes,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
-export interface RevealOnScrollProps extends React.HTMLAttributes<HTMLDivElement> {
-  children: React.ReactNode;
-  /** Stagger delay before the reveal transition starts, in ms. */
-  delay?: number;
+// -----------------------------------------------------------------------------
+// Constants
+// -----------------------------------------------------------------------------
+
+const DEFAULT_DELAY = 0;
+const DEFAULT_Y = 20;
+const DURATION_MS = 500;
+const ROOT_MARGIN = "0px 0px -10% 0px";
+/** ease-out-expo — snappier, premium feel vs. plain `ease-out`. */
+const EASING = "cubic-bezier(0.16, 1, 0.3, 1)";
+
+// -----------------------------------------------------------------------------
+// Types
+// -----------------------------------------------------------------------------
+
+export interface RevealOnScrollProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
+  readonly children: ReactNode;
+  /** Stagger delay before the reveal transition starts, in ms. Default 0. */
+  readonly delay?: number;
   /** Initial translateY offset in px. Default 20. */
-  y?: number;
+  readonly y?: number;
   /** Reveal only the first time the element enters the viewport. Default true. */
-  once?: boolean;
+  readonly once?: boolean;
 }
 
 interface RevealOptions {
-  delay?: number;
-  y?: number;
-  once?: boolean;
+  readonly delay?: number;
+  readonly y?: number;
+  readonly once?: boolean;
 }
+
+interface RevealResult<T extends HTMLElement> {
+  readonly ref: RefObject<T | null>;
+  readonly style: CSSProperties;
+}
+
+// -----------------------------------------------------------------------------
+// Hook — shared reveal engine (also consumed by AnimatedSection)
+// -----------------------------------------------------------------------------
 
 /**
  * Shared reveal engine (used by RevealOnScroll + AnimatedSection).
@@ -30,23 +65,27 @@ interface RevealOptions {
  * - Reduced motion at render time forces visible — cannot get stuck hidden.
  */
 export function useRevealOnScroll<T extends HTMLElement>({
-  delay = 0,
-  y = 20,
+  delay = DEFAULT_DELAY,
+  y = DEFAULT_Y,
   once = true,
-}: RevealOptions = {}) {
+}: RevealOptions = {}): RevealResult<T> {
   const reduced = useReducedMotion();
   const ref = useRef<T>(null);
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
     if (reduced) return;
+
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    // Already in view at mount → never hide (D6: no flash of animated state).
+
+    // Already in view at mount → never hide (avoids a flash of animated state).
     const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight && rect.bottom > 0) return;
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+    if (rect.top < viewportHeight && rect.bottom > 0) return;
 
     setHidden(true);
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -58,29 +97,52 @@ export function useRevealOnScroll<T extends HTMLElement>({
           }
         }
       },
-      { rootMargin: "0px 0px -10% 0px" }
+      { rootMargin: ROOT_MARGIN }
     );
+
     observer.observe(el);
     return () => observer.disconnect();
   }, [reduced, once]);
 
   const visible = reduced || !hidden;
-  const style: React.CSSProperties = {
+
+  const style: CSSProperties = {
     opacity: visible ? 1 : 0,
     transform: visible ? "none" : `translateY(${y}px)`,
     transition: reduced
       ? undefined
-      : `opacity 500ms ease-out ${delay}ms, transform 500ms ease-out ${delay}ms`,
+      : `opacity ${DURATION_MS}ms ${EASING} ${delay}ms, transform ${DURATION_MS}ms ${EASING} ${delay}ms`,
+    willChange: visible ? undefined : "opacity, transform",
   };
 
   return { ref, style };
 }
 
-export function RevealOnScroll({ children, delay, y, once, className, style, ...rest }: RevealOnScrollProps) {
-  const { ref, style: revealStyle } = useRevealOnScroll<HTMLDivElement>({ delay, y, once });
+// -----------------------------------------------------------------------------
+// Component
+// -----------------------------------------------------------------------------
+
+export function RevealOnScroll({
+  children,
+  delay,
+  y,
+  once,
+  className,
+  style,
+  ...rest
+}: RevealOnScrollProps) {
+  const { ref, style: revealStyle } = useRevealOnScroll<HTMLDivElement>({
+    delay,
+    y,
+    once,
+  });
+
+  // Reveal styles win on conflicts — they own opacity/transform/transition.
   return (
     <div {...rest} ref={ref} className={className} style={{ ...style, ...revealStyle }}>
       {children}
     </div>
   );
 }
+
+RevealOnScroll.displayName = "RevealOnScroll";

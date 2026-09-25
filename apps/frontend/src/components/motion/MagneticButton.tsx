@@ -1,115 +1,188 @@
 "use client";
-// ANM-1 3.2 — MagneticButton: pointer-attracted translate (max 6px), hover-capable md+ only.
-import { forwardRef } from "react";
-import { motion, useSpring } from "framer-motion";
-import type { MotionProps } from "framer-motion";
+
+// ANM-1 3.2 — MagneticButton: pointer-attracted translate (max 6px),
+// hover-capable md+ viewports only. Respects prefers-reduced-motion.
+
+import {
+  forwardRef,
+  useCallback,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
+import { motion, useSpring, type HTMLMotionProps } from "framer-motion";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { useDesktopHoverCapable } from "./use-desktop-hover";
 
+// -----------------------------------------------------------------------------
+// Types
+// -----------------------------------------------------------------------------
+
 type MagneticTag = "button" | "a";
 
-// Mirror FM's HTMLMotionProps construction: drop DOM props whose keys FM
-// redefines (onDrag/onDragStart/onDragEnd/...) so the spread type-checks.
-export interface MagneticButtonProps
-  extends Omit<React.AnchorHTMLAttributes<HTMLElement>, keyof MotionProps | "style"> {
-  children: React.ReactNode;
+// Using HTMLMotionProps<"button"> as the base avoids the union-Omit conflict
+// where onClick/onFocus/onBlur have different element signatures for anchor
+// vs button. Anchor-only props (href, target, rel) are added explicitly.
+export interface MagneticButtonProps extends Omit<
+  HTMLMotionProps<"button">,
+  "style" | "children" | "ref"
+> {
+  readonly children: ReactNode;
   /** Max translate offset in px (clamped on both axes). Default 6. */
-  maxOffset?: number;
+  readonly maxOffset?: number;
   /** Element rendered. Default "button". */
-  as?: MagneticTag;
-  /** Only meaningful for as="button"; never forwarded to the DOM for as="a". */
-  disabled?: boolean;
-  /** type attribute for as="button". Defaults to "button". */
-  type?: React.ButtonHTMLAttributes<HTMLButtonElement>["type"];
+  readonly as?: MagneticTag;
+  /** Only used when as="a". */
+  readonly href?: string;
+  /** Only used when as="a". */
+  readonly target?: string;
+  /** Only used when as="a". */
+  readonly rel?: string;
   /** Merged with the internal x/y spring transform (springs win on conflict). */
-  style?: React.CSSProperties;
+  readonly style?: CSSProperties;
 }
+
+// -----------------------------------------------------------------------------
+// Constants & helpers
+// -----------------------------------------------------------------------------
 
 /** Pointer slack (px) outside the bbox where tracking still engages. */
 const EDGE_MARGIN = 12;
-const SPRING = { stiffness: 220, damping: 24, mass: 0.5 };
 
-export const MagneticButton = forwardRef<HTMLElement, MagneticButtonProps>(
-  function MagneticButton(
-    { children, maxOffset = 6, as = "button", disabled, type, className, style, href, ...rest },
-    ref
-  ) {
-    const reduced = useReducedMotion();
-    const desktopHover = useDesktopHoverCapable();
-    // D2 gate: magnetic only on hover-capable desktop, motion allowed, not disabled.
-    const enabled = desktopHover && !reduced && !disabled;
+const SPRING_CONFIG = { stiffness: 220, damping: 24, mass: 0.5 } as const;
 
-    const x = useSpring(0, SPRING);
-    const y = useSpring(0, SPRING);
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(max, Math.max(min, value));
 
-    const onPointerMove = (event: React.PointerEvent<HTMLElement>) => {
+// -----------------------------------------------------------------------------
+// Component
+// -----------------------------------------------------------------------------
+
+export const MagneticButton = forwardRef<HTMLElement, MagneticButtonProps>(function MagneticButton(
+  {
+    children,
+    maxOffset = 6,
+    as = "button",
+    disabled,
+    type,
+    className,
+    style,
+    href,
+    target,
+    rel,
+    ...rest
+  },
+  ref
+) {
+  const reduced = useReducedMotion();
+  const desktopHover = useDesktopHoverCapable();
+
+  // Gate: magnetic only on hover-capable desktop, motion allowed, not disabled.
+  const enabled = desktopHover && !reduced && !disabled;
+
+  const x = useSpring(0, SPRING_CONFIG);
+  const y = useSpring(0, SPRING_CONFIG);
+
+  const handlePointerMove = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
       const rect = event.currentTarget.getBoundingClientRect();
-      const width = rect.width + EDGE_MARGIN * 2;
-      const height = rect.height + EDGE_MARGIN * 2;
-      const halfW = width / 2 || 1;
-      const halfH = height / 2 || 1;
+      const halfW = (rect.width + EDGE_MARGIN * 2) / 2 || 1;
+      const halfH = (rect.height + EDGE_MARGIN * 2) / 2 || 1;
       const originX = rect.left - EDGE_MARGIN + halfW;
       const originY = rect.top - EDGE_MARGIN + halfH;
+
       const nx = ((event.clientX - originX) / halfW) * maxOffset;
       const ny = ((event.clientY - originY) / halfH) * maxOffset;
-      x.set(Math.min(maxOffset, Math.max(-maxOffset, nx)));
-      y.set(Math.min(maxOffset, Math.max(-maxOffset, ny)));
-    };
 
-    const onPointerLeave = () => {
-      x.set(0);
-      y.set(0);
-    };
+      x.set(clamp(nx, -maxOffset, maxOffset));
+      y.set(clamp(ny, -maxOffset, maxOffset));
+    },
+    [maxOffset, x, y]
+  );
 
-    if (as === "a") {
-      if (!enabled) {
-        return (
-          <a {...rest} href={href} ref={ref as React.Ref<HTMLAnchorElement>} className={className} style={style}>
-            {children}
-          </a>
-        );
-      }
-      return (
-        <motion.a
-          {...rest}
-          href={href}
-          ref={ref as React.Ref<HTMLAnchorElement>}
-          className={className}
-          style={{ ...style, x, y }}
-          onPointerMove={onPointerMove}
-          onPointerLeave={onPointerLeave}
-        >
-          {children}
-        </motion.a>
-      );
-    }
+  const handlePointerLeave = useCallback(() => {
+    x.set(0);
+    y.set(0);
+  }, [x, y]);
 
-    const buttonType = type ?? "button";
+  // -------------------------------------------------------------------------
+  // Anchor variant
+  // -------------------------------------------------------------------------
+  if (as === "a") {
+    const anchorRef = ref as Ref<HTMLAnchorElement>;
+
     if (!enabled) {
       return (
-        <button
-          {...rest}
-          type={buttonType}
-          ref={ref as React.Ref<HTMLButtonElement>}
+        <a
+          {...(rest as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
+          href={href}
+          target={target}
+          rel={rel}
+          ref={anchorRef}
           className={className}
           style={style}
         >
           {children}
-        </button>
+        </a>
       );
     }
+
     return (
-      <motion.button
-        {...rest}
-        type={buttonType}
-        ref={ref as React.Ref<HTMLButtonElement>}
+      <motion.a
+        {...(rest as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
+        href={href}
+        target={target}
+        rel={rel}
+        ref={anchorRef}
         className={className}
-        style={{ ...style, x, y }}
-        onPointerMove={onPointerMove}
-        onPointerLeave={onPointerLeave}
+        style={{ ...style, x, y, willChange: "transform" }}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
       >
         {children}
-      </motion.button>
+      </motion.a>
     );
   }
-);
+
+  // -------------------------------------------------------------------------
+  // Button variant (default)
+  // -------------------------------------------------------------------------
+  const buttonType = type ?? "button";
+  const buttonRef = ref as Ref<HTMLButtonElement>;
+  const ariaDisabled = disabled ? true : undefined;
+
+  if (!enabled) {
+    return (
+      <button
+        {...rest}
+        type={buttonType}
+        disabled={disabled}
+        aria-disabled={ariaDisabled}
+        ref={buttonRef}
+        className={className}
+        style={style}
+      >
+        {children}
+      </button>
+    );
+  }
+
+  return (
+    <motion.button
+      {...rest}
+      type={buttonType}
+      disabled={disabled}
+      aria-disabled={ariaDisabled}
+      ref={buttonRef}
+      className={className}
+      style={{ ...style, x, y, willChange: "transform" }}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+    >
+      {children}
+    </motion.button>
+  );
+});
+
+MagneticButton.displayName = "MagneticButton";
