@@ -151,7 +151,7 @@ async function startSessionForTopic(page: import("@playwright/test").Page, subje
   await page.goto("/practice");
   await expect(page.getByRole("heading", { name: "Start a practice session" })).toBeVisible({ timeout: 10000 });
   await page.getByRole("button", { name: /Topic focus/ }).click();
-  await page.getByLabel("Subject").selectOption(subjectId);
+  await page.getByRole("combobox", { name: "Subject", exact: true }).selectOption(subjectId);
   await expect(page.getByRole("button", { name: topicName })).toBeVisible({ timeout: 10000 });
   await page.getByRole("button", { name: topicName }).click();
   await page.getByRole("button", { name: "5", exact: true }).click();

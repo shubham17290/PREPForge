@@ -198,8 +198,8 @@ test("REGISTER → PRACTICE SETUP → START → QUESTION → ANSWER → COMPLETE
 
   // 3. Configure: Topic focus + Subject + Topic + smallest preset
   await page.getByRole("button", { name: /Topic focus/ }).click();
-  await expect(page.getByLabel("Subject")).toBeVisible({ timeout: 10000 });
-  await page.getByLabel("Subject").selectOption(testSubjectId);
+  await expect(page.getByRole("combobox", { name: "Subject", exact: true })).toBeVisible({ timeout: 10000 });
+  await page.getByRole("combobox", { name: "Subject", exact: true }).selectOption(testSubjectId);
   await expect(page.getByRole("button", { name: TOPIC_NAME })).toBeVisible({ timeout: 10000 });
   await page.getByRole("button", { name: TOPIC_NAME }).click();
   await page.getByRole("button", { name: "5", exact: true }).click();
