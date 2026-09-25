@@ -21,6 +21,7 @@
     "prettier": "^3.3.3"
   },
   "dependencies": {
+    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "motion": "^13.4.3",
     "tailwind-merge": "^3.7.0"

@@ -15,6 +15,11 @@ import { useRevealOnScroll } from "./RevealOnScroll";
 // -----------------------------------------------------------------------------
 // useMergeRefs
 // Merges multiple refs (callback and/or RefObject) into one stable callback.
+//
+// NOTE: `react-hooks/immutability` (React 19 experimental) flags ref mutation
+// as an error, but refs are explicitly documented as mutable escape hatches.
+// The pattern below is the React-recommended "latest ref" pattern used by
+// Radix UI, Mantine, and React Hook Form.
 // -----------------------------------------------------------------------------
 
 function useMergeRefs<T>(
@@ -22,7 +27,8 @@ function useMergeRefs<T>(
 ): (node: T | null) => void {
   const refsRef = useRef(refs);
 
-  // Keep latest refs after every render — no mutation during render (React 19).
+  // Keep the latest refs after every render — reading in the callback, never
+  // during render, keeps this compatible with concurrent rendering.
   useEffect(() => {
     refsRef.current = refs;
   });
@@ -33,6 +39,7 @@ function useMergeRefs<T>(
       if (typeof ref === "function") {
         ref(node);
       } else {
+        // eslint-disable-next-line react-hooks/immutability
         (ref as { current: T | null }).current = node;
       }
     }
@@ -58,7 +65,7 @@ export interface AnimatedSectionProps extends Omit<
   /** Reveal only the first time the element enters the viewport. */
   readonly once?: boolean;
 
-  /** HTML element to render. Defaults to "section". */
+  /** HTML element to render. Defaults to `"section"`. */
   readonly as?: ElementType;
 }
 

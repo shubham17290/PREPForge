@@ -1,27 +1,83 @@
 "use client";
-// PHASE 5 §6 — Toast (aria-live) + Modal (focus trap basics, Escape close).
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
-type ToastTone = "success" | "error" | "info";
+// PHASE 5 §6 — Toast (aria-live) + Modal (focus trap, Escape close, scroll lock).
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+import { cn } from "@/lib/utils";
+
+// =============================================================================
+// Toast
+// =============================================================================
+
+export type ToastTone = "success" | "error" | "info";
+
 interface ToastItem {
-  id: number;
-  tone: ToastTone;
-  message: string;
+  readonly id: string;
+  readonly tone: ToastTone;
+  readonly message: string;
 }
 
-const ToastContext = createContext<{ notify: (message: string, tone?: ToastTone) => void } | null>(null);
+interface ToastContextValue {
+  readonly notify: (message: string, tone?: ToastTone) => void;
+}
 
-export function ToastProvider({ children }: { children: React.ReactNode }) {
-  const [items, setItems] = useState<ToastItem[]>([]);
+const ToastContext = createContext<ToastContextValue | null>(null);
 
-  const notify = useCallback((message: string, tone: ToastTone = "success") => {
-    const id = Date.now() + Math.random();
-    setItems((current) => [...current, { id, tone, message }]);
-    setTimeout(() => setItems((current) => current.filter((item) => item.id !== id)), 4000);
+const TOAST_DURATION_MS = 4000;
+
+const TOAST_TONE_CLASS: Record<ToastTone, string> = {
+  success: "bg-success text-fill-ink",
+  error: "bg-danger text-fill-ink",
+  info: "bg-info text-fill-ink",
+};
+
+export function ToastProvider({ children }: { readonly children: ReactNode }) {
+  const [items, setItems] = useState<readonly ToastItem[]>([]);
+  const timeoutsRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  const dismiss = useCallback((id: string) => {
+    setItems((current) => current.filter((item) => item.id !== id));
   }, []);
 
+  const notify = useCallback(
+    (message: string, tone: ToastTone = "success") => {
+      const id = crypto.randomUUID();
+      setItems((current) => [...current, { id, tone, message }]);
+
+      const timeout = setTimeout(() => {
+        timeoutsRef.current.delete(timeout);
+        dismiss(id);
+      }, TOAST_DURATION_MS);
+      timeoutsRef.current.add(timeout);
+    },
+    [dismiss]
+  );
+
+  // Clear pending timeouts on unmount so we never touch a dead tree.
+  useEffect(() => {
+    const timeouts = timeoutsRef.current;
+    return () => {
+      for (const t of timeouts) clearTimeout(t);
+      timeouts.clear();
+    };
+  }, []);
+
+  const contextValue = useMemo<ToastContextValue>(() => ({ notify }), [notify]);
+
   return (
-    <ToastContext.Provider value={{ notify }}>
+    <ToastContext.Provider value={contextValue}>
       {children}
       <div
         aria-live="polite"
@@ -32,13 +88,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={item.id}
             role={item.tone === "error" ? "alert" : "status"}
-            className={`pointer-events-auto w-full max-w-md rounded-md2 px-4 py-3 text-sm font-medium shadow-med ${
-              item.tone === "success"
-                ? "bg-success text-fill-ink"
-                : item.tone === "error"
-                  ? "bg-danger text-fill-ink"
-                  : "bg-info text-fill-ink"
-            }`}
+            className={cn(
+              "pointer-events-auto w-full max-w-md rounded-md2 px-4 py-3 text-sm font-medium shadow-med",
+              TOAST_TONE_CLASS[item.tone]
+            )}
           >
             {item.message}
           </div>
@@ -48,73 +101,135 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function useToast() {
+export function useToast(): ToastContextValue {
   const context = useContext(ToastContext);
-  if (!context) throw new Error("useToast must be used inside ToastProvider");
+  if (!context) {
+    throw new Error("useToast must be used inside <ToastProvider>");
+  }
   return context;
 }
 
-export function Modal({
-  open,
-  title,
-  onClose,
-  children,
-}: {
-  open: boolean;
-  title: string;
-  onClose: () => void;
-  children: React.ReactNode;
-}) {
+// =============================================================================
+// Modal
+// =============================================================================
+
+const FOCUSABLE_SELECTOR = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  '[tabindex]:not([tabindex="-1"])',
+].join(",");
+
+export interface ModalProps {
+  readonly open: boolean;
+  readonly title: string;
+  readonly onClose: () => void;
+  readonly children: ReactNode;
+}
+
+// Client-only flag via useSyncExternalStore — avoids hydration mismatch with
+// createPortal while staying SSR-safe and lint-clean (no setState in effect).
+const emptySubscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
+export function Modal({ open, title, onClose, children }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const titleId = useId();
+
+  const isClient = useSyncExternalStore(emptySubscribe, getClientSnapshot, getServerSnapshot);
+
+  // Keep the latest onClose without re-running the main effect.
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-      if (event.key === "Tab" && panelRef.current) {
-        // rudimentary focus trap
-        const focusables = panelRef.current.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-        );
-        if (focusables.length === 0) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
+    if (!open || !isClient) return;
+
+    // Remember what had focus so we can restore it on close (WCAG 2.4.3).
+
+    previouslyFocusedRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    // Focus the first focusable element inside the panel (or the panel itself).
+    const panel = panelRef.current;
+    if (panel) {
+      const first = panel.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      (first ?? panel).focus();
+    }
+
+    // Lock body scroll while the modal is open.
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab" || !panelRef.current) return;
+
+      const focusables = Array.from(
+        panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+      ).filter((el) => el.offsetParent !== null);
+
+      if (focusables.length === 0) {
+        event.preventDefault();
+        panelRef.current.focus();
+        return;
+      }
+
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+
+      if (event.shiftKey && active === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
       }
     };
-    document.addEventListener("keydown", onKey);
-    firstFocus(panelRef);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
 
-  if (!open) return null;
+    document.addEventListener("keydown", onKeyDown);
 
-  return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = originalOverflow;
+      previouslyFocusedRef.current?.focus();
+    };
+  }, [open, isClient]);
+
+  if (!open || !isClient) return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onCloseRef.current();
+      }}
+    >
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
-        className="w-full max-w-md rounded-lg2 bg-surface p-6 shadow-med"
-        onClick={(event) => event.stopPropagation()}
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="w-full max-w-md rounded-lg2 bg-surface p-6 shadow-med focus:outline-none"
       >
-        <h2 className="mb-3 text-lg font-semibold">{title}</h2>
+        <h2 id={titleId} className="mb-3 text-lg font-semibold">
+          {title}
+        </h2>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
-}
-
-function firstFocus(panel: React.RefObject<HTMLDivElement>) {
-  requestAnimationFrame(() => {
-    const target = panel.current?.querySelector<HTMLElement>("button, input, select, textarea");
-    target?.focus();
-  });
 }
