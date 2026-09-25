@@ -37,3 +37,9 @@ Thumbs.db
 # ─── Database (local dev) ───
 *.sqlite
 *.sqlite3
+
+# ─── Test results ───
+test-results/
+
+# ─── Misc stray files ───
+$
