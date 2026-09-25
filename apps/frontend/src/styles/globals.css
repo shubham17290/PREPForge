@@ -82,3 +82,30 @@
       repeating-linear-gradient(90deg, rgba(245, 158, 11, 0.05) 0 1px, transparent 1px 14px);
   }
 }
+
+@keyframes hero-ambient-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -1.5%, 0) scale(1.04);
+  }
+}
+
+.bg-hero-ambient {
+  background-image: var(--gradient-hero);
+}
+
+.bg-hex-grid-landing {
+  background-image:
+    repeating-linear-gradient(30deg, rgba(245, 158, 11, 0.05) 0 1px, transparent 1px 14px),
+    repeating-linear-gradient(150deg, rgba(245, 158, 11, 0.05) 0 1px, transparent 1px 14px),
+    repeating-linear-gradient(90deg, rgba(245, 158, 11, 0.05) 0 1px, transparent 1px 14px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bg-hero-ambient {
+    animation: hero-ambient-drift 16s ease-in-out infinite;
+  }
+}
