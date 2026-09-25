@@ -24,6 +24,9 @@ export function CursorGlow({ radius = 280, opacity = 0.06, color = "var(--primar
     if (!enabled) return;
     const el = glowRef.current;
     if (!el) return;
+    // Hidden until the first pointer move. Applied post-mount (not in SSR markup)
+    // so no stylesheet/rule ships an opacity:0 that only JS can flip.
+    el.style.opacity = "0";
 
     let frame = 0;
     let running = false;
@@ -80,7 +83,6 @@ export function CursorGlow({ radius = 280, opacity = 0.06, color = "var(--primar
         width: radius * 2,
         height: radius * 2,
         borderRadius: "50%",
-        opacity: 0,
         transform: "translate3d(-9999px, -9999px, 0)",
         transition: "opacity 300ms linear",
         backgroundImage: `radial-gradient(circle, ${color}, transparent 70%)`,

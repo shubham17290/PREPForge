@@ -26,7 +26,7 @@ interface RevealOptions {
  * - SSR / first paint: content VISIBLE (never opacity:0 in HTML) → no flash,
  *   reduced-motion first paint shows full content by construction.
  * - Motion enabled + element below the fold at mount → hide (offscreen, so the
- *   hide is invisible), observe, reveal with a 600ms ease-out transition.
+ *   hide is invisible), observe, reveal with a 500ms ease-out transition.
  * - Reduced motion at render time forces visible — cannot get stuck hidden.
  */
 export function useRevealOnScroll<T extends HTMLElement>({
@@ -70,7 +70,7 @@ export function useRevealOnScroll<T extends HTMLElement>({
     transform: visible ? "none" : `translateY(${y}px)`,
     transition: reduced
       ? undefined
-      : `opacity 600ms ease-out ${delay}ms, transform 600ms ease-out ${delay}ms`,
+      : `opacity 500ms ease-out ${delay}ms, transform 500ms ease-out ${delay}ms`,
   };
 
   return { ref, style };
