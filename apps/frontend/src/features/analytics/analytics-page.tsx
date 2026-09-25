@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useApi } from "@/hooks/use-api";
 import { analyticsService } from "@/services";
 import { Card, CardTitle, StatCard } from "@/components/ui/card";
+import { AnimatedCounter, RevealOnScroll, useMountValue } from "@/components/motion";
 import { ErrorState, SkeletonList } from "@/components/ui/states";
 import { formatAccuracy, formatSeconds } from "@/utils/format";
 
@@ -19,9 +20,18 @@ export function AnalyticsPage() {
   const loading = overview.loading || subjects.loading || topics.loading;
   const error = overview.error;
 
-  if (loading) return <div className="mx-auto max-w-content p-6"><SkeletonList rows={6} /></div>;
+  if (loading)
+    return (
+      <div className="mx-auto max-w-content p-6">
+        <SkeletonList rows={6} />
+      </div>
+    );
   if (error) {
-    return <div className="mx-auto max-w-xl p-6"><ErrorState error={error} retry={overview.retry} /></div>;
+    return (
+      <div className="mx-auto max-w-xl p-6">
+        <ErrorState error={error} retry={overview.retry} />
+      </div>
+    );
   }
 
   const subjectItems = (subjects.data?.items ?? []).map((subject) => ({
@@ -45,31 +55,75 @@ export function AnalyticsPage() {
 
   return (
     <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
-      <h1 className="text-2xl font-bold">Performance</h1>
-      <p className="mt-1 text-sm text-muted">Where you stand and what to fix next.</p>
+      <RevealOnScroll y={20}>
+        <h1 className="text-2xl font-bold">Performance</h1>
+        <p className="mt-1 text-sm text-muted">Where you stand and what to fix next.</p>
+      </RevealOnScroll>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Overall accuracy" value={formatAccuracy(overview.data?.accuracy)} emphasis />
-        <StatCard label="Total attempts" value={overview.data?.total_attempts ?? 0} />
-        <StatCard label="Avg time / Q" value={formatSeconds(overview.data?.avg_time_s)} />
-        <StatCard label="Streak" value={`${overview.data?.streak_days ?? 0} days`} />
-      </div>
+      <RevealOnScroll y={20} className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard
+          label="Overall accuracy"
+          emphasis
+          value={
+            overview.data?.accuracy == null ? (
+              formatAccuracy(null)
+            ) : (
+              <AnimatedCounter
+                value={overview.data.accuracy * 100}
+                format={(n) => `${Math.round(n)}%`}
+              />
+            )
+          }
+        />
+        <StatCard
+          label="Total attempts"
+          value={
+            <AnimatedCounter
+              value={overview.data?.total_attempts ?? 0}
+              format={(n) => String(Math.round(n))}
+            />
+          }
+        />
+        <StatCard
+          label="Avg time / Q"
+          value={
+            overview.data?.avg_time_s == null ? (
+              formatSeconds(null)
+            ) : (
+              <AnimatedCounter value={overview.data.avg_time_s} format={(n) => formatSeconds(n)} />
+            )
+          }
+        />
+        <StatCard
+          label="Streak"
+          value={
+            <AnimatedCounter
+              value={overview.data?.streak_days ?? 0}
+              format={(n) => `${Math.round(n)} days`}
+            />
+          }
+        />
+      </RevealOnScroll>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <RevealOnScroll y={20} className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>
           <CardTitle>Subject-wise accuracy</CardTitle>
           <BarRows items={subjectItems} />
-          {subjectItems.length === 0 && <p className="py-4 text-center text-sm text-muted">No data yet.</p>}
+          {subjectItems.length === 0 && (
+            <p className="py-4 text-center text-sm text-muted">No data yet.</p>
+          )}
         </Card>
 
         <Card>
           <CardTitle>Topic-wise accuracy (weakest first)</CardTitle>
           <BarRows items={topicItems} />
-          {topicItems.length === 0 && <p className="py-4 text-center text-sm text-muted">No data yet.</p>}
+          {topicItems.length === 0 && (
+            <p className="py-4 text-center text-sm text-muted">No data yet.</p>
+          )}
         </Card>
-      </div>
+      </RevealOnScroll>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <RevealOnScroll y={20} className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>
           <CardTitle>Accuracy by difficulty</CardTitle>
           {difficulty.loading ? (
@@ -87,7 +141,9 @@ export function AnalyticsPage() {
                   extra: `avg ${formatSeconds(d.avg_time_s)}`,
                 }))}
               />
-              {(difficulty.data?.items ?? []).length === 0 && <p className="py-4 text-center text-sm text-muted">No data yet.</p>}
+              {(difficulty.data?.items ?? []).length === 0 && (
+                <p className="py-4 text-center text-sm text-muted">No data yet.</p>
+              )}
             </>
           )}
         </Card>
@@ -109,68 +165,81 @@ export function AnalyticsPage() {
                   extra: `avg ${formatSeconds(t.avg_time_s)}`,
                 }))}
               />
-              {(types.data?.items ?? []).length === 0 && <p className="py-4 text-center text-sm text-muted">No data yet.</p>}
+              {(types.data?.items ?? []).length === 0 && (
+                <p className="py-4 text-center text-sm text-muted">No data yet.</p>
+              )}
             </>
           )}
         </Card>
-      </div>
+      </RevealOnScroll>
 
-      <Card className="mt-6">
-        <CardTitle>Accuracy trend (last 12 weeks)</CardTitle>
-        {trend.loading ? (
-          <SkeletonList rows={3} />
-        ) : trend.error ? (
-          <ErrorState error={trend.error} retry={trend.retry} />
-        ) : (trend.data?.points ?? []).length === 0 ? (
-          <p className="py-4 text-center text-sm text-muted">No trend data yet.</p>
-        ) : (
-          <div className="flex items-end gap-1 py-2" role="img" aria-label="Accuracy trend">
-            {(trend.data?.points ?? []).map((p) => {
-              const h = Math.round(p.accuracy * 100);
-              return (
-                <div key={p.week} className="flex flex-1 flex-col items-center gap-1">
-                  <div
-                    className={`w-full rounded-t ${h >= 60 ? "bg-success" : h >= 45 ? "bg-warning" : "bg-danger"}`}
-                    style={{ height: `${Math.max(h, 4)}px` }}
-                    title={`${p.week}: ${h}% · ${p.attempts}Q`}
-                  />
-                  <span className="text-[10px] text-muted">{p.week.slice(5)}</span>
-                  <span className="text-[10px] font-medium">{h}%</span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        <p className="mt-2 text-xs text-muted">Weeks oldest → newest. Hover/tilt for details — bars show accuracy, label shows week.</p>
-      </Card>
-
-      <Card className="mt-6 border-warning/40">
-        <CardTitle>Weak topics &amp; recommendations</CardTitle>
-        <ul className="flex flex-col gap-2">
-          {(weak.data ?? []).map((topic) => (
-            <li key={topic.topic_id} className="flex flex-col justify-between gap-2 rounded-md2 border border-line bg-bg p-3 sm:flex-row sm:items-center">
-              <div>
-                <p className="font-medium">{topic.topic_name ?? "Topic"}</p>
-                <p className="text-xs text-muted">
-                  {formatAccuracy(topic.accuracy)} over {topic.attempts} attempts
-                </p>
-              </div>
-              <Link
-                href={`/practice?mode=topic&topic_id=${topic.topic_id}`}
-                className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 py-2 text-center text-sm font-medium text-fill-ink"
-              >
-                Practice this topic →
-              </Link>
-            </li>
-          ))}
-          {(weak.data ?? []).length === 0 && (
-            <li className="rounded-md2 border border-dashed border-line py-6 text-center text-sm text-muted">
-              No weak topics detected — keep practicing to stay sharp!
-            </li>
+      <RevealOnScroll y={20}>
+        <Card className="mt-6">
+          <CardTitle>Accuracy trend (last 12 weeks)</CardTitle>
+          {trend.loading ? (
+            <SkeletonList rows={3} />
+          ) : trend.error ? (
+            <ErrorState error={trend.error} retry={trend.retry} />
+          ) : (trend.data?.points ?? []).length === 0 ? (
+            <p className="py-4 text-center text-sm text-muted">No trend data yet.</p>
+          ) : (
+            <div className="flex items-end gap-1 py-2" role="img" aria-label="Accuracy trend">
+              {(trend.data?.points ?? []).map((p) => {
+                const h = Math.round(p.accuracy * 100);
+                return (
+                  <div key={p.week} className="flex flex-1 flex-col items-center gap-1">
+                    <div
+                      className={`w-full rounded-t ${h >= 60 ? "bg-success" : h >= 45 ? "bg-warning" : "bg-danger"}`}
+                      style={{ height: `${Math.max(h, 4)}px` }}
+                      title={`${p.week}: ${h}% · ${p.attempts}Q`}
+                    />
+                    <span className="text-[10px] text-muted">{p.week.slice(5)}</span>
+                    <span className="text-[10px] font-medium">{h}%</span>
+                  </div>
+                );
+              })}
+            </div>
           )}
-        </ul>
-        {/* Trend line chart deferred: backend exposes no weekly trend endpoint yet (see Phase 9 report). */}
-      </Card>
+          <p className="mt-2 text-xs text-muted">
+            Weeks oldest → newest. Hover/tilt for details — bars show accuracy, label shows week.
+          </p>
+        </Card>
+      </RevealOnScroll>
+
+      <RevealOnScroll y={20}>
+        <Card className="mt-6 border-warning/40">
+          <CardTitle>Weak topics &amp; recommendations</CardTitle>
+          <ul className="flex flex-col gap-2">
+            {(weak.data ?? []).map((topic, index) => (
+              <li key={topic.topic_id}>
+                <RevealOnScroll
+                  delay={Math.min(index * 60, 300)}
+                  className="flex flex-col justify-between gap-2 rounded-md2 border border-line bg-bg p-3 sm:flex-row sm:items-center"
+                >
+                  <div>
+                    <p className="font-medium">{topic.topic_name ?? "Topic"}</p>
+                    <p className="text-xs text-muted">
+                      {formatAccuracy(topic.accuracy)} over {topic.attempts} attempts
+                    </p>
+                  </div>
+                  <Link
+                    href={`/practice?mode=topic&topic_id=${topic.topic_id}`}
+                    className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 py-2 text-center text-sm font-medium text-fill-ink"
+                  >
+                    Practice this topic →
+                  </Link>
+                </RevealOnScroll>
+              </li>
+            ))}
+            {(weak.data ?? []).length === 0 && (
+              <li className="rounded-md2 border border-dashed border-line py-6 text-center text-sm text-muted">
+                No weak topics detected — keep practicing to stay sharp!
+              </li>
+            )}
+          </ul>
+          {/* Trend line chart deferred: backend exposes no weekly trend endpoint yet (see Phase 9 report). */}
+        </Card>
+      </RevealOnScroll>
     </div>
   );
 }
@@ -182,29 +251,39 @@ function BarRows({
 }) {
   return (
     <ul className="flex flex-col gap-3" role="list">
-      {items.map((item) => {
+      {items.map((item, index) => {
         const percent = Math.round(item.accuracy * 100);
+        const tone = percent >= 60 ? "bg-success" : percent >= 45 ? "bg-warning" : "bg-danger";
         return (
           <li key={item.id}>
-            <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
-              <span className="min-w-0 truncate font-medium">{item.label}</span>
-              <span aria-hidden="true" className="shrink-0 text-xs text-muted">
-                {percent}%{item.extra ? ` · ${item.extra}` : ""}
-              </span>
-            </div>
-            <div
-              role="img"
-              aria-label={`${item.label}: ${percent}% accuracy`}
-              className="h-2 overflow-hidden rounded-full bg-line"
-            >
+            <RevealOnScroll delay={Math.min(index * 50, 500)}>
+              <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
+                <span className="min-w-0 truncate font-medium">{item.label}</span>
+                <span aria-hidden="true" className="shrink-0 text-xs text-muted">
+                  {percent}%{item.extra ? ` · ${item.extra}` : ""}
+                </span>
+              </div>
               <div
-                className={`h-full rounded-full ${percent >= 60 ? "bg-success" : percent >= 45 ? "bg-warning" : "bg-danger"}`}
-                style={{ width: `${Math.max(percent, item.attempts > 0 ? 2 : 0)}%` }}
-              />
-            </div>
+                role="img"
+                aria-label={`${item.label}: ${percent}% accuracy`}
+                className="h-2 overflow-hidden rounded-full bg-line"
+              >
+                <BarFill percent={Math.max(percent, item.attempts > 0 ? 2 : 0)} tone={tone} />
+              </div>
+            </RevealOnScroll>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+function BarFill({ percent, tone }: { percent: number; tone: string }) {
+  const width = useMountValue(percent);
+  return (
+    <div
+      className={`h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none ${tone}`}
+      style={{ width: `${width}%` }}
+    />
   );
 }

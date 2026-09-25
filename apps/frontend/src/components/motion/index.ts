@@ -6,3 +6,4 @@ export { TiltCard, type TiltCardProps } from "./TiltCard";
 export { AnimatedCounter, type AnimatedCounterProps } from "./AnimatedCounter";
 export { AnimatedSection, type AnimatedSectionProps } from "./AnimatedSection";
 export { useReducedMotion } from "@/hooks/use-reduced-motion";
+export { useMountValue } from "./useMountValue";
