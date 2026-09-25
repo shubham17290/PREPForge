@@ -9,8 +9,7 @@ import { Badge, Card, StatCard } from "@/components/ui/card";
 import { ErrorState, SkeletonList } from "@/components/ui/states";
 import { formatAccuracy, formatSeconds } from "@/utils/format";
 import { BRAND } from "@/lib/brand";
-import { AnimatedCounter } from "@/components/motion/AnimatedCounter";
-import { RevealOnScroll } from "@/components/motion/RevealOnScroll";
+import { AnimatedCounter, RevealOnScroll } from "@/components/motion";
 
 const formatCount = (n: number) => String(Math.round(n));
 const formatStreak = (n: number) => `${Math.round(n)}d`;
