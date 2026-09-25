@@ -60,7 +60,7 @@ export function StatCard({
       className={`rounded-md2 border p-4 shadow-low ${emphasis ? "border-primary bg-[color:var(--primary-soft)]" : "border-line bg-surface"}`}
     >
       <p className="text-xs font-medium uppercase tracking-wide text-muted">{label}</p>
-      <p className={`mt-1 text-2xl font-bold ${emphasis ? "text-primary" : "text-ink"}`}>{value}</p>
+      <p className={`mt-1 text-3xl font-bold ${emphasis ? "text-primary" : "text-ink"}`}>{value}</p>
       {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}
     </div>
   );

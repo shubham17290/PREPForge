@@ -74,4 +74,11 @@
     min-height: 44px;
     min-width: 44px;
   }
+  /* PD-2c pilot — dashboard-only hex lattice (static amber ≈5%, no animation) */
+  .bg-hex-grid {
+    background-image:
+      repeating-linear-gradient(30deg, rgba(245, 158, 11, 0.05) 0 1px, transparent 1px 14px),
+      repeating-linear-gradient(150deg, rgba(245, 158, 11, 0.05) 0 1px, transparent 1px 14px),
+      repeating-linear-gradient(90deg, rgba(245, 158, 11, 0.05) 0 1px, transparent 1px 14px);
+  }
 }
