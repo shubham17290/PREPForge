@@ -1,9 +1,18 @@
-// src/components/motion/CursorGlow.tsx
 "use client";
 import { useEffect, useRef } from "react";
 import { useMotionCtx } from "./MotionProvider";
 
-export function CursorGlow() {
+export type CursorGlowProps = {
+  size?: number;
+  color?: string;
+  className?: string;
+};
+
+export function CursorGlow({
+  size = 520,
+  color = "rgba(245,158,11,0.13)",
+  className,
+}: CursorGlowProps = {}) {
   const { enableRich } = useMotionCtx();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -21,15 +30,10 @@ export function CursorGlow() {
       current.x += (target.x - current.x) * 0.12;
       current.y += (target.y - current.y) * 0.12;
       el.style.transform = `translate3d(${current.x}px, ${current.y}px, 0) translate(-50%, -50%)`;
-
       const dx = Math.abs(target.x - current.x);
       const dy = Math.abs(target.y - current.y);
-
-      if (dx > 0.3 || dy > 0.3) {
-        raf = requestAnimationFrame(tick);
-      } else {
-        running = false;
-      }
+      if (dx > 0.3 || dy > 0.3) raf = requestAnimationFrame(tick);
+      else running = false;
     };
 
     const onMove = (e: PointerEvent) => {
@@ -41,7 +45,6 @@ export function CursorGlow() {
       }
     };
 
-    // fade in on first interaction
     el.style.opacity = "0";
     const fadeIn = window.setTimeout(() => {
       el.style.opacity = "1";
@@ -61,10 +64,11 @@ export function CursorGlow() {
     <div
       ref={ref}
       aria-hidden
-      className="pointer-events-none fixed left-0 top-0 z-0 h-[520px] w-[520px] rounded-full transition-opacity duration-700 will-change-transform"
+      className={`pointer-events-none fixed left-0 top-0 z-0 rounded-full transition-opacity duration-700 will-change-transform ${className ?? ""}`}
       style={{
-        background:
-          "radial-gradient(circle, rgba(245,158,11,0.13) 0%, rgba(245,158,11,0.055) 38%, transparent 72%)",
+        width: size,
+        height: size,
+        background: `radial-gradient(circle, ${color} 0%, rgba(245,158,11,0.055) 38%, transparent 72%)`,
         filter: "blur(18px)",
       }}
     />

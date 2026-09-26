@@ -1,31 +1,35 @@
-// src/components/motion/MagneticButton.tsx
 "use client";
 import {
   useEffect,
   useRef,
-  type ButtonHTMLAttributes,
+  type ComponentPropsWithoutRef,
+  type ElementType,
   type ReactNode,
 } from "react";
 import { useMotionCtx } from "./MotionProvider";
 import { clamp } from "@/lib/motion/presets";
 
-type MagneticButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+type OwnProps<E extends ElementType> = {
+  as?: E;
   children: ReactNode;
-  /** 0.1 – 0.35 recommended */
+  className?: string;
   strength?: number;
-  /** hard clamp in px */
   maxOffset?: number;
 };
 
-export function MagneticButton({
+export type MagneticButtonProps<E extends ElementType = "button"> = OwnProps<E> &
+  Omit<ComponentPropsWithoutRef<E>, keyof OwnProps<E>>;
+
+export function MagneticButton<E extends ElementType = "button">({
+  as,
   children,
   className,
   strength = 0.25,
   maxOffset = 8,
   ...rest
-}: MagneticButtonProps) {
+}: MagneticButtonProps<E>) {
   const { enableRich } = useMotionCtx();
-  const ref = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLElement>(null);
   const st = useRef({
     x: 0,
     y: 0,
@@ -39,7 +43,6 @@ export function MagneticButton({
     if (!enableRich) return;
     const el = ref.current;
     if (!el) return;
-
     const s = st.current;
 
     const tick = () => {
@@ -47,15 +50,12 @@ export function MagneticButton({
       s.x += (s.tx - s.x) * 0.18;
       s.y += (s.ty - s.y) * 0.18;
       el.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, 0)`;
-
       const settled =
         Math.abs(s.tx - s.x) < 0.08 &&
         Math.abs(s.ty - s.y) < 0.08 &&
         !s.hovering;
-
       if (!settled) s.raf = requestAnimationFrame(tick);
     };
-
     const kick = () => {
       if (!s.raf) s.raf = requestAnimationFrame(tick);
     };
@@ -81,7 +81,6 @@ export function MagneticButton({
     el.addEventListener("pointerenter", onEnter);
     el.addEventListener("pointerleave", onLeave);
     el.addEventListener("pointermove", onMove);
-
     return () => {
       el.removeEventListener("pointerenter", onEnter);
       el.removeEventListener("pointerleave", onLeave);
@@ -91,14 +90,16 @@ export function MagneticButton({
     };
   }, [enableRich, strength, maxOffset]);
 
+  const Component = (as ?? "button") as ElementType;
+
   return (
-    <button
-      ref={ref}
+    <Component
+      ref={ref as never}
       className={className}
       style={{ willChange: "transform" }}
       {...rest}
     >
       {children}
-    </button>
+    </Component>
   );
 }

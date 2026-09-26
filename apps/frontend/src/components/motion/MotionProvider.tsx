@@ -1,5 +1,5 @@
-// src/components/motion/MotionProvider.tsx
 "use client";
+
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -7,7 +7,6 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 type MotionContextValue = {
   reducedMotion: boolean;
   isTouch: boolean;
-  /** true only when it is safe to run pointer-driven & magnetic effects */
   enableRich: boolean;
 };
 

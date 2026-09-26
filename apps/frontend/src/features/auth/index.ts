@@ -16,7 +16,6 @@ export { AuthProvider, AuthContext } from "./auth-provider";
 
 export type {
   AuthContextValue,
-  AuthProviderProps,
   AuthStatus,
   LoginCredentials,
   RegisterPayload,

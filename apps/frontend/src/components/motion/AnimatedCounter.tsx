@@ -1,14 +1,15 @@
-// src/components/motion/AnimatedCounter.tsx
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useInView } from "framer-motion";
 import { useMotionCtx } from "./MotionProvider";
 
-type AnimatedCounterProps = {
-  to: number;
+export type AnimatedCounterProps = {
+  value?: number;
+  to?: number;
   from?: number;
   duration?: number;
   decimals?: number;
+  format?: (n: number) => string;
   prefix?: string;
   suffix?: string;
   className?: string;
@@ -16,53 +17,57 @@ type AnimatedCounterProps = {
 };
 
 export function AnimatedCounter({
+  value,
   to,
   from = 0,
   duration = 1.1,
   decimals = 0,
+  format,
   prefix = "",
   suffix = "",
   className,
   once = true,
 }: AnimatedCounterProps) {
+  const target = value ?? to ?? 0;
+
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once, amount: 0.4 });
   const { reducedMotion } = useMotionCtx();
-  const [value, setValue] = useState(from);
+  const [current, setCurrent] = useState(from);
 
   useEffect(() => {
     if (!inView) return;
     if (reducedMotion) {
-      setValue(to);
+      setCurrent(target);
       return;
     }
 
     let raf = 0;
     const start = performance.now();
     const durMs = duration * 1000;
-    const delta = to - from;
+    const delta = target - from;
 
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / durMs);
-      const eased = 1 - Math.pow(1 - t, 3); // easeOutCubic
-      setValue(from + delta * eased);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setCurrent(from + delta * eased);
       if (t < 1) raf = requestAnimationFrame(tick);
     };
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [inView, reducedMotion, from, to, duration]);
+  }, [inView, reducedMotion, from, target, duration]);
 
-  const formatted = value.toLocaleString(undefined, {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
+  const display = format
+    ? format(current)
+    : `${prefix}${current.toLocaleString(undefined, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      })}${suffix}`;
 
   return (
     <span ref={ref} className={className}>
-      {prefix}
-      {formatted}
-      {suffix}
+      {display}
     </span>
   );
 }

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Modal, useToast } from "@/components/ui/overlay";
 import { Breadcrumb } from "@/components/layout/navigation";
-
+import type React from "react";
 export function AdminSubjectsPage() {
   const { notify } = useToast();
   const list = useApi(() => adminService.subjects(1), []);
@@ -19,7 +19,9 @@ export function AdminSubjectsPage() {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [confirmingDelete, setConfirmingDelete] = useState<AdminSubject | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState<AdminSubject | null>(
+    null,
+  );
 
   async function run(action: () => Promise<unknown>, successMessage: string) {
     setBusy(true);
@@ -31,7 +33,10 @@ export function AdminSubjectsPage() {
       setCreating(false);
       setConfirmingDelete(null);
     } catch (error) {
-      notify(error instanceof ApiError ? error.message : "Request failed.", "error");
+      notify(
+        error instanceof ApiError ? error.message : "Request failed.",
+        "error",
+      );
     } finally {
       setBusy(false);
     }
@@ -39,20 +44,38 @@ export function AdminSubjectsPage() {
 
   return (
     <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
-      <Breadcrumb items={[{ label: "Admin", href: "/admin" }, { label: "Subjects" }]} />
+      <Breadcrumb
+        items={[{ label: "Admin", href: "/admin" }, { label: "Subjects" }]}
+      />
       <div className="mb-6 mt-3 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Subjects</h1>
-        <Button onClick={() => { setCreating(true); setCode(""); setName(""); }}>New subject</Button>
+        <Button
+          onClick={() => {
+            setCreating(true);
+            setCode("");
+            setName("");
+          }}
+        >
+          New subject
+        </Button>
       </div>
 
       <Card className="overflow-x-auto p-0">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
-              <th scope="col" className="px-4 py-3">Code</th>
-              <th scope="col" className="px-4 py-3">Name</th>
-              <th scope="col" className="px-4 py-3">Status</th>
-              <th scope="col" className="px-4 py-3 text-right">Actions</th>
+              <th scope="col" className="px-4 py-3">
+                Code
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Name
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Status
+              </th>
+              <th scope="col" className="px-4 py-3 text-right">
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -61,7 +84,9 @@ export function AdminSubjectsPage() {
                 <td className="px-4 py-3 font-mono">{subject.code}</td>
                 <td className="px-4 py-3 font-medium">{subject.name}</td>
                 <td className="px-4 py-3">
-                  <Badge tone={subject.isActive ? "success" : "danger"}>{subject.isActive ? "active" : "inactive"}</Badge>
+                  <Badge tone={subject.isActive ? "success" : "danger"}>
+                    {subject.isActive ? "active" : "inactive"}
+                  </Badge>
                 </td>
                 <td className="px-4 py-3 text-right">
                   <button
@@ -77,7 +102,7 @@ export function AdminSubjectsPage() {
                   {subject.isActive && (
                     <button
                       type="button"
-                      className="ml-2 touch-target rounded px-2 text-sm font-medium text-danger"
+                      className="touch-target ml-2 rounded px-2 text-sm font-medium text-danger"
                       onClick={() => setConfirmingDelete(subject)}
                     >
                       Deactivate
@@ -88,25 +113,56 @@ export function AdminSubjectsPage() {
             ))}
           </tbody>
         </table>
-        {list.loading && <p className="py-6 text-center text-sm text-muted">Loading…</p>}
-        {list.error && <div className="p-4"><ErrorInline error={list.error} retry={list.retry} /></div>}
+        {list.loading && (
+          <p className="py-6 text-center text-sm text-muted">Loading…</p>
+        )}
+        {list.error && (
+          <div className="p-4">
+            <ErrorInline error={list.error} retry={list.retry} />
+          </div>
+        )}
       </Card>
 
-      <Modal open={creating} title="Create subject" onClose={() => setCreating(false)}>
+      <Modal
+        open={creating}
+        title="Create subject"
+        onClose={() => setCreating(false)}
+      >
         <form
           className="flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
-            void run(() => adminService.createSubject({ code, name }), "Subject created");
+            void run(
+              () => adminService.createSubject({ code, name }),
+              "Subject created",
+            );
           }}
         >
-          <Input label="Code" required value={code} onChange={(event) => setCode(event.target.value)} hint="lowercase letters/numbers, e.g. algorithms" mono />
-          <Input label="Name" required value={name} onChange={(event) => setName(event.target.value)} />
-          <Button type="submit" loading={busy}>Create</Button>
+          <Input
+            label="Code"
+            required
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            hint="lowercase letters/numbers, e.g. algorithms"
+            mono
+          />
+          <Input
+            label="Name"
+            required
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <Button type="submit" loading={busy}>
+            Create
+          </Button>
         </form>
       </Modal>
 
-      <Modal open={Boolean(editing)} title="Edit subject" onClose={() => setEditing(null)}>
+      <Modal
+        open={Boolean(editing)}
+        title="Edit subject"
+        onClose={() => setEditing(null)}
+      >
         <form
           className="flex flex-col gap-3"
           onSubmit={(event) => {
@@ -122,21 +178,41 @@ export function AdminSubjectsPage() {
             );
           }}
         >
-          <Input label="Name" required value={name} onChange={(event) => setName(event.target.value)} />
-          <Button type="submit" loading={busy}>Save changes</Button>
+          <Input
+            label="Name"
+            required
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <Button type="submit" loading={busy}>
+            Save changes
+          </Button>
         </form>
       </Modal>
 
-      <Modal open={Boolean(confirmingDelete)} title="Deactivate subject?" onClose={() => setConfirmingDelete(null)}>
+      <Modal
+        open={Boolean(confirmingDelete)}
+        title="Deactivate subject?"
+        onClose={() => setConfirmingDelete(null)}
+      >
         <p className="text-sm text-muted">
-          “{confirmingDelete?.name}” will be hidden from students. Existing data is preserved.
+          “{confirmingDelete?.name}” will be hidden from students. Existing data
+          is preserved.
         </p>
         <div className="mt-5 flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setConfirmingDelete(null)}>Cancel</Button>
+          <Button variant="secondary" onClick={() => setConfirmingDelete(null)}>
+            Cancel
+          </Button>
           <Button
             variant="danger"
             loading={busy}
-            onClick={() => confirmingDelete && void run(() => adminService.deactivateSubject(confirmingDelete.id), "Subject deactivated")}
+            onClick={() =>
+              confirmingDelete &&
+              void run(
+                () => adminService.deactivateSubject(confirmingDelete.id),
+                "Subject deactivated",
+              )
+            }
           >
             Deactivate
           </Button>
@@ -158,20 +234,38 @@ export function AdminTopicsPage() {
 
   return (
     <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
-      <Breadcrumb items={[{ label: "Admin", href: "/admin" }, { label: "Topics" }]} />
+      <Breadcrumb
+        items={[{ label: "Admin", href: "/admin" }, { label: "Topics" }]}
+      />
       <div className="mb-6 mt-3 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Topics</h1>
-        <Button onClick={() => { setCreating(true); setName(""); setSubjectId(""); }}>New topic</Button>
+        <Button
+          onClick={() => {
+            setCreating(true);
+            setName("");
+            setSubjectId("");
+          }}
+        >
+          New topic
+        </Button>
       </div>
 
       <Card className="overflow-x-auto p-0">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
-              <th scope="col" className="px-4 py-3">Topic</th>
-              <th scope="col" className="px-4 py-3">Subject</th>
-              <th scope="col" className="px-4 py-3">Status</th>
-              <th scope="col" className="px-4 py-3 text-right">Actions</th>
+              <th scope="col" className="px-4 py-3">
+                Topic
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Subject
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Status
+              </th>
+              <th scope="col" className="px-4 py-3 text-right">
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -179,7 +273,11 @@ export function AdminTopicsPage() {
               <tr key={topic.id}>
                 <td className="px-4 py-3 font-medium">{topic.name}</td>
                 <td className="px-4 py-3 text-muted">{topic.subject.name}</td>
-                <td className="px-4 py-3"><Badge tone={topic.isActive ? "success" : "danger"}>{topic.isActive ? "active" : "inactive"}</Badge></td>
+                <td className="px-4 py-3">
+                  <Badge tone={topic.isActive ? "success" : "danger"}>
+                    {topic.isActive ? "active" : "inactive"}
+                  </Badge>
+                </td>
                 <td className="px-4 py-3 text-right">
                   <button
                     type="button"
@@ -194,16 +292,23 @@ export function AdminTopicsPage() {
                   {topic.isActive && (
                     <button
                       type="button"
-                      className="ml-2 touch-target rounded px-2 text-sm font-medium text-danger"
-                      onClick={() => void (async () => {
-                        try {
-                          await adminService.deactivateTopic(topic.id);
-                          notify("Topic deactivated", "success");
-                          list.retry();
-                        } catch (error) {
-                          notify(error instanceof ApiError ? error.message : "Failed", "error");
-                        }
-                      })()}
+                      className="touch-target ml-2 rounded px-2 text-sm font-medium text-danger"
+                      onClick={() =>
+                        void (async () => {
+                          try {
+                            await adminService.deactivateTopic(topic.id);
+                            notify("Topic deactivated", "success");
+                            list.retry();
+                          } catch (error) {
+                            notify(
+                              error instanceof ApiError
+                                ? error.message
+                                : "Failed",
+                              "error",
+                            );
+                          }
+                        })()
+                      }
                     >
                       Deactivate
                     </button>
@@ -213,22 +318,34 @@ export function AdminTopicsPage() {
             ))}
           </tbody>
         </table>
-        {list.loading && <p className="py-6 text-center text-sm text-muted">Loading…</p>}
+        {list.loading && (
+          <p className="py-6 text-center text-sm text-muted">Loading…</p>
+        )}
       </Card>
 
-      <Modal open={creating} title="Create topic" onClose={() => setCreating(false)}>
+      <Modal
+        open={creating}
+        title="Create topic"
+        onClose={() => setCreating(false)}
+      >
         <form
           className="flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             setBusy(true);
-            adminService.createTopic({ subject_id: subjectId, name })
+            adminService
+              .createTopic({ subject_id: subjectId, name })
               .then(() => {
                 notify("Topic created", "success");
                 list.retry();
                 setCreating(false);
               })
-              .catch((error) => notify(error instanceof ApiError ? error.message : "Failed", "error"))
+              .catch((error) =>
+                notify(
+                  error instanceof ApiError ? error.message : "Failed",
+                  "error",
+                ),
+              )
               .finally(() => setBusy(false));
           }}
         >
@@ -241,44 +358,86 @@ export function AdminTopicsPage() {
           >
             <option value="">Select subject…</option>
             {(subjects.data?.items ?? []).map((subject) => (
-              <option key={subject.id} value={subject.id}>{subject.name}</option>
+              <option key={subject.id} value={subject.id}>
+                {subject.name}
+              </option>
             ))}
           </select>
-          <Input label="Topic name" required value={name} onChange={(event) => setName(event.target.value)} />
-          <Button type="submit" loading={busy} disabled={!subjectId}>Create</Button>
+          <Input
+            label="Topic name"
+            required
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <Button type="submit" loading={busy} disabled={!subjectId}>
+            Create
+          </Button>
         </form>
       </Modal>
 
-      <Modal open={Boolean(editing)} title="Rename topic" onClose={() => setEditing(null)}>
+      <Modal
+        open={Boolean(editing)}
+        title="Rename topic"
+        onClose={() => setEditing(null)}
+      >
         <form
           className="flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             if (!editing) return;
             setBusy(true);
-            adminService.updateTopic(editing.id, { name })
+            adminService
+              .updateTopic(editing.id, { name })
               .then(() => {
                 notify("Topic updated", "success");
                 list.retry();
                 setEditing(null);
               })
-              .catch((error) => notify(error instanceof ApiError ? error.message : "Failed", "error"))
+              .catch((error) =>
+                notify(
+                  error instanceof ApiError ? error.message : "Failed",
+                  "error",
+                ),
+              )
               .finally(() => setBusy(false));
           }}
         >
-          <Input label="Topic name" required value={name} onChange={(event) => setName(event.target.value)} />
-          <Button type="submit" loading={busy}>Save</Button>
+          <Input
+            label="Topic name"
+            required
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <Button type="submit" loading={busy}>
+            Save
+          </Button>
         </form>
       </Modal>
     </div>
   );
 }
 
-function ErrorInline({ error, retry }: { error: { code: string; message: string }; retry: () => void }) {
+function ErrorInline({
+  error,
+  retry,
+}: {
+  error: { code: string; message: string };
+  retry: () => void;
+}) {
   return (
-    <div role="alert" className="flex items-center justify-between gap-2 rounded-md2 bg-danger-soft px-3 py-2 text-sm text-danger">
+    <div
+      role="alert"
+      className="flex items-center justify-between gap-2 rounded-md2 bg-danger-soft px-3 py-2 text-sm text-danger"
+    >
       <span>{error.message}</span>
-      <Link href="#" onClick={(event) => { event.preventDefault(); retry(); }} className="font-semibold underline">
+      <Link
+        href="#"
+        onClick={(event: React.MouseEvent<HTMLAnchorElement>) => {
+          event.preventDefault();
+          retry();
+        }}
+        className="font-semibold underline"
+      >
         Retry
       </Link>
     </div>

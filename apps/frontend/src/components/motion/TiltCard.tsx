@@ -1,11 +1,9 @@
-// src/components/motion/TiltCard.tsx
 "use client";
 import { useEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { useMotionCtx } from "./MotionProvider";
 
-type TiltCardProps = HTMLAttributes<HTMLDivElement> & {
+export type TiltCardProps = HTMLAttributes<HTMLDivElement> & {
   children: ReactNode;
-  /** max degrees on each axis, keep ≤ 3 */
   maxTilt?: number;
 };
 
@@ -68,7 +66,6 @@ export function TiltCard({
     el.addEventListener("pointerenter", onEnter);
     el.addEventListener("pointerleave", onLeave);
     el.addEventListener("pointermove", onMove);
-
     return () => {
       el.removeEventListener("pointerenter", onEnter);
       el.removeEventListener("pointerleave", onLeave);

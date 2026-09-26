@@ -1,6 +1,5 @@
-// src/app/layout.tsx  (additions only)
+import { AuthProvider } from "@/features/auth/auth-provider";
 import { MotionProvider } from "@/components/motion/MotionProvider";
-// ...your existing imports
 
 export default function RootLayout({
   children,
@@ -10,10 +9,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <MotionProvider>
-          {/* existing providers / nav / shell */}
-          {children}
-        </MotionProvider>
+        <AuthProvider>
+          <MotionProvider>{children}</MotionProvider>
+        </AuthProvider>
       </body>
     </html>
   );
