@@ -1,3 +1,4 @@
+import "@/styles/globals.css";
 import { AuthProvider } from "@/features/auth/auth-provider";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 
