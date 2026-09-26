@@ -33,7 +33,7 @@ export function Hero() {
           variants={item}
           className="inline-flex items-center rounded-full border border-amber-500/25 bg-amber-500/5 px-3 py-1 text-xs font-medium tracking-wide text-amber-300/90"
         >
-          Built for GATE CS &amp; IT
+          Built for GATE CS & IT
         </motion.span>
 
         <motion.h1

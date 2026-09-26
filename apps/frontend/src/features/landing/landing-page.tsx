@@ -12,10 +12,10 @@ import { CursorGlow, MagneticButton, RevealOnScroll, TiltCard } from "@/componen
 import { AmbientBackground } from "@/components/motion/AmbientBackground";
 
 const FEATURES = [
-  { title: "Real previous-year papers", desc: "GATE CS &amp; IT PYQs, organised by subject, topic, year and difficulty." },
+  { title: "Real previous-year papers", desc: "GATE CS & IT PYQs, organised by subject, topic, year and difficulty." },
   { title: "Instant grading", desc: "MCQ, MSQ and NAT answers graded against the canonical answer key the moment you submit." },
   { title: "Weak-topic radar", desc: "Accuracy per subject and topic, so your next study session is always targeted." },
-  { title: "Bookmarks &amp; mistakes", desc: "Star questions for later review and replay your mistakes in a dedicated session." },
+  { title: "Bookmarks & mistakes", desc: "Star questions for later review and replay your mistakes in a dedicated session." },
 ];
 
 const HERO_ENTRANCE_CSS = `
@@ -45,10 +45,10 @@ export function LandingPage() {
         <CursorGlow />
         <div className="mx-auto max-w-3xl">
           <p className="hero-enter hero-enter-0 text-xs font-semibold uppercase tracking-widest text-[color:var(--accent-ink)]">
-            PREPForge · GATE CS &amp; IT
+            PREPForge · GATE CS & IT
           </p>
           <h1 className="hero-enter hero-enter-1 mt-2 text-3xl font-bold leading-tight text-ink sm:text-4xl">
-            Forge your GATE CS &amp; IT prep with real previous-year questions
+            Forge your GATE CS & IT prep with real previous-year questions
           </h1>
           <p className="hero-enter hero-enter-2 mx-auto mt-3 max-w-xl text-muted">
             Practice subject-wise and year-wise PYQs with instant grading, detailed explanations,
@@ -113,7 +113,7 @@ export function LandingPage() {
       <section aria-labelledby="subjects-heading" className="mt-14">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <RevealOnScroll y={20}>
-            <h2 id="subjects-heading" className="text-xl font-semibold">GATE CS &amp; IT subjects</h2>
+            <h2 id="subjects-heading" className="text-xl font-semibold">GATE CS & IT subjects</h2>
           </RevealOnScroll>
           {status === "authenticated" && (
             <Link href="/subjects" className="text-sm font-medium text-[color:var(--accent)] hover:underline">
@@ -159,7 +159,7 @@ export function LandingPage() {
       </section>
 
       <footer className="mt-16 border-t border-line pt-6 text-center text-xs text-muted">
-        {BRAND.name} · GATE CS &amp; IT PYQ Practice Platform · Built for aspirants, by aspirants.
+        {BRAND.name} · GATE CS & IT PYQ Practice Platform · Built for aspirants, by aspirants.
       </footer>
     </div>
   );
