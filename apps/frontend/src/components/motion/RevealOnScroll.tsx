@@ -66,7 +66,6 @@ export function useRevealOnScroll<T extends HTMLElement = HTMLElement>(
 
   useEffect(() => {
     if (reducedMotion) {
-      setIsVisible(true);
       return;
     }
 
@@ -92,17 +91,19 @@ export function useRevealOnScroll<T extends HTMLElement = HTMLElement>(
     return () => observer.disconnect();
   }, [once, threshold, reducedMotion]);
 
+  const effectiveVisible = reducedMotion || isVisible;
+
   const style: CSSProperties = reducedMotion
     ? {}
     : {
-        opacity: isVisible ? 1 : 0,
-        transform: isVisible ? "translateY(0)" : `translateY(${y}px)`,
+        opacity: effectiveVisible ? 1 : 0,
+        transform: effectiveVisible ? "translateY(0)" : `translateY(${y}px)`,
         transitionProperty: "opacity, transform",
         transitionDuration: "500ms",
         transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
         transitionDelay: `${delay}ms`,
-        willChange: isVisible ? "auto" : "opacity, transform",
+        willChange: effectiveVisible ? "auto" : "opacity, transform",
       };
 
-  return { ref, style, isVisible };
+  return { ref, style, isVisible: effectiveVisible };
 }

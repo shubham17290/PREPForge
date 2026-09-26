@@ -2,7 +2,7 @@
 "use client";
 import { AnimatedCounter } from "@/components/motion/AnimatedCounter";
 import { StaggerItem } from "@/components/motion/Stagger";
-import { ProgressBar } from "@/components/motion/progressBar";
+import { ProgressBar } from "@/components/motion/ProgressBar";
 
 type Props = {
   label: string;

@@ -38,11 +38,7 @@ export function AnimatedCounter({
   const [current, setCurrent] = useState<number>(from);
 
   useEffect(() => {
-    if (!inView) return;
-    if (reducedMotion) {
-      setCurrent(target);
-      return;
-    }
+    if (!inView || reducedMotion) return;
     if (typeof window === "undefined") return;
 
     let raf = 0;
@@ -61,9 +57,11 @@ export function AnimatedCounter({
     return () => cancelAnimationFrame(raf);
   }, [inView, reducedMotion, from, target, duration]);
 
+  const valueToDisplay = reducedMotion ? target : current;
+
   const display = format
-    ? format(current)
-    : `${prefix}${current.toLocaleString(undefined, {
+    ? format(valueToDisplay)
+    : `${prefix}${valueToDisplay.toLocaleString(undefined, {
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals,
       })}${suffix}`;
