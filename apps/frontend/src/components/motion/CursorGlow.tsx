@@ -1,129 +1,71 @@
+// src/components/motion/CursorGlow.tsx
 "use client";
-
-// ANM-1 3.3 — CursorGlow: amber radial glow trailing the pointer
-// (hover-capable, md+ viewports only).
-
 import { useEffect, useRef } from "react";
-import { useReducedMotion } from "@/hooks/use-reduced-motion";
-import { useDesktopHoverCapable } from "./use-desktop-hover";
+import { useMotionCtx } from "./MotionProvider";
 
-// -----------------------------------------------------------------------------
-// Types
-// -----------------------------------------------------------------------------
-
-export interface CursorGlowProps {
-  /** Glow circle diameter in px. Default 280. */
-  readonly radius?: number;
-  /** Peak opacity of the glow. Default 0.06. */
-  readonly opacity?: number;
-  /** CSS color for the radial gradient center. Defaults to the primary token. */
-  readonly color?: string;
-}
-
-// -----------------------------------------------------------------------------
-// Constants
-// -----------------------------------------------------------------------------
-
-const DEFAULT_RADIUS = 280;
-const DEFAULT_OPACITY = 0.06;
-const DEFAULT_COLOR = "var(--primary, #f59e0b)";
-
-const LERP = 0.18; // Interpolation factor per animation frame.
-const SNAP_THRESHOLD = 0.5; // px — stop the rAF loop when this close.
-const OFFSCREEN = -9999; // Initial coordinate, keeps the glow off-screen.
-
-// -----------------------------------------------------------------------------
-// Component
-// -----------------------------------------------------------------------------
-
-export function CursorGlow({
-  radius = DEFAULT_RADIUS,
-  opacity = DEFAULT_OPACITY,
-  color = DEFAULT_COLOR,
-}: CursorGlowProps) {
-  const reduced = useReducedMotion();
-  const desktopHover = useDesktopHoverCapable();
-
-  // Gate: disable entirely on reduced-motion or non-hover / <md devices.
-  const enabled = desktopHover && !reduced;
-
-  const glowRef = useRef<HTMLDivElement>(null);
+export function CursorGlow() {
+  const { enableRich } = useMotionCtx();
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!enabled) return;
-    const el = glowRef.current;
+    if (!enableRich) return;
+    const el = ref.current;
     if (!el) return;
 
-    // Hidden until the first pointer move. Applied post-mount (not in the
-    // static markup) so no stylesheet ever ships an `opacity: 0` that only
-    // JS can flip back.
-    el.style.opacity = "0";
-
-    let frameId = 0;
+    const target = { x: window.innerWidth / 2, y: window.innerHeight * 0.3 };
+    const current = { x: target.x, y: target.y };
+    let raf = 0;
     let running = false;
-    let moved = false;
-
-    let targetX = OFFSCREEN;
-    let targetY = OFFSCREEN;
-    let curX = OFFSCREEN;
-    let curY = OFFSCREEN;
 
     const tick = () => {
-      curX += (targetX - curX) * LERP;
-      curY += (targetY - curY) * LERP;
-      el.style.transform = `translate3d(${curX - radius}px, ${curY - radius}px, 0)`;
+      current.x += (target.x - current.x) * 0.12;
+      current.y += (target.y - current.y) * 0.12;
+      el.style.transform = `translate3d(${current.x}px, ${current.y}px, 0) translate(-50%, -50%)`;
 
-      if (Math.abs(targetX - curX) > SNAP_THRESHOLD || Math.abs(targetY - curY) > SNAP_THRESHOLD) {
-        frameId = requestAnimationFrame(tick);
+      const dx = Math.abs(target.x - current.x);
+      const dy = Math.abs(target.y - current.y);
+
+      if (dx > 0.3 || dy > 0.3) {
+        raf = requestAnimationFrame(tick);
       } else {
-        frameId = 0;
         running = false;
       }
     };
 
-    const onPointerMove = (event: PointerEvent) => {
-      targetX = event.clientX;
-      targetY = event.clientY;
-
-      if (!moved) {
-        // Snap on the first move so the glow never streaks in from the origin.
-        moved = true;
-        curX = targetX;
-        curY = targetY;
-        el.style.opacity = String(opacity);
-      }
-
+    const onMove = (e: PointerEvent) => {
+      target.x = e.clientX;
+      target.y = e.clientY;
       if (!running) {
         running = true;
-        frameId = requestAnimationFrame(tick);
+        raf = requestAnimationFrame(tick);
       }
     };
 
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    // fade in on first interaction
+    el.style.opacity = "0";
+    const fadeIn = window.setTimeout(() => {
+      el.style.opacity = "1";
+    }, 400);
 
+    window.addEventListener("pointermove", onMove, { passive: true });
     return () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      if (frameId) cancelAnimationFrame(frameId);
+      window.removeEventListener("pointermove", onMove);
+      cancelAnimationFrame(raf);
+      clearTimeout(fadeIn);
     };
-  }, [enabled, radius, opacity]);
+  }, [enableRich]);
 
-  if (!enabled) return null;
-
-  const diameter = radius * 2;
+  if (!enableRich) return null;
 
   return (
     <div
-      ref={glowRef}
-      aria-hidden="true"
-      className="pointer-events-none fixed left-0 top-0 -z-10"
+      ref={ref}
+      aria-hidden
+      className="pointer-events-none fixed left-0 top-0 z-0 h-[520px] w-[520px] rounded-full transition-opacity duration-700 will-change-transform"
       style={{
-        width: diameter,
-        height: diameter,
-        borderRadius: "50%",
-        transform: `translate3d(${OFFSCREEN}px, ${OFFSCREEN}px, 0)`,
-        transition: "opacity 300ms linear",
-        backgroundImage: `radial-gradient(circle, ${color}, transparent 70%)`,
-        willChange: "transform",
+        background:
+          "radial-gradient(circle, rgba(245,158,11,0.13) 0%, rgba(245,158,11,0.055) 38%, transparent 72%)",
+        filter: "blur(18px)",
       }}
     />
   );

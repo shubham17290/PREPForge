@@ -38,7 +38,7 @@ export type { AnimatedCounterProps } from "./AnimatedCounter";
 // -----------------------------------------------------------------------------
 
 /** True when the user prefers reduced motion (WCAG 2.3.3). */
-export { useReducedMotion } from "@/hooks/use-reduced-motion";
+export { useReducedMotion } from "@/hooks/useReducedMotion";
 
 /** True on hover-capable viewports at md+ breakpoint. */
 export { useDesktopHoverCapable } from "./use-desktop-hover";

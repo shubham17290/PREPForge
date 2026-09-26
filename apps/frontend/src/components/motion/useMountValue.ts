@@ -10,7 +10,7 @@
 //   intermediate 0, no animation, no RAF scheduled.
 
 import { useEffect, useState } from "react";
-import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 /**
  * Returns 0 during SSR / first render, then `final` after mount so callers

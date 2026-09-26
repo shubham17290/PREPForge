@@ -12,7 +12,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 // -----------------------------------------------------------------------------
 // Constants
@@ -29,7 +29,10 @@ const EASING = "cubic-bezier(0.16, 1, 0.3, 1)";
 // Types
 // -----------------------------------------------------------------------------
 
-export interface RevealOnScrollProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
+export interface RevealOnScrollProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  "children"
+> {
   readonly children: ReactNode;
   /** Stagger delay before the reveal transition starts, in ms. Default 0. */
   readonly delay?: number;
@@ -81,7 +84,8 @@ export function useRevealOnScroll<T extends HTMLElement>({
 
     // Already in view at mount → never hide (avoids a flash of animated state).
     const rect = el.getBoundingClientRect();
-    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+    const viewportHeight =
+      window.innerHeight || document.documentElement.clientHeight;
     if (rect.top < viewportHeight && rect.bottom > 0) return;
 
     setHidden(true);
@@ -97,7 +101,7 @@ export function useRevealOnScroll<T extends HTMLElement>({
           }
         }
       },
-      { rootMargin: ROOT_MARGIN }
+      { rootMargin: ROOT_MARGIN },
     );
 
     observer.observe(el);
@@ -139,7 +143,12 @@ export function RevealOnScroll({
 
   // Reveal styles win on conflicts — they own opacity/transform/transition.
   return (
-    <div {...rest} ref={ref} className={className} style={{ ...style, ...revealStyle }}>
+    <div
+      {...rest}
+      ref={ref}
+      className={className}
+      style={{ ...style, ...revealStyle }}
+    >
       {children}
     </div>
   );
