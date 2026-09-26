@@ -193,7 +193,10 @@ export const SegmentProgress = forwardRef<HTMLDivElement, SegmentProgressProps>(
             // Positional list — index is a stable key here.
 
             key={index}
-            className={cn("h-1.5 flex-1 rounded-full", SEGMENT_COLOR[state])}
+            className={cn(
+              "h-1.5 flex-1 rounded-full transition-colors duration-300 motion-reduce:transition-none",
+              SEGMENT_COLOR[state]
+            )}
           />
         ))}
       </div>

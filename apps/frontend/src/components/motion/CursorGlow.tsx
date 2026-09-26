@@ -17,7 +17,11 @@ export function CursorGlow({
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // Phase 6: pointer-tracking glow is desktop-only (enableRich gates
+    // hover:hover + pointer:fine + min-width:768px + no reduced-motion).
+    // No listeners attach on mobile/touch; no React state on mousemove.
     if (!enableRich) return;
+    if (typeof window === "undefined") return;
     const el = ref.current;
     if (!el) return;
 
@@ -26,17 +30,21 @@ export function CursorGlow({
     let raf = 0;
     let running = false;
 
-    const tick = () => {
+    const tick = (): void => {
       current.x += (target.x - current.x) * 0.12;
       current.y += (target.y - current.y) * 0.12;
+      // transform-only write (compositor thread, no layout thrash).
       el.style.transform = `translate3d(${current.x}px, ${current.y}px, 0) translate(-50%, -50%)`;
       const dx = Math.abs(target.x - current.x);
       const dy = Math.abs(target.y - current.y);
       if (dx > 0.3 || dy > 0.3) raf = requestAnimationFrame(tick);
-      else running = false;
+      else {
+        raf = 0;
+        running = false;
+      }
     };
 
-    const onMove = (e: PointerEvent) => {
+    const onMove = (e: PointerEvent): void => {
       target.x = e.clientX;
       target.y = e.clientY;
       if (!running) {
@@ -45,16 +53,10 @@ export function CursorGlow({
       }
     };
 
-    el.style.opacity = "0";
-    const fadeIn = window.setTimeout(() => {
-      el.style.opacity = "1";
-    }, 400);
-
     window.addEventListener("pointermove", onMove, { passive: true });
     return () => {
       window.removeEventListener("pointermove", onMove);
-      cancelAnimationFrame(raf);
-      clearTimeout(fadeIn);
+      if (raf) cancelAnimationFrame(raf);
     };
   }, [enableRich]);
 

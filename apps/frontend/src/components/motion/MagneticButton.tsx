@@ -69,8 +69,12 @@ export function MagneticButton<E extends ElementType = "button">({
       s.ty = 0;
       kick();
     };
+    // Phase 7: cache the rect on enter; refresh on scroll/resize, reuse
+    // during the gesture so no getBoundingClientRect() runs per mousemove.
+    let rect: DOMRect | null = null;
+    const measure = (): DOMRect => (rect ??= el.getBoundingClientRect());
     const onMove = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
+      const r = measure();
       const relX = e.clientX - (r.left + r.width / 2);
       const relY = e.clientY - (r.top + r.height / 2);
       s.tx = clamp(relX * strength, -maxOffset, maxOffset);
@@ -81,10 +85,17 @@ export function MagneticButton<E extends ElementType = "button">({
     el.addEventListener("pointerenter", onEnter);
     el.addEventListener("pointerleave", onLeave);
     el.addEventListener("pointermove", onMove);
+    const invalidate = (): void => {
+      rect = null;
+    };
+    window.addEventListener("scroll", invalidate, { passive: true, capture: true });
+    window.addEventListener("resize", invalidate);
     return () => {
       el.removeEventListener("pointerenter", onEnter);
       el.removeEventListener("pointerleave", onLeave);
       el.removeEventListener("pointermove", onMove);
+      window.removeEventListener("scroll", invalidate, { capture: true } as EventListenerOptions);
+      window.removeEventListener("resize", invalidate);
       if (s.raf) cancelAnimationFrame(s.raf);
       el.style.transform = "";
     };

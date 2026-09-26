@@ -7,6 +7,7 @@ export type AnimatedCounterProps = {
   value?: number;
   to?: number;
   from?: number;
+  /** seconds */
   duration?: number;
   decimals?: number;
   format?: (n: number) => string;
@@ -33,7 +34,8 @@ export function AnimatedCounter({
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once, amount: 0.4 });
   const { reducedMotion } = useMotionCtx();
-  const [current, setCurrent] = useState(from);
+  // SSR + first paint render `from` so server/client markup always match.
+  const [current, setCurrent] = useState<number>(from);
 
   useEffect(() => {
     if (!inView) return;
@@ -41,13 +43,14 @@ export function AnimatedCounter({
       setCurrent(target);
       return;
     }
+    if (typeof window === "undefined") return;
 
     let raf = 0;
     const start = performance.now();
-    const durMs = duration * 1000;
+    const durMs = Math.max(1, duration * 1000);
     const delta = target - from;
 
-    const tick = (now: number) => {
+    const tick = (now: number): void => {
       const t = Math.min(1, (now - start) / durMs);
       const eased = 1 - Math.pow(1 - t, 3);
       setCurrent(from + delta * eased);

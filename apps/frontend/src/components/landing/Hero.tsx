@@ -1,8 +1,11 @@
 // src/components/landing/Hero.tsx  (illustrative — keep your markup)
 "use client";
 import { motion } from "framer-motion";
+import { AmbientBackground } from "@/components/motion/AmbientBackground";
+import { CursorGlow } from "@/components/motion/CursorGlow";
 import { MagneticButton } from "@/components/motion/MagneticButton";
-import { EASE_OUT_EXPO } from "@/lib/motion/presets";
+import { useMotionCtx } from "@/components/motion/MotionProvider";
+import { DURATION, EASE_OUT_EXPO } from "@/lib/motion/presets";
 
 const container = {
   hidden: {},
@@ -13,14 +16,19 @@ const item = {
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.6, ease: EASE_OUT_EXPO },
+    transition: { duration: DURATION.reveal, ease: EASE_OUT_EXPO },
   },
 };
 
 export function Hero() {
+  const { reducedMotion } = useMotionCtx();
+  const animate = reducedMotion ? undefined : "visible";
+
   return (
-    <section className="relative mx-auto max-w-6xl px-6 pb-24 pt-28">
-      <motion.div variants={container} initial="hidden" animate="visible">
+    <section className="relative isolate mx-auto max-w-6xl overflow-hidden px-6 pb-24 pt-28">
+      <AmbientBackground />
+      <CursorGlow />
+      <motion.div variants={container} initial="hidden" animate={animate}>
         <motion.span
           variants={item}
           className="inline-flex items-center rounded-full border border-amber-500/25 bg-amber-500/5 px-3 py-1 text-xs font-medium tracking-wide text-amber-300/90"

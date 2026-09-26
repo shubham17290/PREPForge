@@ -1,6 +1,6 @@
 // src/components/pyq/BookmarkButton.tsx
 "use client";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
 export function BookmarkButton({
   active,
@@ -9,12 +9,14 @@ export function BookmarkButton({
   active: boolean;
   onToggle: () => void;
 }) {
+  const reduced = useReducedMotion();
   return (
     <motion.button
       onClick={onToggle}
       aria-pressed={active}
-      animate={{ scale: active ? [1, 1.15, 1] : 1 }}
+      animate={{ scale: !reduced && active ? [1, 1.15, 1] : 1 }}
       transition={{ duration: 0.22, ease: "easeOut" }}
+      whileTap={reduced ? undefined : { scale: 0.94 }}
       className="rounded-md p-2 text-white/60 transition-colors duration-200 hover:bg-white/[0.05] hover:text-amber-400"
     >
       {/* your existing bookmark icon, conditionally styled by `active` */}

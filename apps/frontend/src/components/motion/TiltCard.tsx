@@ -45,6 +45,13 @@ export function TiltCard({
       if (!s.raf) s.raf = requestAnimationFrame(tick);
     };
 
+    // Phase 6/7: desktop-only tilt; rect cached per gesture and invalidated
+    // on scroll/resize so no per-mousemove layout reads.
+    let rect: DOMRect | null = null;
+    const invalidate = (): void => {
+      rect = null;
+    };
+
     const onEnter = () => {
       s.hovering = true;
     };
@@ -55,9 +62,9 @@ export function TiltCard({
       kick();
     };
     const onMove = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      const px = (e.clientX - r.left) / r.width - 0.5;
-      const py = (e.clientY - r.top) / r.height - 0.5;
+      rect ??= el.getBoundingClientRect();
+      const px = (e.clientX - rect.left) / rect.width - 0.5;
+      const py = (e.clientY - rect.top) / rect.height - 0.5;
       s.tryY = px * maxTilt * 2;
       s.trx = -py * maxTilt * 2;
       kick();
@@ -66,10 +73,14 @@ export function TiltCard({
     el.addEventListener("pointerenter", onEnter);
     el.addEventListener("pointerleave", onLeave);
     el.addEventListener("pointermove", onMove);
+    window.addEventListener("scroll", invalidate, { passive: true, capture: true });
+    window.addEventListener("resize", invalidate);
     return () => {
       el.removeEventListener("pointerenter", onEnter);
       el.removeEventListener("pointerleave", onLeave);
       el.removeEventListener("pointermove", onMove);
+      window.removeEventListener("scroll", invalidate, { capture: true } as EventListenerOptions);
+      window.removeEventListener("resize", invalidate);
       if (s.raf) cancelAnimationFrame(s.raf);
       el.style.transform = "";
     };

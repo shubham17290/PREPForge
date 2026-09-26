@@ -1,10 +1,10 @@
-// src/components/motion/ProgressBar.tsx
+// src/components/motion/progressBar.tsx
 "use client";
 import { motion } from "framer-motion";
 import { useMotionCtx } from "./MotionProvider";
 import { DURATION, EASE_OUT_EXPO } from "@/lib/motion/presets";
 
-type ProgressBarProps = {
+export type ProgressBarProps = {
   value: number;
   max?: number;
   className?: string;

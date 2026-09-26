@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { ErrorState, SkeletonList } from "@/components/ui/states";
 import { BRAND } from "@/lib/brand";
 import { CursorGlow, MagneticButton, RevealOnScroll, TiltCard } from "@/components/motion";
+import { AmbientBackground } from "@/components/motion/AmbientBackground";
 
 const FEATURES = [
   { title: "Real previous-year papers", desc: "GATE CS &amp; IT PYQs, organised by subject, topic, year and difficulty." },
@@ -40,9 +41,8 @@ export function LandingPage() {
     <div className="mx-auto max-w-content px-4 py-10 sm:px-8">
       <style dangerouslySetInnerHTML={{ __html: HERO_ENTRANCE_CSS }} />
       <section className="relative isolate overflow-hidden rounded-lg2 border border-line bg-gradient-to-br from-[color:var(--accent-soft)] via-surface to-[color:var(--primary-soft)] p-8 text-center sm:p-14">
+        <AmbientBackground />
         <CursorGlow />
-        <div aria-hidden="true" className="bg-hero-ambient pointer-events-none absolute inset-0 -z-10" />
-        <div aria-hidden="true" className="bg-hex-grid-landing pointer-events-none absolute inset-0 -z-10" />
         <div className="mx-auto max-w-3xl">
           <p className="hero-enter hero-enter-0 text-xs font-semibold uppercase tracking-widest text-[color:var(--accent-ink)]">
             PREPForge · GATE CS &amp; IT
@@ -98,7 +98,7 @@ export function LandingPage() {
         </RevealOnScroll>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map((feature, index) => (
-            <RevealOnScroll key={feature.title} delay={index * 100} className="h-full">
+            <RevealOnScroll key={feature.title} delay={Math.min(index * 0.08, 0.24)} className="h-full">
               <TiltCard maxTilt={2.5} className="group h-full">
                 <Card className="h-full transition-[transform,border-color,box-shadow] duration-300 group-hover:-translate-y-1 group-hover:border-muted group-hover:shadow-glow">
                   <h3 className="font-semibold text-[color:var(--accent)]">{feature.title}</h3>
@@ -128,7 +128,7 @@ export function LandingPage() {
         ) : (
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {(data?.items ?? []).map((subject, index) => (
-              <RevealOnScroll key={subject.id} delay={Math.min(index, 3) * 100} className="h-full">
+              <RevealOnScroll key={subject.id} delay={Math.min(index, 3) * 0.08} className="h-full">
                 <Card className="flex h-full flex-col justify-between">
                   <div>
                     <h3 className="font-semibold">{subject.name}</h3>

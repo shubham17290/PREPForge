@@ -1,6 +1,6 @@
 // src/components/pyq/AnswerOption.tsx  (illustrative)
 "use client";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { EASE_OUT_EXPO } from "@/lib/motion/presets";
 
 type State = "idle" | "selected" | "correct" | "wrong";
@@ -20,13 +20,18 @@ const ring: Record<State, string> = {
 };
 
 export function AnswerOption({ label, text, state, onClick }: Props) {
+  const reduced = useReducedMotion();
   return (
     <motion.button
       onClick={onClick}
       animate={
-        state === "wrong"
-          ? { x: [0, -3, 2, 0] } // tiny, in-place
-          : { x: 0 }
+        reduced
+          ? { x: 0, scale: 1 }
+          : state === "correct"
+            ? { x: 0, scale: [1, 1.015, 1] } // subtle, in-place
+            : state === "wrong"
+              ? { x: [0, -3, 2, 0], scale: 1 } // tiny, in-place
+              : { x: 0, scale: 1 }
       }
       transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
       className={`flex w-full items-start gap-3 rounded-lg border p-4 text-left text-sm transition-colors duration-200 ${ring[state]}`}

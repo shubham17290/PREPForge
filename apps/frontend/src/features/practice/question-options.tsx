@@ -73,16 +73,28 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
               : isSelected
                 ? "●"
                 : "";
+            // 20% intensity: one-shot feedback keyed by grading — correct: subtle
+            // scale; wrong: tiny x-shift. CSS-only, reduced-motion disables.
+            const gradedCorrect =
+              gradedResult && gradedResult.is_correct !== null && gradedResult.is_correct !== undefined
+                ? gradedResult.is_correct
+                : null;
+            const feedbackClass =
+              gradedCorrect === true && isSelected
+                ? "anm5-correct"
+                : gradedCorrect === false && isSelected
+                  ? "anm5-wrong"
+                  : undefined;
             return (
               <button
-                key={option.id}
+                key={`${option.id}-${gradedResult?.attempt_id ?? "draft"}`}
                 type="button"
                 data-testid={`option-${option.id}`}
                 role={multi ? "checkbox" : "radio"}
                 aria-checked={isSelected}
                 disabled={disabled}
                 onClick={() => toggle(option.id)}
-                className={`touch-target flex w-full items-center gap-3 rounded-md2 border px-4 py-3 text-left text-[15px] transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${stateClass}`}
+                className={`touch-target flex w-full items-center gap-3 rounded-md2 border px-4 py-3 text-left text-[15px] transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${stateClass} ${feedbackClass ?? ""}`}
               >
                 <span
                   aria-hidden="true"
@@ -104,12 +116,17 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
   // NAT — numeric input + optional unit (mono, Phase 5 §7.3).
   const value = typeof selected?.["value"] === "string" || typeof selected?.["value"] === "number" ? String(selected["value"]) : "";
   const unit = typeof selected?.["unit"] === "string" ? (selected["unit"] as string) : "";
+  const natCorrect =
+    gradedResult && gradedResult.is_correct !== null && gradedResult.is_correct !== undefined
+      ? gradedResult.is_correct
+      : null;
 
   return (
     <div className="flex flex-wrap items-end gap-3">
       <label className="min-w-48 flex-1 text-sm font-medium">
         Your answer
         <input
+          key={gradedResult?.attempt_id ?? "draft"}
           type="text"
           data-testid="nat-input"
           inputMode="decimal"
@@ -123,11 +140,11 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
           }}
           placeholder="e.g. 10 or 1.5e-3"
           className={`mt-1 touch-target w-full rounded-sm2 border px-3 py-2 font-mono text-base ${
-            gradedResult && gradedResult.is_correct !== null && gradedResult.is_correct !== undefined
-              ? gradedResult.is_correct
-                ? "border-success bg-success-soft"
-                : "border-danger bg-danger-soft"
-              : "border-line"
+            natCorrect === true
+              ? "anm5-correct border-success bg-success-soft"
+              : natCorrect === false
+                ? "anm5-wrong border-danger bg-danger-soft"
+                : "border-line"
           }`}
         />
       </label>
