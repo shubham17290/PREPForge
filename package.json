@@ -25,6 +25,7 @@
     "clsx": "^2.1.1",
     "framer-motion": "^13.4.4",
     "motion": "^13.4.3",
+    "pdfjs-dist": "^6.3.289",
     "tailwind-merge": "^3.7.0"
   }
 }
