@@ -335,7 +335,13 @@ function EditorForm({
             <option value="msq">MSQ — multiple correct</option>
             <option value="nat">NAT — numeric answer</option>
           </Select>
-          <Select label="Difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>
+          <Select
+            label="Difficulty"
+            value={difficulty}
+            onChange={(event) =>
+              setDifficulty(event.target.value as "easy" | "medium" | "hard")
+            }
+          >
             <option value="easy">Easy</option>
             <option value="medium">Medium</option>
             <option value="hard">Hard</option>
