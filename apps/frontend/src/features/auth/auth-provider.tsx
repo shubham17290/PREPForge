@@ -3,9 +3,9 @@
 import {
   createContext,
   useCallback,
-  useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 
@@ -48,13 +48,26 @@ export type AuthProviderProps = {
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
+// Client-only flag via useSyncExternalStore — SSR-safe and lint-clean
+// (no setState in effect): server/first-paint render stays "loading",
+// then resolves to "unauthenticated" once the client takes over — the
+// same sequence the previous mount effect produced.
+const emptySubscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [status, setStatus] = useState<AuthStatus>("loading");
 
-  useEffect(() => {
-    setStatus("unauthenticated");
-  }, []);
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    getClientSnapshot,
+    getServerSnapshot,
+  );
+
+  const effectiveStatus: AuthStatus =
+    isClient && status === "loading" ? "unauthenticated" : status;
 
   const login = useCallback(async (credentials: LoginCredentials) => {
     void credentials;
@@ -70,8 +83,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, status, login, register, logout }),
-    [user, status, login, register, logout],
+    () => ({ user, status: effectiveStatus, login, register, logout }),
+    [user, effectiveStatus, login, register, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
