@@ -15,30 +15,6 @@ import { QuestionOptions } from "./question-options";
 
 type AnswerDraft = Record<string, unknown> | null;
 
-// ANM-5b D1 — VERY-LOW motion budget (20% intensity, concentration-first):
-// toggle pulses (user-action-driven only), save press feedback,
-// graded answer feedback (correct: subtle scale; wrong: tiny x-shift),
-// question enter (fade + 6px slide), palette progress fill.
-const ANM5_CSS = `
-@keyframes anm5-pulse { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
-.anm5-pulse { display: inline-block; animation: anm5-pulse 180ms ease-out; }
-.anm5-press:active { transform: scale(0.98); transition: transform 150ms ease; }
-@keyframes anm5-correct { 0% { transform: scale(1); } 40% { transform: scale(1.015); } 100% { transform: scale(1); } }
-.anm5-correct { animation: anm5-correct 220ms ease-out; }
-@keyframes anm5-wrong { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-3px); } 65% { transform: translateX(2px); } }
-.anm5-wrong { animation: anm5-wrong 200ms ease-out; }
-@keyframes anm5-qenter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-.anm5-qenter { animation: anm5-qenter 200ms ease-out; }
-.anm5-progress { transition: width 300ms ease-out; }
-@media (prefers-reduced-motion: reduce) {
-  .anm5-pulse { animation: none; }
-  .anm5-press:active { transform: none; transition: none; }
-  .anm5-correct { animation: none; }
-  .anm5-wrong { animation: none; }
-  .anm5-qenter { animation: none; }
-  .anm5-progress { transition: none; }
-}`;
-
 export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const router = useRouter();
   const { notify } = useToast();
@@ -409,7 +385,6 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
   return (
     <div className="mx-auto flex max-w-content flex-col px-4 pb-28 sm:px-8">
-      <style dangerouslySetInnerHTML={{ __html: ANM5_CSS }} />
       <header className="sticky top-0 z-20 -mx-4 mb-4 border-b border-line bg-surface/95 px-4 py-2 backdrop-blur sm:-mx-8 sm:px-8">
         <div className="flex items-center justify-between gap-3 py-1">
           <p aria-live="polite" className="text-sm font-semibold">

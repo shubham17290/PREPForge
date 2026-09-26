@@ -1,4 +1,4 @@
-// src/components/motion/progressBar.tsx
+// src/components/motion/ProgressBar.tsx
 "use client";
 import { motion } from "framer-motion";
 import { useMotionCtx } from "./MotionProvider";

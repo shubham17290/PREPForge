@@ -1,30 +1,24 @@
-// src/hooks/useReducedMotion.ts
 "use client";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+const QUERY = "(prefers-reduced-motion: reduce)";
 
-/**
- * True when the OS prefers reduced motion (WCAG 2.3.3).
- * SSR-safe: `false` on server + first client paint, real value after mount.
- * All browser APIs run inside `useEffect` — no hydration mismatch.
- */
 export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState<boolean>(false);
+  const subscribe = (onChange: () => void) => {
+    if (typeof window === "undefined") return () => {};
+    const mql = window.matchMedia(QUERY);
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  };
 
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mq = window.matchMedia(REDUCED_MOTION_QUERY);
-    setReduced(mq.matches);
-    const onChange = (e: MediaQueryListEvent): void => setReduced(e.matches);
-    if (typeof mq.addEventListener === "function") {
-      mq.addEventListener("change", onChange);
-      return () => mq.removeEventListener("change", onChange);
-    }
-    mq.addListener(onChange);
-    return () => mq.removeListener(onChange);
-  }, []);
+  const getSnapshot = () => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia(QUERY).matches;
+  };
 
-  return reduced;
+  const getServerSnapshot = () => false;
+
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
+
 
