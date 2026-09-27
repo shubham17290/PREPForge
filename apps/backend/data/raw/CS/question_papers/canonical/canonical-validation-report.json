@@ -1,0 +1,72 @@
+{
+  "generatedAt": "2026-09-27T09:08:26.306Z",
+  "inputFile": "D:\\005 Projects\\gate cs and it pyq acer\\apps\\backend\\data\\raw\\CS\\question_papers\\canonical\\allQuestions.json",
+  "totalQuestions": 845,
+  "papers": 25,
+  "status": "REVIEW",
+  "errors": [],
+  "warnings": [
+    {
+      "severity": "WARNING",
+      "code": "OPTION_STRUCTURE",
+      "message": "GATE-2007-CS-Q33 is MSQ but does not have clean A-D options."
+    },
+    {
+      "severity": "WARNING",
+      "code": "OPTION_STRUCTURE",
+      "message": "GATE-2007-CS-Q51 is MSQ but does not have clean A-D options."
+    },
+    {
+      "severity": "WARNING",
+      "code": "OPTION_STRUCTURE",
+      "message": "GATE-2013-CS-Q65 is MSQ but does not have clean A-D options."
+    },
+    {
+      "severity": "WARNING",
+      "code": "NAT_HAS_OPTIONS",
+      "message": "GATE-2014-CS-Q55 is NAT but contains options."
+    },
+    {
+      "severity": "WARNING",
+      "code": "OPTION_STRUCTURE",
+      "message": "GATE-2016-CS-Q55 is MSQ but does not have clean A-D options."
+    },
+    {
+      "severity": "WARNING",
+      "code": "NAT_HAS_OPTIONS",
+      "message": "GATE-2023-CS-Q10 is NAT but contains options."
+    },
+    {
+      "severity": "WARNING",
+      "code": "NAT_HAS_OPTIONS",
+      "message": "GATE-2024-CS1-Q36 is NAT but contains options."
+    },
+    {
+      "severity": "WARNING",
+      "code": "NAT_HAS_OPTIONS",
+      "message": "GATE-2026-CS1-Q64 is NAT but contains options."
+    }
+  ],
+  "typeDistribution": {
+    "MCQ": 576,
+    "MSQ": 27,
+    "NAT": 82,
+    "UNKNOWN": 160
+  },
+  "paperDistribution": {
+    "2007-CS": 85,
+    "2012-CS": 65,
+    "2013-CS": 65,
+    "2014-CS": 55,
+    "2016-CS": 55,
+    "2018-CS": 55,
+    "2022-CS": 65,
+    "2023-CS": 10,
+    "2024-CS1": 65,
+    "2024-CS2": 65,
+    "2025-CS1": 65,
+    "2025-CS2": 65,
+    "2026-CS1": 65,
+    "2026-CS2": 65
+  }
+}

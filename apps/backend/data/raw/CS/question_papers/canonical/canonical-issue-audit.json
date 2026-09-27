@@ -1,0 +1,3051 @@
+{
+  "generatedAt": "2026-09-27T09:10:04.976Z",
+  "inputFile": "D:\\005 Projects\\gate cs and it pyq acer\\apps\\backend\\data\\raw\\CS\\question_papers\\canonical\\allQuestions.json",
+  "totalQuestions": 845,
+  "totalIssues": 371,
+  "issueSummary": {
+    "NO_OPTIONS": 180,
+    "SUSPICIOUS_OCR": 169,
+    "INVALID_OPTION_STRUCTURE": 4,
+    "VERY_SHORT_TEXT": 11,
+    "VERY_LONG_TEXT": 3,
+    "NAT_WITH_OPTIONS": 4
+  },
+  "paperSummary": {
+    "2007-CS": {
+      "NO_OPTIONS": 5,
+      "SUSPICIOUS_OCR": 7,
+      "INVALID_OPTION_STRUCTURE": 2
+    },
+    "2012-CS": {
+      "SUSPICIOUS_OCR": 3
+    },
+    "2013-CS": {
+      "VERY_SHORT_TEXT": 2,
+      "SUSPICIOUS_OCR": 3,
+      "INVALID_OPTION_STRUCTURE": 1
+    },
+    "2014-CS": {
+      "NO_OPTIONS": 17,
+      "SUSPICIOUS_OCR": 12,
+      "VERY_SHORT_TEXT": 9,
+      "VERY_LONG_TEXT": 1,
+      "NAT_WITH_OPTIONS": 1
+    },
+    "2016-CS": {
+      "SUSPICIOUS_OCR": 2,
+      "NO_OPTIONS": 18,
+      "VERY_LONG_TEXT": 1,
+      "INVALID_OPTION_STRUCTURE": 1
+    },
+    "2018-CS": {
+      "SUSPICIOUS_OCR": 15,
+      "NO_OPTIONS": 23,
+      "VERY_LONG_TEXT": 1
+    },
+    "2022-CS": {
+      "SUSPICIOUS_OCR": 5,
+      "NO_OPTIONS": 18
+    },
+    "2023-CS": {
+      "SUSPICIOUS_OCR": 2,
+      "NAT_WITH_OPTIONS": 1
+    },
+    "2024-CS1": {
+      "SUSPICIOUS_OCR": 18,
+      "NO_OPTIONS": 16,
+      "NAT_WITH_OPTIONS": 1
+    },
+    "2024-CS2": {
+      "SUSPICIOUS_OCR": 11,
+      "NO_OPTIONS": 15
+    },
+    "2025-CS1": {
+      "SUSPICIOUS_OCR": 23,
+      "NO_OPTIONS": 22
+    },
+    "2025-CS2": {
+      "SUSPICIOUS_OCR": 21,
+      "NO_OPTIONS": 15
+    },
+    "2026-CS1": {
+      "SUSPICIOUS_OCR": 23,
+      "NO_OPTIONS": 12,
+      "NAT_WITH_OPTIONS": 1
+    },
+    "2026-CS2": {
+      "SUSPICIOUS_OCR": 24,
+      "NO_OPTIONS": 19
+    }
+  },
+  "issues": [
+    {
+      "questionId": "GATE-2007-CS-Q3",
+      "year": 2007,
+      "paper": "CS",
+      "questionNumber": 3,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2007-CS-Q24",
+      "year": 2007,
+      "paper": "CS",
+      "questionNumber": 24,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2007-CS-Q26",
+      "year": 2007,
+      "paper": "CS",
+      "questionNumber": 26,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2007-CS-Q27",
+      "year": 2007,
+      "paper": "CS",
+      "questionNumber": 27,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2007-CS-Q33",
+      "year": 2007,
+      "paper": "CS",
+      "questionNumber": 33,
+      "issue": "INVALID_OPTION_STRUCTURE",
+      "details": "Expected A-D options but found: A, B, D."
+    },
+    {
+      "questionId": "GATE-2007-CS-Q40",
+      "year": 2007,
+      "paper": "CS",
+      "questionNumber": 40,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2007-CS-Q42",
+      "year": 2007,
+      "paper": "CS",
+      "questionNumber": 42,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2007-CS-Q51",
+      "year": 2007,
+      "paper": "CS",
+      "questionNumber": 51,
+      "issue": "INVALID_OPTION_STRUCTURE",
+      "details": "Expected A-D options but found: A, B, D."
+    },
+    {
+      "questionId": "GATE-2007-CS-Q65",
+      "year": 2007,
+      "paper": "CS",
+      "questionNumber": 65,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2007-CS-Q69",
+      "year": 2007,
+      "paper": "CS",
+      "questionNumber": 69,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2007-CS-Q69",
+      "year": 2007,
+      "paper": "CS",
+      "questionNumber": 69,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2007-CS-Q83",
+      "year": 2007,
+      "paper": "CS",
+      "questionNumber": 83,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2007-CS-Q85",
+      "year": 2007,
+      "paper": "CS",
+      "questionNumber": 85,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2007-CS-Q85",
+      "year": 2007,
+      "paper": "CS",
+      "questionNumber": 85,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2012-CS-Q28",
+      "year": 2012,
+      "paper": "CS",
+      "questionNumber": 28,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2012-CS-Q57",
+      "year": 2012,
+      "paper": "CS",
+      "questionNumber": 57,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2012-CS-Q60",
+      "year": 2012,
+      "paper": "CS",
+      "questionNumber": 60,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2013-CS-Q15",
+      "year": 2013,
+      "paper": "CS",
+      "questionNumber": 15,
+      "issue": "VERY_SHORT_TEXT",
+      "details": "questionText has only 25 characters."
+    },
+    {
+      "questionId": "GATE-2013-CS-Q55",
+      "year": 2013,
+      "paper": "CS",
+      "questionNumber": 55,
+      "issue": "VERY_SHORT_TEXT",
+      "details": "questionText has only 17 characters."
+    },
+    {
+      "questionId": "GATE-2013-CS-Q58",
+      "year": 2013,
+      "paper": "CS",
+      "questionNumber": 58,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2013-CS-Q61",
+      "year": 2013,
+      "paper": "CS",
+      "questionNumber": 61,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2013-CS-Q65",
+      "year": 2013,
+      "paper": "CS",
+      "questionNumber": 65,
+      "issue": "INVALID_OPTION_STRUCTURE",
+      "details": "Expected A-D options but found: A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D."
+    },
+    {
+      "questionId": "GATE-2013-CS-Q65",
+      "year": 2013,
+      "paper": "CS",
+      "questionNumber": 65,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q4",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 4,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q4",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 4,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q5",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 5,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q8",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 8,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q9",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 9,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q10",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 10,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q11",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 11,
+      "issue": "VERY_SHORT_TEXT",
+      "details": "questionText has only 11 characters."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q12",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 12,
+      "issue": "VERY_SHORT_TEXT",
+      "details": "questionText has only 16 characters."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q12",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 12,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q13",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 13,
+      "issue": "VERY_SHORT_TEXT",
+      "details": "questionText has only 9 characters."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q14",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 14,
+      "issue": "VERY_SHORT_TEXT",
+      "details": "questionText has only 16 characters."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q15",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 15,
+      "issue": "VERY_SHORT_TEXT",
+      "details": "questionText has only 4 characters."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q15",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 15,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q16",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 16,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q19",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 19,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q21",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 21,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q26",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 26,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q27",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 27,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q28",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 28,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q32",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 32,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q33",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 33,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q37",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 37,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q39",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 39,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q40",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 40,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q43",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 43,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q44",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 44,
+      "issue": "VERY_SHORT_TEXT",
+      "details": "questionText has only 22 characters."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q45",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 45,
+      "issue": "VERY_SHORT_TEXT",
+      "details": "questionText has only 10 characters."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q46",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 46,
+      "issue": "VERY_SHORT_TEXT",
+      "details": "questionText has only 11 characters."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q46",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 46,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q47",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 47,
+      "issue": "VERY_SHORT_TEXT",
+      "details": "questionText has only 11 characters."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q48",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 48,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q49",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 49,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q50",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 50,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q51",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 51,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q51",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 51,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q55",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 55,
+      "issue": "VERY_LONG_TEXT",
+      "details": "questionText has 11131 characters."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q55",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 55,
+      "issue": "NAT_WITH_OPTIONS",
+      "details": "NAT question contains options."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q55",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 55,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: replacement-character."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q55",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 55,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2014-CS-Q55",
+      "year": 2014,
+      "paper": "CS",
+      "questionNumber": 55,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: ocr-spacing."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q9",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 9,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q11",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 11,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q15",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 15,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q19",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 19,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q26",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 26,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q27",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 27,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q28",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 28,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q29",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 29,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q31",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 31,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q32",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 32,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q38",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 38,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q39",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 39,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q41",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 41,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q45",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 45,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q47",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 47,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q48",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 48,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q49",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 49,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q53",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 53,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q54",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 54,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q55",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 55,
+      "issue": "VERY_LONG_TEXT",
+      "details": "questionText has 1865 characters."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q55",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 55,
+      "issue": "INVALID_OPTION_STRUCTURE",
+      "details": "Expected A-D options but found: A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D."
+    },
+    {
+      "questionId": "GATE-2016-CS-Q55",
+      "year": 2016,
+      "paper": "CS",
+      "questionNumber": 55,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q3",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 3,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q7",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 7,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q9",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 9,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q10",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 10,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q15",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 15,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q16",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 16,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q16",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 16,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q17",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 17,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q18",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 18,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q19",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 19,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q20",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 20,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q21",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 21,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q22",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 22,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q23",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 23,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q24",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 24,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q25",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 25,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q28",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 28,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q31",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 31,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q35",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 35,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q36",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 36,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q37",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 37,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q41",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 41,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q43",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 43,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q44",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 44,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q45",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 45,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q45",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 45,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q46",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 46,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q47",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 47,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q48",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 48,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q49",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 49,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q49",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 49,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q50",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 50,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q51",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 51,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q52",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 52,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q52",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 52,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q53",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 53,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q54",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 54,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q55",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 55,
+      "issue": "VERY_LONG_TEXT",
+      "details": "questionText has 2526 characters."
+    },
+    {
+      "questionId": "GATE-2018-CS-Q55",
+      "year": 2018,
+      "paper": "CS",
+      "questionNumber": 55,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q2",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 2,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q3",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 3,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q28",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 28,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q29",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 29,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q30",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 30,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q31",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 31,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q31",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 31,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q32",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 32,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q33",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 33,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q34",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 34,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q35",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 35,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q44",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 44,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q56",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 56,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q57",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 57,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q58",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 58,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q58",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 58,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q59",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 59,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q60",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 60,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q61",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 61,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q62",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 62,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q63",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 63,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q64",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 64,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2022-CS-Q65",
+      "year": 2022,
+      "paper": "CS",
+      "questionNumber": 65,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2023-CS-Q7",
+      "year": 2023,
+      "paper": "CS",
+      "questionNumber": 7,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2023-CS-Q10",
+      "year": 2023,
+      "paper": "CS",
+      "questionNumber": 10,
+      "issue": "NAT_WITH_OPTIONS",
+      "details": "NAT question contains options."
+    },
+    {
+      "questionId": "GATE-2023-CS-Q10",
+      "year": 2023,
+      "paper": "CS",
+      "questionNumber": 10,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q2",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 2,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q11",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 11,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q17",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 17,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q27",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 27,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q32",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 32,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q32",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 32,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q33",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 33,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q34",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 34,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q35",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 35,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q35",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 35,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q36",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 36,
+      "issue": "NAT_WITH_OPTIONS",
+      "details": "NAT question contains options."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q37",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 37,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q38",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 38,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q39",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 39,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q42",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 42,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q44",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 44,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q46",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 46,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q47",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 47,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q49",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 49,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q50",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 50,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q51",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 51,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q52",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 52,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q54",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 54,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q55",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 55,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q56",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 56,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q57",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 57,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q58",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 58,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q59",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 59,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q59",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 59,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q60",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 60,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q61",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 61,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q62",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 62,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q63",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 63,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q64",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 64,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS1-Q65",
+      "year": 2024,
+      "paper": "CS1",
+      "questionNumber": 65,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q4",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 4,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q15",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 15,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q16",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 16,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q34",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 34,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q34",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 34,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q35",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 35,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q40",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 40,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q42",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 42,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q43",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 43,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q44",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 44,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q52",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 52,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q53",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 53,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q54",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 54,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q55",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 55,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q56",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 56,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q57",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 57,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q58",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 58,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q59",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 59,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q60",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 60,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q61",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 61,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q62",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 62,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q62",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 62,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q63",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 63,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q64",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 64,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q65",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 65,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is UNKNOWN and no options are present."
+    },
+    {
+      "questionId": "GATE-2024-CS2-Q65",
+      "year": 2024,
+      "paper": "CS2",
+      "questionNumber": 65,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q15",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 15,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q17",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 17,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q18",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 18,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q19",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 19,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q20",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 20,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q23",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 23,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q24",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 24,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q29",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 29,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q30",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 30,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q30",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 30,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q31",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 31,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q31",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 31,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q32",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 32,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q32",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 32,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q33",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 33,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q34",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 34,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q35",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 35,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q39",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 39,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q42",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 42,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q43",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 43,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q44",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 44,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q45",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 45,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q46",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 46,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q47",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 47,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q48",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 48,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q49",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 49,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q50",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 50,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q51",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 51,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q52",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 52,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q53",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 53,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q54",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 54,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q55",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 55,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q56",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 56,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q57",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 57,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q58",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 58,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q58",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 58,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q59",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 59,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q60",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 60,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q61",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 61,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q61",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 61,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q62",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 62,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q63",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 63,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q64",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 64,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q65",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 65,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS1-Q65",
+      "year": 2025,
+      "paper": "CS1",
+      "questionNumber": 65,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q3",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 3,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q8",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 8,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q12",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 12,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q15",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 15,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q22",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 22,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q25",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 25,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q29",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 29,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q31",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 31,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q32",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 32,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q33",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 33,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q34",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 34,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q35",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 35,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q38",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 38,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q40",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 40,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q41",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 41,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q42",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 42,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q43",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 43,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q44",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 44,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q46",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 46,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q50",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 50,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q51",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 51,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q52",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 52,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q55",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 55,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q56",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 56,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q57",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 57,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q58",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 58,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q59",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 59,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q60",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 60,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q60",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 60,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q61",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 61,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q62",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 62,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q62",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 62,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q63",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 63,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q64",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 64,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q64",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 64,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2025-CS2-Q65",
+      "year": 2025,
+      "paper": "CS2",
+      "questionNumber": 65,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q8",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 8,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q12",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 12,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q17",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 17,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q21",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 21,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q24",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 24,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q25",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 25,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q30",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 30,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q32",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 32,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q32",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 32,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q33",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 33,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q34",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 34,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q35",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 35,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q37",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 37,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q39",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 39,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: ocr-spacing."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q41",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 41,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q43",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 43,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q46",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 46,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q47",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 47,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q48",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 48,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q49",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 49,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q50",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 50,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q52",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 52,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q53",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 53,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q55",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 55,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q57",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 57,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q58",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 58,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q58",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 58,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q59",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 59,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q60",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 60,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q60",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 60,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q61",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 61,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q62",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 62,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q63",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 63,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q63",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 63,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q64",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 64,
+      "issue": "NAT_WITH_OPTIONS",
+      "details": "NAT question contains options."
+    },
+    {
+      "questionId": "GATE-2026-CS1-Q65",
+      "year": 2026,
+      "paper": "CS1",
+      "questionNumber": 65,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q11",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 11,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q14",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 14,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q24",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 24,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q25",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 25,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q26",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 26,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q27",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 27,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q29",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 29,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q30",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 30,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q30",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 30,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q31",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 31,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q31",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 31,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q32",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 32,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q33",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 33,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q34",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 34,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q35",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 35,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q35",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 35,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q37",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 37,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q38",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 38,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q39",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 39,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q40",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 40,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q41",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 41,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q42",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 42,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q47",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 47,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q48",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 48,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q49",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 49,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q50",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 50,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q51",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 51,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q53",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 53,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q54",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 54,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q55",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 55,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q56",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 56,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q57",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 57,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q58",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 58,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q59",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 59,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q60",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 60,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q60",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 60,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q61",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 61,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q61",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 61,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q62",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 62,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q63",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 63,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q64",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 64,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q64",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 64,
+      "issue": "SUSPICIOUS_OCR",
+      "details": "Pattern detected: repeated-punctuation."
+    },
+    {
+      "questionId": "GATE-2026-CS2-Q65",
+      "year": 2026,
+      "paper": "CS2",
+      "questionNumber": 65,
+      "issue": "NO_OPTIONS",
+      "details": "Question type is NAT and no options are present."
+    }
+  ]
+}
