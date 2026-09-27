@@ -1,0 +1,270 @@
+{
+  "exam": "GATE",
+  "paper": "CS",
+  "year": 2024,
+  "sourceFile": "2024_CS2_text.txt",
+  "extractionType": "TEXT",
+  "totalQuestions": 65,
+  "questions": [
+    {
+      "questionNumber": 1,
+      "rawText": "If ‘→’ denotes increasing order of intensity, then the meaning of the words  [walk → jog → sprint] is analogous to [bothered → ________ → daunted].  Which one of the given options is appropriate to fill the blank?  (A)   phased  (B)   phrased  (C)   fazed  (D)   fused"
+    },
+    {
+      "questionNumber": 2,
+      "rawText": "Two wizards try to create a spell using all the four elements,   water ,   air ,   fire , and  earth . For this, they decide to mix all these elements in all possible orders. They also decide to work independently. After trying all possible combination of elements, they conclude that the spell does not work.  How many attempts does each wizard make before coming to this conclusion, independently?  (A)   24  (B)   48  (C)   16  (D)   12\n\nComputer Science and Information Technology Set 2 (CS2)  Page   2   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 3,
+      "rawText": "In an engineering college of 10,000 students, 1,500 like neither their core branches nor other branches. The number of students who like their core branches is 1/4 th   of the number of students who like other branches. The number of students who like both their core and other branches is 500.  The number of students who like their core branches is  (A)   1,800  (B)   3,500  (C)   1,600  (D)   1,500"
+    },
+    {
+      "questionNumber": 4,
+      "rawText": "For positive non-zero real variables   𝑥   and   𝑦,   if  ln ( 𝑥 + 𝑦 2   ) =  1 2  [ln (𝑥) + ln (𝑦)]  then, the value of   𝑥 𝑦   +   𝑦 𝑥   is  (A)   1  (B)   1/2  (C)   2  (D)   4\n\nComputer Science and Information Technology Set 2 (CS2)  Page   3   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 5,
+      "rawText": "In the sequence 6, 9, 14,   x , 30, 41, a possible value of   𝑥   is  (A)   25  (B)   21  (C)   18  (D)   20\n\nComputer Science and Information Technology Set 2 (CS2)  Page   4   of   40  Organizing Institute: IISc, Bengaluru  Q.6 – Q.10 Carry TWO marks Each"
+    },
+    {
+      "questionNumber": 6,
+      "rawText": "Sequence the following sentences in a coherent passage.  P:   This fortuitous geological event generated a colossal amount of energy and heat that resulted in the rocks rising to an average height of 4 km across the contact zone.  Q:   Thus, the geophysicists tend to think of the Himalayas as an active geological event rather than as a static geological feature.  R:   The natural process of the cooling of this massive edifice absorbed large quantities of atmospheric carbon dioxide, altering the earth’s atmosphere and making it better suited for life.  S:   Many millennia ago, a breakaway chunk of bedrock from the Antarctic Plate collided with the massive Eurasian Plate.  (A)   QPSR  (B)   QSPR  (C)   SPRQ  (D)   SRPQ\n\nComputer Science and Information Technology Set 2 (CS2)  Page   5   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 7,
+      "rawText": "A person sold two different items at the same price. He made 10% profit in one item, and 10% loss in the other item. In selling these two items, the person made a total of  (A)   1% profit  (B)   2% profit  (C)   1% loss  (D)   2% loss\n\nComputer Science and Information Technology Set 2 (CS2)  Page   6   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 8,
+      "rawText": "The pie charts depict the shares of various power generation technologies in the total electricity generation of a country for the years 2007 and 2023.  The renewable sources of electricity generation consist of Hydro, Solar and Wind. Assuming that the total electricity generated remains the same from 2007 to 2023, what is the percentage increase in the share of the renewable sources of electricity generation over this period?  (A)   25%  (B)   50%  (C)   77.5%  (D)   62.5%  Coal 35%  Gas 25%  Wind 5%  Hydro 30%  Solar 5%  Year 2007  Coal 20%  Gas 15%  Wind  10%  Hydro 35%  Solar 20%  Year  2023\n\nComputer Science and Information Technology Set 2 (CS2)  Page   7   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 9,
+      "rawText": "A cube is to be cut into 8 pieces of equal size and shape. Here, each cut should be straight and it should not stop till it reaches the other end of the cube.  The minimum number of such cuts required is  (A)   3  (B)   4  (C)   7  (D)   8\n\nComputer Science and Information Technology Set 2 (CS2)  Page   8   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 10,
+      "rawText": "In the 4   ×   4 array shown below, each cell of the first three rows has either a cross ( X ) or a number.  The number in a cell represents the count of the immediate neighboring cells (left, right, top, bottom, diagonals) NOT having a cross ( X ). Given that the last row has no crosses ( X ), the sum of the four numbers to be filled in the last row is  (A)   11  (B)   10  (C)   12  (D)   9\n\nComputer Science and Information Technology Set 2 (CS2)  Page   9   of   40  Organizing Institute: IISc, Bengaluru  Q.11 – Q.35 Carry ONE mark Each"
+    },
+    {
+      "questionNumber": 11,
+      "rawText": "Consider a computer with a 4 MHz processor. Its DMA controller can transfer 8 bytes in 1 cycle from a device to main memory through cycle stealing at regular intervals. Which one of the following is the data transfer rate ( in bits per second ) of the DMA controller if 1% of the processor cycles are used for DMA?  (A)   2,56,000  (B)   3,200  (C)   25,60,000  (D)   32,000"
+    },
+    {
+      "questionNumber": 12,
+      "rawText": "Let   𝑝   and   𝑞   be the following propositions:  𝑝 : Fail grade can be given.  𝑞 : Student scores more than 50% marks.  Consider the statement: “ Fail grade cannot be given when student scores more than 50% marks. ”  Which one of the following is the CORRECT representation of the above statement in propositional logic?  (A)   𝑞 → ¬ 𝑝  (B)   𝑞 → 𝑝  (C)   𝑝 → 𝑞  (D)   ¬ 𝑝 → 𝑞\n\nComputer Science and Information Technology Set 2 (CS2)  Page   10   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 13,
+      "rawText": "Consider the following C program. Assume parameters to a function are evaluated from   right to left .  #include   <stdio.h>  int   g(int   p)   {   printf(\"%d\",   p);   return   p;   }  int   h(int   q)   {   printf(\"%d\",   q);   return   q;   }  void   f(int   x,   int   y)   {  g(x);  h(y);  }  int   main()   {  f(g(10),h(20));  }  Which one of the following options is the CORRECT output of the above C program?  (A)   20101020  (B)   10202010  (C)   20102010  (D)   10201020\n\nComputer Science and Information Technology Set 2 (CS2)  Page   11   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 14,
+      "rawText": "The   format   of   a   single-precision   floating-point   number   as   per   the  IEEE 754   standard is:  Sign  (1bit)  Exponent  (8 bits)  Mantissa  (23 bits)  Choose the largest floating-point number among the following options.  (A)  Sign   Exponent   Mantissa  0   0111 1111   1111 1111 1111 1111 1111 111  (B)  Sign   Exponent   Mantissa  0   1111 1110   1111 1111 1111 1111 1111 111  (C)  Sign   Exponent   Mantissa  0   1111 1111   1111 1111 1111 1111 1111 111  (D)  Sign   Exponent   Mantissa  0   0111 1111   0000 0000 0000 0000 0000 000\n\nComputer Science and Information Technology Set 2 (CS2)  Page   12   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 15,
+      "rawText": "Let   𝑇(𝑛)   be the recurrence relation defined as follows:  𝑇(0) = 1,  𝑇(1) = 2,   and  𝑇(𝑛) = 5𝑇(𝑛 − 1) − 6𝑇(𝑛 − 2)   for   𝑛 ≥ 2  Which one of the following statements is TRUE?  (A)   𝑇(𝑛) = Θ(2 𝑛 )  (B)   𝑇(𝑛) = Θ(𝑛2 𝑛 )  (C)   𝑇(𝑛) = Θ(3 𝑛 )  (D)   𝑇(𝑛) = Θ(𝑛3 𝑛 )"
+    },
+    {
+      "questionNumber": 16,
+      "rawText": "Let   𝑓(𝑥)   be a continuous function from   ℝ   to   ℝ   such that  𝑓(𝑥) = 1 − 𝑓(2 − 𝑥)  Which one of the following options is the CORRECT value of   ∫ 𝑓(𝑥)𝑑𝑥  2 0   ?  (A)   0  (B)   1  (C)   2  (D)   −1\n\nComputer Science and Information Technology Set 2 (CS2)  Page   13   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 17,
+      "rawText": "Let   𝐴   be the adjacency matrix of a simple undirected graph   𝐺 . Suppose   𝐴   is its own inverse. Which one of the following statements is   always   TRUE?  (A)   𝐺   is a cycle  (B)   𝐺   is a perfect matching  (C)   𝐺   is a complete graph  (D)   There is no such graph   𝐺"
+    },
+    {
+      "questionNumber": 18,
+      "rawText": "When six unbiased dice are rolled simultaneously, the probability of getting all distinct numbers ( i.e. , 1, 2, 3, 4, 5, and 6) is  (A)   1 324  (B)   5 324  (C)   7 324  (D)   11 324\n\nComputer Science and Information Technology Set 2 (CS2)  Page   14   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 19,
+      "rawText": "Once the DBMS informs the user that a transaction has been successfully completed, its effect should persist even if the system crashes before all its changes are reflected on disk. This property is called  (A)   durability  (B)   atomicity  (C)   consistency  (D)   isolation"
+    },
+    {
+      "questionNumber": 20,
+      "rawText": "In the context of owner and weak entity sets in the ER (Entity-Relationship) data model, which one of the following statements is TRUE?  (A)   The weak entity set MUST have total participation in the identifying relationship  (B)   The owner entity set MUST have total participation in the identifying relationship  (C)   Both weak and owner entity sets MUST have total participation in the identifying relationship  (D)   Neither weak entity set nor owner entity set MUST have total participation in the identifying relationship\n\nComputer Science and Information Technology Set 2 (CS2)  Page   15   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 21,
+      "rawText": "Consider the following two sets:  Set   X   Set   Y  P. Lexical Analyzer   1. Abstract Syntax Tree  Q. Syntax Analyzer   2. Token  R. Intermediate Code Generator   3. Parse Tree  S. Code Optimizer   4. Constant Folding  Which one of the following options is the CORRECT match from   Set   X   to   Set   Y   ?  (A)   P – 4; Q – 1; R – 3; S – 2  (B)   P – 2; Q – 3; R – 1; S – 4  (C)   P – 2; Q – 1; R – 3; S – 4  (D)   P – 4; Q – 3; R – 2; S – 1\n\nComputer Science and Information Technology Set 2 (CS2)  Page   16   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 22,
+      "rawText": "Which one of the following regular expressions is equivalent to the language accepted by the DFA given below? 1 1 0  0  (A)   0 ∗ 1(0 + 10 ∗ 1) ∗  (B)   0 ∗ (10 ∗ 11) ∗ 0 ∗  (C)   0 ∗ 1(010 ∗ 1) ∗ 0 ∗  (D)   0(1 + 0 ∗ 10 ∗ 1) ∗ 0 ∗\n\nComputer Science and Information Technology Set 2 (CS2)  Page   17   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 23,
+      "rawText": "Node X has a TCP connection open to node Y. The packets from X to Y go through an intermediate IP router R. Ethernet switch S is the first switch on the network path between X and R. Consider a packet sent from X to Y over this connection.  Which of the following statements is/are TRUE about the destination IP and MAC addresses on this packet at the time it leaves X?  (A)   The destination IP address is the IP address of R  (B)   The destination IP address is the IP address of Y  (C)   The destination MAC address is the MAC address of S  (D)   The destination MAC address is the MAC address of Y"
+    },
+    {
+      "questionNumber": 24,
+      "rawText": "Which of the following tasks is/are the responsibility/responsibilities of the memory management unit (MMU) in a system with paging-based memory management?  (A)   Allocate a new page table for a newly created process  (B)   Translate a virtual address to a physical address using the page table  (C)   Raise a trap when a virtual address is not found in the page table  (D)   Raise a trap when a process tries to write to a page marked with read-only permission in the page table\n\nComputer Science and Information Technology Set 2 (CS2)  Page   18   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 25,
+      "rawText": "Consider a process P running on a CPU. Which one or more of the following events will   always   trigger a context switch by the OS that results in process P moving to a non-running state (e.g., ready, blocked)?  (A)   P makes a blocking system call to read a block of data from the disk  (B)   P tries to access a page that is in the swap space, triggering a page fault  (C)   An interrupt is raised by the disk to deliver data requested by some other process  (D)   A timer interrupt is raised by the hardware"
+    },
+    {
+      "questionNumber": 26,
+      "rawText": "Which of the following file organizations is/are I/O efficient for the scan operation in DBMS?  (A)   Sorted  (B)   Heap  (C)   Unclustered tree index  (D)   Unclustered hash index\n\nComputer Science and Information Technology Set 2 (CS2)  Page   19   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 27,
+      "rawText": "Which of the following statements about the Two Phase Locking (2PL) protocol is/are TRUE?  (A)   2PL permits only serializable schedules  (B)   With 2PL, a transaction always locks the data item being read or written just before every operation and always releases the lock just after the operation  (C)   With 2PL, once a lock is released on any data item inside a transaction, no more locks on any data item can be obtained inside that transaction  (D)   A deadlock is possible with 2PL"
+    },
+    {
+      "questionNumber": 28,
+      "rawText": "Which of the following statements about IPv4 fragmentation is/are TRUE?  (A)   The fragmentation of an IP datagram is performed   only   at the source of the datagram  (B)   The fragmentation of an IP datagram is performed at any IP router which finds that the size of the datagram to be transmitted exceeds the MTU  (C)   The reassembly of fragments is performed   only   at the destination of the datagram  (D)   The reassembly of fragments is performed at all intermediate routers along the path from the source to the destination\n\nComputer Science and Information Technology Set 2 (CS2)  Page   20   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 29,
+      "rawText": "Which of the following statements is/are FALSE?  (A)   An attribute grammar is a syntax-directed definition (SDD) in which the functions in the semantic rules have no side effects  (B)   The attributes in a L-attributed definition cannot always be evaluated in a depth- first order  (C)   Synthesized attributes can be evaluated by a bottom-up parser as the input is parsed  (D)   All L-attributed definitions based on LR(1) grammar can be evaluated using a bottom-up parsing strategy"
+    },
+    {
+      "questionNumber": 30,
+      "rawText": "For a Boolean variable   𝑥 , which of the following statements is/are FALSE?  (A)   𝑥. 1 = 𝑥  (B)   𝑥 + 1 = 𝑥  (C)   𝑥. 𝑥 = 0  (D)   𝑥 + 𝑥̅ = 1\n\nComputer Science and Information Technology Set 2 (CS2)  Page   21   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 31,
+      "rawText": "An instruction format has the following structure:  Instruction Number:   Opcode destination reg, source reg-1, source reg-2  Consider the following sequence of instructions to be executed in a pipelined processor:  I1 : DIV R3, R1, R2  I2 : SUB R5, R3, R4  I3 : ADD R3, R5, R6  I4 : MUL R7, R3, R8  Which of the following statements is/are TRUE?  (A)   There is a RAW dependency on R3 between   I1   and   I2  (B)   There is a WAR dependency on R3 between   I1   and   I3  (C)   There is a RAW dependency on R3 between   I2   and   I3  (D)   There is a WAW dependency on R3 between   I3   and   I4\n\nComputer Science and Information Technology Set 2 (CS2)  Page   22   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 32,
+      "rawText": "Which of the following fields of an IP header is/are   always   modified by any router before it forwards the IP packet?  (A)   Source IP Address  (B)   Protocol  (C)   Time to Live (TTL)  (D)   Header Checksum"
+    },
+    {
+      "questionNumber": 33,
+      "rawText": "Consider the following C function definition.  int   fX(char   *a){  char   *b   =   a;  while(*b)  b++;  return   b   - a;}  Which of the following statements is/are TRUE?  (A)   The function call   fX( ” abcd ” )   will always return a value  (B)   Assuming a character array   c   is declared as   char c[] =   ” abcd ”   in   main() , the function call   fX(c) will always return a value  (C)   The code of the function will not compile  (D)   Assuming a character pointer   c   is declared as   char *c =   ” abcd ”   in   main() , the function call   fX(c) will always return a value\n\nComputer Science and Information Technology Set 2 (CS2)  Page   23   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 34,
+      "rawText": "Let   𝑃   be the partial order defined on the set   {1,2,3,4}   as follows  𝑃 = {(𝑥, 𝑥) | 𝑥 ∈ {1,2,3,4}} ∪ {(1,2), (3,2), (3,4)}  The number of total orders on {1,2,3,4} that contain   𝑃   is __________"
+    },
+    {
+      "questionNumber": 35,
+      "rawText": "Let   𝐴   be an array containing integer values. The distance of   𝐴   is defined as the minimum number of elements in   𝐴   that must be replaced with another integer so that the resulting array is sorted in non-decreasing order. The distance of the array  [2, 5, 3, 1, 4, 2, 6]   is ___________\n\nComputer Science and Information Technology Set 2 (CS2)  Page   24   of   40  Organizing Institute: IISc, Bengaluru  Q.36 – Q.65 Carry TWO marks Each"
+    },
+    {
+      "questionNumber": 36,
+      "rawText": "What is the output of the following C program?  #include   <stdio.h>  int   main()   {  double   a[2]={20.0,   25.0},   *p,   *q;  p   =   a;  q   =   p   +   1;  printf( ”%d,%d”,   (int)(q   –   p),   (int)(*q   –   *p));  return   0;}  (A)   4 , 8  (B)   1 , 5  (C)   8 , 5  (D)   1 , 8\n\nComputer Science and Information Technology Set 2 (CS2)  Page   25   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 37,
+      "rawText": "Consider a single processor system with four processes A, B, C, and D, represented as given below, where for each process the first value is its arrival time, and the second value is its CPU burst time.  A (0, 10), B (2, 6), C (4, 3), and D (6, 7).  Which one of the following options gives the average waiting times when preemptive Shortest Remaining Time First (SRTF) and Non-Preemptive Shortest Job First (NP-SJF) CPU scheduling algorithms are applied to the processes?  (A)   SRTF = 6, NP-SJF = 7  (B)   SRTF = 6, NP-SJF = 7.5  (C)   SRTF = 7, NP-SJF = 7.5  (D)   SRTF = 7, NP-SJF = 8.5"
+    },
+    {
+      "questionNumber": 38,
+      "rawText": "Which one of the following CIDR prefixes exactly represents the range of IP addresses 10.12.2.0 to 10.12.3.255?  (A)   10.12.2.0/23  (B)   10.12.2.0/24  (C)   10.12.0.0/22  (D)   10.12.2.0/22\n\nComputer Science and Information Technology Set 2 (CS2)  Page   26   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 39,
+      "rawText": "You are given a set   𝑉   of distinct integers. A binary search tree   𝑇   is created by inserting all elements of   𝑉   one by one, starting with an empty tree. The tree   𝑇  follows the convention that, at each node, all values stored in the left subtree of the node are smaller than the value stored at the node. You are not aware of the sequence in which these values were inserted into   𝑇 , and you do not have access to   𝑇 .  Which one of the following statements is TRUE?  (A)   Inorder traversal of   𝑇   can be determined from   𝑉  (B)   Root node of   𝑇   can be determined from   𝑉  (C)   Preorder traversal of   𝑇   can be determined from   𝑉  (D)   Postorder traversal of   𝑇   can be determined from   𝑉\n\nComputer Science and Information Technology Set 2 (CS2)  Page   27   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 40,
+      "rawText": "Consider the following context-free grammar where the start symbol is   𝑆   and the set of terminals is { 𝑎 , 𝑏 , 𝑐 , 𝑑 }.  𝑆 → 𝐴𝑎𝐴𝑏 | 𝐵𝑏𝐵𝑎  𝐴 → 𝑐𝑆 | 𝜖  𝐵 → 𝑑𝑆 | 𝜖  The following is a partially-filled LL(1) parsing table.  𝑎   𝑏   𝑐   𝑑   $  𝑆   𝑆 → 𝐴𝑎𝐴𝑏   𝑆 → 𝐵𝑏𝐵𝑎   (1)   (2)  𝐴   𝐴 → 𝜖   (3)   𝐴 → 𝑐𝑆  𝐵   (4)   𝐵 → 𝜖   𝐵 → 𝑑𝑆  Which one of the following options represents the CORRECT combination for the numbered cells in the parsing table?  Note: In the options, “blank” denotes that the corresponding cell is empty.  (A)   (1)   𝑆 → 𝐴𝑎𝐴𝑏   (2)   𝑆 → 𝐵𝑏𝐵𝑎   (3)   𝐴 → 𝜖   (4)   𝐵 → 𝜖  (B)   (1)   𝑆 → 𝐵𝑏𝐵𝑎   (2)   𝑆 → 𝐴𝑎𝐴𝑏   (3)   𝐴 → 𝜖   (4)   𝐵 → 𝜖  (C)   (1)   𝑆 → 𝐴𝑎𝐴𝑏   (2)   𝑆 → 𝐵𝑏𝐵𝑎   (3) blank   (4) blank  (D)   (1)   𝑆 → 𝐵𝑏𝐵𝑎   (2)   𝑆 → 𝐴𝑎𝐴𝑏   (3) blank (4) blank\n\nComputer Science and Information Technology Set 2 (CS2)  Page   28   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 41,
+      "rawText": "Let   𝑀   be the 5-state NFA with   𝜖 -transitions shown in the diagram below.  Which one of the following regular expressions represents the language accepted by   𝑀   ?  (A)   (00) ∗   + 1(11) ∗  (B)   0 ∗   + (1 + 0(00) ∗ )(11) ∗  (C)   (00) ∗   + (1 + ( 00 ) ∗ )(11) ∗  (D)   0 +   + 1(11) ∗   + 0(11) ∗\n\nComputer Science and Information Technology Set 2 (CS2)  Page   29   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 42,
+      "rawText": "Consider an array   X   that contains   n   positive integers. A subarray of   X   is defined to be a sequence of array locations with consecutive indices.  The C code snippet given below has been written to compute the length of the longest subarray of   X   that contains at most two distinct integers. The code has two missing expressions labelled   (𝑃)   and   (𝑄) .  int   first=0, second=0,   len1=0, len2=0, maxlen=0;  for   (int   i=0;   i   <   n;   i++)   {  if   (X[i]   ==   first)   {  len2++;   len1++;  }   else   if   (X[i]   ==   second)   {  len2++;  len1   =   (𝑃)   ;  second   =   first;  }   else   {  len2   =   (𝑄)   ;  len1   =   1;   second   =   first;  }  if   (len2   >   maxlen)   {  maxlen   =   len2;  }  first   =   X[i]; }  Which one of the following options gives the CORRECT missing expressions?  ( Hint:   At the end of the   i -th iteration, the value of   len1   is the length of the longest subarray ending with   X[i]   that contains all equal values, and   len2   is the length of the longest subarray ending with   X[i]   that contains at most two distinct values.)  (A)   (𝑃)   len1+1   (𝑄)   len2+1  (B)   (𝑃)   1   (𝑄)   len1+1  (C)   (𝑃)   1   (𝑄)   len2+1  (D)   (𝑃)   len2+1   (𝑄)   len1+1\n\nComputer Science and Information Technology Set 2 (CS2)  Page   30   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 43,
+      "rawText": "Consider the following expression:   𝑥[𝑖] = (𝑝 + 𝑟) ∗ −𝑠[𝑖] + 𝑢/𝑤 . The following sequence shows the list of triples representing the given expression, with entries missing for triples (1), (3), and (6).  Which one of the following options fills in the missing entries CORRECTLY?  (0)   +   𝑝   𝑟  (1)  (2)   uminus   (1)  (3)  (4)   /   𝑢   𝑤  (5)   +   (3)   (4)  (6)  (7)   =   (6)   (5)  (A)   (1) =[]   𝑠 𝑖   (3) * (0) (2)   (6) []=   𝑥 𝑖  (B)   (1) []=   𝑠 𝑖   (3)   – (0) (2)   (6) =[]   𝑥 (5)  (C)   (1) =[]   𝑠 𝑖   (3) *   (0) (2)   (6) []=   𝑥 (5)  (D)   (1) []=   𝑠 𝑖   (3)   – (0) (2)   (6) =[]   𝑥 𝑖\n\nComputer Science and Information Technology Set 2 (CS2)  Page   31   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 44,
+      "rawText": "Let   𝑥   and   𝑦   be random variables, not necessarily independent, that take real values in the interval   [0,1] . Let   𝑧 = 𝑥𝑦   and let the mean values of   𝑥, 𝑦, 𝑧   be   𝑥̅, 𝑦̅, 𝑧̅ , respectively. Which one of the following statements is TRUE?  (A)   𝑧̅ = 𝑥̅𝑦̅  (B)   𝑧̅ ≤ 𝑥̅𝑦̅  (C)   𝑧̅ ≥ 𝑥̅ 𝑦̅  (D)   𝑧̅ ≤ 𝑥̅"
+    },
+    {
+      "questionNumber": 45,
+      "rawText": "The relation schema,   Person(pid,city) , describes the city of residence for every person uniquely identified by   pid . The following relational algebra operators are available:   selection, projection, cross product , and   rename .  To find the list of cities where at least 3 persons reside, using the above operators, the minimum number of   cross   product   operations that must be used is  (A)   1  (B)   2  (C)   3  (D)   4\n\nComputer Science and Information Technology Set 2 (CS2)  Page   32   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 46,
+      "rawText": "Consider a multi-threaded program with two threads   T1   and   T2 . The threads share two semaphores:   s1   (initialized to 1) and   s2   (initialized to 0). The threads also share a global variable   x   (initialized to 0). The threads execute the code shown below.  // code   of   T1  wait(s1);  x   =   x+1;  print(x);  wait(s2);  signal(s1);  // code   of T2  wait(s1);  x   =   x+1;  print(x);  signal(s2);  signal(s1);  Which of the following outcomes is/are possible when threads   T1   and   T2   execute concurrently?  (A)   T1   runs first and prints 1,   T2   runs next and prints 2  (B)   T2   runs first and prints 1,   T1   runs next and prints 2  (C)   T1   runs first and prints 1,   T2   does not print anything (deadlock)  (D)   T2   runs first and prints 1,   T1   does not print anything (deadlock)"
+    },
+    {
+      "questionNumber": 47,
+      "rawText": "Let   𝐴   be an   𝑛 × 𝑛   matrix over the set of all real numbers   ℝ . Let   𝐵   be a matrix obtained from   𝐴   by swapping two rows. Which of the following statements is/are TRUE?  (A)   The determinant of   𝐵   is the negative of the determinant of   𝐴  (B)   If   𝐴   is invertible, then   𝐵   is also invertible  (C)   If   𝐴   is symmetric, then   𝐵   is also symmetric  (D)   If the trace of   𝐴   is zero, then the trace of   𝐵   is also zero\n\nComputer Science and Information Technology Set 2 (CS2)  Page   33   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 48,
+      "rawText": "Let   S1   and   S2   be two stacks.   S1   has capacity of 4 elements.   S2   has capacity of 2 elements.   S1   already has 4 elements: 100, 200, 300, and 400, whereas   S2   is empty, as shown below.  Only the following three operations are available:  PushToS2 : Pop the top element from   S1   and push it on   S2 .  PushToS1 : Pop the top element from   S2   and push it on   S1 .  GenerateOutput : Pop the top element from   S1   and output it to the user.  Note that the pop operation is not allowed on an empty stack and the push operation is not allowed on a full stack.  Which of the following output sequences can be generated by using the above operations?  400 (Top)  300  200  100  Stack   S1  Stack   S2  (A)   100, 200, 400, 300  (B)   200, 300, 400, 100  (C)   400, 200, 100, 300  (D)   300, 200, 400, 100\n\nComputer Science and Information Technology Set 2 (CS2)  Page   34   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 49,
+      "rawText": "Which of the following is/are EQUAL to 224 in radix-5 ( i.e ., base-5) notation?  (A)   64 in radix-10  (B)   100 in radix-8  (C)   50 in radix-16  (D)   121 in radix-7\n\nComputer Science and Information Technology Set 2 (CS2)  Page   35   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 50,
+      "rawText": "Consider 4-variable functions   f1, f2, f3, f4   expressed in sum-of-minterms form as given below.  f1   = ∑(0,2,3,5,7,8,11,13)  f2   = ∑(1,3,5,7,11,13, 15)  f3   = ∑(0,1,4,11)  f4   = ∑(0,2,6,13)  With respect to the circuit given above, which of the following options is/are CORRECT?  (A)   𝒀 = ∑(0,1,2,11,13)  (B)   𝒀 = Π(3,4, 5,6,7,8,9,10,12,14,15)  (C)   𝒀 = ∑(0,1,2,3,4,5,6,7)  (D)   𝒀 = Π(8,9,10,11,12,13,14,15)\n\nComputer Science and Information Technology Set 2 (CS2)  Page   36   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 51,
+      "rawText": "Let   𝐺   be an undirected connected graph in which every edge has a positive integer weight. Suppose that every spanning tree in   𝐺   has   even   weight. Which of the following statements is/are TRUE for   every   such graph   𝐺   ?  (A)   All edges in   𝐺   have even weight  (B)   All edges in   𝐺   have even weight   OR   all edges in   𝐺   have odd weight  (C)   In each cycle   𝐶   in   𝐺 , all edges in   𝐶   have even weight  (D)   In each cycle   𝐶   in   𝐺 , either all edges in   𝐶   have even weight   OR   all edges in   𝐶  have odd weight"
+    },
+    {
+      "questionNumber": 52,
+      "rawText": "Consider a context-free grammar   𝐺   with the following 3 rules.  𝑆 → 𝑎𝑆, 𝑆 → 𝑎𝑆𝑏𝑆, 𝑆 → 𝑐  Let   𝑤 ∈ 𝐿(𝐺) . Let   𝑛 𝑎 (𝑤), 𝑛 𝑏 (𝑤), 𝑛 𝑐 (𝑤)   denote the number of times   𝑎, 𝑏, 𝑐  occur in   𝑤,   respectively. Which of the following statements is/are TRUE?  (A)   𝑛 𝑎 (𝑤) > 𝑛 𝑏 (𝑤)  (B)   𝑛 𝑎 (𝑤) > 𝑛 𝑐 (𝑤) − 2  (C)   𝑛 𝑐 (𝑤) = 𝑛 𝑏 (𝑤) + 1  (D)   𝑛 𝑐 (𝑤) = 𝑛 𝑏 (𝑤) ∗ 2\n\nComputer Science and Information Technology Set 2 (CS2)  Page   37   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 53,
+      "rawText": "Consider a disk with the following specifications: rotation speed of 6000 RPM, average   seek   time   of   5   milliseconds,   500   sectors/track,   512-byte   sectors. A file has content stored in 3000 sectors located   randomly   on the disk. Assuming average rotational latency, the total time ( in seconds, rounded off to 2 decimal places ) to read the entire file from the disk is _________"
+    },
+    {
+      "questionNumber": 54,
+      "rawText": "Consider a TCP connection operating at a point of time with the congestion window of size 12 MSS (Maximum Segment Size), when a timeout occurs due to packet loss. Assuming that all the segments transmitted in the next two RTTs (Round Trip Time) are acknowledged correctly, the congestion window size ( in MSS ) during the third RTT will be _________"
+    },
+    {
+      "questionNumber": 55,
+      "rawText": "Consider an Ethernet segment with a transmission speed of 10 8   bits/sec and a maximum segment length of 500 meters. If the speed of propagation of the signal in the medium is 2×10 8   meters/sec, then the minimum frame size ( in bits ) required for collision detection is _________"
+    },
+    {
+      "questionNumber": 56,
+      "rawText": "A functional dependency   𝐹: 𝑋 → 𝑌   is termed as a   useful functional dependency   if and only if it satisfies all the following three conditions:  •   𝑋   is not the empty set.  •   𝑌   is not the empty set.  •   Intersection of   𝑋   and   𝑌   is the empty set.  For a relation   𝑅   with 4 attributes, the total number of possible useful functional dependencies is ________"
+    },
+    {
+      "questionNumber": 57,
+      "rawText": "A processor with 16 general purpose registers uses a 32-bit instruction format. The instruction format consists of an opcode field, an addressing mode field, two register operand fields, and a 16-bit scalar field. If 8 addressing modes are to be supported, the maximum number of unique opcodes possible for every addressing mode is _________\n\nComputer Science and Information Technology Set 2 (CS2)  Page   38   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 58,
+      "rawText": "A non-pipelined instruction execution unit operating at 2 GHz takes an average of 6 cycles to execute an instruction of a program P. The unit is then redesigned to operate on a 5-stage pipeline at 2 GHz. Assume that the ideal throughput of the pipelined   unit   is   1   instruction   per   cycle.   In   the   execution   of   program   P, 20% instructions incur an average of 2 cycles stall due to data hazards and 20% instructions incur an average of 3 cycles stall due to control hazards. The speedup ( rounded off to one decimal place ) obtained by the pipelined design over the non-pipelined design is _________"
+    },
+    {
+      "questionNumber": 59,
+      "rawText": "The number of distinct minimum-weight spanning trees of the following graph is _________ a b g   d c f   e 3 2 2 1  2  3  2  2 2 1 1  1"
+    },
+    {
+      "questionNumber": 60,
+      "rawText": "The chromatic number of a graph is the minimum number of colours used in a  proper   colouring of the graph. The chromatic number of the following graph is _________\n\nComputer Science and Information Technology Set 2 (CS2)  Page   39   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 61,
+      "rawText": "A processor uses a 32-bit instruction format and supports byte-addressable memory access. The ISA of the processor has 150 distinct instructions. The instructions are equally divided into two types, namely R-type and I-type, whose formats are shown below.  R-type Instruction Format:  OPCODE   UNUSED   DST Register   SRC Register1   SRC Register 2  I-type Instruction Format:  OPCODE   DST Register   SRC Register   # Immediate value/address  In the OPCODE, 1 bit is used to distinguish between I-type and R-type instructions and the remaining bits indicate the operation. The processor has 50 architectural registers, and all register fields in the instructions are of equal size.  Let   𝑋   be the number of bits used to encode the UNUSED field,   𝑌   be the number of bits used to encode the OPCODE field, and   𝑍   be the number of bits used to encode the immediate value/address field. The value of   𝑋 + 2𝑌 + 𝑍   is ________"
+    },
+    {
+      "questionNumber": 62,
+      "rawText": "Let   𝐿 1   be the language represented by the regular expression   𝑏 ∗ 𝑎𝑏 ∗ (𝑎𝑏 ∗ 𝑎𝑏 ∗ ) ∗  and   𝐿 2   = { 𝑤 ∈ (𝑎 + 𝑏) ∗   | |𝑤| ≤ 4} , where   |𝑤|   denotes the length of string  𝑤 . The number of strings in   𝐿 2   which are also in   𝐿 1   is ___________"
+    },
+    {
+      "questionNumber": 63,
+      "rawText": "Let   𝑍 𝑛   be the group of integers   {0, 1, 2, … , 𝑛 − 1}   with addition modulo   𝑛   as the group operation. The number of elements in the group   𝑍 2   × 𝑍 3   × 𝑍 4   that are their own inverses is ________\n\nComputer Science and Information Technology Set 2 (CS2)  Page   40   of   40  Organizing Institute: IISc, Bengaluru"
+    },
+    {
+      "questionNumber": 64,
+      "rawText": "Consider a 32-bit system with 4 KB page size and page table entries of size 4 bytes each. Assume 1 KB = 2 10   bytes. The OS uses a 2-level page table for memory management, with the page table containing an outer page directory and an inner page table. The OS allocates a page for the outer page directory upon process creation. The OS uses demand paging when allocating memory for the inner page table, i.e., a page of the inner page table is allocated only if it contains at least one valid page table entry.  An active process in this system accesses 2000 unique pages during its execution, and none of the pages are swapped out to disk. After it completes the page accesses, let   X   denote the minimum and   Y   denote the maximum number of pages across the two levels of the page table of the process.  The value of   X+Y   is ________"
+    },
+    {
+      "questionNumber": 65,
+      "rawText": "Consider the following augmented grammar, which is to be parsed with a SLR parser. The set of terminals is { 𝑎 , 𝑏 , 𝑐 , 𝑑 ,#,@}  𝑆 ′   → 𝑆  𝑆 → 𝑆𝑆 | 𝐴𝑎 | 𝑏𝐴𝑐 | 𝐵𝑐 | 𝑏𝐵𝑎  𝐴 → 𝑑#  𝐵 → @  Let   𝐼 0   = 𝐶𝐿𝑂𝑆𝑈𝑅𝐸({𝑆 ′   → • 𝑆}) . The number of items in the set   𝐺𝑂𝑇𝑂(𝐼 0 , 𝑆 ) is ___________"
+    }
+  ]
+}

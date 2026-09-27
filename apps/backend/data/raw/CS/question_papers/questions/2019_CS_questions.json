@@ -1,0 +1,9 @@
+{
+  "exam": "GATE",
+  "paper": "CS",
+  "year": 2019,
+  "sourceFile": "2019_CS_text.txt",
+  "extractionType": "TEXT",
+  "totalQuestions": 0,
+  "questions": []
+}

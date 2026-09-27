@@ -1,0 +1,1798 @@
+{
+  "exam": "GATE",
+  "paper": "CS",
+  "year": 2007,
+  "totalQuestions": 85,
+  "questions": [
+    {
+      "questionNumber": 1,
+      "questionType": "MCQ",
+      "questionText": "to Q.20, 0.25 mark will be\ndeducted for each wrong answer. In Q.21 to Q.76, Q.78, Q.80, Q.82 and in Q.84, 0.5\nmark will be deducted for each wrong answer. However, there is no negative marking in\nQ.77, Q.79, Q.81, Q.83 and in Q.85. More than one answer bubbled against a question\nwill be taken as an incorrect response. Unattempted questions will not carry any marks.\n\n5. Write your registration number, your name and name of the examination centre at the\nspecified locations on the right half of the ORS.\n\n6. Using HB pencil, darken the appropriate bubble under each digit of your regist:ation\nnumber and the letters corresponding to your paper code.\n\n7. Calculator is allowed in the examination hall.\n\n8. Charts, graph sheets or tables are NOT allowed in the examination hall.\n\n9. Rough work can be done on the question paper itself. Additionally blank pages are given\nat the end of the question paper for rough work.\n\n10. This question paper contains 24 printed pages including pages for rough work. Please\ncheck all pages and report, if there is any discrepancy.\nS/121 Food/06-CS-1A SL\n\ng Q. 1-Q. 20 carry one mark each.\nQ.1 Consider the following two statements about the function f(x) =|x|:\nP. f(x)is continuous for all real values of x\nQ. f(x) is differentiable for all real values of x\nWhich of the following is TRUE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "P is true and Q is false."
+        },
+        {
+          "label": "B",
+          "text": "P is false and Q is true."
+        },
+        {
+          "label": "C",
+          "text": "Both P and Q are true."
+        },
+        {
+          "label": "D",
+          "text": "Both P and Q are false."
+        }
+      ],
+      "rawText": "to Q.20, 0.25 mark will be\ndeducted for each wrong answer. In Q.21 to Q.76, Q.78, Q.80, Q.82 and in Q.84, 0.5\nmark will be deducted for each wrong answer. However, there is no negative marking in\nQ.77, Q.79, Q.81, Q.83 and in Q.85. More than one answer bubbled against a question\nwill be taken as an incorrect response. Unattempted questions will not carry any marks.\n\n5. Write your registration number, your name and name of the examination centre at the\nspecified locations on the right half of the ORS.\n\n6. Using HB pencil, darken the appropriate bubble under each digit of your regist:ation\nnumber and the letters corresponding to your paper code.\n\n7. Calculator is allowed in the examination hall.\n\n8. Charts, graph sheets or tables are NOT allowed in the examination hall.\n\n9. Rough work can be done on the question paper itself. Additionally blank pages are given\nat the end of the question paper for rough work.\n\n10. This question paper contains 24 printed pages including pages for rough work. Please\ncheck all pages and report, if there is any discrepancy.\nS/121 Food/06-CS-1A SL\n\ng Q. 1-Q. 20 carry one mark each.\nQ.1 Consider the following two statements about the function f(x) =|x|:\nP. f(x)is continuous for all real values of x\nQ. f(x) is differentiable for all real values of x\nWhich of the following is TRUE?\n(A) P is true and Q is false.\n(B) P is false and Q is true.\n(C) Both P and Q are true.\n(D) Both P and Q are false."
+    },
+    {
+      "questionNumber": 2,
+      "questionType": "MCQ",
+      "questionText": "LetS bea set of n elements. The number of ordered pairs in the largest and the\nsmallest equivalence relations on S are",
+      "options": [
+        {
+          "label": "A",
+          "text": "nand n"
+        },
+        {
+          "label": "B",
+          "text": "n* and n"
+        },
+        {
+          "label": "C",
+          "text": "n* and 0"
+        },
+        {
+          "label": "D",
+          "text": "n and 1"
+        }
+      ],
+      "rawText": "LetS bea set of n elements. The number of ordered pairs in the largest and the\nsmallest equivalence relations on S are\n(A) nand n (B) n* and n (C) n* and 0 (D) n and 1"
+    },
+    {
+      "questionNumber": 3,
+      "questionType": "UNKNOWN",
+      "questionText": "What is the maximum number of different Boolean functions involving » Boolean\nvariables?\nOV ®) 2\" © 2¥ - 02\"",
+      "options": [],
+      "rawText": "What is the maximum number of different Boolean functions involving » Boolean\nvariables?\nOV ®) 2\" © 2¥ - 02\""
+    },
+    {
+      "questionNumber": 4,
+      "questionType": "MCQ",
+      "questionText": "Let G be the non-planar graph with the minimum possible number of edges. Then G\nhas .",
+      "options": [
+        {
+          "label": "A",
+          "text": "9 edges and 5 vertices"
+        },
+        {
+          "label": "B",
+          "text": "9 edges and 6 vertices"
+        },
+        {
+          "label": "C",
+          "text": "10 edges and 5 vertices"
+        },
+        {
+          "label": "D",
+          "text": "10 edges and 6 vertices"
+        }
+      ],
+      "rawText": "Let G be the non-planar graph with the minimum possible number of edges. Then G\nhas .\n(A) 9 edges and 5 vertices\n(B) 9 edges and 6 vertices\n(C) 10 edges and 5 vertices\n(D) 10 edges and 6 vertices"
+    },
+    {
+      "questionNumber": 5,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the DAG with V = {1,2,3,4,5,6}, shown below.\n2 5\na\n3 6\nWhich of the following is NOT a topological ordering?",
+      "options": [
+        {
+          "label": "A",
+          "text": "123456"
+        },
+        {
+          "label": "B",
+          "text": "132456\n(€)132465"
+        },
+        {
+          "label": "D",
+          "text": "324165"
+        }
+      ],
+      "rawText": "Consider the DAG with V = {1,2,3,4,5,6}, shown below.\n2 5\na\n3 6\nWhich of the following is NOT a topological ordering?\n(A)123456 (B)132456\n(€)132465 (D) 324165"
+    },
+    {
+      "questionNumber": 6,
+      "questionType": "MCQ",
+      "questionText": "Which of the following problems is undecidable?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Membership problem for CFGs."
+        },
+        {
+          "label": "B",
+          "text": "Ambiguity problem for CFGs."
+        },
+        {
+          "label": "C",
+          "text": "Finiteness problem for FSAs."
+        },
+        {
+          "label": "D",
+          "text": "Equivalence problem for FSAs.\nCs-2/24 S121 Food/06-CS-1B\n|"
+        }
+      ],
+      "rawText": "Which of the following problems is undecidable?\n(A) Membership problem for CFGs.\n(B) Ambiguity problem for CFGs.\n(C) Finiteness problem for FSAs.\n(D) Equivalence problem for FSAs.\nCs-2/24 S121 Food/06-CS-1B\n|"
+    },
+    {
+      "questionNumber": 7,
+      "questionType": "MCQ",
+      "questionText": "Which of the following is TRUE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Every subset of a regular set is regular."
+        },
+        {
+          "label": "B",
+          "text": "Every finite subset of a non-regular set is regular."
+        },
+        {
+          "label": "C",
+          "text": "The union of two non-regular sets is not regular."
+        },
+        {
+          "label": "D",
+          "text": "Infinite union of finite sets is regular."
+        }
+      ],
+      "rawText": "Which of the following is TRUE?\n(A) Every subset of a regular set is regular.\n(B) Every finite subset of a non-regular set is regular.\n(C) The union of two non-regular sets is not regular.\n(D) Infinite union of finite sets is regular."
+    },
+    {
+      "questionNumber": 8,
+      "questionType": "UNKNOWN",
+      "questionText": "How many 3-to-8 line decoders with an enable input are needed to construct a 6-to-64\nline decoder without using any other logic gates?",
+      "options": [
+        {
+          "label": "A",
+          "text": "7"
+        },
+        {
+          "label": "B",
+          "text": "8 ©):9"
+        },
+        {
+          "label": "D",
+          "text": "10"
+        }
+      ],
+      "rawText": "How many 3-to-8 line decoders with an enable input are needed to construct a 6-to-64\nline decoder without using any other logic gates?\n\n(A) 7 (B)8 ©):9 (D) 10"
+    },
+    {
+      "questionNumber": 9,
+      "questionType": "MCQ",
+      "questionText": "Consider the following Boolean function of four variables:\n\nSw.x,3,2)= 3 (13,4,69,1112,14)\nThe function is",
+      "options": [
+        {
+          "label": "A",
+          "text": "independent of one variable."
+        },
+        {
+          "label": "B",
+          "text": "independent of two variables."
+        },
+        {
+          "label": "C",
+          "text": "independent of three variables."
+        },
+        {
+          "label": "D",
+          "text": "dependent on all the variables."
+        }
+      ],
+      "rawText": "Consider the following Boolean function of four variables:\n\nSw.x,3,2)= 3 (13,4,69,1112,14)\nThe function is\n(A) independent of one variable.\n(B) independent of two variables.\n(C) independent of three variables.\n(D) dependent on all the variables."
+    },
+    {
+      "questionNumber": 10,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider a 4-way set associative cache consisting of 128 lines with a line size of 64\nwords. The CPU generates a 20-bit address of a word in main memory. The number\nof bits in the TAG, LINE and WORD fields are respectively: Tr",
+      "options": [
+        {
+          "label": "A",
+          "text": "9,6,5 ®B)7,7,6 (50H"
+        },
+        {
+          "label": "D",
+          "text": "9,5,6"
+        }
+      ],
+      "rawText": "Consider a 4-way set associative cache consisting of 128 lines with a line size of 64\nwords. The CPU generates a 20-bit address of a word in main memory. The number\nof bits in the TAG, LINE and WORD fields are respectively: Tr\n(A)9,6,5 ®B)7,7,6 (50H D) 9,5,6"
+    },
+    {
+      "questionNumber": 11,
+      "questionType": "MCQ",
+      "questionText": "Consider a disk pack with 16 surfaces, 128 tracks per surface and 256 sectors per\ntrack. 512 bytes of data are stored in a bit serial manner in a sector. The capacity of\nthe disk pack and the number of bits required to specify a particular sector in the disk\nare respectively:",
+      "options": [
+        {
+          "label": "A",
+          "text": "256 Mbyte, 19 bits"
+        },
+        {
+          "label": "B",
+          "text": "256 Mbyte, 28 bits"
+        },
+        {
+          "label": "C",
+          "text": "512 Mbyte, 20 bits"
+        },
+        {
+          "label": "D",
+          "text": "64 Gbyte, 28 bits"
+        }
+      ],
+      "rawText": "Consider a disk pack with 16 surfaces, 128 tracks per surface and 256 sectors per\ntrack. 512 bytes of data are stored in a bit serial manner in a sector. The capacity of\nthe disk pack and the number of bits required to specify a particular sector in the disk\nare respectively:\n\n(A) 256 Mbyte, 19 bits (B) 256 Mbyte, 28 bits\n(C) 512 Mbyte, 20 bits (D) 64 Gbyte, 28 bits"
+    },
+    {
+      "questionNumber": 12,
+      "questionType": "UNKNOWN",
+      "questionText": "The height of a binary tree is the maximum number of edges in any root to leaf rath.\nThe maximum number of nodes in a binary tree of height 4 is:",
+      "options": [
+        {
+          "label": "A",
+          "text": "2\" -1"
+        },
+        {
+          "label": "B",
+          "text": "2*' -1 ©) 2*'-1"
+        },
+        {
+          "label": "D",
+          "text": ":2'2"
+        }
+      ],
+      "rawText": "The height of a binary tree is the maximum number of edges in any root to leaf rath.\nThe maximum number of nodes in a binary tree of height 4 is:\n\n(A) 2\" -1 B) 2*' -1 ©) 2*'-1 (D):2'2"
+    },
+    {
+      "questionNumber": 13,
+      "questionType": "UNKNOWN",
+      "questionText": "The maximum number of binary trees that can be formed with three unlabeled nodes\nis:\na1",
+      "options": [
+        {
+          "label": "B",
+          "text": "5 ©) 4"
+        },
+        {
+          "label": "D",
+          "text": "3"
+        }
+      ],
+      "rawText": "The maximum number of binary trees that can be formed with three unlabeled nodes\nis:\na1 (B)5 ©) 4 D) 3"
+    },
+    {
+      "questionNumber": 14,
+      "questionType": "MCQ",
+      "questionText": "Which of the following sorting algorithms has the lowest worst-case complexity?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Merge sort"
+        },
+        {
+          "label": "B",
+          "text": "Bubble sort"
+        },
+        {
+          "label": "C",
+          "text": "Quick sort"
+        },
+        {
+          "label": "D",
+          "text": "Selection sort\n\nCS-3/24"
+        }
+      ],
+      "rawText": "Which of the following sorting algorithms has the lowest worst-case complexity?\n(A) Merge sort (B) Bubble sort\n(C) Quick sort (D) Selection sort\n\nCS-3/24"
+    },
+    {
+      "questionNumber": 15,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the following segment of C-code:\nint j, n;\n3 =\";\nwhile (j <= n) i\nj= 3*2\nThe number of comparisons made in the execution of the loop foranyn >0is:\n@ [log,n]+1 ~~ ®)n (© [log,]",
+      "options": [
+        {
+          "label": "D",
+          "text": "| log, n|+1"
+        }
+      ],
+      "rawText": "Consider the following segment of C-code:\nint j, n;\n3 =\";\nwhile (j <= n) i\nj= 3*2\nThe number of comparisons made in the execution of the loop foranyn >0is:\n@ [log,n]+1 ~~ ®)n (© [log,] (D) | log, n|+1"
+    },
+    {
+      "questionNumber": 16,
+      "questionType": "MCQ",
+      "questionText": "Group 1 contains some CPU scheduling algorithms and Group 2 contains some\napplications. Match entries in Group 1 to entries in Group 2.\nGroup 1 Group 2\nP. Gang Scheduling 1. Guaranteed Scheduling\nQ. Rate Monotonic Scheduling 2. Real-time Scheduling\nR. Fair Share Scheduling 3. Thread Scheduling",
+      "options": [
+        {
+          "label": "A",
+          "text": "P-3; Q-2; R-1"
+        },
+        {
+          "label": "B",
+          "text": "P-1; Q-2; R-3"
+        },
+        {
+          "label": "C",
+          "text": "P-2; Q-3;R-1"
+        },
+        {
+          "label": "D",
+          "text": "P-1; Q-3; R-2"
+        }
+      ],
+      "rawText": "Group 1 contains some CPU scheduling algorithms and Group 2 contains some\napplications. Match entries in Group 1 to entries in Group 2.\nGroup 1 Group 2\nP. Gang Scheduling 1. Guaranteed Scheduling\nQ. Rate Monotonic Scheduling 2. Real-time Scheduling\nR. Fair Share Scheduling 3. Thread Scheduling\n(A) P-3; Q-2; R-1 (B) P-1; Q-2; R-3\n(C) P-2; Q-3;R-1 (D) P-1; Q-3; R-2"
+    },
+    {
+      "questionNumber": 17,
+      "questionType": "MCQ",
+      "questionText": "Consider the following statements about user level threads and kernel level threads.\nWhich one of the following statements is FALSE? A",
+      "options": [
+        {
+          "label": "A",
+          "text": "Context switch time is longer for kernel level threads than for user level threads."
+        },
+        {
+          "label": "B",
+          "text": "User level threads do not need any hardware support."
+        },
+        {
+          "label": "C",
+          "text": "Related kernel level threads can be scheduled on different processors in a multi-\nprocessor system."
+        },
+        {
+          "label": "D",
+          "text": "Blocking one kernel level thread blocks all related threads."
+        }
+      ],
+      "rawText": "Consider the following statements about user level threads and kernel level threads.\nWhich one of the following statements is FALSE? A\n(A) Context switch time is longer for kernel level threads than for user level threads.\n(B) User level threads do not need any hardware support.\n(C) Related kernel level threads can be scheduled on different processors in a multi-\nprocessor system.\n(D) Blocking one kernel level thread blocks all related threads."
+    },
+    {
+      "questionNumber": 18,
+      "questionType": "MCQ",
+      "questionText": "Which one of the following is a top-down parser?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Recursive descent parser."
+        },
+        {
+          "label": "B",
+          "text": "Operator precedence parser."
+        },
+        {
+          "label": "C",
+          "text": "An LR(K) parser."
+        },
+        {
+          "label": "D",
+          "text": "An LALR(K) parser."
+        }
+      ],
+      "rawText": "Which one of the following is a top-down parser?\n(A) Recursive descent parser.\n(B) Operator precedence parser.\n(C) An LR(K) parser.\n(D) An LALR(K) parser."
+    },
+    {
+      "questionNumber": 19,
+      "questionType": "MCQ",
+      "questionText": "In Ethernet when Manchester encoding is used, the bit rate is:",
+      "options": [
+        {
+          "label": "A",
+          "text": "Half the baud rate."
+        },
+        {
+          "label": "B",
+          "text": "Twice the baud rate."
+        },
+        {
+          "label": "C",
+          "text": "Same as the baud rate."
+        },
+        {
+          "label": "D",
+          "text": "None of the above."
+        }
+      ],
+      "rawText": "In Ethernet when Manchester encoding is used, the bit rate is:\n(A) Half the baud rate.\n(B) Twice the baud rate.\n(C) Same as the baud rate.\n(D) None of the above."
+    },
+    {
+      "questionNumber": 20,
+      "questionType": "MCQ",
+      "questionText": "Which one of the following uses UDP as the transport protocol?",
+      "options": [
+        {
+          "label": "A",
+          "text": "HTTP"
+        },
+        {
+          "label": "B",
+          "text": "Telnet"
+        },
+        {
+          "label": "C",
+          "text": "DNS"
+        },
+        {
+          "label": "D",
+          "text": "SMTP\nCS -4/24\n\nQ. 21 to Q. 75 carry two marks each."
+        }
+      ],
+      "rawText": "Which one of the following uses UDP as the transport protocol?\n(A) HTTP (B) Telnet (C) DNS (D) SMTP\nCS -4/24\n\nQ. 21 to Q. 75 carry two marks each."
+    },
+    {
+      "questionNumber": 21,
+      "questionType": "UNKNOWN",
+      "questionText": "How many different non-isomorphic Abelian groups of order 4 are there?",
+      "options": [
+        {
+          "label": "A",
+          "text": "2"
+        },
+        {
+          "label": "B",
+          "text": "3 ©) 4"
+        },
+        {
+          "label": "D",
+          "text": "5"
+        }
+      ],
+      "rawText": "How many different non-isomorphic Abelian groups of order 4 are there?\n(A)2 B)3 ©) 4 D) 5"
+    },
+    {
+      "questionNumber": 22,
+      "questionType": "MCQ",
+      "questionText": "Let Graph(x) be a predicate which denotes that x is a graph. Let Connected(x) be a\npredicate which denotes that x is connected. Which of the following first order logic\nsentences DOES NOT represent the statement: “Not every graph is connected’?",
+      "options": [
+        {
+          "label": "A",
+          "text": "=Vx (Graph(x) = Connected(x))"
+        },
+        {
+          "label": "B",
+          "text": "3x (Graph(x) A ~Connected(x))"
+        },
+        {
+          "label": "C",
+          "text": "Vx (=Graph(x) v Connected(x))"
+        },
+        {
+          "label": "D",
+          "text": "Vx (Graph(x) => —Connected(x))"
+        }
+      ],
+      "rawText": "Let Graph(x) be a predicate which denotes that x is a graph. Let Connected(x) be a\npredicate which denotes that x is connected. Which of the following first order logic\nsentences DOES NOT represent the statement: “Not every graph is connected’?\n(A) =Vx (Graph(x) = Connected(x))\n\n(B) 3x (Graph(x) A ~Connected(x))\n(C) Vx (=Graph(x) v Connected(x))\n(D) Vx (Graph(x) => —Connected(x))"
+    },
+    {
+      "questionNumber": 23,
+      "questionType": "MCQ",
+      "questionText": "Which of the following graphs has an Eulerian circuit?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Any k-regular graph where k is an even number."
+        },
+        {
+          "label": "B",
+          "text": "A complete graph on 90 vertices."
+        },
+        {
+          "label": "C",
+          "text": "The complement of a cycle on 25 vertices."
+        },
+        {
+          "label": "D",
+          "text": "None of the above. »"
+        }
+      ],
+      "rawText": "Which of the following graphs has an Eulerian circuit?\n(A) Any k-regular graph where k is an even number.\n(B) A complete graph on 90 vertices.\n(C) The complement of a cycle on 25 vertices.\n(D) None of the above. »"
+    },
+    {
+      "questionNumber": 24,
+      "questionType": "MCQ",
+      "questionText": "Suppose we uniformly and randomly select a permutation from the 20! permutations\nof 1,2,3,...,20. What is the probability that 2 appears at an earlier position than any\nother even number in the selected permutation?\n\n1",
+      "options": [
+        {
+          "label": "A",
+          "text": "—"
+        },
+        {
+          "label": "A",
+          "text": "2\n1"
+        },
+        {
+          "label": "B",
+          "text": "—\n® 10\n9!\n[or\n<2 20!"
+        },
+        {
+          "label": "D",
+          "text": "None of the above."
+        }
+      ],
+      "rawText": "Suppose we uniformly and randomly select a permutation from the 20! permutations\nof 1,2,3,...,20. What is the probability that 2 appears at an earlier position than any\nother even number in the selected permutation?\n\n1\nA) —\n(A) 2\n1\nB) —\n® 10\n9!\n[or\n<2 20!\n(D) None of the above."
+    },
+    {
+      "questionNumber": 25,
+      "questionType": "UNKNOWN",
+      "questionText": "Let 4 be a 4x4 matrix with eigenvalues —5,2,1,4. Which of the following is an\nA\neigenvalue of k A , where 7 is the 4x4 identity matrix?",
+      "options": [
+        {
+          "label": "A",
+          "text": "-5"
+        },
+        {
+          "label": "B",
+          "text": "-7 ©) 2"
+        },
+        {
+          "label": "D",
+          "text": "1\nCS-5/24"
+        }
+      ],
+      "rawText": "Let 4 be a 4x4 matrix with eigenvalues —5,2,1,4. Which of the following is an\nA\neigenvalue of k A , where 7 is the 4x4 identity matrix?\n(A)-5 B)-7 ©) 2 D) 1\nCS-5/24"
+    },
+    {
+      "questionNumber": 26,
+      "questionType": "UNKNOWN",
+      "questionText": "+ Consider the set S = {a,b,c,d}. Consider the following 4 partitions 7,,77,, 73, 7, On\nS: m, = {abcd} Jy = {ab,cd} Jy = {abe,a} = {a.b.c.d} . Let < be the partial\norder on the set of partitions S'= {mommy 7} defined as follows: 7, < ;if and b\nonly if 7, refines 7,. The poset digram for (8',<) is\nB\n@ ®\nTry |\nl\nTr\n2 z, Ts\n7\n|\nry FA |\nC D;\n©) ,",
+      "options": [
+        {
+          "label": "D",
+          "text": "Alorauict ES 3\n2 3 ER\n74\nTy"
+        }
+      ],
+      "rawText": "+ Consider the set S = {a,b,c,d}. Consider the following 4 partitions 7,,77,, 73, 7, On\nS: m, = {abcd} Jy = {ab,cd} Jy = {abe,a} = {a.b.c.d} . Let < be the partial\norder on the set of partitions S'= {mommy 7} defined as follows: 7, < ;if and b\nonly if 7, refines 7,. The poset digram for (8',<) is\nB\n@ ®\nTry |\nl\nTr\n2 z, Ts\n7\n|\nry FA |\nC D;\n©) , (D)\nAlorauict ES 3\n2 3 ER\n74\nTy"
+    },
+    {
+      "questionNumber": 27,
+      "questionType": "MCQ",
+      "questionText": "Consider the set of (column) vectors defined by X ={x R*| x, +x, +x, =0, where\nx =[%,%,%] }. Which of the following is TRUE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "{ [1,-1,0]7,[1,0,-1]\"} is a basis for the subspace X."
+        },
+        {
+          "label": "B",
+          "text": "{0,-1,01\",[1,0,-1]\"} is a linearly independent set, but it does not span X and\ntherefore is not a basis of X."
+        },
+        {
+          "label": "C",
+          "text": "X is not a subspace of RB"
+        },
+        {
+          "label": "D",
+          "text": "None of the above."
+        }
+      ],
+      "rawText": "Consider the set of (column) vectors defined by X ={x R*| x, +x, +x, =0, where\nx =[%,%,%] }. Which of the following is TRUE?\n(A) { [1,-1,0]7,[1,0,-1]\"} is a basis for the subspace X.\n(B) {0,-1,01\",[1,0,-1]\"} is a linearly independent set, but it does not span X and\ntherefore is not a basis of X.\n(C) X is not a subspace of RB\n(D) None of the above."
+    },
+    {
+      "questionNumber": 28,
+      "questionType": "UNKNOWN",
+      "questionText": "; y x, 9 !\nConsider the series x,,, = TREATS xX, =0.5 obtained from the Newton-Raphson\nxX,\nmethod. The series converges to",
+      "options": [
+        {
+          "label": "A",
+          "text": "1.5 ®) 2 (©) 1.6"
+        },
+        {
+          "label": "D",
+          "text": "14"
+        }
+      ],
+      "rawText": "; y x, 9 !\nConsider the series x,,, = TREATS xX, =0.5 obtained from the Newton-Raphson\nxX,\nmethod. The series converges to\n(A) 1.5 ®) 2 (©) 1.6 D) 14"
+    },
+    {
+      "questionNumber": 29,
+      "questionType": "MCQ",
+      "questionText": "A minimum state deterministic finite automaton accepting the language\nL= {ww €{0,1}\", number of Os and Is in w are divisible by 3 and 5, respectively} has",
+      "options": [
+        {
+          "label": "A",
+          "text": "15 states"
+        },
+        {
+          "label": "B",
+          "text": "11 states"
+        },
+        {
+          "label": "C",
+          "text": "10 states"
+        },
+        {
+          "label": "D",
+          "text": "9 states\nCS - 6/24"
+        }
+      ],
+      "rawText": "A minimum state deterministic finite automaton accepting the language\nL= {ww €{0,1}\", number of Os and Is in w are divisible by 3 and 5, respectively} has\n(A) 15 states (B) 11 states (C) 10 states (D) 9 states\nCS - 6/24"
+    },
+    {
+      "questionNumber": 30,
+      "questionType": "MCQ",
+      "questionText": "The language ZL = { 021 |i o} over the alphabet {0, 1, 2} is",
+      "options": [
+        {
+          "label": "A",
+          "text": "not recursive."
+        },
+        {
+          "label": "B",
+          "text": "is recursive and is a deterministic CFL."
+        },
+        {
+          "label": "C",
+          "text": "is a regular language."
+        },
+        {
+          "label": "D",
+          "text": "is not a deterministic CFL but a CFL."
+        }
+      ],
+      "rawText": "The language ZL = { 021 |i o} over the alphabet {0, 1, 2} is\n(A) not recursive.\n(B) is recursive and is a deterministic CFL.\n(C) is a regular language.\n(D) is not a deterministic CFL but a CFL."
+    },
+    {
+      "questionNumber": 31,
+      "questionType": "UNKNOWN",
+      "questionText": "Which of the following languages is regular?",
+      "options": [
+        {
+          "label": "A",
+          "text": "{ww [we {oy}"
+        },
+        {
+          "label": "B",
+          "text": "{wwxlxwe {1°}\n©) {wow Js» we {o, i}"
+        },
+        {
+          "label": "D",
+          "text": "{mow [ewe {oy}"
+        }
+      ],
+      "rawText": "Which of the following languages is regular?\n(A) {ww [we {oy}\n(B) {wwxlxwe {1°}\n©) {wow Js» we {o, i}\n(D) {mow [ewe {oy}"
+    },
+    {
+      "questionNumber": 32,
+      "questionType": "MCQ",
+      "questionText": "Let f(w,x,y,2)= >.(0,4,5,7,8,9,13,15). Which of the following expressions are NOT\nequivalent to f ?\n\n(P) x'y'z'4+w'xy'+wy'z + xz v Fs\n(Q) w'y'z'+wx'y'+xz\n\n(R) w'y'z'+wx' y'+xyz + x'z .\n\n(S) x'y'z+wx' y'+w'y",
+      "options": [
+        {
+          "label": "A",
+          "text": "P only"
+        },
+        {
+          "label": "B",
+          "text": "QandS"
+        },
+        {
+          "label": "C",
+          "text": "Rand S"
+        },
+        {
+          "label": "D",
+          "text": "S only"
+        }
+      ],
+      "rawText": "Let f(w,x,y,2)= >.(0,4,5,7,8,9,13,15). Which of the following expressions are NOT\nequivalent to f ?\n\n(P) x'y'z'4+w'xy'+wy'z + xz v Fs\n(Q) w'y'z'+wx'y'+xz\n\n(R) w'y'z'+wx' y'+xyz + x'z .\n\n(S) x'y'z+wx' y'+w'y\n\n(A) P only (B)QandS\n\n(C)Rand S (D) S only"
+    },
+    {
+      "questionNumber": 33,
+      "questionType": "UNKNOWN",
+      "questionText": "Define the connective * for the Boolean variables X and Yas: X *¥ = XY + XY.\n\nLetZ = X *Y . Consider the following expressions P, Q and R.\nPuXisY*Z Gay =z RI Xeraz=)\n\nWhich of the following is TRUE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Only P and Q are valid."
+        },
+        {
+          "label": "B",
+          "text": "Only Q and R are valid.\n\n(€) Only P and R are valid."
+        },
+        {
+          "label": "D",
+          "text": "All P, QO, R are valid."
+        }
+      ],
+      "rawText": "Define the connective * for the Boolean variables X and Yas: X *¥ = XY + XY.\n\nLetZ = X *Y . Consider the following expressions P, Q and R.\nPuXisY*Z Gay =z RI Xeraz=)\n\nWhich of the following is TRUE?\n\n(A) Only P and Q are valid. (B) Only Q and R are valid.\n\n(€) Only P and R are valid. (D) All P, QO, R are valid."
+    },
+    {
+      "questionNumber": 34,
+      "questionType": "MCQ",
+      "questionText": "Suppose only one multiplexer and one inverter are allowed to be used to implement\nany Boolean function of n variables. What is the minimum size of the multiplexer\nneeded?",
+      "options": [
+        {
+          "label": "A",
+          "text": "2\" line to 1 line"
+        },
+        {
+          "label": "B",
+          "text": "2\" line to 1 line"
+        },
+        {
+          "label": "C",
+          "text": "2\" line to 1 line"
+        },
+        {
+          "label": "D",
+          "text": "2\" line to 1 line\nCS-7124"
+        }
+      ],
+      "rawText": "Suppose only one multiplexer and one inverter are allowed to be used to implement\nany Boolean function of n variables. What is the minimum size of the multiplexer\nneeded?\n\n(A) 2\" line to 1 line B) 2\" line to 1 line\n(C) 2\" line to 1 line (D) 2\" line to 1 line\nCS-7124"
+    },
+    {
+      "questionNumber": 35,
+      "questionType": "UNKNOWN",
+      "questionText": "Ina look-ahead carry generator, the carry generate function G; and the carry\npropagate function P; for inputs A; and B; are given by:\nP=A®B, and G, = 4B,\nThe expressions for the sum bit S; and the carry bit Cis; of the look-ahead carry adder\nare given by:\nS,=P®C, and C,,=G, + PC,, where Co is the input carry.\nConsider a two-level logic implementation of the look-ahead carry generator. Assume\nthat all Pand G, are available for the carry generator circuit and that the AND and\nOR gates can have any number of inputs. The number of AND gates and OR gates\nneeded to implement the look-ahead carry generator for a 4-bit adder with S3, Sa, Si,\nSy and Cs as its outputs are respectively:",
+      "options": [
+        {
+          "label": "A",
+          "text": "6,3"
+        },
+        {
+          "label": "B",
+          "text": "10,4 (©) 6,4"
+        },
+        {
+          "label": "D",
+          "text": "10,5"
+        }
+      ],
+      "rawText": "Ina look-ahead carry generator, the carry generate function G; and the carry\npropagate function P; for inputs A; and B; are given by:\nP=A®B, and G, = 4B,\nThe expressions for the sum bit S; and the carry bit Cis; of the look-ahead carry adder\nare given by:\nS,=P®C, and C,,=G, + PC,, where Co is the input carry.\nConsider a two-level logic implementation of the look-ahead carry generator. Assume\nthat all Pand G, are available for the carry generator circuit and that the AND and\nOR gates can have any number of inputs. The number of AND gates and OR gates\nneeded to implement the look-ahead carry generator for a 4-bit adder with S3, Sa, Si,\nSy and Cs as its outputs are respectively:\n(A) 6,3 (B) 10,4 (©) 6,4 (D) 10,5"
+    },
+    {
+      "questionNumber": 36,
+      "questionType": "UNKNOWN",
+      "questionText": "The control signal functions of a 4-bit binary counter are given below (where X is\n“don’t care”):\nC1 I x [x | X | Clearto0 |\n0 | Xx [0 | 0 | Nochange |\nCo | t [1 | X [Loadinput],\n[0 | * [0 [ 1 | Countnext]\nThe counter is connected as follows:\nAd A3 A2 Al\nSpon BT\nle Count\nake 4-bit counter << Load=0\nes\" Clock\n| | | | oy\n{19 Sp\nAssume that the counter and gate delays are negligible. If the counter starts at 0, then\nit cycles through the following sequence:",
+      "options": [
+        {
+          "label": "A",
+          "text": "0,3,4"
+        },
+        {
+          "label": "B",
+          "text": "0,3,4,5\n(©)0,1,2,3,4"
+        },
+        {
+          "label": "D",
+          "text": "0,1,2,3,4,5\nCS -8/24"
+        }
+      ],
+      "rawText": "The control signal functions of a 4-bit binary counter are given below (where X is\n“don’t care”):\nC1 I x [x | X | Clearto0 |\n0 | Xx [0 | 0 | Nochange |\nCo | t [1 | X [Loadinput],\n[0 | * [0 [ 1 | Countnext]\nThe counter is connected as follows:\nAd A3 A2 Al\nSpon BT\nle Count\nake 4-bit counter << Load=0\nes\" Clock\n| | | | oy\n{19 Sp\nAssume that the counter and gate delays are negligible. If the counter starts at 0, then\nit cycles through the following sequence:\n(A)0,3,4 (B)0,3,4,5\n(©)0,1,2,3,4 D)0,1,2,3,4,5\nCS -8/24"
+    },
+    {
+      "questionNumber": 37,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider a pipelined processor with the following four stages:\nIF: Instruction Fetch\nID: Instruction Decode and Operand Fetch\nEX: Execute\nWB: Write Back\nThe IF, ID and WB stages take one clock cycle each to complete the operation. The\nnumber of clock cycles for the EX stage depends on the instruction. The ADD and\nSUB instructions need 1 clock cycle and the MUL instruction needs 3 clock cycles in\nthe EX stage. Operand forwarding is used in the pipelined processor. What is the\nnumber of clock cycles taken to complete the following sequence of instructions?\nADD R2,RI,R0O R2 «R1+R0\nMUL R4,R3,R2 R4 « R3 *R2\nSUB R6, R5, R4 R6 « R5 — R4",
+      "options": [
+        {
+          "label": "A",
+          "text": "7"
+        },
+        {
+          "label": "B",
+          "text": "8 (©) 10"
+        },
+        {
+          "label": "D",
+          "text": "14"
+        }
+      ],
+      "rawText": "Consider a pipelined processor with the following four stages:\nIF: Instruction Fetch\nID: Instruction Decode and Operand Fetch\nEX: Execute\nWB: Write Back\nThe IF, ID and WB stages take one clock cycle each to complete the operation. The\nnumber of clock cycles for the EX stage depends on the instruction. The ADD and\nSUB instructions need 1 clock cycle and the MUL instruction needs 3 clock cycles in\nthe EX stage. Operand forwarding is used in the pipelined processor. What is the\nnumber of clock cycles taken to complete the following sequence of instructions?\nADD R2,RI,R0O R2 «R1+R0\nMUL R4,R3,R2 R4 « R3 *R2\nSUB R6, R5, R4 R6 « R5 — R4\n(A)7 B)8 (©) 10 D) 14"
+    },
+    {
+      "questionNumber": 38,
+      "questionType": "UNKNOWN",
+      "questionText": "The following postfix expression with single digit operands is evaluated using a\nstack:\n823 A 23 SuSE\nNote that * is the exponentiation operator. The top two elements of the stack after the\nfirst * is evaluated are: 2",
+      "options": [
+        {
+          "label": "A",
+          "text": "6,1"
+        },
+        {
+          "label": "B",
+          "text": "5,7 (©)32"
+        },
+        {
+          "label": "D",
+          "text": "1,5"
+        }
+      ],
+      "rawText": "The following postfix expression with single digit operands is evaluated using a\nstack:\n823 A 23 SuSE\nNote that * is the exponentiation operator. The top two elements of the stack after the\nfirst * is evaluated are: 2\n(A) 6,1 (B)5,7 (©)32 D) 1,5"
+    },
+    {
+      "questionNumber": 39,
+      "questionType": "MCQ",
+      "questionText": "The inorder and preorder traversal of a binary tree are\ndbeafcgadabdecf g, respectively.\nThe postorder traversal of the binary tree is",
+      "options": [
+        {
+          "label": "A",
+          "text": "debfgca"
+        },
+        {
+          "label": "B",
+          "text": "edbgfca"
+        },
+        {
+          "label": "C",
+          "text": "edbfgca"
+        },
+        {
+          "label": "D",
+          "text": "defgbca"
+        }
+      ],
+      "rawText": "The inorder and preorder traversal of a binary tree are\ndbeafcgadabdecf g, respectively.\nThe postorder traversal of the binary tree is\n(A)debfgca\n(B)edbgfca\n(C)edbfgca\n(D)defgbca"
+    },
+    {
+      "questionNumber": 40,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider a hash table of size seven, with starting index zero, and a hash function\n(3x+4)mod7. Assuming the hash table is initially empty, which of the foilowing is\nthe contents of the table when the sequence 1,3,8,10 is inserted into the table using\nclosed hashing? Note that — denotes an empty location in the table.",
+      "options": [
+        {
+          "label": "A",
+          "text": "8,—,—~,—,-10"
+        },
+        {
+          "label": "B",
+          "text": "1,8,10,—,—,-,3\nClic, ==—=3"
+        },
+        {
+          "label": "D",
+          "text": "1,10,8,—,-,-,3\nS/121 Food/06-CS-2 CS -9/24"
+        }
+      ],
+      "rawText": "Consider a hash table of size seven, with starting index zero, and a hash function\n(3x+4)mod7. Assuming the hash table is initially empty, which of the foilowing is\nthe contents of the table when the sequence 1,3,8,10 is inserted into the table using\nclosed hashing? Note that — denotes an empty location in the table.\nA) 8,—,—~,—,-10\n(B) 1,8,10,—,—,-,3\nClic, ==—=3\n(D) 1,10,8,—,-,-,3\nS/121 Food/06-CS-2 CS -9/24"
+    },
+    {
+      "questionNumber": 41,
+      "questionType": "MCQ",
+      "questionText": "In an unweighted, undirected connected graph, the shortest path from a node S to\nevery other node is computed most efficiently, in terms of time complexity, by",
+      "options": [
+        {
+          "label": "A",
+          "text": "Dijkstra’s algorithm starting from S."
+        },
+        {
+          "label": "B",
+          "text": "Warshall’s algorithm."
+        },
+        {
+          "label": "C",
+          "text": "performing a DFS starting from S."
+        },
+        {
+          "label": "D",
+          "text": "performing a BFS starting from S."
+        }
+      ],
+      "rawText": "In an unweighted, undirected connected graph, the shortest path from a node S to\nevery other node is computed most efficiently, in terms of time complexity, by\n(A) Dijkstra’s algorithm starting from S.\n(B) Warshall’s algorithm.\n(C) performing a DFS starting from S.\n(D) performing a BFS starting from S."
+    },
+    {
+      "questionNumber": 42,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the following C function:\nint £(int n)\n{static int r=0; i\nif (n <= 0) return 1;\nEms 3)\n{2 = nF\nreturn f(n-2)+2;\n}\nreturn f(n-1)+r; |\n}\nWhat is the value of £ (5) ?\n(AS ®B)7 ©) 9",
+      "options": [
+        {
+          "label": "D",
+          "text": "18"
+        }
+      ],
+      "rawText": "Consider the following C function:\nint £(int n)\n{static int r=0; i\nif (n <= 0) return 1;\nEms 3)\n{2 = nF\nreturn f(n-2)+2;\n}\nreturn f(n-1)+r; |\n}\nWhat is the value of £ (5) ?\n(AS ®B)7 ©) 9 D) 18"
+    },
+    {
+      "questionNumber": 43,
+      "questionType": "UNKNOWN",
+      "questionText": "A complete n-ary tree is a tree in which each node has n children or no children. Let /\nbe the number of internal nodes and L be the number of leavés in a complete n-ary\ntree. If L=41, and =10, what is the value of n?",
+      "options": [
+        {
+          "label": "A",
+          "text": "3"
+        },
+        {
+          "label": "B",
+          "text": "4 ©s"
+        },
+        {
+          "label": "D",
+          "text": "6"
+        }
+      ],
+      "rawText": "A complete n-ary tree is a tree in which each node has n children or no children. Let /\nbe the number of internal nodes and L be the number of leavés in a complete n-ary\ntree. If L=41, and =10, what is the value of n?\n(A)3 (B)4 ©s D) 6"
+    },
+    {
+      "questionNumber": 44,
+      "questionType": "UNKNOWN",
+      "questionText": "In the following C function, let nm.\nint gcd(n,m)\n{\nif (n%m == 0) return m;\nn = n%m;\nreturn gcd (m,n);\nk\nHow many recursive calls are made by this function?",
+      "options": [
+        {
+          "label": "A",
+          "text": "O(log, n) ®) Q(n) (© O(log, log,n) (@) O(n)"
+        }
+      ],
+      "rawText": "In the following C function, let nm.\nint gcd(n,m)\n{\nif (n%m == 0) return m;\nn = n%m;\nreturn gcd (m,n);\nk\nHow many recursive calls are made by this function?\n(A) O(log, n) ®) Q(n) (© O(log, log,n) (@) O(n)"
+    },
+    {
+      "questionNumber": 45,
+      "questionType": "MCQ",
+      "questionText": "What is the time complexity of the following recursive function:\nint DoSomething (int n){\nif (n <= 2)\nreturn 1;\nelse\nreturn (DoSomething (floor (sqrt(n))) + n);\n}",
+      "options": [
+        {
+          "label": "A",
+          "text": "0\")"
+        },
+        {
+          "label": "B",
+          "text": "©(nlog, n)"
+        },
+        {
+          "label": "C",
+          "text": "O(log, n)"
+        },
+        {
+          "label": "D",
+          "text": "O(log, log, n)\nCS-10/24"
+        }
+      ],
+      "rawText": "What is the time complexity of the following recursive function:\nint DoSomething (int n){\nif (n <= 2)\nreturn 1;\nelse\nreturn (DoSomething (floor (sqrt(n))) + n);\n}\n(A) 0\") (B) ©(nlog, n) (C) O(log, n) (D) O(log, log, n)\nCS-10/24"
+    },
+    {
+      "questionNumber": 46,
+      "questionType": "MCQ",
+      "questionText": "Consider the following C program segment where CellNode represents a node in a\nbinary tree:\nstruct CellNode {\n| struct CellNode *leftChild;\nint element;\nstruct CellNode *rightChild;\nyi\nint GetValue (struct CellNode *ptr) {\nint value = 0;\nif (ptr != NULL) {\nif ((ptr->leftChild == NULL) &&\n(ptr->rightChild == NULL) )\nvalue = 1;\nelse\nvalue = value + GetValue (ptr->leftChild)\n+ GetValue (ptr->rightChild);\nx\n\nreturn (value);\n\n}\nThe value returned by GetValue when a pointer to the root of a binary tree is passed\nas its argument is:",
+      "options": [
+        {
+          "label": "A",
+          "text": "the number of nodes in the tree. ."
+        },
+        {
+          "label": "B",
+          "text": "the number of internal nodes in the tree."
+        },
+        {
+          "label": "C",
+          "text": "the number of leaf nodes in the tree."
+        },
+        {
+          "label": "D",
+          "text": "the height of the tree."
+        }
+      ],
+      "rawText": "Consider the following C program segment where CellNode represents a node in a\nbinary tree:\nstruct CellNode {\n| struct CellNode *leftChild;\nint element;\nstruct CellNode *rightChild;\nyi\nint GetValue (struct CellNode *ptr) {\nint value = 0;\nif (ptr != NULL) {\nif ((ptr->leftChild == NULL) &&\n(ptr->rightChild == NULL) )\nvalue = 1;\nelse\nvalue = value + GetValue (ptr->leftChild)\n+ GetValue (ptr->rightChild);\nx\n\nreturn (value);\n\n}\nThe value returned by GetValue when a pointer to the root of a binary tree is passed\nas its argument is:\n(A) the number of nodes in the tree. .\n(B) the number of internal nodes in the tree.\n(C) the number of leaf nodes in the tree.\n(D) the height of the tree."
+    },
+    {
+      "questionNumber": 47,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the process of inserting an element into a Max Heap, where the Max Heap is\nrepresented by an array. Suppose we perform a binary search on the path from the\nnew leaf to the root to find the position for the newly inserted element, the number of\ncomparisons performed is:",
+      "options": [
+        {
+          "label": "A",
+          "text": "O(log, n)"
+        },
+        {
+          "label": "B",
+          "text": "O(log, log, n)\n\n(©) O(n)"
+        },
+        {
+          "label": "D",
+          "text": "O(nlog, n)"
+        }
+      ],
+      "rawText": "Consider the process of inserting an element into a Max Heap, where the Max Heap is\nrepresented by an array. Suppose we perform a binary search on the path from the\nnew leaf to the root to find the position for the newly inserted element, the number of\ncomparisons performed is:\n\n(A) O(log, n)\n\n(B) O(log, log, n)\n\n(©) O(n)\n\n(D) O(nlog, n)"
+    },
+    {
+      "questionNumber": 48,
+      "questionType": "MCQ",
+      "questionText": "Which of the following is TRUE about formulae in Conjunctive Normal Form?\ng 1)",
+      "options": [
+        {
+          "label": "A",
+          "text": "For any formula, there is a truth assignment for which at least half the clauses\nevaluate to true."
+        },
+        {
+          "label": "B",
+          "text": "For any formula, there is a truth assignment for which all the clauses evaluate to\ntrue."
+        },
+        {
+          "label": "C",
+          "text": "There is a formula such that for each truth assignment, at most one-fourth of the\nclauses evaluate to true."
+        },
+        {
+          "label": "D",
+          "text": "None of the above.\n\nCS-11/24"
+        }
+      ],
+      "rawText": "Which of the following is TRUE about formulae in Conjunctive Normal Form?\ng 1)\n\n(A) For any formula, there is a truth assignment for which at least half the clauses\nevaluate to true.\n\n(B) For any formula, there is a truth assignment for which all the clauses evaluate to\ntrue.\n\n(C) There is a formula such that for each truth assignment, at most one-fourth of the\nclauses evaluate to true.\n\n(D) None of the above.\n\nCS-11/24"
+    },
+    {
+      "questionNumber": 49,
+      "questionType": "MCQ",
+      "questionText": "Let w be the minimum weight among all edge weights in an undirected connected\ngraph. Let e be a specific edge of weight w. Which of the following is FALSE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "There is a minimum spanning tree containing e."
+        },
+        {
+          "label": "B",
+          "text": "If e is not in a minimum spanning tree 7, then in the cycle formed by adding e\nto 7, all edges have the same weight."
+        },
+        {
+          "label": "C",
+          "text": "Every minimum spanning tree has an edge of weight w."
+        },
+        {
+          "label": "D",
+          "text": "e is present in every minimum spanning tree."
+        }
+      ],
+      "rawText": "Let w be the minimum weight among all edge weights in an undirected connected\ngraph. Let e be a specific edge of weight w. Which of the following is FALSE?\n(A) There is a minimum spanning tree containing e.\n\n(B) If e is not in a minimum spanning tree 7, then in the cycle formed by adding e\nto 7, all edges have the same weight.\n\n(C) Every minimum spanning tree has an edge of weight w.\n\n(D) e is present in every minimum spanning tree."
+    },
+    {
+      "questionNumber": 50,
+      "questionType": "MCQ",
+      "questionText": "An array of n numbers is given, where 7 is an even number. The maximum as well as 3\nthe minimum of these 7 numbers needs to be determined. Which of the following is |\nTRUE about the number of comparisons needed?",
+      "options": [
+        {
+          "label": "A",
+          "text": "At least 2n—c comparisons, for some constant c, are needed. |"
+        },
+        {
+          "label": "B",
+          "text": "At most 1.57 — 2 comparisons are needed."
+        },
+        {
+          "label": "C",
+          "text": "At least nlog, n comparisons are needed."
+        },
+        {
+          "label": "D",
+          "text": "None of the above."
+        }
+      ],
+      "rawText": "An array of n numbers is given, where 7 is an even number. The maximum as well as 3\nthe minimum of these 7 numbers needs to be determined. Which of the following is |\nTRUE about the number of comparisons needed?\n(A) At least 2n—c comparisons, for some constant c, are needed. |\n(B) At most 1.57 — 2 comparisons are needed.\n\n(C) At least nlog, n comparisons are needed.\n(D) None of the above."
+    },
+    {
+      "questionNumber": 51,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the following C code segment:\nint IsPrime(n)\n{\nint i,n; .\nfor (i=2;i <= sqrt(n);i++)\nif (n%i == 0)\n{printf (“Not Prime\\n”); return 0:}\nreturn 1;\n}\nLet T(n) denote the number of times the for loop is executed by the program on\ninput n. Which of the following is TRUE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "T(n) = O(n ) and T(n) = (Vn)"
+        },
+        {
+          "label": "B",
+          "text": "T(n) = O(n) and T(n) = Q(1)\n(©) Tn) = O() and T(x) = (Vn)"
+        },
+        {
+          "label": "D",
+          "text": "None of the above."
+        }
+      ],
+      "rawText": "Consider the following C code segment:\nint IsPrime(n)\n{\nint i,n; .\nfor (i=2;i <= sqrt(n);i++)\nif (n%i == 0)\n{printf (“Not Prime\\n”); return 0:}\nreturn 1;\n}\nLet T(n) denote the number of times the for loop is executed by the program on\ninput n. Which of the following is TRUE?\n(A) T(n) = O(n ) and T(n) = (Vn)\n(B) T(n) = O(n) and T(n) = Q(1)\n(©) Tn) = O() and T(x) = (Vn)\n(D) None of the above."
+    },
+    {
+      "questionNumber": 52,
+      "questionType": "MCQ",
+      "questionText": "Consider the grammar with non-terminals N = {S,C.S,} , terminals T'= {a, b, i. 1, ¢},\nwith S as the start symbol, and the following set of rules:\nS§ — iCtSS, |a\nS, > eS|e\nCob\nThe grammar is NOT LL(1) because: |",
+      "options": [
+        {
+          "label": "A",
+          "text": "it is left recursive."
+        },
+        {
+          "label": "B",
+          "text": "it is right recursive."
+        },
+        {
+          "label": "C",
+          "text": "it is ambiguous."
+        },
+        {
+          "label": "D",
+          "text": "it is not context-free.\nCS- 12/24"
+        }
+      ],
+      "rawText": "Consider the grammar with non-terminals N = {S,C.S,} , terminals T'= {a, b, i. 1, ¢},\nwith S as the start symbol, and the following set of rules:\nS§ — iCtSS, |a\nS, > eS|e\nCob\nThe grammar is NOT LL(1) because: |\n(A) it is left recursive.\n(B) it is right recursive.\n(C) it is ambiguous.\n(D) it is not context-free.\nCS- 12/24"
+    },
+    {
+      "questionNumber": 53,
+      "questionType": "MCQ",
+      "questionText": "Consider the following two statements:\nP: Every regular grammar is LL(1)\nQ: Every regular set has a LR(1) grammar\nWhich of the following is TRUE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Both P and Q are true."
+        },
+        {
+          "label": "B",
+          "text": "P is true and Q is false."
+        },
+        {
+          "label": "C",
+          "text": "Ps false and Q is true."
+        },
+        {
+          "label": "D",
+          "text": "Both P and Q are false."
+        }
+      ],
+      "rawText": "Consider the following two statements:\nP: Every regular grammar is LL(1)\nQ: Every regular set has a LR(1) grammar\nWhich of the following is TRUE?\n(A) Both P and Q are true. (B) P is true and Q is false.\n(C) Ps false and Q is true. (D) Both P and Q are false."
+    },
+    {
+      "questionNumber": 54,
+      "questionType": "UNKNOWN",
+      "questionText": "Ina simplified computer the instructions are:\nOP R;R; - Performs R; OP R; and stores the result in register R;.\nOP mR; - Performs val OP R; and stores the result in R;. val denotes the\ncontent of memory location m.\nMOV mR; - Moves the content of memory location m to register R;.\nMOV R;,;m - Moves the content of register R; to memory location m.\nThe computer has only two registers, and OP is either ADD or SUB. Consider the\n5 following basic block:\nti=a+b\nt=c+d\nti=e-t\nt= —-t .\nAssume that all operands are initially in memory. The final value of the computation\nshould be in memory. What is the minimum number of MOV instructions in the code\ngenerated for this basic block?",
+      "options": [
+        {
+          "label": "A",
+          "text": "2"
+        },
+        {
+          "label": "B",
+          "text": "3\n©)s"
+        },
+        {
+          "label": "D",
+          "text": "6"
+        }
+      ],
+      "rawText": "Ina simplified computer the instructions are:\nOP R;R; - Performs R; OP R; and stores the result in register R;.\nOP mR; - Performs val OP R; and stores the result in R;. val denotes the\ncontent of memory location m.\nMOV mR; - Moves the content of memory location m to register R;.\nMOV R;,;m - Moves the content of register R; to memory location m.\nThe computer has only two registers, and OP is either ADD or SUB. Consider the\n5 following basic block:\nti=a+b\nt=c+d\nti=e-t\nt= —-t .\nAssume that all operands are initially in memory. The final value of the computation\nshould be in memory. What is the minimum number of MOV instructions in the code\ngenerated for this basic block?\n(A)2 (B)3\n©)s D)6"
+    },
+    {
+      "questionNumber": 55,
+      "questionType": "UNKNOWN",
+      "questionText": "An operating system uses Shortest Remaining Time first (SRT) process scheduling\nalgorithm. Consider the arrival times and execution times for the following processes:\nProcess Execution Arrival\ntime, time\nPl 20 0\nP2 25 15\nP3 10 30\nP4 j= 45\nWhat is the total waiting time for process P2?",
+      "options": [
+        {
+          "label": "A",
+          "text": "S ®B)15"
+        },
+        {
+          "label": "C",
+          "text": "40"
+        },
+        {
+          "label": "D",
+          "text": "55\nCS-13/24\n\nECE [Rg WE eR a Se SC TEs IE"
+        }
+      ],
+      "rawText": "An operating system uses Shortest Remaining Time first (SRT) process scheduling\nalgorithm. Consider the arrival times and execution times for the following processes:\nProcess Execution Arrival\ntime, time\nPl 20 0\nP2 25 15\nP3 10 30\nP4 j= 45\nWhat is the total waiting time for process P2?\n(A)S ®B)15 (C) 40 (D) 55\nCS-13/24\n\nECE [Rg WE eR a Se SC TEs IE"
+    },
+    {
+      "questionNumber": 56,
+      "questionType": "MCQ",
+      "questionText": "A virtual memory system uses First In First Out (FIFO) page replacement policy and\nallocates a fixed number of frames to a process. Consider the following statements:\n\nP: Increasing the number of page frames allocated to a process sometimes increases\n\nthe page fault rate. .\nQ: Some programs do not exhibit locality of reference.\nWhich one of the following is TRUE? 1",
+      "options": [
+        {
+          "label": "A",
+          "text": "Both P and Q are true, and Q is the reason for P. |"
+        },
+        {
+          "label": "B",
+          "text": "Both P and Q are true, but Q is not the reason for P."
+        },
+        {
+          "label": "C",
+          "text": "P is false, but Q is true."
+        },
+        {
+          "label": "D",
+          "text": "Both P and Q are false."
+        }
+      ],
+      "rawText": "A virtual memory system uses First In First Out (FIFO) page replacement policy and\nallocates a fixed number of frames to a process. Consider the following statements:\n\nP: Increasing the number of page frames allocated to a process sometimes increases\n\nthe page fault rate. .\nQ: Some programs do not exhibit locality of reference.\nWhich one of the following is TRUE? 1\n(A) Both P and Q are true, and Q is the reason for P. |\n(B) Both P and Q are true, but Q is not the reason for P.\n(C) P is false, but Q is true.\n(D) Both P and Q are false."
+    },
+    {
+      "questionNumber": 57,
+      "questionType": "UNKNOWN",
+      "questionText": "A single processor system has three resource types X, Y, and Z, which are shared by\nthree processes. There are 5 units of each resource type. Consider the following\nscenario, where the column alloc denotes the number of units of each resource type\nallocated to each process, and the column request denotes the number of units of each\nresource type requested by a process in order to complete execution. Which of these\nprocesses will finish LAST?\n\nalloc request 2\nXYZ XYz\nPO SR 103\nPISS 21% 012\nB2 221 120",
+      "options": [
+        {
+          "label": "A",
+          "text": "PO"
+        },
+        {
+          "label": "B",
+          "text": "P1\n©)P2"
+        },
+        {
+          "label": "D",
+          "text": "None of the above, since the system is in a deadlock."
+        }
+      ],
+      "rawText": "A single processor system has three resource types X, Y, and Z, which are shared by\nthree processes. There are 5 units of each resource type. Consider the following\nscenario, where the column alloc denotes the number of units of each resource type\nallocated to each process, and the column request denotes the number of units of each\nresource type requested by a process in order to complete execution. Which of these\nprocesses will finish LAST?\n\nalloc request 2\nXYZ XYz\nPO SR 103\nPISS 21% 012\nB2 221 120\n(A) PO\n(B)P1\n©)P2\n(D) None of the above, since the system is in a deadlock."
+    },
+    {
+      "questionNumber": 58,
+      "questionType": "MCQ",
+      "questionText": "Two processes, P1 and P2, need to access a critical section of code. Consider the\nfollowing synchronization construct used by the processes:\n\nSERIE I> Bout/\n\nwhile (true) { while (true) {\n\nwantsl = true; wants2 = true;\nwhile (wants2==true); while (wantsl==true):;\n/* Critical 7¥* critical\n\nSection */ Section */\nwantsl=false; wants2=false;\n\n} }\n\n/* Remainder section */ /* Remainder section */\nHere, wantsl and wants2 are shared variables, which are initialized to false.\nWhich one of the following statements is TRUE about the above construct?",
+      "options": [
+        {
+          "label": "A",
+          "text": "It does not ensure mutual exclusion."
+        },
+        {
+          "label": "B",
+          "text": "It does not ensure bounded waiting."
+        },
+        {
+          "label": "C",
+          "text": "It requires that processes enter the critical section in strict alternation."
+        },
+        {
+          "label": "D",
+          "text": "It does not prevent deadlocks, but ensures mutual exclusion.\n\nCS- 1424"
+        }
+      ],
+      "rawText": "Two processes, P1 and P2, need to access a critical section of code. Consider the\nfollowing synchronization construct used by the processes:\n\nSERIE I> Bout/\n\nwhile (true) { while (true) {\n\nwantsl = true; wants2 = true;\nwhile (wants2==true); while (wantsl==true):;\n/* Critical 7¥* critical\n\nSection */ Section */\nwantsl=false; wants2=false;\n\n} }\n\n/* Remainder section */ /* Remainder section */\nHere, wantsl and wants2 are shared variables, which are initialized to false.\nWhich one of the following statements is TRUE about the above construct?\n(A) It does not ensure mutual exclusion.\n\n(B) It does not ensure bounded waiting.\n(C) It requires that processes enter the critical section in strict alternation.\n(D) It does not prevent deadlocks, but ensures mutual exclusion.\n\nCS- 1424"
+    },
+    {
+      "questionNumber": 59,
+      "questionType": "MCQ",
+      "questionText": "Information about a collection of students is given by the relation studInfo(studld,\nname, sex). The relation enroll(studld, courseld) gives which student has enrolled for\n(or taken) what course(s). Assume that every course is taken by at least one male and\nat least one female student. What does the following relational algebra expression\nrepresent?\n\nTeoursetd (Mstuta(Osex = “temate(studInfo)) x Meoursera(enroll)) — enroll)",
+      "options": [
+        {
+          "label": "A",
+          "text": "Courses in which all the female students are enrolled."
+        },
+        {
+          "label": "B",
+          "text": "Courses in which a proper subset of female students are enrolled."
+        },
+        {
+          "label": "C",
+          "text": "Courses in which only male students are enrolled."
+        },
+        {
+          "label": "D",
+          "text": "None of the above."
+        }
+      ],
+      "rawText": "Information about a collection of students is given by the relation studInfo(studld,\nname, sex). The relation enroll(studld, courseld) gives which student has enrolled for\n(or taken) what course(s). Assume that every course is taken by at least one male and\nat least one female student. What does the following relational algebra expression\nrepresent?\n\nTeoursetd (Mstuta(Osex = “temate(studInfo)) x Meoursera(enroll)) — enroll)\n(A) Courses in which all the female students are enrolled.\n(B) Courses in which a proper subset of female students are enrolled.\n(C) Courses in which only male students are enrolled.\n(D) None of the above."
+    },
+    {
+      "questionNumber": 60,
+      "questionType": "MCQ",
+      "questionText": "Consider the relation employee(name, sex, supervisorName) with name as the key.\nsupervisorName gives the name of the supervisor of the employee under\nconsideration. What does the following Tuple Relational Calculus query produce?\n{e.name | employee(e) A\n\n(Vx)[ — employee(x) V x.supervisorName = e.name V x.sex = “male” }",
+      "options": [
+        {
+          "label": "A",
+          "text": "Names of employees with a male supervisor."
+        },
+        {
+          "label": "B",
+          "text": "Names of employees with no immediate male subordinates."
+        },
+        {
+          "label": "C",
+          "text": "Names of employees with no immediate female subordinates:"
+        },
+        {
+          "label": "D",
+          "text": "Names of employees with a female supervisor."
+        }
+      ],
+      "rawText": "Consider the relation employee(name, sex, supervisorName) with name as the key.\nsupervisorName gives the name of the supervisor of the employee under\nconsideration. What does the following Tuple Relational Calculus query produce?\n{e.name | employee(e) A\n\n(Vx)[ — employee(x) V x.supervisorName = e.name V x.sex = “male” }\n(A) Names of employees with a male supervisor.\n(B) Names of employees with no immediate male subordinates.\n(C) Names of employees with no immediate female subordinates:\n(D) Names of employees with a female supervisor."
+    },
+    {
+      "questionNumber": 61,
+      "questionType": "MCQ",
+      "questionText": "Consider the table employee(empld, name, department, salary) and the two queries\nQi, Q: below. Assuming that department 5 has more than one employee, and we want\nto find the employees who get higher salary than anyone in the department 5, which\none of the statements is TRUE for any arbitrary employee table?\n\nQi: Select e.empld\nFrom employee e\nWhere not exists\n(Select * From employee s Where s.department = “5” and s.salary >= e.salary)\nQa: Select e.empld\nFrom employee e\nWhere e.salary > Any\n(Select distinct salary From employee s Where s.department = #5”)",
+      "options": [
+        {
+          "label": "A",
+          "text": "Qu is the correct query."
+        },
+        {
+          "label": "B",
+          "text": "Q is the correct query."
+        },
+        {
+          "label": "C",
+          "text": "Both Q; and Q;, produce the same answer."
+        },
+        {
+          "label": "D",
+          "text": "Neither Q; nor Q; is the correct query."
+        }
+      ],
+      "rawText": "Consider the table employee(empld, name, department, salary) and the two queries\nQi, Q: below. Assuming that department 5 has more than one employee, and we want\nto find the employees who get higher salary than anyone in the department 5, which\none of the statements is TRUE for any arbitrary employee table?\n\nQi: Select e.empld\nFrom employee e\nWhere not exists\n(Select * From employee s Where s.department = “5” and s.salary >= e.salary)\nQa: Select e.empld\nFrom employee e\nWhere e.salary > Any\n(Select distinct salary From employee s Where s.department = #5”)\n(A) Qu is the correct query.\n(B) Q is the correct query.\n(C) Both Q; and Q;, produce the same answer.\n(D) Neither Q; nor Q; is the correct query."
+    },
+    {
+      "questionNumber": 62,
+      "questionType": "MCQ",
+      "questionText": "Which one of the following statements is FALSE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Any relation with two attributes is in BCNF."
+        },
+        {
+          "label": "B",
+          "text": "A relation in which every key has only one attribute is in 2NF."
+        },
+        {
+          "label": "C",
+          "text": "A prime attribute can be transitively dependent on a key in a 3NF relation."
+        },
+        {
+          "label": "D",
+          "text": "A prime attribute can be transitively dependent on a key in a BCNF relation.\nCS-15/24"
+        }
+      ],
+      "rawText": "Which one of the following statements is FALSE?\n(A) Any relation with two attributes is in BCNF.\n(B) A relation in which every key has only one attribute is in 2NF.\n(C) A prime attribute can be transitively dependent on a key in a 3NF relation.\n(D) A prime attribute can be transitively dependent on a key in a BCNF relation.\nCS-15/24"
+    },
+    {
+      "questionNumber": 63,
+      "questionType": "UNKNOWN",
+      "questionText": "The order of a leaf node in a B'-tree is the maximum number of (value, data record\npointer) pairs it can hold. Given that the block size is 1K bytes, data record pointer is\n7 bytes long, the value field is 9 bytes long and a block pointer is 6 bytes long, what\nis the order of the leaf node? |",
+      "options": [
+        {
+          "label": "A",
+          "text": "63"
+        },
+        {
+          "label": "B",
+          "text": "64 (©) 67"
+        },
+        {
+          "label": "D",
+          "text": "68"
+        }
+      ],
+      "rawText": "The order of a leaf node in a B'-tree is the maximum number of (value, data record\npointer) pairs it can hold. Given that the block size is 1K bytes, data record pointer is\n7 bytes long, the value field is 9 bytes long and a block pointer is 6 bytes long, what\nis the order of the leaf node? |\n(A) 63 (B) 64 (©) 67 (D) 68"
+    },
+    {
+      "questionNumber": 64,
+      "questionType": "MCQ",
+      "questionText": "Consider the following schedules involving two transactions. Which one of the\nfollowing statements is TRUE?\n\nSiz n(X); ni(Y); r2(X); r2(Y); Wo(Y); wi(X)\nSa: 1i(X); 2X); 12(Y); Wa); 1i(Y); wi(X)",
+      "options": [
+        {
+          "label": "A",
+          "text": "Both S and S, are conflict serializable."
+        },
+        {
+          "label": "B",
+          "text": "S; is conflict serializable and S; is not conflict serializable."
+        },
+        {
+          "label": "C",
+          "text": "S; is not conflict serializable and S; is conflict serializable."
+        },
+        {
+          "label": "D",
+          "text": "Both S; and S; are not conflict serializable."
+        }
+      ],
+      "rawText": "Consider the following schedules involving two transactions. Which one of the\nfollowing statements is TRUE?\n\nSiz n(X); ni(Y); r2(X); r2(Y); Wo(Y); wi(X)\nSa: 1i(X); 2X); 12(Y); Wa); 1i(Y); wi(X)\n(A) Both S and S, are conflict serializable.\n(B) S; is conflict serializable and S; is not conflict serializable.\n(C) S; is not conflict serializable and S; is conflict serializable.\n(D) Both S; and S; are not conflict serializable."
+    },
+    {
+      "questionNumber": 65,
+      "questionType": "UNKNOWN",
+      "questionText": "There are n stations in a slotted LAN. Each station attempts to transmit with a\nprobability p in each time slot. What is the probability that ONLY one station\ntransmits in a given time slot?",
+      "options": [
+        {
+          "label": "A",
+          "text": "np(-p)™\"! ®) (1-p)* © pi-p)™\". ®)1-0-p™"
+        }
+      ],
+      "rawText": "There are n stations in a slotted LAN. Each station attempts to transmit with a\nprobability p in each time slot. What is the probability that ONLY one station\ntransmits in a given time slot?\n\n(A) np(-p)™\"! ®) (1-p)* © pi-p)™\". ®)1-0-p™"
+    },
+    {
+      "questionNumber": 66,
+      "questionType": "MCQ",
+      "questionText": "In a token ring network the transmission speed is 107 bps and the propagation speed is\n200 metres/ps. The 1-bit delay in this network is equivalent to:",
+      "options": [
+        {
+          "label": "A",
+          "text": "500 metres of cable."
+        },
+        {
+          "label": "B",
+          "text": "200 metres of cable."
+        },
+        {
+          "label": "C",
+          "text": "20 metres of cable."
+        },
+        {
+          "label": "D",
+          "text": "50 metres of cable."
+        }
+      ],
+      "rawText": "In a token ring network the transmission speed is 107 bps and the propagation speed is\n200 metres/ps. The 1-bit delay in this network is equivalent to:\n\n(A) 500 metres of cable.\n(B) 200 metres of cable.\n(C) 20 metres of cable.\n(D) 50 metres of cable."
+    },
+    {
+      "questionNumber": 67,
+      "questionType": "MCQ",
+      "questionText": "The address of a class B host is to be split into subnets with a 6-bit subnet number.\nWhat is the maximum number of subnets and the maximum number of hosts in each\nsubnet?",
+      "options": [
+        {
+          "label": "A",
+          "text": "62 subnets and 262142 hosts."
+        },
+        {
+          "label": "B",
+          "text": "64 subnets and 262142 hosts."
+        },
+        {
+          "label": "C",
+          "text": "62 subnets and 1022 hosts."
+        },
+        {
+          "label": "D",
+          "text": "64 subnets and 1024 hosts."
+        }
+      ],
+      "rawText": "The address of a class B host is to be split into subnets with a 6-bit subnet number.\nWhat is the maximum number of subnets and the maximum number of hosts in each\nsubnet?\n\n(A) 62 subnets and 262142 hosts.\n(B) 64 subnets and 262142 hosts.\n(C) 62 subnets and 1022 hosts.\n(D) 64 subnets and 1024 hosts."
+    },
+    {
+      "questionNumber": 68,
+      "questionType": "MCQ",
+      "questionText": "The message 11001001 is to be transmitted using the CRC polynomial £+1t0\nprotect it from errors. The message that should be transmitted is:",
+      "options": [
+        {
+          "label": "A",
+          "text": "11001001000"
+        },
+        {
+          "label": "B",
+          "text": "11001001011"
+        },
+        {
+          "label": "C",
+          "text": "11001010"
+        },
+        {
+          "label": "D",
+          "text": "110010010011\nCS-16/24"
+        }
+      ],
+      "rawText": "The message 11001001 is to be transmitted using the CRC polynomial £+1t0\nprotect it from errors. The message that should be transmitted is:\n\n(A) 11001001000 (B) 11001001011 (C) 11001010 (D) 110010010011\nCS-16/24"
+    },
+    {
+      "questionNumber": 69,
+      "questionType": "MCQ",
+      "questionText": "The distance between two stations M and N is L kilometres. All frames are K bits\nlong. The propagation delay per kilometre is 7 seconds. Let R bits/second be the\nchannel capacity. Assuming that processing delay is negligible, the minimum\nnumber of bits for the sequence number field in a frame for maximum utilization,\nwhen the sliding window protocol is used, is:\n\n2LR +2K",
+      "options": [
+        {
+          "label": "A",
+          "text": "| log, ————\nof 2852]\n2LIR"
+        },
+        {
+          "label": "B",
+          "text": "| log, ——\nfon 22]\n2LR + K\n©) [1e, ark)\n2LiR+K"
+        },
+        {
+          "label": "D",
+          "text": "| log, ———"
+        },
+        {
+          "label": "D",
+          "text": "[ 0g, 2K ]"
+        }
+      ],
+      "rawText": "The distance between two stations M and N is L kilometres. All frames are K bits\nlong. The propagation delay per kilometre is 7 seconds. Let R bits/second be the\nchannel capacity. Assuming that processing delay is negligible, the minimum\nnumber of bits for the sequence number field in a frame for maximum utilization,\nwhen the sliding window protocol is used, is:\n\n2LR +2K\nA)| log, ————\nof 2852]\n2LIR\nB) | log, ——\nfon 22]\n2LR + K\n©) [1e, ark)\n2LiR+K\nD) | log, ———\nD) [ 0g, 2K ]"
+    },
+    {
+      "questionNumber": 70,
+      "questionType": "MCQ",
+      "questionText": "Match the following:\nP. SMTP 1. Application layer\nQ. BGP 2. Transport layer\nR. TCP 3. Data link layer .\nS PPP 4. Network layer\n5. Physical layer",
+      "options": [
+        {
+          "label": "A",
+          "text": "P-2,Q-1,R-3,S-5"
+        },
+        {
+          "label": "B",
+          "text": "P-1,Q-4,R-2, 8-3"
+        },
+        {
+          "label": "C",
+          "text": "P-1,Q-4,R-2, 8-5"
+        },
+        {
+          "label": "D",
+          "text": "P-2,Q-4,R-1,S-3\nCS-17/24\n\nCommon Data Questions\nCommon Data for Questions 71,72,73:\nConsider the following program segment. Here R1, R2 and R3 are the general purpose\nregisters.\nInstruction Operation Instruction size (no. of words)\nMOV RI, (3000) RI « M[3000] 2\nLOOP: MOV R2,(R3) R2<« M[R3] i\nADD R2,RI R2 «Rl +R2 1\nMOV (R3),R2 M[R3] «R2 1\nINC. R3 R3«R3+1 1\nDEC RI Rl «Rl -1 1\nBNZ LOOP Branch on not zero 2\nHALT Stop 1\nAssume that the content of memory location 3000 is 10 and the content of the register R3 is\n2000. The content of each of the memory locations from 2000 to 2010 is 100. The program is\nloaded from the memory location 1000. All the numbers are in decimal."
+        }
+      ],
+      "rawText": "Match the following:\nP. SMTP 1. Application layer\nQ. BGP 2. Transport layer\nR. TCP 3. Data link layer .\nS PPP 4. Network layer\n5. Physical layer\n(A)P-2,Q-1,R-3,S-5\n(B) P-1,Q-4,R-2, 8-3\n(C)P-1,Q-4,R-2, 8-5\n(D) P-2,Q-4,R-1,S-3\nCS-17/24\n\nCommon Data Questions\nCommon Data for Questions 71,72,73:\nConsider the following program segment. Here R1, R2 and R3 are the general purpose\nregisters.\nInstruction Operation Instruction size (no. of words)\nMOV RI, (3000) RI « M[3000] 2\nLOOP: MOV R2,(R3) R2<« M[R3] i\nADD R2,RI R2 «Rl +R2 1\nMOV (R3),R2 M[R3] «R2 1\nINC. R3 R3«R3+1 1\nDEC RI Rl «Rl -1 1\nBNZ LOOP Branch on not zero 2\nHALT Stop 1\nAssume that the content of memory location 3000 is 10 and the content of the register R3 is\n2000. The content of each of the memory locations from 2000 to 2010 is 100. The program is\nloaded from the memory location 1000. All the numbers are in decimal."
+    },
+    {
+      "questionNumber": 71,
+      "questionType": "UNKNOWN",
+      "questionText": "Assume that the memory is word addressable. The number of memory references for\naccessing the data in executing the program completely is c",
+      "options": [
+        {
+          "label": "A",
+          "text": "10 ®B)11 (©) 20"
+        },
+        {
+          "label": "D",
+          "text": "21"
+        }
+      ],
+      "rawText": "Assume that the memory is word addressable. The number of memory references for\naccessing the data in executing the program completely is c\n(A) 10 ®B)11 (©) 20 D) 21"
+    },
+    {
+      "questionNumber": 72,
+      "questionType": "MCQ",
+      "questionText": "Assume that the memory is word addressable. After the execution of this program, the\ncontent of memory location 2010 is",
+      "options": [
+        {
+          "label": "A",
+          "text": "100"
+        },
+        {
+          "label": "B",
+          "text": "101"
+        },
+        {
+          "label": "C",
+          "text": "102"
+        },
+        {
+          "label": "D",
+          "text": "110"
+        }
+      ],
+      "rawText": "Assume that the memory is word addressable. After the execution of this program, the\ncontent of memory location 2010 is\n(A) 100 (B) 101 (C) 102 (D) 110"
+    },
+    {
+      "questionNumber": 73,
+      "questionType": "MCQ",
+      "questionText": "Assume that the memory is byte addressable and the word size is 32 bits. If an\ninterrupt occurs during the execution of the instruction “INC R3”, what return address\nwill be pushed on to the stack?",
+      "options": [
+        {
+          "label": "A",
+          "text": "1005"
+        },
+        {
+          "label": "B",
+          "text": "1020"
+        },
+        {
+          "label": "C",
+          "text": "1024"
+        },
+        {
+          "label": "D",
+          "text": "1040\nCS-18/24\n1\n\nCommon Data for Questions 74, 75:\nConsider the following Finite State Automaton:\nb b a b\nA A\n—@Q\na"
+        }
+      ],
+      "rawText": "Assume that the memory is byte addressable and the word size is 32 bits. If an\ninterrupt occurs during the execution of the instruction “INC R3”, what return address\nwill be pushed on to the stack?\n(A) 1005 (B) 1020 (C) 1024 (D) 1040\nCS-18/24\n1\n\nCommon Data for Questions 74, 75:\nConsider the following Finite State Automaton:\nb b a b\nA A\n—@Q\na"
+    },
+    {
+      "questionNumber": 74,
+      "questionType": "UNKNOWN",
+      "questionText": "The language accepted by this automaton is given by the regular expression",
+      "options": [
+        {
+          "label": "A",
+          "text": "b'ab’ab’ab’ ®B) (a+ b) (©) b'a(a+b)"
+        },
+        {
+          "label": "D",
+          "text": "b'ab'ab’"
+        }
+      ],
+      "rawText": "The language accepted by this automaton is given by the regular expression\n(A) b'ab’ab’ab’ ®B) (a+ b) (©) b'a(a+b) (D) b'ab'ab’"
+    },
+    {
+      "questionNumber": 75,
+      "questionType": "UNKNOWN",
+      "questionText": "The minimum state automaton equivalent to the above FSA has the following number\nof states\n@1",
+      "options": [
+        {
+          "label": "B",
+          "text": "2 © 3"
+        },
+        {
+          "label": "D",
+          "text": "4\nLinked Answer Questions: Q.76 to Q.85 carry two marks each.\nStatement for Linked Answer Questions 76 & 77:\nTTC hn es Rl SE SR | :\nSi se the letters a,b,c,d,e, f have probabilities —, —, —, —, —, —, respectively.\nis alee 7 Ti CONTR er Alig"
+        }
+      ],
+      "rawText": "The minimum state automaton equivalent to the above FSA has the following number\nof states\n@1 (B)2 © 3 D) 4\nLinked Answer Questions: Q.76 to Q.85 carry two marks each.\nStatement for Linked Answer Questions 76 & 77:\nTTC hn es Rl SE SR | :\nSi se the letters a,b,c,d,e, f have probabilities —, —, —, —, —, —, respectively.\nis alee 7 Ti CONTR er Alig"
+    },
+    {
+      "questionNumber": 76,
+      "questionType": "MCQ",
+      "questionText": "~~ Which of the following is the Huffman code for the lettersa,b,c,d,e, f ?",
+      "options": [
+        {
+          "label": "A",
+          "text": "0,10,110,1110,11110,11111"
+        },
+        {
+          "label": "B",
+          "text": "11,10,011,010,001,000"
+        },
+        {
+          "label": "C",
+          "text": "11,10,01,001,0001,0000"
+        },
+        {
+          "label": "D",
+          "text": "110,100,010,000,001,111"
+        }
+      ],
+      "rawText": "~~ Which of the following is the Huffman code for the lettersa,b,c,d,e, f ?\n(A) 0,10,110,1110,11110,11111\n(B) 11,10,011,010,001,000\n(C) 11,10,01,001,0001,0000\n(D) 110,100,010,000,001,111"
+    },
+    {
+      "questionNumber": 77,
+      "questionType": "UNKNOWN",
+      "questionText": "~~ What is the average length of the correct answer to Q.76?",
+      "options": [
+        {
+          "label": "A",
+          "text": "3"
+        },
+        {
+          "label": "B",
+          "text": "2.1875 (©) 2.25"
+        },
+        {
+          "label": "D",
+          "text": "1.9375\nCS- 19/24\n\nStatement for Linked Answer Questions 78 & 79:\nConsider the CFG with {S, 4, B} as the non-terminal alphabet, {a,b} as the terminal alphabet,\n§ as the start symbol and the following set of production rules:\nS—>aB S—>bA\nBb A—>a\nB—bS A—>aS\nB—aBB A—bAA"
+        }
+      ],
+      "rawText": "~~ What is the average length of the correct answer to Q.76?\n(A)3 (B) 2.1875 (©) 2.25 (D) 1.9375\nCS- 19/24\n\nStatement for Linked Answer Questions 78 & 79:\nConsider the CFG with {S, 4, B} as the non-terminal alphabet, {a,b} as the terminal alphabet,\n§ as the start symbol and the following set of production rules:\nS—>aB S—>bA\nBb A—>a\nB—bS A—>aS\nB—aBB A—bAA"
+    },
+    {
+      "questionNumber": 78,
+      "questionType": "MCQ",
+      "questionText": "Which of the following strings is generated by the grammar?",
+      "options": [
+        {
+          "label": "A",
+          "text": "aaaabb"
+        },
+        {
+          "label": "B",
+          "text": "aabbbb"
+        },
+        {
+          "label": "C",
+          "text": "aabbab"
+        },
+        {
+          "label": "D",
+          "text": "abbbba"
+        }
+      ],
+      "rawText": "Which of the following strings is generated by the grammar?\n(A) aaaabb (B) aabbbb (C) aabbab (D) abbbba"
+    },
+    {
+      "questionNumber": 79,
+      "questionType": "UNKNOWN",
+      "questionText": "For the correct answer string to Q.78, how many derivation trees are there?",
+      "options": [
+        {
+          "label": "A",
+          "text": "1"
+        },
+        {
+          "label": "B",
+          "text": "2 © 3"
+        },
+        {
+          "label": "D",
+          "text": "4\nStatement for Linked Answer Questions 80 & 81:\nConsider a machine with a byte addressable main memory of 2'° bytes. Assume that a direct\nmapped data cache consisting of 32 lines of 64 bytes each is used in the system. A 50 x 50\ntwo-dimensional array of bytes is stored in the main memory starting from memory location\n1100H. Assume that the data cache is initially empty. The complete array is accessed twice.\nAssume that the contents of the data cache do not change in between the two accesses."
+        }
+      ],
+      "rawText": "For the correct answer string to Q.78, how many derivation trees are there?\n(A) 1 (B)2 © 3 D) 4\nStatement for Linked Answer Questions 80 & 81:\nConsider a machine with a byte addressable main memory of 2'° bytes. Assume that a direct\nmapped data cache consisting of 32 lines of 64 bytes each is used in the system. A 50 x 50\ntwo-dimensional array of bytes is stored in the main memory starting from memory location\n1100H. Assume that the data cache is initially empty. The complete array is accessed twice.\nAssume that the contents of the data cache do not change in between the two accesses."
+    },
+    {
+      "questionNumber": 80,
+      "questionType": "MCQ",
+      "questionText": "How many data cache misses will occur in total?",
+      "options": [
+        {
+          "label": "A",
+          "text": "48"
+        },
+        {
+          "label": "B",
+          "text": "50"
+        },
+        {
+          "label": "C",
+          "text": "56"
+        },
+        {
+          "label": "D",
+          "text": "59"
+        }
+      ],
+      "rawText": "How many data cache misses will occur in total?\n(A) 48 (B) 50 (C) 56 (D) 59"
+    },
+    {
+      "questionNumber": 81,
+      "questionType": "MCQ",
+      "questionText": "Which of the following lines of the data cache will be replaced by new blocks in\naccessing the array for the second time?",
+      "options": [
+        {
+          "label": "A",
+          "text": "line 4 to line 11"
+        },
+        {
+          "label": "B",
+          "text": "line 4 to line 12"
+        },
+        {
+          "label": "C",
+          "text": "line 0 to line 7"
+        },
+        {
+          "label": "D",
+          "text": "line 0 to line 8\nStatement for Linked Answer Questions 82 & 83: ;\nA process has been allocated 3 page frames. Assume that none of the pages of the process are\navailable in the memory initially. The process makes the following sequence of page\nreferences (reference string): 1,2, 1,3,7,4,5,6, 3,1"
+        }
+      ],
+      "rawText": "Which of the following lines of the data cache will be replaced by new blocks in\naccessing the array for the second time?\n(A) line 4 to line 11 (B) line 4 to line 12\n(C) line 0 to line 7 (D) line 0 to line 8\nStatement for Linked Answer Questions 82 & 83: ;\nA process has been allocated 3 page frames. Assume that none of the pages of the process are\navailable in the memory initially. The process makes the following sequence of page\nreferences (reference string): 1,2, 1,3,7,4,5,6, 3,1"
+    },
+    {
+      "questionNumber": 82,
+      "questionType": "UNKNOWN",
+      "questionText": "If optimal page replacement policy is used, how many page faults occur for the above\nreference string?\nA7",
+      "options": [
+        {
+          "label": "B",
+          "text": "8 ©)9"
+        },
+        {
+          "label": "D",
+          "text": "10"
+        }
+      ],
+      "rawText": "If optimal page replacement policy is used, how many page faults occur for the above\nreference string?\nA7 (B)8 ©)9 (D) 10"
+    },
+    {
+      "questionNumber": 83,
+      "questionType": "UNKNOWN",
+      "questionText": "Least Recently Used (LRU) page replacement policy is a practical approximation to\noptimal page replacement. For the above reference string, how many more page faults\noccur with LRU than with the optimal page replacement policy?\nAo",
+      "options": [
+        {
+          "label": "B",
+          "text": "1 ©)2"
+        },
+        {
+          "label": "D",
+          "text": "3\nCS -20/24\n\nStatement for Linked Answer Questions 84 & 85:\nSuppose that a robot is placed on the Cartesian plane. At each step it is allowed to move either\none unit up or one unit right, i.e., if it is at (7, j) then it can move to either (i +1, j) or\n(ij +1)."
+        }
+      ],
+      "rawText": "Least Recently Used (LRU) page replacement policy is a practical approximation to\noptimal page replacement. For the above reference string, how many more page faults\noccur with LRU than with the optimal page replacement policy?\nAo B)1 ©)2 D)3\nCS -20/24\n\nStatement for Linked Answer Questions 84 & 85:\nSuppose that a robot is placed on the Cartesian plane. At each step it is allowed to move either\none unit up or one unit right, i.e., if it is at (7, j) then it can move to either (i +1, j) or\n(ij +1)."
+    },
+    {
+      "questionNumber": 84,
+      "questionType": "UNKNOWN",
+      "questionText": "How many distinct paths are there for the robot to reach the point (10,10) starting\nfrom the initial position (0,0)?\n@ (3)",
+      "options": [
+        {
+          "label": "B",
+          "text": "2°\n(© 2°"
+        },
+        {
+          "label": "D",
+          "text": "None of the above"
+        }
+      ],
+      "rawText": "How many distinct paths are there for the robot to reach the point (10,10) starting\nfrom the initial position (0,0)?\n@ (3)\nB) 2°\n(© 2°\n(D)None of the above"
+    },
+    {
+      "questionNumber": 85,
+      "questionType": "UNKNOWN",
+      "questionText": "Suppose that the robot is not allowed to traverse the line segment from (4,4) to (5,4).\nWith this constraint, how many distinct paths are there for the robot to reach ( 10,10)\nstarting from (0,0)?\n(4)2°\n(8)2\"\n©()x(¥) ’\n©)(33)=(3)=(+)\nEND OF THE QUESTION PAPER\nCS-21/24",
+      "options": [],
+      "rawText": "Suppose that the robot is not allowed to traverse the line segment from (4,4) to (5,4).\nWith this constraint, how many distinct paths are there for the robot to reach ( 10,10)\nstarting from (0,0)?\n(4)2°\n(8)2\"\n©()x(¥) ’\n©)(33)=(3)=(+)\nEND OF THE QUESTION PAPER\nCS-21/24"
+    }
+  ]
+}
