@@ -1,0 +1,236 @@
+========== PAGE 1 ==========
+SESSION - 1
+
+========== PAGE 2 ==========
+Graduate Aptitude Test in Engineering  Notations :  Question Paper Name:   CS: COMPUTER SCIENCE AND INFORMATION TECHNOLOGY 7th Feb Shift1  Number of Questions:   65  Total Marks:   100.0  Number of Questions:   10 Section Marks:   15.0  Question Number : 1 Question Type : MCQ  Options :  Question Number : 2 Question Type : MCQ  Options :  Question Number : 3 Question Type : MCQ
+
+========== PAGE 3 ==========
+Options :  Question Number : 4 Question Type : MCQ  Options :  Question Number : 5 Question Type : MCQ  Options :  Question Number : 6 Question Type : MCQ
+
+========== PAGE 4 ==========
+Options :  Question Number : 7 Question Type : MCQ  Options :  Question Number : 8 Question Type : NAT
+
+========== PAGE 5 ==========
+Correct Answer:  32  Question Number : 9 Question Type : MCQ  Options :  Question Number : 10 Question Type : MCQ
+
+========== PAGE 6 ==========
+Options :  Number of Questions:   55 Section Marks:   85.0  Question Number : 11 Question Type : MCQ  Options :  Question Number : 12 Question Type : MCQ  Options :
+
+========== PAGE 7 ==========
+Question Number : 13 Question Type : MCQ  Options :  Question Number : 14 Question Type : MCQ  Options :  Question Number : 15 Question Type : MCQ  Options :
+
+========== PAGE 8 ==========
+Question Number : 16 Question Type : MCQ  Options :  Question Number : 17 Question Type : MCQ  Options :  Question Number : 18 Question Type : MCQ  Options :  Question Number : 19 Question Type : MCQ
+
+========== PAGE 9 ==========
+Options :  Question Number : 20 Question Type : MCQ  Options :  Question Number : 21 Question Type : MCQ  Options :  Question Number : 22 Question Type : MCQ
+
+========== PAGE 10 ==========
+Options :  Question Number : 23 Question Type : MCQ  Options :  Question Number : 24 Question Type : MCQ  Options :  Question Number : 25 Question Type : MCQ  Options :
+
+========== PAGE 11 ==========
+Question Number : 26 Question Type : MCQ  Options :  Question Number : 27 Question Type : MCQ  Options :  Question Number : 28 Question Type : MCQ  Options :  Question Number : 29 Question Type : NAT
+
+========== PAGE 12 ==========
+Correct Answer :  4  Question Number : 30 Question Type : NAT  Correct Answer :  3  Question Number : 31 Question Type : MCQ  Options :  Question Number : 32 Question Type : MCQ  Options :  Question Number : 33 Question Type : NAT
+
+========== PAGE 13 ==========
+Correct Answer :  5  Question Number : 34 Question Type : NAT  Correct Answer :  -5  Question Number : 35 Question Type : MCQ  Options :
+
+========== PAGE 14 ==========
+Question Number : 36 Question Type : NAT  Correct Answer :  160  Question Number : 37 Question Type : MCQ  Options :  Question Number : 38 Question Type : NAT  Correct Answer :
+
+========== PAGE 15 ==========
+5  Question Number : 39 Question Type : NAT  Correct Answer :  0.40 to 0.46  Question Number : 40 Question Type : MCQ  Options :  Question Number : 41 Question Type : NAT  Correct Answer :  0.99  Question Number : 42 Question Type : MCQ
+
+========== PAGE 16 ==========
+Options :  Question Number : 43 Question Type : MCQ  Options :  Question Number : 44 Question Type : NAT
+
+========== PAGE 17 ==========
+Correct Answer :  24  Question Number : 45 Question Type : MCQ  Options :  Question Number : 46 Question Type : MCQ  Options :  Question Number : 47 Question Type : NAT
+
+========== PAGE 18 ==========
+Correct Answer :  8  Question Number : 48 Question Type : NAT  Correct Answer :  4  Question Number : 49 Question Type : NAT  Correct Answer :  1  Question Number : 50 Question Type : MCQ
+
+========== PAGE 19 ==========
+Options :  Question Number : 51 Question Type : MCQ  Options :  Question Number : 52 Question Type : NAT
+
+========== PAGE 20 ==========
+Correct Answer :  12  Question Number : 53 Question Type : MCQ  Options :  Question Number : 54 Question Type : NAT  Correct Answer:  14020  Question Number : 55 Question Type : NAT
+
+========== PAGE 21 ==========
+Correct Answer :  3.2  Question Number : 56 Question Type : NAT  Correct Answer :  10  Question Number : 57 Question Type : MCQ  Options :  Question Number : 58 Question Type : NAT  Correct Answer:
+
+========== PAGE 22 ==========
+-1  Question Number : 59 Question Type : MCQ  Options :  Question Number : 60 Question Type : MCQ  Options :  Question Number : 61 Question Type : NAT
+
+========== PAGE 23 ==========
+Correct Answer :  2  Question Number : 62 Question Type : MCQ  Options :  Question Number : 63 Question Type : NAT
+
+========== PAGE 24 ==========
+Correct Answer :  69  Question Number : 64 Question Type : MCQ  Options :  Question Number : 65 Question Type : MCQ
+
+========== PAGE 25 ==========
+Options :
+
+========== PAGE 26 ==========
+SESSION - 2
+
+========== PAGE 27 ==========
+Graduate Aptitude Test in Engineering  Notations :  Question Paper Name:   CS: COMPUTER SCIENCE AND INFORMATION TECHNOLOGY 7th Feb Shift2  Number of Questions:   65  Total Marks:   100.0  Number of Questions:   10 Section Marks:   15.0  Question Number : 1 Question Type : MCQ  Options :  Question Number : 2 Question Type : MCQ  Options :
+
+========== PAGE 28 ==========
+Question Number : 3 Question Type : MCQ  Options :  Question Number : 4 Question Type : MCQ  Options :  Question Number : 5 Question Type : MCQ  Options :  Question Number : 6 Question Type : MCQ  Options :
+
+========== PAGE 29 ==========
+Question Number : 7 Question Type : MCQ  Options :  Question Number : 8 Question Type : NAT  Correct Answer :  8  Question Number : 9 Question Type : MCQ
+
+========== PAGE 30 ==========
+Options :  Question Number : 10 Question Type : MCQ  Options :  Number of Questions:   55 Section Marks:   85.0  Question Number : 11 Question Type : MCQ
+
+========== PAGE 31 ==========
+Options :  Question Number : 12 Question Type : NAT  Correct Answer:  2048  Question Number : 13 Question Type : MCQ  Options :  Question Number : 14 Question Type : NAT  Correct Answer :  36  Question Number : 15 Question Type : NAT
+
+========== PAGE 32 ==========
+Correct Answer :  6  Question Number : 16 Question Type : MCQ  Options :  Question Number : 17 Question Type : NAT  Correct Answer:  3  Question Number : 18 Question Type : NAT  Correct Answer :  14  Question Number : 19 Question Type : NAT  Correct Answer:  22
+
+========== PAGE 33 ==========
+Question Number : 20 Question Type : MCQ  Options :  Question Number : 21 Question Type : MCQ  Options :  Question Number : 22 Question Type : MCQ  Options :
+
+========== PAGE 34 ==========
+Question Number : 23 Question Type : NAT  Correct Answer :  19  Question Number : 24 Question Type : NAT  Correct Answer :  51  Question Number : 25 Question Type : MCQ  Options :  Question Number : 26 Question Type : MCQ
+
+========== PAGE 35 ==========
+Options :  Question Number : 27 Question Type : MCQ  Options :  Question Number : 28 Question Type : MCQ  Options :
+
+========== PAGE 36 ==========
+Question Number : 29 Question Type : MCQ  Options :  Question Number : 30 Question Type : MCQ  Options :  Question Number : 31 Question Type : MCQ  Options :  Question Number : 32 Question Type : NAT
+
+========== PAGE 37 ==========
+Correct Answer :  5  Question Number : 33 Question Type : MCQ  Options :  Question Number : 34 Question Type : NAT  Correct Answer :  12  Question Number : 35 Question Type : MCQ
+
+========== PAGE 38 ==========
+Options :  Question Number : 36 Question Type : MCQ  Options :  Question Number : 37 Question Type : MCQ
+
+========== PAGE 39 ==========
+Options :  Question Number : 38 Question Type : MCQ  Options :  Question Number : 39 Question Type : MCQ  Options :
+
+========== PAGE 40 ==========
+Question Number : 40 Question Type : MCQ  Options :  Question Number : 41 Question Type : MCQ  Options :  Question Number : 42 Question Type : NAT  Correct Answer :  6.1 to 6.2  Question Number : 43 Question Type : NAT
+
+========== PAGE 41 ==========
+Correct Answer :  36  Question Number : 44 Question Type : MCQ  Options :  Question Number : 45 Question Type : NAT  Correct Answer :  3  Question Number : 46 Question Type : MCQ
+
+========== PAGE 42 ==========
+Options :  Question Number : 47 Question Type : MCQ  Options :  Question Number : 48 Question Type : NAT
+
+========== PAGE 43 ==========
+Correct Answer :  5  Question Number : 49 Question Type : MCQ
+
+========== PAGE 44 ==========
+Options :  Question Number : 50 Question Type : MCQ  Options :
+
+========== PAGE 45 ==========
+Question Number : 51 Question Type : MCQ  Options :  Question Number : 52 Question Type : NAT
+
+========== PAGE 46 ==========
+Correct Answer :  15  Question Number : 53 Question Type : NAT
+
+========== PAGE 47 ==========
+Correct Answer :  13  Question Number : 54 Question Type : MCQ  Options :  Question Number : 55 Question Type : NAT
+
+========== PAGE 48 ==========
+Correct Answer :  1  Question Number : 56 Question Type : MCQ  Options :  Question Number : 57 Question Type : NAT  Correct Answer :  0  Question Number : 58 Question Type : NAT
+
+========== PAGE 49 ==========
+Correct Answer :  36  Question Number : 59 Question Type : NAT  Correct Answer :  0.95  Question Number : 60 Question Type : MCQ  Options :  Question Number : 61 Question Type : MCQ  Options :
+
+========== PAGE 50 ==========
+Question Number : 62 Question Type : MCQ  Options :  Question Number : 63 Question Type : MCQ  Options :  Question Number : 64 Question Type : MCQ  Options :  Question Number : 65 Question Type : NAT
+
+========== PAGE 51 ==========
+Correct Answer:  19.2
+
+========== PAGE 52 ==========
+SESSION - 3
+
+========== PAGE 53 ==========
+Graduate Aptitude Test in Engineering  Notations :  Question Paper Name:   CS: COMPUTER SCIENCE AND INFORMATION TECHNOLOGY 8th Feb Shift1  Number of Questions:   65  Total Marks:   100.0  Number of Questions:   10 Section Marks:   15.0  Question Number : 1 Question Type : MCQ  Options :  Question Number : 2 Question Type : MCQ  Options :  Question Number : 3 Question Type : MCQ
+
+========== PAGE 54 ==========
+Options :  Question Number : 4 Question Type : MCQ  Options :  Question Number : 5 Question Type : MCQ  Options :  Question Number : 6 Question Type : MCQ  Options :
+
+========== PAGE 55 ==========
+Question Number : 7 Question Type : MCQ  Options :  Question Number : 8 Question Type : NAT
+
+========== PAGE 56 ==========
+Correct Answer:  2006  Question Number : 9 Question Type : MCQ  Options :  Question Number : 10 Question Type : MCQ  Options :  Number of Questions:   55 Section Marks:   85.0
+
+========== PAGE 57 ==========
+Question Number : 11 Question Type : MCQ  Options :  Question Number : 12 Question Type : MCQ  Options :  Question Number : 13 Question Type : MCQ  Options :
+
+========== PAGE 58 ==========
+Question Number : 14 Question Type : MCQ  Options :  Question Number : 15 Question Type : MCQ  Options :  Question Number : 16 Question Type : MCQ  Options :
+
+========== PAGE 59 ==========
+Question Number : 17 Question Type : NAT  Correct Answer:  612 to 613  Question Number : 18 Question Type : MCQ  Options :  Question Number : 19 Question Type : MCQ
+
+========== PAGE 60 ==========
+Options :  Question Number : 20 Question Type : MCQ  Options :  Question Number : 21 Question Type : NAT  Correct Answer :  199  Question Number : 22 Question Type : NAT
+
+========== PAGE 61 ==========
+Correct Answer :  80  Question Number : 23 Question Type : MCQ  Options :  Question Number : 24 Question Type : MCQ  Options :  Question Number : 25 Question Type : NAT  Correct Answer :  15  Question Number : 26 Question Type : MCQ
+
+========== PAGE 62 ==========
+Options :  Question Number : 27 Question Type : MCQ  Options :  Question Number : 28 Question Type : MCQ  Options :  Question Number : 29 Question Type : MCQ
+
+========== PAGE 63 ==========
+Options :  Question Number : 30 Question Type : MCQ  Options :  Question Number : 31 Question Type : MCQ
+
+========== PAGE 64 ==========
+Options :  Question Number : 32 Question Type : MCQ  Options :  Question Number : 33 Question Type : NAT
+
+========== PAGE 65 ==========
+Correct Answer :  28  Question Number : 34 Question Type : MCQ  Options :  Question Number : 35 Question Type : MCQ  Options :  Question Number : 36 Question Type : NAT  Correct Answer :  308 to 310  Question Number : 37 Question Type : MCQ
+
+========== PAGE 66 ==========
+Options :  Question Number : 38 Question Type : MCQ  Options :  Question Number : 39 Question Type : NAT  Correct Answer :  50  Question Number : 40 Question Type : MCQ
+
+========== PAGE 67 ==========
+Options :  Question Number : 41 Question Type : MCQ  Options :  Question Number : 42 Question Type : NAT
+
+========== PAGE 68 ==========
+Correct Answer :  230  Question Number : 43 Question Type : NAT  Correct Answer :  140  Question Number : 44 Question Type : MCQ
+
+========== PAGE 69 ==========
+Options :  Question Number : 45 Question Type : MCQ  Options :  Question Number : 46 Question Type : NAT  Correct Answer:  158  Question Number : 47 Question Type : NAT
+
+========== PAGE 70 ==========
+Correct Answer:  8  Question Number : 48 Question Type :NAT  Correct Answer :  3  Question Number : 49 Question Type : MCQ
+
+========== PAGE 71 ==========
+Options :  Question Number : 50 Question Type : MCQ
+
+========== PAGE 72 ==========
+Options :  Question Number : 51 Question Type : MCQ
+
+========== PAGE 73 ==========
+Options :  Question Number : 52 Question Type : MCQ  Options :
+
+========== PAGE 74 ==========
+Question Number : 53 Question Type : NAT  Correct Answer:  10  Question Number : 54 Question Type : MCQ  Options :
+
+========== PAGE 75 ==========
+Question Number : 55 Question Type : NAT  Correct Answer :  995  Question Number : 56 Question Type : NAT  Correct Answer :  1575  Question Number : 57 Question Type : MCQ  Options :  Question Number : 58 Question Type : MCQ
+
+========== PAGE 76 ==========
+Options :  Question Number : 59 Question Type : NAT
+
+========== PAGE 77 ==========
+Correct Answer :  5  Question Number : 60 Question Type : MCQ  Options :  Question Number : 61 Question Type : NAT  Correct Answer :  0.75  Question Number : 62 Question Type : NAT  Correct Answer:  3  Question Number : 63 Question Type : NAT
+
+========== PAGE 78 ==========
+Correct Answer :  0  Question Number : 64 Question Type : MCQ  Options :  Question Number : 65 Question Type : MCQ
+
+========== PAGE 79 ==========
+Options :
