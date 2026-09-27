@@ -14,9 +14,9 @@ type Option = {
 
 type Question = {
   questionNumber: number;
-  questionType: string;
-  questionText: string;
-  options: Option[];
+  questionType?: string;
+  questionText?: string;
+  options?: Option[];
   rawText: string;
 };
 
@@ -32,7 +32,7 @@ type PaperJson = {
 type ValidationIssue = {
   questionNumber?: number;
   code: string;
-  severity: "ERROR" | "WARNING";
+  severity: "ERROR" | "WARNING" | "INFO";
   message: string;
 };
 
@@ -124,8 +124,11 @@ function validateQuestion(question: unknown): QuestionValidationResult {
 
   /*
    * ------------------------------------------------------------
-   * Question number
+   * Mandatory extraction fields
    * ------------------------------------------------------------
+   *
+   * At the current ingestion stage, these are the fields that
+   * must exist for every extracted question.
    */
 
   if (!isPositiveInteger(currentQuestion.questionNumber)) {
@@ -135,57 +138,6 @@ function validateQuestion(question: unknown): QuestionValidationResult {
       message: "Question number is missing or invalid.",
     });
   }
-
-  /*
-   * ------------------------------------------------------------
-   * Question type
-   * ------------------------------------------------------------
-   */
-
-  if (!isNonEmptyString(currentQuestion.questionType)) {
-    issues.push({
-      questionNumber,
-      code: "INVALID_QUESTION_TYPE",
-      severity: "ERROR",
-      message: "Question type is missing.",
-    });
-  } else if (!VALID_QUESTION_TYPES.has(currentQuestion.questionType)) {
-    issues.push({
-      questionNumber,
-      code: "INVALID_QUESTION_TYPE",
-      severity: "ERROR",
-      message: `Invalid question type: ${currentQuestion.questionType}`,
-    });
-  }
-
-  /*
-   * ------------------------------------------------------------
-   * Question text
-   * ------------------------------------------------------------
-   */
-
-  if (!isNonEmptyString(currentQuestion.questionText)) {
-    issues.push({
-      questionNumber,
-      code: "EMPTY_QUESTION_TEXT",
-      severity: "ERROR",
-      message: "Question text is empty.",
-    });
-  } else if (hasPaperInstructionLeak(currentQuestion.questionText)) {
-    issues.push({
-      questionNumber,
-      code: "CONTENT_BOUNDARY",
-      severity: "WARNING",
-      message:
-        "Question text appears to contain paper-level instructions before the actual question.",
-    });
-  }
-
-  /*
-   * ------------------------------------------------------------
-   * Raw text
-   * ------------------------------------------------------------
-   */
 
   if (!isNonEmptyString(currentQuestion.rawText)) {
     issues.push({
@@ -198,20 +150,92 @@ function validateQuestion(question: unknown): QuestionValidationResult {
 
   /*
    * ------------------------------------------------------------
-   * Options
+   * Optional structured fields
+   * ------------------------------------------------------------
+   *
+   * Some existing JSON files currently contain only:
+   *
+   * questionNumber + rawText
+   *
+   * Therefore these fields are NOT mandatory at this stage.
+   */
+
+  const hasQuestionType = currentQuestion.questionType !== undefined;
+
+  const hasQuestionText = currentQuestion.questionText !== undefined;
+
+  const hasOptions = currentQuestion.options !== undefined;
+
+  /*
+   * ------------------------------------------------------------
+   * questionType
    * ------------------------------------------------------------
    */
 
-  const options = Array.isArray(currentQuestion.options) ? currentQuestion.options : [];
+  if (hasQuestionType) {
+    if (!isNonEmptyString(currentQuestion.questionType)) {
+      issues.push({
+        questionNumber,
+        code: "INVALID_QUESTION_TYPE",
+        severity: "ERROR",
+        message: "Question type exists but is empty or invalid.",
+      });
+    } else if (!VALID_QUESTION_TYPES.has(currentQuestion.questionType.toUpperCase())) {
+      issues.push({
+        questionNumber,
+        code: "INVALID_QUESTION_TYPE",
+        severity: "ERROR",
+        message: `Invalid question type: ${currentQuestion.questionType}`,
+      });
+    }
+  }
 
-  if (!Array.isArray(currentQuestion.options)) {
+  /*
+   * ------------------------------------------------------------
+   * questionText
+   * ------------------------------------------------------------
+   */
+
+  if (hasQuestionText) {
+    if (!isNonEmptyString(currentQuestion.questionText)) {
+      issues.push({
+        questionNumber,
+        code: "EMPTY_QUESTION_TEXT",
+        severity: "ERROR",
+        message: "Question text exists but is empty.",
+      });
+    } else if (hasPaperInstructionLeak(currentQuestion.questionText)) {
+      issues.push({
+        questionNumber,
+        code: "CONTENT_BOUNDARY",
+        severity: "WARNING",
+        message:
+          "Question text appears to contain paper-level instructions before the actual question.",
+      });
+    }
+  }
+
+  /*
+   * ------------------------------------------------------------
+   * options
+   * ------------------------------------------------------------
+   */
+
+  if (hasOptions && !Array.isArray(currentQuestion.options)) {
     issues.push({
       questionNumber,
       code: "INVALID_OPTIONS",
       severity: "ERROR",
-      message: "Options field is not an array.",
+      message: "Options field exists but is not an array.",
     });
   }
+
+  const options = Array.isArray(currentQuestion.options) ? currentQuestion.options : [];
+
+  /*
+   * Validate individual option objects only when options
+   * are actually present.
+   */
 
   for (const option of options) {
     if (!option || typeof option !== "object") {
@@ -221,6 +245,7 @@ function validateQuestion(question: unknown): QuestionValidationResult {
         severity: "ERROR",
         message: "An option is not a valid object.",
       });
+
       continue;
     }
 
@@ -247,24 +272,26 @@ function validateQuestion(question: unknown): QuestionValidationResult {
 
   /*
    * ------------------------------------------------------------
-   * Option structure by question type
+   * Structured question-type validation
    * ------------------------------------------------------------
    *
-   * UNKNOWN is intentionally not treated as an error.
-   *
-   * MCQ/MSQ normally have options, but OCR may damage them.
-   * Therefore option-count problems are REVIEW warnings,
-   * not destructive errors.
+   * These checks run ONLY when questionType is explicitly
+   * available.
    */
 
   const questionType = isNonEmptyString(currentQuestion.questionType)
     ? currentQuestion.questionType.toUpperCase()
-    : "UNKNOWN";
-
-  const optionLabels = getOptionLabels(options);
+    : null;
 
   if (questionType === "MCQ" || questionType === "MSQ") {
-    if (options.length === 0) {
+    if (!hasOptions) {
+      issues.push({
+        questionNumber,
+        code: "MISSING_OPTIONS",
+        severity: "WARNING",
+        message: `${questionType} question has no structured options field.`,
+      });
+    } else if (options.length === 0) {
       issues.push({
         questionNumber,
         code: "OPTION_COUNT",
@@ -282,8 +309,25 @@ function validateQuestion(question: unknown): QuestionValidationResult {
   }
 
   /*
-   * Duplicate option labels.
+   * NAT normally does not have options.
+   *
+   * Therefore no option-count validation is performed for NAT.
    */
+
+  /*
+   * UNKNOWN is allowed.
+   *
+   * We deliberately do not treat UNKNOWN as an error because
+   * question-type detection may happen in a later enrichment step.
+   */
+
+  /*
+   * ------------------------------------------------------------
+   * Option labels
+   * ------------------------------------------------------------
+   */
+
+  const optionLabels = getOptionLabels(options);
 
   const uniqueLabels = new Set(optionLabels);
 
@@ -297,7 +341,8 @@ function validateQuestion(question: unknown): QuestionValidationResult {
   }
 
   /*
-   * If four options exist, check whether A/B/C/D are represented.
+   * If a structured MCQ/MSQ has exactly four options,
+   * verify A/B/C/D structure.
    */
 
   if ((questionType === "MCQ" || questionType === "MSQ") && options.length === 4) {
@@ -317,13 +362,20 @@ function validateQuestion(question: unknown): QuestionValidationResult {
 
   /*
    * ------------------------------------------------------------
-   * Question result
+   * Final question status
    * ------------------------------------------------------------
+   *
+   * INFO does not make a question REVIEW.
+   * WARNING/ERROR does.
    */
+
+  const hasErrorOrWarning = issues.some(
+    (issue) => issue.severity === "ERROR" || issue.severity === "WARNING"
+  );
 
   return {
     questionNumber,
-    status: issues.length === 0 ? "PASS" : "REVIEW",
+    status: hasErrorOrWarning ? "REVIEW" : "PASS",
     issues,
   };
 }
@@ -348,7 +400,9 @@ function validateQuestionSequence(
   }
 
   /*
+   * ------------------------------------------------------------
    * Duplicate questions
+   * ------------------------------------------------------------
    */
 
   for (const number of [...duplicates].sort((a, b) => a - b)) {
@@ -361,10 +415,9 @@ function validateQuestionSequence(
   }
 
   /*
+   * ------------------------------------------------------------
    * Missing questions
-   *
-   * If paper-level totalQuestions is available, use it.
-   * Otherwise use the largest detected question number.
+   * ------------------------------------------------------------
    */
 
   const maximumExpected = expectedTotal ?? (numbers.length > 0 ? Math.max(...numbers) : 0);
@@ -383,10 +436,9 @@ function validateQuestionSequence(
   }
 
   /*
-   * Sequence mismatch
-   *
-   * This is a compact summary issue. Missing/duplicate issues above
-   * contain the actual numbers.
+   * ------------------------------------------------------------
+   * Total question count
+   * ------------------------------------------------------------
    */
 
   if (expectedTotal !== null && numbers.length !== expectedTotal) {
@@ -416,6 +468,7 @@ function validatePaper(fileName: string): PaperValidationResult {
 
   try {
     const raw = fs.readFileSync(filePath, "utf8");
+
     parsed = JSON.parse(raw) as PaperJson;
   } catch (error) {
     return {
@@ -465,7 +518,7 @@ function validatePaper(fileName: string): PaperValidationResult {
 
   /*
    * ------------------------------------------------------------
-   * Metadata
+   * Expected question count
    * ------------------------------------------------------------
    */
 
@@ -544,13 +597,17 @@ function printSummary(report: ValidationReport): void {
   console.log("");
 
   console.log(`Files checked : ${report.totalFiles}`);
+
   console.log(`PASS          : ${report.passedFiles}`);
+
   console.log(`REVIEW        : ${report.reviewFiles}`);
+
   console.log("");
 
   for (const paper of report.papers) {
     console.log(
-      `${paper.file.padEnd(32)} ${paper.status.padEnd(6)} ` +
+      `${paper.file.padEnd(32)} ` +
+        `${paper.status.padEnd(6)} ` +
         `questions=${String(paper.totalQuestions).padStart(3)} ` +
         `valid=${String(paper.validQuestions).padStart(3)} ` +
         `review=${String(paper.reviewQuestions).padStart(3)} ` +
@@ -559,7 +616,9 @@ function printSummary(report: ValidationReport): void {
   }
 
   console.log("");
+
   console.log(`Report: ${REPORT_FILE}`);
+
   console.log("");
 }
 
@@ -582,14 +641,20 @@ function main(): void {
 
   const report: ValidationReport = {
     generatedAt: new Date().toISOString(),
+
     directory: QUESTIONS_DIRECTORY,
+
     totalFiles: papers.length,
+
     passedFiles,
+
     reviewFiles,
+
     papers,
   };
 
   writeReport(report);
+
   printSummary(report);
 }
 

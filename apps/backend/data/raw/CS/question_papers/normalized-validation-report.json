@@ -1,0 +1,720 @@
+{
+  "generatedAt": "2026-09-27T08:54:14.004Z",
+  "inputDirectory": "D:\\005 Projects\\gate cs and it pyq acer\\apps\\backend\\data\\raw\\CS\\question_papers\\normalized",
+  "papersChecked": 25,
+  "pass": 14,
+  "review": 11,
+  "papers": [
+    {
+      "sourceFile": "2007_CS_questions.json",
+      "status": "PASS",
+      "totalQuestions": 0,
+      "questionIssues": 0,
+      "warnings": 0,
+      "errors": 0,
+      "issues": [],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {}
+    },
+    {
+      "sourceFile": "2007_questions.json",
+      "status": "REVIEW",
+      "totalQuestions": 85,
+      "questionIssues": 22,
+      "warnings": 22,
+      "errors": 0,
+      "issues": [
+        {
+          "questionNumber": 5,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, D"
+        },
+        {
+          "questionNumber": 8,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, D"
+        },
+        {
+          "questionNumber": 12,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, D"
+        },
+        {
+          "questionNumber": 13,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: B"
+        },
+        {
+          "questionNumber": 15,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: D"
+        },
+        {
+          "questionNumber": 24,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, D"
+        },
+        {
+          "questionNumber": 26,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: D"
+        },
+        {
+          "questionNumber": 31,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, D"
+        },
+        {
+          "questionNumber": 33,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, D"
+        },
+        {
+          "questionNumber": 34,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, C, D"
+        },
+        {
+          "questionNumber": 35,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, D"
+        },
+        {
+          "questionNumber": 40,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: B, D"
+        },
+        {
+          "questionNumber": 47,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, D"
+        },
+        {
+          "questionNumber": 51,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, D"
+        },
+        {
+          "questionNumber": 55,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, C, D"
+        },
+        {
+          "questionNumber": 57,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, D"
+        },
+        {
+          "questionNumber": 63,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, D"
+        },
+        {
+          "questionNumber": 74,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, D"
+        },
+        {
+          "questionNumber": 75,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: B"
+        },
+        {
+          "questionNumber": 77,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, D"
+        },
+        {
+          "questionNumber": 82,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: B, D"
+        },
+        {
+          "questionNumber": 84,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: D"
+        }
+      ],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {
+        "0": 5,
+        "1": 13,
+        "2": 10,
+        "3": 12,
+        "4": 45
+      }
+    },
+    {
+      "sourceFile": "2008_CS_questions.json",
+      "status": "PASS",
+      "totalQuestions": 0,
+      "questionIssues": 0,
+      "warnings": 0,
+      "errors": 0,
+      "issues": [],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {}
+    },
+    {
+      "sourceFile": "2009_CS_questions.json",
+      "status": "PASS",
+      "totalQuestions": 0,
+      "questionIssues": 0,
+      "warnings": 0,
+      "errors": 0,
+      "issues": [],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {}
+    },
+    {
+      "sourceFile": "2010_CS_questions.json",
+      "status": "PASS",
+      "totalQuestions": 0,
+      "questionIssues": 0,
+      "warnings": 0,
+      "errors": 0,
+      "issues": [],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {}
+    },
+    {
+      "sourceFile": "2011_CS_questions.json",
+      "status": "PASS",
+      "totalQuestions": 0,
+      "questionIssues": 0,
+      "warnings": 0,
+      "errors": 0,
+      "issues": [],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {}
+    },
+    {
+      "sourceFile": "2012_CS_questions.json",
+      "status": "REVIEW",
+      "totalQuestions": 65,
+      "questionIssues": 3,
+      "warnings": 3,
+      "errors": 0,
+      "issues": [
+        {
+          "questionNumber": 26,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, C"
+        },
+        {
+          "questionNumber": 36,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, C"
+        },
+        {
+          "questionNumber": 44,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: D, A, B, C, D"
+        }
+      ],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {
+        "2": 2,
+        "4": 62,
+        "5": 1
+      }
+    },
+    {
+      "sourceFile": "2013_CS_questions.json",
+      "status": "REVIEW",
+      "totalQuestions": 65,
+      "questionIssues": 1,
+      "warnings": 1,
+      "errors": 0,
+      "issues": [
+        {
+          "questionNumber": 65,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D"
+        }
+      ],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {
+        "4": 64,
+        "784": 1
+      }
+    },
+    {
+      "sourceFile": "2014_CS_questions.json",
+      "status": "REVIEW",
+      "totalQuestions": 55,
+      "questionIssues": 17,
+      "warnings": 17,
+      "errors": 0,
+      "issues": [
+        {
+          "questionNumber": 10,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D"
+        },
+        {
+          "questionNumber": 11,
+          "code": "SHORT_QUESTION_TEXT",
+          "severity": "WARNING",
+          "message": "Question text is unusually short; it may depend on an image/figure."
+        },
+        {
+          "questionNumber": 13,
+          "code": "SHORT_QUESTION_TEXT",
+          "severity": "WARNING",
+          "message": "Question text is unusually short; it may depend on an image/figure."
+        },
+        {
+          "questionNumber": 13,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, C"
+        },
+        {
+          "questionNumber": 14,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, C"
+        },
+        {
+          "questionNumber": 15,
+          "code": "SHORT_QUESTION_TEXT",
+          "severity": "WARNING",
+          "message": "Question text is unusually short; it may depend on an image/figure."
+        },
+        {
+          "questionNumber": 15,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, C, D, B, C, B, D, D"
+        },
+        {
+          "questionNumber": 22,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: D, A, A, B, C, D"
+        },
+        {
+          "questionNumber": 38,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, C"
+        },
+        {
+          "questionNumber": 45,
+          "code": "SHORT_QUESTION_TEXT",
+          "severity": "WARNING",
+          "message": "Question text is unusually short; it may depend on an image/figure."
+        },
+        {
+          "questionNumber": 45,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, C"
+        },
+        {
+          "questionNumber": 47,
+          "code": "SHORT_QUESTION_TEXT",
+          "severity": "WARNING",
+          "message": "Question text is unusually short; it may depend on an image/figure."
+        },
+        {
+          "questionNumber": 47,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, C, D"
+        },
+        {
+          "questionNumber": 47,
+          "code": "EMPTY_OPTION_TEXT",
+          "severity": "WARNING",
+          "message": "Option D has empty text."
+        },
+        {
+          "questionNumber": 48,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: B, C, D"
+        },
+        {
+          "questionNumber": 55,
+          "code": "OCR_CONTENT_SUSPECT",
+          "severity": "WARNING",
+          "message": "Question contains characters commonly associated with OCR/encoding corruption."
+        },
+        {
+          "questionNumber": 55,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, C, A, C, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, C, A, C, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, C, A, A, B, B, C, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D"
+        }
+      ],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {
+        "0": 17,
+        "1": 2,
+        "2": 4,
+        "3": 2,
+        "4": 26,
+        "6": 1,
+        "9": 1,
+        "20": 1,
+        "344": 1
+      }
+    },
+    {
+      "sourceFile": "2015_CS_questions.json",
+      "status": "PASS",
+      "totalQuestions": 0,
+      "questionIssues": 0,
+      "warnings": 0,
+      "errors": 0,
+      "issues": [],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {}
+    },
+    {
+      "sourceFile": "2016_CS_questions.json",
+      "status": "REVIEW",
+      "totalQuestions": 55,
+      "questionIssues": 2,
+      "warnings": 2,
+      "errors": 0,
+      "issues": [
+        {
+          "questionNumber": 10,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D"
+        },
+        {
+          "questionNumber": 55,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D"
+        }
+      ],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {
+        "0": 18,
+        "4": 35,
+        "16": 1,
+        "152": 1
+      }
+    },
+    {
+      "sourceFile": "2017_CS1_questions.json",
+      "status": "PASS",
+      "totalQuestions": 0,
+      "questionIssues": 0,
+      "warnings": 0,
+      "errors": 0,
+      "issues": [],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {}
+    },
+    {
+      "sourceFile": "2017_CS2_questions.json",
+      "status": "PASS",
+      "totalQuestions": 0,
+      "questionIssues": 0,
+      "warnings": 0,
+      "errors": 0,
+      "issues": [],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {}
+    },
+    {
+      "sourceFile": "2018_CS_questions.json",
+      "status": "REVIEW",
+      "totalQuestions": 55,
+      "questionIssues": 2,
+      "warnings": 2,
+      "errors": 0,
+      "issues": [
+        {
+          "questionNumber": 10,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D, A, B, C, D"
+        },
+        {
+          "questionNumber": 44,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: D"
+        }
+      ],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {
+        "0": 23,
+        "1": 1,
+        "4": 30,
+        "44": 1
+      }
+    },
+    {
+      "sourceFile": "2019_CS_questions.json",
+      "status": "PASS",
+      "totalQuestions": 0,
+      "questionIssues": 0,
+      "warnings": 0,
+      "errors": 0,
+      "issues": [],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {}
+    },
+    {
+      "sourceFile": "2020_CS_questions.json",
+      "status": "PASS",
+      "totalQuestions": 0,
+      "questionIssues": 0,
+      "warnings": 0,
+      "errors": 0,
+      "issues": [],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {}
+    },
+    {
+      "sourceFile": "2021_CS_questions.json",
+      "status": "PASS",
+      "totalQuestions": 0,
+      "questionIssues": 0,
+      "warnings": 0,
+      "errors": 0,
+      "issues": [],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {}
+    },
+    {
+      "sourceFile": "2022_CS_questions.json",
+      "status": "REVIEW",
+      "totalQuestions": 65,
+      "questionIssues": 1,
+      "warnings": 1,
+      "errors": 0,
+      "issues": [
+        {
+          "questionNumber": 5,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, C"
+        }
+      ],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {
+        "0": 18,
+        "2": 1,
+        "4": 46
+      }
+    },
+    {
+      "sourceFile": "2023_CS_questions.json",
+      "status": "REVIEW",
+      "totalQuestions": 10,
+      "questionIssues": 1,
+      "warnings": 1,
+      "errors": 0,
+      "issues": [
+        {
+          "questionNumber": 10,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, C, D, A, B, C, D"
+        }
+      ],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {
+        "4": 9,
+        "8": 1
+      }
+    },
+    {
+      "sourceFile": "2024_CS1_questions.json",
+      "status": "PASS",
+      "totalQuestions": 65,
+      "questionIssues": 0,
+      "warnings": 0,
+      "errors": 0,
+      "issues": [],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {
+        "0": 16,
+        "4": 49
+      }
+    },
+    {
+      "sourceFile": "2024_CS2_questions.json",
+      "status": "PASS",
+      "totalQuestions": 65,
+      "questionIssues": 0,
+      "warnings": 0,
+      "errors": 0,
+      "issues": [],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {
+        "0": 15,
+        "4": 50
+      }
+    },
+    {
+      "sourceFile": "2025_CS1_questions.json",
+      "status": "REVIEW",
+      "totalQuestions": 65,
+      "questionIssues": 2,
+      "warnings": 2,
+      "errors": 0,
+      "issues": [
+        {
+          "questionNumber": 9,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, C"
+        },
+        {
+          "questionNumber": 16,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, C, A, B, C, B, B, C, C, B, C, D, B, C"
+        }
+      ],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {
+        "0": 22,
+        "2": 2,
+        "4": 40,
+        "15": 1
+      }
+    },
+    {
+      "sourceFile": "2025_CS2_questions.json",
+      "status": "REVIEW",
+      "totalQuestions": 65,
+      "questionIssues": 3,
+      "warnings": 3,
+      "errors": 0,
+      "issues": [
+        {
+          "questionNumber": 4,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, C"
+        },
+        {
+          "questionNumber": 17,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, A, A, B, A, A, B, A, B, B"
+        },
+        {
+          "questionNumber": 30,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, B, C, A, A, B, C, B, A, C, B, C, A, A, C, B"
+        }
+      ],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {
+        "0": 15,
+        "2": 1,
+        "4": 47,
+        "11": 1,
+        "16": 1
+      }
+    },
+    {
+      "sourceFile": "2026_CS1_questions.json",
+      "status": "REVIEW",
+      "totalQuestions": 65,
+      "questionIssues": 2,
+      "warnings": 2,
+      "errors": 0,
+      "issues": [
+        {
+          "questionNumber": 2,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, C"
+        },
+        {
+          "questionNumber": 64,
+          "code": "OPTION_SEQUENCE",
+          "severity": "WARNING",
+          "message": "Option labels are not a clean A-B-C-D sequence: A, C"
+        }
+      ],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {
+        "0": 12,
+        "2": 2,
+        "4": 51
+      }
+    },
+    {
+      "sourceFile": "2026_CS2_questions.json",
+      "status": "PASS",
+      "totalQuestions": 65,
+      "questionIssues": 0,
+      "warnings": 0,
+      "errors": 0,
+      "issues": [],
+      "missingQuestionNumbers": [],
+      "duplicateQuestionNumbers": [],
+      "optionDistribution": {
+        "0": 19,
+        "4": 46
+      }
+    }
+  ]
+}

@@ -1,0 +1,1298 @@
+{
+  "sourceFile": "2024_CS1_questions.json",
+  "year": 2024,
+  "paper": "CS",
+  "exam": "GATE",
+  "subject": "Computer Science and Information Technology",
+  "totalQuestions": 65,
+  "questions": [
+    {
+      "questionNumber": 1,
+      "questionType": "UNKNOWN",
+      "questionText": "If ‘→’ denotes increasing order of intensity, then the meaning of the words [dry → arid → parched] is analogous to [diet → fast → ________ ]. Which one of the given options is appropriate to fill the blank?",
+      "options": [
+        {
+          "label": "A",
+          "text": "starve"
+        },
+        {
+          "label": "B",
+          "text": "reject"
+        },
+        {
+          "label": "C",
+          "text": "feast"
+        },
+        {
+          "label": "D",
+          "text": "deny"
+        }
+      ],
+      "rawText": "If ‘→’ denotes increasing order of intensity, then the meaning of the words  [dry → arid → parched] is analogous to [diet → fast → ________ ].  Which one of the given options is appropriate to fill the blank?  (A)   starve  (B)   reject  (C)   feast  (D)   deny"
+    },
+    {
+      "questionNumber": 2,
+      "questionType": "UNKNOWN",
+      "questionText": "If two distinct non-zero real variables 𝑥 and 𝑦 are such that (𝑥 + 𝑦) is proportional to (𝑥 − 𝑦) then the value of 𝑥 𝑦",
+      "options": [
+        {
+          "label": "A",
+          "text": "depends on 𝑥𝑦"
+        },
+        {
+          "label": "B",
+          "text": "depends only on 𝑥 and not on 𝑦"
+        },
+        {
+          "label": "C",
+          "text": "depends only on 𝑦 and not on 𝑥"
+        },
+        {
+          "label": "D",
+          "text": "is a constant\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "If two distinct non-zero real variables   𝑥   and   𝑦   are such that   (𝑥 + 𝑦)   is proportional to   (𝑥 − 𝑦)   then the value of   𝑥 𝑦  (A)   depends on   𝑥𝑦  (B)   depends only on   𝑥   and not on   𝑦  (C)   depends only on   𝑦   and not on   𝑥  (D)   is a constant\n\nComputer Science and Information Technology Set 1 (CS1)  Page   2   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 3,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the following sample of numbers: 9, 18, 11, 14, 15, 17, 10, 69, 11, 13 The median of the sample is",
+      "options": [
+        {
+          "label": "A",
+          "text": "13.5"
+        },
+        {
+          "label": "B",
+          "text": "14"
+        },
+        {
+          "label": "C",
+          "text": "11"
+        },
+        {
+          "label": "D",
+          "text": "18.7"
+        }
+      ],
+      "rawText": "Consider the following sample of numbers:  9, 18, 11, 14, 15, 17, 10, 69, 11, 13  The median of the sample is  (A)   13.5  (B)   14  (C)   11  (D)   18.7"
+    },
+    {
+      "questionNumber": 4,
+      "questionType": "UNKNOWN",
+      "questionText": "The number of coins of ₹1, ₹5, and ₹10 denominations that a person has are in the ratio 5:3:13. Of the total amount, the percentage of money in ₹5 coins is",
+      "options": [
+        {
+          "label": "A",
+          "text": "21%"
+        },
+        {
+          "label": "B",
+          "text": "14 2 7 %"
+        },
+        {
+          "label": "C",
+          "text": "10%"
+        },
+        {
+          "label": "D",
+          "text": "30%\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "The number of coins of ₹1, ₹5, and ₹10 denominations that a person has are in the ratio 5:3:13. Of the total amount, the percentage of money in ₹5 coins is  (A)   21%  (B)   14   2 7 %  (C)   10%  (D)   30%\n\nComputer Science and Information Technology Set 1 (CS1)  Page   3   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 5,
+      "questionType": "UNKNOWN",
+      "questionText": "For positive non-zero real variables 𝑝 and 𝑞 , if log (𝑝 2 + 𝑞 2 ) = log 𝑝 + log 𝑞 + 2 log 3 , then, the value of 𝑝 4 +𝑞 4 𝑝 2 𝑞 2 is",
+      "options": [
+        {
+          "label": "A",
+          "text": "79"
+        },
+        {
+          "label": "B",
+          "text": "81"
+        },
+        {
+          "label": "C",
+          "text": "9"
+        },
+        {
+          "label": "D",
+          "text": "83\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "For positive non-zero real variables   𝑝   and   𝑞 , if  log   (𝑝 2   + 𝑞 2 ) =   log   𝑝 +   log   𝑞 + 2   log   3 ,  then, the value of   𝑝 4 +𝑞 4  𝑝 2 𝑞 2   is  (A)   79  (B)   81  (C)   9  (D)   83\n\nComputer Science and Information Technology Set 1 (CS1)  Page   4   of   36  Organizing Institute: IISc Bengaluru  Q.6 – Q.10 Carry TWO marks Each"
+    },
+    {
+      "questionNumber": 6,
+      "questionType": "UNKNOWN",
+      "questionText": "In the given text, the blanks are numbered (i) − (iv). Select the best match for all the blanks. Steve was advised to keep his head (i) before heading (ii) to bat; for, while he had a head (iii) batting, he could only do so with a cool head s (iv) his shoulders.",
+      "options": [
+        {
+          "label": "A",
+          "text": "(i) down (ii) down (iii) on (iv) for"
+        },
+        {
+          "label": "B",
+          "text": "(i) on (ii) down (iii) for (iv) on"
+        },
+        {
+          "label": "C",
+          "text": "(i) down (ii) out (iii) for (iv) on"
+        },
+        {
+          "label": "D",
+          "text": "(i) on (ii) out (iii) on (iv) for\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "In the given text, the blanks are numbered (i) − (iv). Select the best match for all the blanks.  Steve was advised to keep his head   (i)   before heading   (ii)   to bat; for, while he had a head   (iii)   batting, he could only do so with a cool head s   (iv)   his shoulders.  (A)   (i) down   (ii) down   (iii) on   (iv) for  (B)   (i) on   (ii) down   (iii) for   (iv) on  (C)   (i) down   (ii) out   (iii) for   (iv) on  (D)   (i) on   (ii) out   (iii) on   (iv) for\n\nComputer Science and Information Technology Set 1 (CS1)  Page   5   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 7,
+      "questionType": "UNKNOWN",
+      "questionText": "A rectangular paper sheet of dimensions 54 cm × 4 cm is taken. The two longer edges of the sheet are joined together to create a cylindrical tube. A cube whose surface area is equal to the area of the sheet is also taken. Then, the ratio of the volume of the cylindrical tube to the volume of the cube is",
+      "options": [
+        {
+          "label": "A",
+          "text": "1/π"
+        },
+        {
+          "label": "B",
+          "text": "2/π"
+        },
+        {
+          "label": "C",
+          "text": "3/π"
+        },
+        {
+          "label": "D",
+          "text": "4/π\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "A rectangular paper sheet of dimensions 54 cm   ×   4 cm is taken. The two longer edges of the sheet are joined together to create a cylindrical tube. A cube whose surface area is equal to the area of the sheet is also taken.  Then, the ratio of the volume of the cylindrical tube to the volume of the cube is  (A)   1/π  (B)   2/π  (C)   3/π  (D)   4/π\n\nComputer Science and Information Technology Set 1 (CS1)  Page   6   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 8,
+      "questionType": "UNKNOWN",
+      "questionText": "The pie chart presents the percentage contribution of different macronutrients to a typical 2,000 kcal diet of a person. The typical energy density (kcal/g) of these macronutrients is given in the table. Macronutrient Energy density (kcal/g) Carbohydrates 4 Proteins 4 Unsaturated fat 9 Saturated fat 9 Trans fat 9 The total fat (all three types), in grams, this person consumes is",
+      "options": [
+        {
+          "label": "A",
+          "text": "44.4"
+        },
+        {
+          "label": "B",
+          "text": "77.8"
+        },
+        {
+          "label": "C",
+          "text": "100"
+        },
+        {
+          "label": "D",
+          "text": "3,600 Carbohydrates 35% Proteins 20% Unsaturated fat 20% Saturated fat 20% Trans fat 5% Macronutrient energy contribution\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "The pie chart presents the percentage contribution of different macronutrients to a typical 2,000 kcal diet of a person.  The typical energy density (kcal/g) of these macronutrients is given in the table.  Macronutrient   Energy density (kcal/g)  Carbohydrates   4  Proteins   4  Unsaturated fat   9  Saturated fat   9  Trans fat   9  The total fat (all three types), in grams, this person consumes is  (A)   44.4  (B)   77.8  (C)   100  (D)   3,600  Carbohydrates  35%  Proteins  20%  Unsaturated fat  20%  Saturated fat  20%  Trans  fat  5%  Macronutrient energy contribution\n\nComputer Science and Information Technology Set 1 (CS1)  Page   7   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 9,
+      "questionType": "UNKNOWN",
+      "questionText": "A rectangular paper of 20 cm × 8 cm is folded 3 times. Each fold is made along the line of symmetry, which is perpendicular to its long edge. The perimeter of the final folded sheet (in cm) is",
+      "options": [
+        {
+          "label": "A",
+          "text": "18"
+        },
+        {
+          "label": "B",
+          "text": "24"
+        },
+        {
+          "label": "C",
+          "text": "20"
+        },
+        {
+          "label": "D",
+          "text": "21"
+        }
+      ],
+      "rawText": "A rectangular paper of 20 cm   ×   8 cm is folded 3 times. Each fold is made along the line of symmetry, which is perpendicular to its long edge. The perimeter of the final folded sheet (in cm) is  (A)   18  (B)   24  (C)   20  (D)   21"
+    },
+    {
+      "questionNumber": 10,
+      "questionType": "UNKNOWN",
+      "questionText": "The least number of squares to be added in the figure to make AB a line of symmetry is",
+      "options": [
+        {
+          "label": "A",
+          "text": "6"
+        },
+        {
+          "label": "B",
+          "text": "4"
+        },
+        {
+          "label": "C",
+          "text": "5"
+        },
+        {
+          "label": "D",
+          "text": "7\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "The least number of squares to be added in the figure to make   AB   a line of symmetry is  (A)   6  (B)   4  (C)   5  (D)   7\n\nComputer Science and Information Technology Set 1 (CS1)  Page   8   of   36  Organizing Institute: IISc Bengaluru  Q.11 – Q.35 Carry ONE mark Each"
+    },
+    {
+      "questionNumber": 11,
+      "questionType": "UNKNOWN",
+      "questionText": "Let 𝑓: ℝ → ℝ be a function such that 𝑓(𝑥) = max{𝑥, 𝑥 3 } , 𝑥 ∈ ℝ , where ℝ is the set of all real numbers. The set of all points where 𝑓(𝑥) is NOT differentiable is",
+      "options": [
+        {
+          "label": "A",
+          "text": "{−1, 1, 2}"
+        },
+        {
+          "label": "B",
+          "text": "{−2, −1, 1}"
+        },
+        {
+          "label": "C",
+          "text": "{0, 1}"
+        },
+        {
+          "label": "D",
+          "text": "{−1, 0, 1}"
+        }
+      ],
+      "rawText": "Let   𝑓: ℝ → ℝ   be a function such that   𝑓(𝑥) = max{𝑥, 𝑥 3 } ,   𝑥 ∈ ℝ ,   where   ℝ   is the set   of   all   real   numbers.   The   set   of   all   points   where   𝑓(𝑥)   is NOT differentiable is  (A)   {−1, 1, 2}  (B)   {−2, −1, 1}  (C)   {0, 1}  (D)   {−1, 0, 1}"
+    },
+    {
+      "questionNumber": 12,
+      "questionType": "UNKNOWN",
+      "questionText": "The product of all eigenvalues of the matrix [ 1 2 3 4 5 6 7 8 9 ] is",
+      "options": [
+        {
+          "label": "A",
+          "text": "− 1"
+        },
+        {
+          "label": "B",
+          "text": "0"
+        },
+        {
+          "label": "C",
+          "text": "1"
+        },
+        {
+          "label": "D",
+          "text": "2\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "The product of all eigenvalues of the matrix   [ 1   2   3 4   5   6 7   8   9 ]   is  (A)   − 1  (B)   0  (C)   1  (D)   2\n\nComputer Science and Information Technology Set 1 (CS1)  Page   9   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 13,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider a system that uses 5 bits for representing signed integers in 2’s complement format. In this system, two integers 𝐴 and 𝐵 are represented as 𝐴 =01010 and 𝐵 =11010. Which one of the following operations will result in either an arithmetic overflow or an arithmetic underflow?",
+      "options": [
+        {
+          "label": "A",
+          "text": "𝐴 + 𝐵"
+        },
+        {
+          "label": "B",
+          "text": "𝐴 − 𝐵"
+        },
+        {
+          "label": "C",
+          "text": "𝐵 − 𝐴"
+        },
+        {
+          "label": "D",
+          "text": "2 ∗ 𝐵"
+        }
+      ],
+      "rawText": "Consider a system that uses 5 bits for representing signed integers in 2’s complement format. In this system, two integers   𝐴   and   𝐵   are represented as   𝐴 =01010 and  𝐵 =11010. Which one of the following operations will result in either an arithmetic overflow or an arithmetic underflow?  (A)   𝐴 + 𝐵  (B)   𝐴 − 𝐵  (C)   𝐵 − 𝐴  (D)   2 ∗ 𝐵"
+    },
+    {
+      "questionNumber": 14,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider a permutation sampled uniformly at random from the set of all permutations of {1, 2, 3, ⋯ , 𝑛} for some 𝑛 ≥ 4 . Let 𝑋 be the event that 1 occurs before 2 in the permutation, and 𝑌 the event that 3 occurs before 4. Which one of the following statements is TRUE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "The events 𝑋 and 𝑌 are mutually exclusive"
+        },
+        {
+          "label": "B",
+          "text": "The events 𝑋 and 𝑌 are independent"
+        },
+        {
+          "label": "C",
+          "text": "Either event 𝑋 or 𝑌 must occur"
+        },
+        {
+          "label": "D",
+          "text": "Event 𝑋 is more likely than event 𝑌\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Consider   a   permutation   sampled   uniformly   at   random   from   the   set   of   all permutations of   {1, 2, 3, ⋯ , 𝑛}   for some   𝑛 ≥ 4 . Let   𝑋   be the event that 1 occurs before 2 in the permutation, and   𝑌   the event that 3 occurs before 4. Which one of the following statements is TRUE?  (A)   The events   𝑋   and   𝑌   are mutually exclusive  (B)   The events   𝑋   and   𝑌   are independent  (C)   Either event   𝑋   or   𝑌   must occur  (D)   Event   𝑋   is more likely than event   𝑌\n\nComputer Science and Information Technology Set 1 (CS1)  Page   10   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 15,
+      "questionType": "UNKNOWN",
+      "questionText": "Which one of the following statements is FALSE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "In the cycle stealing mode of DMA, one word of data is transferred between an I/O device and main memory in a stolen cycle"
+        },
+        {
+          "label": "B",
+          "text": "For bulk data transfer, the burst mode of DMA has a higher throughput than the cycle stealing mode"
+        },
+        {
+          "label": "C",
+          "text": "Programmed I/O mechanism has a better CPU utilization than the interrupt driven I/O mechanism"
+        },
+        {
+          "label": "D",
+          "text": "The CPU can start executing an interrupt service routine faster with vectored interrupts than with non-vectored interrupts\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Which one of the following statements is FALSE?  (A)   In the cycle stealing mode of DMA, one word of data is transferred between an I/O device and main memory in a stolen cycle  (B)   For bulk data transfer, the burst mode of DMA has a higher throughput than the cycle stealing mode  (C)   Programmed I/O mechanism has a better CPU utilization than the interrupt driven I/O mechanism  (D)   The CPU can start executing an interrupt service routine faster with vectored interrupts than with non-vectored interrupts\n\nComputer Science and Information Technology Set 1 (CS1)  Page   11   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 16,
+      "questionType": "UNKNOWN",
+      "questionText": "A user starts browsing a webpage hosted at a remote server. The browser opens a single TCP connection to fetch the entire webpage from the server. The webpage consists of a top-level index page with multiple embedded image objects. Assume that all caches (e.g., DNS cache, browser cache) are all initially empty. The following packets leave the user’s computer in some order. (i) HTTP GET request for the index page (ii) DNS request to resolve the web server’s name to its IP address (iii) HTTP GET request for an image object (iv) TCP SYN to open a connection to the web server Which one of the following is the CORRECT chronological order (earliest in time to latest) of the packets leaving the computer ?",
+      "options": [
+        {
+          "label": "A",
+          "text": "(iv), (ii), (iii), (i)"
+        },
+        {
+          "label": "B",
+          "text": "(ii), (iv), (iii), (i)"
+        },
+        {
+          "label": "C",
+          "text": "(ii), (iv), (i), (iii)"
+        },
+        {
+          "label": "D",
+          "text": "(iv), (ii), (i), (iii)"
+        }
+      ],
+      "rawText": "A user starts browsing a webpage hosted at a remote server. The browser opens a single TCP connection to fetch the entire webpage from the server. The webpage consists of a top-level index page with multiple embedded image objects. Assume that all caches (e.g., DNS cache, browser cache) are all initially empty. The following packets leave the user’s computer in some order.  (i)   HTTP GET request for the index page  (ii)   DNS request to resolve the web server’s name to its IP address  (iii)   HTTP GET request for an image object  (iv)   TCP SYN to open a connection to the web server  Which one of the following is the CORRECT chronological order (earliest in time to latest) of the packets leaving the computer ?  (A)   (iv), (ii), (iii), (i)  (B)   (ii), (iv), (iii), (i)  (C)   (ii), (iv), (i), (iii)  (D)   (iv), (ii), (i), (iii)"
+    },
+    {
+      "questionNumber": 17,
+      "questionType": "UNKNOWN",
+      "questionText": "Given an integer array of size N , we want to check if the array is sorted (in either ascending or descending order). An algorithm solves this problem by making a single pass through the array and comparing each element of the array only with its adjacent elements. The worst-case time complexity of this algorithm is",
+      "options": [
+        {
+          "label": "A",
+          "text": "both Ο(𝑁) and Ω(𝑁)"
+        },
+        {
+          "label": "B",
+          "text": "Ο(𝑁) but not Ω(𝑁)"
+        },
+        {
+          "label": "C",
+          "text": "Ω(𝑁) but not Ο(𝑁)"
+        },
+        {
+          "label": "D",
+          "text": "neither Ο(𝑁) nor Ω(𝑁)\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Given an integer array of size   N , we want to check if the array is sorted (in either ascending or descending order). An algorithm solves this problem by making a single pass through the array and comparing each element of the array only with its adjacent elements. The worst-case time complexity of this algorithm is  (A)   both   Ο(𝑁)   and   Ω(𝑁)  (B)   Ο(𝑁)   but not   Ω(𝑁)  (C)   Ω(𝑁)   but not   Ο(𝑁)  (D)   neither   Ο(𝑁)   nor   Ω(𝑁)\n\nComputer Science and Information Technology Set 1 (CS1)  Page   12   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 18,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the following C program: #include <stdio.h> int main(){ int a = 6; int b = 0; while(a < 10) { a = a / 12 + 1; a += b;} printf( ”%d”, a); return 0;} Which one of the following statements is CORRECT?",
+      "options": [
+        {
+          "label": "A",
+          "text": "The program prints 9 as output"
+        },
+        {
+          "label": "B",
+          "text": "The program prints 10 as output"
+        },
+        {
+          "label": "C",
+          "text": "The program gets stuck in an infinite loop"
+        },
+        {
+          "label": "D",
+          "text": "The program prints 6 as output\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Consider the following C program:  #include   <stdio.h>  int   main(){  int   a   =   6;  int   b   =   0;  while(a   <   10)   {  a   =   a   /   12   +   1;  a   +=   b;}  printf( ”%d”,   a);  return   0;}  Which one of the following statements is CORRECT?  (A)   The program prints   9   as output  (B)   The program prints   10   as output  (C)   The program gets stuck in an infinite loop  (D)   The program prints   6   as output\n\nComputer Science and Information Technology Set 1 (CS1)  Page   13   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 19,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the following C program: #include <stdio.h> void fX(); int main(){ fX(); return 0;} void fX(){ char a; if((a=getchar()) != ’ \\ n’) fX(); if(a != ’ \\ n’) putchar(a);} Assume that the input to the program from the command line is 1234 followed by a newline character. Which one of the following statements is CORRECT?",
+      "options": [
+        {
+          "label": "A",
+          "text": "The program will not terminate"
+        },
+        {
+          "label": "B",
+          "text": "The program will terminate with no output"
+        },
+        {
+          "label": "C",
+          "text": "The program will terminate with 4321 as output"
+        },
+        {
+          "label": "D",
+          "text": "The program will terminate with 1234 as output\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Consider the following C program:  #include   <stdio.h>  void   fX();  int   main(){  fX();  return   0;}  void   fX(){  char   a;  if((a=getchar())   !=   ’ \\ n’)  fX();  if(a   !=   ’ \\ n’)  putchar(a);}  Assume that the input to the program from the command line is   1234   followed by a newline character. Which one of the following statements is CORRECT?  (A)   The program will not terminate  (B)   The program will terminate with no output  (C)   The program will terminate with   4321   as output  (D)   The program will terminate with   1234   as output\n\nComputer Science and Information Technology Set 1 (CS1)  Page   14   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 20,
+      "questionType": "UNKNOWN",
+      "questionText": "Let S be the specification: \"Instructors teach courses. Students register for courses. Courses are allocated classrooms. Instructors guide students.\" Which one of the following ER diagrams CORRECTLY represents S?",
+      "options": [
+        {
+          "label": "A",
+          "text": "(i)"
+        },
+        {
+          "label": "B",
+          "text": "(ii)"
+        },
+        {
+          "label": "C",
+          "text": "(iii)"
+        },
+        {
+          "label": "D",
+          "text": "(iv)\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Let S be the specification: \"Instructors teach courses. Students register for courses. Courses are allocated classrooms. Instructors guide students.\" Which one of the following ER diagrams CORRECTLY represents S?  (A)   (i)  (B)   (ii)  (C)   (iii)  (D)   (iv)\n\nComputer Science and Information Technology Set 1 (CS1)  Page   15   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 21,
+      "questionType": "UNKNOWN",
+      "questionText": "In a B+ tree, the requirement of at least half-full (50%) node occupancy is relaxed for which one of the following cases?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Only the root node"
+        },
+        {
+          "label": "B",
+          "text": "All leaf nodes"
+        },
+        {
+          "label": "C",
+          "text": "All internal nodes"
+        },
+        {
+          "label": "D",
+          "text": "Only the leftmost leaf node"
+        }
+      ],
+      "rawText": "In a B+ tree, the requirement of at least half-full (50%) node occupancy is relaxed for which one of the following cases?  (A)   Only the root node  (B)   All leaf nodes  (C)   All internal nodes  (D)   Only the leftmost leaf node"
+    },
+    {
+      "questionNumber": 22,
+      "questionType": "UNKNOWN",
+      "questionText": "Which of the following statements about a relation R in first normal form (1NF) is/are TRUE ?",
+      "options": [
+        {
+          "label": "A",
+          "text": "R can have a multi-attribute key"
+        },
+        {
+          "label": "B",
+          "text": "R cannot have a foreign key"
+        },
+        {
+          "label": "C",
+          "text": "R cannot have a composite attribute"
+        },
+        {
+          "label": "D",
+          "text": "R cannot have more than one candidate key\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Which of the following statements about a relation   R   in first normal form (1NF) is/are TRUE ?  (A)   R   can have a multi-attribute key  (B)   R   cannot have a foreign key  (C)   R   cannot have a composite attribute  (D)   R   cannot have more than one candidate key\n\nComputer Science and Information Technology Set 1 (CS1)  Page   16   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 23,
+      "questionType": "UNKNOWN",
+      "questionText": "Let 𝐿 1 , 𝐿 2 be two regular languages and 𝐿 3 a language which is not regular. Which of the following statements is/are always TRUE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "𝐿 1 = 𝐿 2 if and only if 𝐿 1 ∩ 𝐿 2 ̅̅̅ = 𝜙"
+        },
+        {
+          "label": "B",
+          "text": "𝐿 1 ∪ 𝐿 3 is not regular"
+        },
+        {
+          "label": "C",
+          "text": "𝐿 3 ̅̅̅ is not regular"
+        },
+        {
+          "label": "D",
+          "text": "𝐿 1 ̅̅̅ ∪ 𝐿 2 ̅̅̅ is regular"
+        }
+      ],
+      "rawText": "Let   𝐿 1 , 𝐿 2   be two regular languages and   𝐿 3   a language which is not regular. Which of the following statements is/are   always   TRUE?  (A)   𝐿 1   = 𝐿 2   if and only if   𝐿 1   ∩ 𝐿 2 ̅̅̅   = 𝜙  (B)   𝐿 1   ∪ 𝐿 3   is not regular  (C)   𝐿 3 ̅̅̅   is not regular  (D)   𝐿 1 ̅̅̅   ∪ 𝐿 2 ̅̅̅   is regular"
+    },
+    {
+      "questionNumber": 24,
+      "questionType": "UNKNOWN",
+      "questionText": "Which of the following statements about threads is/are TRUE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Threads can only be implemented in kernel space"
+        },
+        {
+          "label": "B",
+          "text": "Each thread has its own file descriptor table for open files"
+        },
+        {
+          "label": "C",
+          "text": "All the threads belonging to a process share a common stack"
+        },
+        {
+          "label": "D",
+          "text": "Threads belonging to a process are by default not protected from each other\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Which of the following statements about threads is/are TRUE?  (A)   Threads can only be implemented in kernel space  (B)   Each thread has its own file descriptor table for open files  (C)   All the threads belonging to a process share a common stack  (D)   Threads belonging to a process are by default not protected from each other\n\nComputer Science and Information Technology Set 1 (CS1)  Page   17   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 25,
+      "questionType": "UNKNOWN",
+      "questionText": "Which of the following process state transitions is/are NOT possible?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Running to Ready"
+        },
+        {
+          "label": "B",
+          "text": "Waiting to Running"
+        },
+        {
+          "label": "C",
+          "text": "Ready to Waiting"
+        },
+        {
+          "label": "D",
+          "text": "Running to Terminated"
+        }
+      ],
+      "rawText": "Which of the following process state transitions is/are NOT possible?  (A)   Running to Ready  (B)   Waiting to Running  (C)   Ready to Waiting  (D)   Running to Terminated"
+    },
+    {
+      "questionNumber": 26,
+      "questionType": "UNKNOWN",
+      "questionText": "Which of the following is/are Bottom-Up Parser(s)?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Shift-reduce Parser"
+        },
+        {
+          "label": "B",
+          "text": "Predictive Parser"
+        },
+        {
+          "label": "C",
+          "text": "LL(1) Parser"
+        },
+        {
+          "label": "D",
+          "text": "LR Parser\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Which of the following is/are Bottom-Up Parser(s)?  (A)   Shift-reduce Parser  (B)   Predictive Parser  (C)   LL(1) Parser  (D)   LR Parser\n\nComputer Science and Information Technology Set 1 (CS1)  Page   18   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 27,
+      "questionType": "UNKNOWN",
+      "questionText": "Let 𝐴 and 𝐵 be two events in a probability space with 𝑃(𝐴) = 0.3, 𝑃(𝐵) = 0.5, and 𝑃(𝐴 ∩ 𝐵) = 0.1 . Which of the following statements is/are TRUE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "The two events 𝐴 and 𝐵 are independent"
+        },
+        {
+          "label": "B",
+          "text": "𝑃(𝐴 ∪ 𝐵) = 0.7"
+        },
+        {
+          "label": "C",
+          "text": "𝑃(𝐴 ∩ 𝐵 𝑐 ) = 0.2 , where 𝐵 𝑐 is the complement of the event 𝐵"
+        },
+        {
+          "label": "D",
+          "text": "𝑃(𝐴 𝑐 ∩ 𝐵 𝑐 ) = 0.4, where 𝐴 𝑐 and 𝐵 𝑐 are the complements of the events 𝐴 and 𝐵 , respectively"
+        }
+      ],
+      "rawText": "Let   𝐴   and   𝐵   be two events in a probability space with   𝑃(𝐴) = 0.3,   𝑃(𝐵) = 0.5,  and   𝑃(𝐴 ∩ 𝐵) = 0.1 . Which of the following statements is/are TRUE?  (A)   The two events   𝐴   and   𝐵   are independent  (B)   𝑃(𝐴 ∪ 𝐵) = 0.7  (C)   𝑃(𝐴 ∩ 𝐵 𝑐 ) = 0.2 , where   𝐵 𝑐   is the complement of the event   𝐵  (D)   𝑃(𝐴 𝑐   ∩ 𝐵 𝑐 ) = 0.4,   where   𝐴 𝑐   and   𝐵 𝑐   are the complements of the events   𝐴   and   𝐵 , respectively"
+    },
+    {
+      "questionNumber": 28,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the circuit shown below where the gates may have propagation delays. Assume that all signal transitions occur instantaneously and that wires have no delays. Which of the following statements about the circuit is/are CORRECT?",
+      "options": [
+        {
+          "label": "A",
+          "text": "With no propagation delays, the output 𝒀 is always logic Zero"
+        },
+        {
+          "label": "B",
+          "text": "With no propagation delays, the output 𝒀 is always logic One"
+        },
+        {
+          "label": "C",
+          "text": "With propagation delays, the output 𝒀 can have a transient logic One after 𝑿 transitions from logic Zero to logic One"
+        },
+        {
+          "label": "D",
+          "text": "With propagation delays, the output 𝒀 can have a transient logic Zero after 𝑿 transitions from logic One to logic Zero\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Consider the circuit shown below where the gates may have propagation delays. Assume that all signal transitions occur instantaneously and that wires have no delays. Which of the following statements about the circuit is/are CORRECT?  (A)   With no propagation delays, the output   𝒀   is always logic Zero  (B)   With no propagation delays, the output   𝒀   is always logic One  (C)   With propagation delays, the output   𝒀   can have a transient logic One after   𝑿  transitions from logic Zero to logic One  (D)   With propagation delays, the output   𝒀   can have a transient logic Zero after   𝑿  transitions from logic One to logic Zero\n\nComputer Science and Information Technology Set 1 (CS1)  Page   19   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 29,
+      "questionType": "UNKNOWN",
+      "questionText": "TCP client P successfully establishes a connection to TCP server Q. Let 𝑁 𝑃 denote the sequence number in the SYN sent from P to Q. Let 𝑁 𝑄 denote the acknowledgement number in the SYN ACK from Q to P. Which of the following statements is/are CORRECT?",
+      "options": [
+        {
+          "label": "A",
+          "text": "The sequence number 𝑁 𝑃 is chosen randomly by P"
+        },
+        {
+          "label": "B",
+          "text": "The sequence number 𝑁 𝑃 is always 0 for a new connection"
+        },
+        {
+          "label": "C",
+          "text": "The acknowledgement number 𝑁 𝑄 is equal to 𝑁 𝑃"
+        },
+        {
+          "label": "D",
+          "text": "The acknowledgement number 𝑁 𝑄 is equal to 𝑁 𝑃 + 1"
+        }
+      ],
+      "rawText": "TCP client P successfully establishes a connection to TCP server Q. Let   𝑁 𝑃   denote the   sequence   number   in   the   SYN   sent   from   P   to   Q.   Let   𝑁 𝑄   denote   the acknowledgement number in the SYN ACK from Q to P. Which of the following statements is/are CORRECT?  (A)   The sequence number   𝑁 𝑃   is chosen randomly by P  (B)   The sequence number   𝑁 𝑃   is always 0 for a new connection  (C)   The acknowledgement number   𝑁 𝑄   is equal to   𝑁 𝑃  (D)   The acknowledgement number   𝑁 𝑄   is equal to   𝑁 𝑃   + 1"
+    },
+    {
+      "questionNumber": 30,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider a 5-stage pipelined processor with Instruction Fetch (IF), Instruction Decode (ID), Execute (EX), Memory Access (MEM), and Register Writeback (WB) stages. Which of the following statements about forwarding is/are CORRECT?",
+      "options": [
+        {
+          "label": "A",
+          "text": "In a pipelined execution, forwarding means the result from a source stage of an earlier instruction is passed on to the destination stage of a later instruction"
+        },
+        {
+          "label": "B",
+          "text": "In forwarding, data from the output of the MEM stage can be passed on to the input of the EX stage of the next instruction"
+        },
+        {
+          "label": "C",
+          "text": "Forwarding cannot prevent all pipeline stalls"
+        },
+        {
+          "label": "D",
+          "text": "Forwarding does not require any extra hardware to retrieve the data from the pipeline stages\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Consider a 5-stage pipelined processor with Instruction Fetch (IF), Instruction Decode (ID), Execute (EX), Memory Access (MEM), and Register Writeback (WB) stages. Which of the following statements about   forwarding   is/are CORRECT?  (A)   In a pipelined execution, forwarding means the result from a source stage of an earlier instruction is passed on to the destination stage of a later instruction  (B)   In forwarding, data from the output of the MEM stage can be passed on to the input of the EX stage of the next instruction  (C)   Forwarding cannot prevent all pipeline stalls  (D)   Forwarding does not require any extra hardware to retrieve the data from the pipeline stages\n\nComputer Science and Information Technology Set 1 (CS1)  Page   20   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 31,
+      "questionType": "UNKNOWN",
+      "questionText": "Which of the following fields is/are modified in the IP header of a packet going out of a network address translation (NAT) device from an internal network to an external network?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Source IP"
+        },
+        {
+          "label": "B",
+          "text": "Destination IP"
+        },
+        {
+          "label": "C",
+          "text": "Header Checksum"
+        },
+        {
+          "label": "D",
+          "text": "Total Length"
+        }
+      ],
+      "rawText": "Which of the following fields is/are modified in the IP header of a packet going out of a network address translation (NAT) device from an internal network to an external network?  (A)   Source IP  (B)   Destination IP  (C)   Header Checksum  (D)   Total Length"
+    },
+    {
+      "questionNumber": 32,
+      "questionType": "UNKNOWN",
+      "questionText": "Let 𝐴 and 𝐵 be non-empty finite sets such that there exist one-to-one and onto functions (i) from 𝐴 to 𝐵 and (ii) from 𝐴 × 𝐴 to 𝐴 ∪ 𝐵 . The number of possible values of |𝐴| is __________",
+      "options": [],
+      "rawText": "Let   𝐴   and   𝐵   be non-empty finite sets such that there exist one-to-one and onto functions (i) from   𝐴   to   𝐵   and (ii) from   𝐴 × 𝐴   to   𝐴 ∪ 𝐵 . The number of possible values of   |𝐴|   is __________"
+    },
+    {
+      "questionNumber": 33,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the operator precedence and associativity rules for the integer arithmetic operators given in the table below. Operator Precedence Associativity + Highest Left − High Right ∗ Medium Right / Low Right The value of the expression 3 + 1 + 5 ∗ 2 / 7 + 2 − 4 − 7 − 6 / 2 as per the above rules is __________\n\nComputer Science and Information Technology Set 1 (CS1)",
+      "options": [],
+      "rawText": "Consider the operator precedence and associativity rules for the   integer   arithmetic operators given in the table below.  Operator   Precedence   Associativity  +   Highest   Left  −   High   Right  ∗   Medium   Right  /   Low   Right  The value of the expression   3 + 1 + 5 ∗ 2 / 7 + 2 − 4 − 7 − 6 / 2   as per the above rules is __________\n\nComputer Science and Information Technology Set 1 (CS1)  Page   21   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 34,
+      "questionType": "UNKNOWN",
+      "questionText": "The number of spanning trees in a complete graph of 4 vertices labelled A, B, C, and D is _________",
+      "options": [],
+      "rawText": "The number of spanning trees in a   complete   graph of 4 vertices labelled A, B, C, and D is _________"
+    },
+    {
+      "questionNumber": 35,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the following two relations, R ( A , B ) and S ( A , C ) : 𝑹 𝑺 𝑨 𝑩 𝑨 𝑪 10 20 10 90 20 30 30 45 30 40 40 80 30 50 50 95 The total number of tuples obtained by evaluating the following expression 𝝈 𝑩<𝑪 (𝑹 ⋈ 𝑹.𝑨=𝑺.𝑨 𝑺) is _________\n\nComputer Science and Information Technology Set 1 (CS1)",
+      "options": [],
+      "rawText": "Consider the following two relations,   R ( A , B )   and   S ( A , C ) :  𝑹   𝑺  𝑨   𝑩   𝑨   𝑪  10   20   10   90  20   30   30   45  30   40   40   80  30   50  50   95  The total number of tuples obtained by evaluating the following expression  𝝈 𝑩<𝑪 (𝑹 ⋈ 𝑹.𝑨=𝑺.𝑨   𝑺)  is _________\n\nComputer Science and Information Technology Set 1 (CS1)  Page   22   of   36  Organizing Institute: IISc Bengaluru  Q.36 – Q.65 Carry TWO marks Each"
+    },
+    {
+      "questionNumber": 36,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider a network path P—Q—R between nodes P and R via router Q. Node P sends a file of size 10 6 bytes to R via this path by splitting the file into chunks of 10 3 bytes each. Node P sends these chunks one after the other without any wait time between the successive chunk transmissions. Assume that the size of extra headers added to these chunks is negligible, and that the chunk size is less than the MTU. Each of the links P—Q and Q—R has a bandwidth of 10 6 bits/sec, and negligible propagation latency. Router Q immediately transmits every packet it receives from P to R, with negligible processing and queueing delays. Router Q can simultaneously receive on link P—Q and transmit on link Q—R. Assume P starts transmitting the chunks at time 𝑡 = 0 . Which one of the following options gives the time ( in seconds , rounded off to 3 decimal places ) at which R receives all the chunks of the file?",
+      "options": [
+        {
+          "label": "A",
+          "text": "8.000"
+        },
+        {
+          "label": "B",
+          "text": "8.008"
+        },
+        {
+          "label": "C",
+          "text": "15.992"
+        },
+        {
+          "label": "D",
+          "text": "16.000\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Consider a network path P—Q—R between nodes P and R via router Q. Node P sends a file of size 10 6   bytes to R via this path by splitting the file into chunks of 10 3   bytes each. Node P sends these chunks one after the other without any wait time between the successive chunk transmissions. Assume that the size of extra headers added to these chunks is negligible, and that the chunk size is less than the MTU.  Each of the links P—Q and Q—R has a bandwidth of 10 6   bits/sec, and negligible propagation latency. Router Q immediately transmits every packet it receives from P   to   R,   with   negligible   processing   and   queueing   delays.   Router   Q   can simultaneously receive on link P—Q and transmit on link Q—R.  Assume P starts transmitting the chunks at time   𝑡 = 0 .  Which one of the following options gives the time ( in seconds ,   rounded off to 3 decimal places ) at which R receives all the chunks of the file?  (A)   8.000  (B)   8.008  (C)   15.992  (D)   16.000\n\nComputer Science and Information Technology Set 1 (CS1)  Page   23   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 37,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the following syntax-directed definition (SDD). 𝑆 → 𝐷𝐻𝑇𝑈 { 𝑆. 𝑣𝑎𝑙 = 𝐷. 𝑣𝑎𝑙 + 𝐻. 𝑣𝑎𝑙 + 𝑇. 𝑣𝑎𝑙 + 𝑈. 𝑣𝑎𝑙; } 𝐷 → \"M\"𝐷 1 { 𝐷. 𝑣𝑎𝑙 = 5 + 𝐷 1 . 𝑣𝑎𝑙; } 𝐷 → 𝜖 { 𝐷. 𝑣𝑎𝑙 = −5; } 𝐻 → \"L\"𝐻 1 { 𝐻. 𝑣𝑎𝑙 = 5 ∗ 10 + 𝐻 1 . 𝑣𝑎𝑙; } 𝐻 → 𝜖 { 𝐻. 𝑣𝑎𝑙 = −10; } 𝑇 → \"C\"𝑇 1 { 𝑇. 𝑣𝑎𝑙 = 5 ∗ 100 + 𝑇 1 . 𝑣𝑎𝑙; } 𝑇 → 𝜖 { 𝑇. 𝑣𝑎𝑙 = −5; } 𝑈 → \"K\" { 𝑈. 𝑣𝑎𝑙 = 5; } Given \" MMLK\" as the input, which one of the following options is the CORRECT value computed by the SDD (in the attribute 𝑆. 𝑣𝑎𝑙 )?",
+      "options": [
+        {
+          "label": "A",
+          "text": "45"
+        },
+        {
+          "label": "B",
+          "text": "50"
+        },
+        {
+          "label": "C",
+          "text": "55"
+        },
+        {
+          "label": "D",
+          "text": "65\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Consider the following syntax-directed definition (SDD).  𝑆 → 𝐷𝐻𝑇𝑈   {   𝑆. 𝑣𝑎𝑙 = 𝐷. 𝑣𝑎𝑙 + 𝐻. 𝑣𝑎𝑙 + 𝑇. 𝑣𝑎𝑙 + 𝑈. 𝑣𝑎𝑙;   }  𝐷 → \"M\"𝐷 1   {   𝐷. 𝑣𝑎𝑙 = 5 + 𝐷 1 . 𝑣𝑎𝑙;   }  𝐷 → 𝜖   {   𝐷. 𝑣𝑎𝑙 = −5;   }  𝐻 → \"L\"𝐻 1   {   𝐻. 𝑣𝑎𝑙 = 5 ∗ 10 + 𝐻 1 . 𝑣𝑎𝑙;   }  𝐻 → 𝜖   {   𝐻. 𝑣𝑎𝑙 = −10;   }  𝑇 → \"C\"𝑇 1   {   𝑇. 𝑣𝑎𝑙 = 5 ∗ 100 + 𝑇 1 . 𝑣𝑎𝑙;   }  𝑇 → 𝜖   {   𝑇. 𝑣𝑎𝑙 = −5;   }  𝑈 → \"K\"   {   𝑈. 𝑣𝑎𝑙 = 5;   }  Given \" MMLK\"   as the input, which one of the following options is the CORRECT value computed by the SDD (in the attribute   𝑆. 𝑣𝑎𝑙 )?  (A)   45  (B)   50  (C)   55  (D)   65\n\nComputer Science and Information Technology Set 1 (CS1)  Page   24   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 38,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the following grammar 𝐺 , with 𝑆 as the start symbol. The grammar 𝐺 has three incomplete productions denoted by (1) , (2) , and (3) . 𝑆 → 𝑑𝑎𝑇 | (1) 𝑇 → 𝑎𝑆 | 𝑏𝑇 | (2) 𝑅 → (3) | 𝜖 The set of terminals is { 𝑎, 𝑏, 𝑐, 𝑑, 𝑓 }. The FIRST and FOLLOW sets of the different non-terminals are as follows. FIRST( 𝑆 ) = {𝑐, 𝑑, 𝑓} , FIRST( 𝑇 ) = {𝑎, 𝑏, 𝜖} , FIRST( 𝑅 ) = {𝑐, 𝜖} FOLLOW( 𝑆 ) = FOLLOW( 𝑇 ) = {𝑐, 𝑓, $} , FOLLOW( 𝑅 ) = {𝑓} Which one of the following options CORRECTLY fills in the incomplete productions?",
+      "options": [
+        {
+          "label": "A",
+          "text": "(1) 𝑆 → 𝑅𝑓 (2) 𝑇 → 𝜖 (3) 𝑅 → 𝑐𝑇𝑅"
+        },
+        {
+          "label": "B",
+          "text": "(1) 𝑆 → 𝑓𝑅 (2) 𝑇 → 𝜖 (3) 𝑅 → 𝑐𝑇𝑅"
+        },
+        {
+          "label": "C",
+          "text": "(1) 𝑆 → 𝑓𝑅 (2) 𝑇 → 𝑐𝑇 (3) 𝑅 → 𝑐𝑅"
+        },
+        {
+          "label": "D",
+          "text": "(1) 𝑆 → 𝑅𝑓 (2) 𝑇 → 𝑐𝑇 (3) 𝑅 → 𝑐𝑅\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Consider the following grammar   𝐺 , with   𝑆   as the start symbol. The grammar   𝐺   has three incomplete productions denoted by   (1) ,   (2) , and   (3) .  𝑆 → 𝑑𝑎𝑇 |   (1)  𝑇 → 𝑎𝑆 | 𝑏𝑇 |   (2)  𝑅 →   (3)   | 𝜖  The set of terminals is { 𝑎, 𝑏, 𝑐, 𝑑, 𝑓 }. The FIRST and FOLLOW sets of the different non-terminals are as follows.  FIRST( 𝑆 )   = {𝑐, 𝑑, 𝑓} , FIRST( 𝑇 )   = {𝑎, 𝑏, 𝜖} , FIRST( 𝑅 )   = {𝑐, 𝜖}  FOLLOW( 𝑆 )   =   FOLLOW( 𝑇 )   = {𝑐, 𝑓, $} , FOLLOW( 𝑅 )   = {𝑓}  Which   one   of   the   following   options   CORRECTLY   fills   in   the   incomplete productions?  (A)   (1)   𝑆 → 𝑅𝑓   (2)   𝑇 → 𝜖   (3)   𝑅 → 𝑐𝑇𝑅  (B)   (1)   𝑆 → 𝑓𝑅   (2)   𝑇 → 𝜖   (3)   𝑅 → 𝑐𝑇𝑅  (C)   (1)   𝑆 → 𝑓𝑅   (2)   𝑇 → 𝑐𝑇   (3)   𝑅 → 𝑐𝑅  (D)   (1)   𝑆 → 𝑅𝑓   (2)   𝑇 → 𝑐𝑇   (3)   𝑅 → 𝑐𝑅\n\nComputer Science and Information Technology Set 1 (CS1)  Page   25   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 39,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the following pseudo-code. 𝐿1: 𝑡1 = −1 𝐿2: 𝑡2 = 0 𝐿3: 𝑡3 = 0 𝐿4: 𝑡4 = 4 ∗ 𝑡3 𝐿5: 𝑡5 = 4 ∗ 𝑡2 𝐿6: 𝑡6 = 𝑡5 ∗ 𝑀 𝐿7: 𝑡7 = 𝑡4 + 𝑡6 𝐿8: 𝑡8 = 𝑎[𝑡7] 𝐿9: if 𝑡8 <= 𝑚𝑎𝑥 goto 𝐿11 𝐿10: 𝑡1 = 𝑡8 𝐿11: 𝑡3 = 𝑡3 + 1 𝐿12: if 𝑡3 < 𝑀 goto 𝐿4 𝐿13: 𝑡2 = 𝑡2 + 1 𝐿14: if 𝑡2 < 𝑁 goto 𝐿3 𝐿15: 𝑚𝑎𝑥 = 𝑡1 Which one of the following options CORRECTLY specifies the number of basic blocks and the number of instructions in the largest basic block, respectively ?",
+      "options": [
+        {
+          "label": "A",
+          "text": "6 and 6"
+        },
+        {
+          "label": "B",
+          "text": "6 and 7"
+        },
+        {
+          "label": "C",
+          "text": "7 and 7"
+        },
+        {
+          "label": "D",
+          "text": "7 and 6\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Consider the following pseudo-code.  𝐿1:   𝑡1 = −1  𝐿2:   𝑡2 = 0  𝐿3:   𝑡3 = 0  𝐿4:   𝑡4 = 4 ∗ 𝑡3  𝐿5:   𝑡5 = 4 ∗ 𝑡2  𝐿6:   𝑡6 = 𝑡5 ∗ 𝑀  𝐿7:   𝑡7 = 𝑡4 + 𝑡6  𝐿8:   𝑡8 = 𝑎[𝑡7]  𝐿9:   if 𝑡8 <= 𝑚𝑎𝑥 goto 𝐿11  𝐿10:   𝑡1 = 𝑡8  𝐿11:   𝑡3 = 𝑡3 + 1  𝐿12:   if 𝑡3 < 𝑀 goto 𝐿4  𝐿13:   𝑡2 = 𝑡2 + 1  𝐿14:   if 𝑡2 < 𝑁 goto 𝐿3  𝐿15:   𝑚𝑎𝑥 = 𝑡1  Which one of the following options CORRECTLY specifies the number of basic blocks and the number of instructions in the largest basic block, respectively ?  (A)   6 and 6  (B)   6 and 7  (C)   7 and 7  (D)   7 and 6\n\nComputer Science and Information Technology Set 1 (CS1)  Page   26   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 40,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the following two threads T1 and T2 that update two shared variables a and b . Assume that initially a = b = 1. Though context switching between threads can happen at any time, each statement of T1 or T2 is executed atomically without interruption. T1 T2 a = a + 1; b = 2 * b; b = b + 1; a = 2 * a; Which one of the following options lists all the possible combinations of values of a and b after both T1 and T2 finish execution?",
+      "options": [
+        {
+          "label": "A",
+          "text": "( a = 4, b = 4 ); ( a = 3, b = 3 ); ( a = 4, b = 3 )"
+        },
+        {
+          "label": "B",
+          "text": "( a = 3, b = 4 ); ( a = 4, b = 3 ); ( a = 3, b = 3 )"
+        },
+        {
+          "label": "C",
+          "text": "( a = 4, b = 4 ); ( a = 4, b = 3 ); ( a = 3, b = 4 )"
+        },
+        {
+          "label": "D",
+          "text": "( a = 2, b = 2 ); ( a = 2, b = 3 ); ( a = 3, b = 4 )"
+        }
+      ],
+      "rawText": "Consider the following two threads T1 and T2 that update two shared variables  a   and   b . Assume that initially   a   =   b   =   1.   Though context switching between threads can happen at any time, each statement of T1 or T2 is executed atomically without interruption.  T1   T2  a   =   a   +   1;   b   =   2   *   b; b   =   b   +   1;   a   =   2   *   a;  Which one of the following options lists all the possible combinations of values of  a   and   b   after both T1 and T2 finish execution?  (A)   ( a   =   4,   b   =   4 ); ( a   =   3, b = 3 ); ( a = 4, b = 3 )  (B)   ( a   =   3,   b   =   4 ); ( a   =   4, b = 3 ); ( a = 3, b = 3 )  (C)   ( a   =   4,   b   =   4 ); ( a   =   4, b = 3 ); ( a = 3, b = 4 )  (D)   ( a   =   2,   b   =   2 ); ( a   =   2, b = 3 ); ( a = 3, b = 4 )"
+    },
+    {
+      "questionNumber": 41,
+      "questionType": "UNKNOWN",
+      "questionText": "An array [82, 101, 90, 11, 111, 75, 33, 131, 44, 93] is heapified. Which one of the following options represents the first three elements in the heapified array?",
+      "options": [
+        {
+          "label": "A",
+          "text": "82, 90, 101"
+        },
+        {
+          "label": "B",
+          "text": "82, 11, 93"
+        },
+        {
+          "label": "C",
+          "text": "131, 11, 93"
+        },
+        {
+          "label": "D",
+          "text": "131, 111, 90\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "An array [82, 101, 90, 11, 111, 75, 33, 131, 44, 93] is heapified. Which one of the following options represents the first three elements in the heapified array?  (A)   82, 90, 101  (B)   82, 11, 93  (C)   131, 11, 93  (D)   131, 111, 90\n\nComputer Science and Information Technology Set 1 (CS1)  Page   27   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 42,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the following recurrence relation: 𝑇(𝑛) = { √𝑛𝑇(√𝑛) + 𝑛 for 𝑛 ≥ 1, 1 for 𝑛 = 1. Which one of the following options is CORRECT?",
+      "options": [
+        {
+          "label": "A",
+          "text": "𝑇(𝑛) = Θ(𝑛 log log 𝑛)"
+        },
+        {
+          "label": "B",
+          "text": "𝑇(𝑛) = Θ(𝑛 log 𝑛)"
+        },
+        {
+          "label": "C",
+          "text": "𝑇(𝑛) = Θ(𝑛 2 log 𝑛)"
+        },
+        {
+          "label": "D",
+          "text": "𝑇(𝑛) = Θ(𝑛 2 log log 𝑛)"
+        }
+      ],
+      "rawText": "Consider the following recurrence relation:  𝑇(𝑛) = { √𝑛𝑇(√𝑛) + 𝑛   for 𝑛 ≥ 1, 1   for 𝑛 = 1.  Which one of the following options is CORRECT?  (A)   𝑇(𝑛) = Θ(𝑛 log log 𝑛)  (B)   𝑇(𝑛) = Θ(𝑛 log 𝑛)  (C)   𝑇(𝑛) = Θ(𝑛 2   log 𝑛)  (D)   𝑇(𝑛) = Θ(𝑛 2   log log 𝑛)"
+    },
+    {
+      "questionNumber": 43,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider a binary min-heap containing 105 distinct elements. Let 𝑘 be the index (in the underlying array) of the maximum element stored in the heap. The number of possible values of 𝑘 is",
+      "options": [
+        {
+          "label": "A",
+          "text": "53"
+        },
+        {
+          "label": "B",
+          "text": "52"
+        },
+        {
+          "label": "C",
+          "text": "27"
+        },
+        {
+          "label": "D",
+          "text": "1\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Consider a binary min-heap containing 105 distinct elements. Let   𝑘   be the index (in the underlying array) of the maximum element stored in the heap. The number of possible values of   𝑘   is  (A)   53  (B)   52  (C)   27  (D)   1\n\nComputer Science and Information Technology Set 1 (CS1)  Page   28   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 44,
+      "questionType": "UNKNOWN",
+      "questionText": "The symbol → indicates functional dependency in the context of a relational database. Which of the following options is/are TRUE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "(𝑋, 𝑌) → (𝑍, 𝑊) implies 𝑋 → (𝑍, 𝑊)"
+        },
+        {
+          "label": "B",
+          "text": "(𝑋, 𝑌) → (𝑍, 𝑊) implies (𝑋, 𝑌) → 𝑍"
+        },
+        {
+          "label": "C",
+          "text": "((𝑋, 𝑌) → 𝑍 and 𝑊 → 𝑌) implies (𝑋, 𝑊) → 𝑍"
+        },
+        {
+          "label": "D",
+          "text": "(𝑋 → 𝑌 and 𝑌 → 𝑍) implies 𝑋 → 𝑍"
+        }
+      ],
+      "rawText": "The symbol   →   indicates functional dependency in the context of a relational database. Which of the following options is/are TRUE?  (A)   (𝑋, 𝑌) → (𝑍, 𝑊) implies 𝑋 → (𝑍, 𝑊)  (B)   (𝑋, 𝑌) → (𝑍, 𝑊) implies (𝑋, 𝑌) → 𝑍  (C)   ((𝑋, 𝑌) → 𝑍 and 𝑊 → 𝑌) implies (𝑋, 𝑊) → 𝑍  (D)   (𝑋 → 𝑌 and 𝑌 → 𝑍) implies 𝑋 → 𝑍"
+    },
+    {
+      "questionNumber": 45,
+      "questionType": "UNKNOWN",
+      "questionText": "Let 𝐺 be a directed graph and 𝑇 a depth first search (DFS) spanning tree in 𝐺 that is rooted at a vertex 𝑣 . Suppose 𝑇 is also a breadth first search (BFS) tree in 𝐺, rooted at 𝑣 . Which of the following statements is/are TRUE for every such graph 𝐺 and tree 𝑇 ?",
+      "options": [
+        {
+          "label": "A",
+          "text": "There are no back-edges in 𝐺 with respect to the tree 𝑇"
+        },
+        {
+          "label": "B",
+          "text": "There are no cross-edges in 𝐺 with respect to the tree 𝑇"
+        },
+        {
+          "label": "C",
+          "text": "There are no forward-edges in 𝐺 with respect to the tree 𝑇"
+        },
+        {
+          "label": "D",
+          "text": "The only edges in 𝐺 are the edges in 𝑇\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Let   𝐺   be a directed graph and   𝑇   a depth first search (DFS) spanning tree in   𝐺   that is rooted at a vertex   𝑣 . Suppose   𝑇   is also a breadth first search (BFS) tree in   𝐺,  rooted at   𝑣 . Which of the following statements is/are TRUE for   every   such graph   𝐺  and tree   𝑇   ?  (A)   There are no back-edges in   𝐺   with respect to the tree   𝑇  (B)   There are no cross-edges in   𝐺   with respect to the tree   𝑇  (C)   There are no forward-edges in   𝐺   with respect to the tree   𝑇  (D)   The only edges in   𝐺   are the edges in   𝑇\n\nComputer Science and Information Technology Set 1 (CS1)  Page   29   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 46,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the following read-write schedule 𝑆 over three transactions 𝑇 1 , 𝑇 2 , and 𝑇 3 , where the subscripts in the schedule indicate transaction IDs: 𝑆: 𝑟 1 (𝑧); 𝑤 1 (𝑧); 𝑟 2 (𝑥); 𝑟 3 (𝑦); 𝑤 3 (𝑦); 𝑟 2 (𝑦); 𝑤 2 (𝑥); 𝑤 2 (𝑦) ; Which of the following transaction schedules is/are conflict equivalent to 𝑆 ?",
+      "options": [
+        {
+          "label": "A",
+          "text": "𝑇 1 𝑇 2 𝑇 3"
+        },
+        {
+          "label": "B",
+          "text": "𝑇 1 𝑇 3 𝑇 2"
+        },
+        {
+          "label": "C",
+          "text": "𝑇 3 𝑇 2 𝑇 1"
+        },
+        {
+          "label": "D",
+          "text": "𝑇 3 𝑇 1 𝑇 2"
+        }
+      ],
+      "rawText": "Consider   the   following   read-write   schedule   𝑆   over   three   transactions  𝑇 1 ,   𝑇 2 , and   𝑇 3 , where the subscripts in the schedule indicate transaction IDs:  𝑆: 𝑟 1 (𝑧); 𝑤 1 (𝑧); 𝑟 2 (𝑥); 𝑟 3 (𝑦); 𝑤 3 (𝑦); 𝑟 2 (𝑦); 𝑤 2 (𝑥); 𝑤 2 (𝑦) ;  Which of the following transaction schedules is/are conflict equivalent to   𝑆   ?  (A)   𝑇 1 𝑇 2 𝑇 3  (B)   𝑇 1 𝑇 3 𝑇 2  (C)   𝑇 3 𝑇 2 𝑇 1  (D)   𝑇 3 𝑇 1 𝑇 2"
+    },
+    {
+      "questionNumber": 47,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider a Boolean expression given by 𝐹(𝑋, 𝑌, 𝑍) = ∑(3,5,6,7) . Which of the following statements is/are CORRECT?",
+      "options": [
+        {
+          "label": "A",
+          "text": "𝐹(𝑋, 𝑌, 𝑍) = Π(0,1,2,4)"
+        },
+        {
+          "label": "B",
+          "text": "𝐹(𝑋, 𝑌, 𝑍) = 𝑋𝑌 + 𝑌𝑍 + 𝑋𝑍"
+        },
+        {
+          "label": "C",
+          "text": "𝐹(𝑋, 𝑌, 𝑍) is independent of input 𝑌"
+        },
+        {
+          "label": "D",
+          "text": "𝐹(𝑋, 𝑌, 𝑍) is independent of input 𝑋\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Consider a Boolean expression given by   𝐹(𝑋, 𝑌, 𝑍) = ∑(3,5,6,7) .  Which of the following statements is/are CORRECT?  (A)   𝐹(𝑋, 𝑌, 𝑍) = Π(0,1,2,4)  (B)   𝐹(𝑋, 𝑌, 𝑍) = 𝑋𝑌 + 𝑌𝑍 + 𝑋𝑍  (C)   𝐹(𝑋, 𝑌, 𝑍)   is independent of input   𝑌  (D)   𝐹(𝑋, 𝑌, 𝑍)   is independent of input   𝑋\n\nComputer Science and Information Technology Set 1 (CS1)  Page   30   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 48,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the following C function definition. int f(int x, int y) { for (int i=0; i<y; i++) { x=x+x+y; } return x; } Which of the following statements is/are TRUE about the above function?",
+      "options": [
+        {
+          "label": "A",
+          "text": "If the inputs are x =20, y =10, then the return value is greater than 2 20"
+        },
+        {
+          "label": "B",
+          "text": "If the inputs are x =20, y =20, then the return value is greater than 2 20"
+        },
+        {
+          "label": "C",
+          "text": "If the inputs are x =20, y =10, then the return value is less than 2 10"
+        },
+        {
+          "label": "D",
+          "text": "If the inputs are x =10, y =20, then the return value is greater than 2 20"
+        }
+      ],
+      "rawText": "Consider the following C function definition.  int   f(int   x,   int   y)   {  for   (int i=0;   i<y;   i++)   {  x=x+x+y;  }  return   x;  }  Which of the following statements is/are TRUE about the above function?  (A)   If the inputs are   x =20,   y =10, then the return value is greater than   2 20  (B)   If the inputs are   x =20,   y =20, then the return value is greater than   2 20  (C)   If the inputs are   x =20,   y =10, then the return value is less than   2 10  (D)   If the inputs are   x =10,   y =20, then the return value is greater than   2 20"
+    },
+    {
+      "questionNumber": 49,
+      "questionType": "UNKNOWN",
+      "questionText": "Let 𝐴 be any 𝑛 × 𝑚 matrix, where 𝑚 > 𝑛 . Which of the following statements is/are TRUE about the system of linear equations 𝐴𝑥 = 0 ?",
+      "options": [
+        {
+          "label": "A",
+          "text": "There exist at least 𝑚 − 𝑛 linearly independent solutions to this system"
+        },
+        {
+          "label": "B",
+          "text": "There exist 𝑚 − 𝑛 linearly independent vectors such that every solution is a linear combination of these vectors"
+        },
+        {
+          "label": "C",
+          "text": "There exists a non-zero solution in which at least 𝑚 − 𝑛 variables are 0"
+        },
+        {
+          "label": "D",
+          "text": "There exists a solution in which at least 𝑛 variables are non-zero\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Let   𝐴   be any   𝑛 × 𝑚   matrix, where   𝑚 > 𝑛 . Which of the following statements is/are TRUE about the system of linear equations   𝐴𝑥 = 0   ?  (A)   There exist at least   𝑚 − 𝑛   linearly independent solutions to this system  (B)   There exist   𝑚 − 𝑛   linearly independent vectors such that every solution is a linear combination of these vectors  (C)   There exists a non-zero solution in which at least   𝑚 − 𝑛   variables are 0  (D)   There exists a solution in which at least   𝑛   variables are non-zero\n\nComputer Science and Information Technology Set 1 (CS1)  Page   31   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 50,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the 5-state DFA 𝑀 accepting the language 𝐿(𝑀) ⊂ (0 + 1) ∗ shown below. For any string 𝑤 ∈ (0 + 1) ∗ let 𝑛 0 (𝑤) be the number of 0 ′ 𝑠 in 𝑤 and 𝑛 1 (𝑤) be the number of 1′𝑠 in 𝑤 . Which of the following statements is/are FALSE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "States 2 and 4 are distinguishable in 𝑀"
+        },
+        {
+          "label": "B",
+          "text": "States 3 and 4 are distinguishable in 𝑀"
+        },
+        {
+          "label": "C",
+          "text": "States 2 and 5 are distinguishable in 𝑀"
+        },
+        {
+          "label": "D",
+          "text": "Any string 𝑤 with 𝑛 0 (𝑤) = 𝑛 1 (𝑤) is in 𝐿(𝑀)\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Consider the 5-state DFA   𝑀   accepting the language   𝐿(𝑀) ⊂ (0 + 1) ∗   shown below. For any string   𝑤 ∈ (0 + 1) ∗   let   𝑛 0 (𝑤)   be the number of   0 ′ 𝑠   in   𝑤   and  𝑛 1 (𝑤)   be the number of   1′𝑠   in   𝑤 .  Which of the following statements is/are FALSE?  (A)   States 2 and 4 are distinguishable in   𝑀  (B)   States 3 and 4 are distinguishable in   𝑀  (C)   States 2 and 5 are distinguishable in   𝑀  (D)   Any string   𝑤   with   𝑛 0 (𝑤) = 𝑛 1 (𝑤)   is in   𝐿(𝑀)\n\nComputer Science and Information Technology Set 1 (CS1)  Page   32   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 51,
+      "questionType": "UNKNOWN",
+      "questionText": "The chromatic number of a graph is the minimum number of colours used in a proper colouring of the graph. Let 𝐺 be any graph with 𝑛 vertices and chromatic number 𝑘 . Which of the following statements is/are always TRUE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "𝐺 contains a complete subgraph with 𝑘 vertices"
+        },
+        {
+          "label": "B",
+          "text": "𝐺 contains an independent set of size at least 𝑛/𝑘"
+        },
+        {
+          "label": "C",
+          "text": "𝐺 contains at least 𝑘(𝑘 − 1)/2 edges"
+        },
+        {
+          "label": "D",
+          "text": "𝐺 contains a vertex of degree at least 𝑘"
+        }
+      ],
+      "rawText": "The chromatic number of a graph is the minimum number of colours used in a  proper   colouring of the graph. Let   𝐺   be any graph with   𝑛   vertices and chromatic number   𝑘 . Which of the following statements is/are always TRUE?  (A)   𝐺   contains a complete subgraph with   𝑘   vertices  (B)   𝐺   contains an independent set of size at least   𝑛/𝑘  (C)   𝐺   contains at least   𝑘(𝑘 − 1)/2   edges  (D)   𝐺   contains a vertex of degree at least   𝑘"
+    },
+    {
+      "questionNumber": 52,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the operators ◊ and □ defined by 𝑎 ◊ 𝑏 = 𝑎 + 2𝑏 , 𝑎□𝑏 = 𝑎𝑏 , for positive integers. Which of the following statements is/are TRUE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Operator ◊ obeys the associative law"
+        },
+        {
+          "label": "B",
+          "text": "Operator □ obeys the associative law"
+        },
+        {
+          "label": "C",
+          "text": "Operator ◊ over the operator □ obeys the distributive law"
+        },
+        {
+          "label": "D",
+          "text": "Operator □ over the operator ◊ obeys the distributive law\n\nComputer Science and Information Technology Set 1 (CS1)"
+        }
+      ],
+      "rawText": "Consider the operators   ◊   and   □   defined by   𝑎 ◊ 𝑏 = 𝑎 + 2𝑏 ,   𝑎□𝑏 = 𝑎𝑏 , for positive integers. Which of the following statements is/are TRUE?  (A)   Operator   ◊   obeys the associative law  (B)   Operator   □   obeys the associative law  (C)   Operator   ◊   over the operator   □   obeys the distributive law  (D)   Operator   □   over the operator   ◊   obeys the distributive law\n\nComputer Science and Information Technology Set 1 (CS1)  Page   33   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 53,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider two set-associative cache memory architectures: WBC , which uses the write back policy, and WTC , which uses the write through policy. Both of them use the LRU ( Least Recently Used ) block replacement policy. The cache memory is connected to the main memory. Which of the following statements is/are TRUE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "A read miss in WBC never evicts a dirty block"
+        },
+        {
+          "label": "B",
+          "text": "A read miss in WTC never triggers a write back operation of a cache block to main memory"
+        },
+        {
+          "label": "C",
+          "text": "A write hit in WBC can modify the value of the dirty bit of a cache block"
+        },
+        {
+          "label": "D",
+          "text": "A write miss in WTC always writes the victim cache block to main memory before loading the missed block to the cache"
+        }
+      ],
+      "rawText": "Consider two set-associative cache memory architectures:   WBC , which uses the write back policy, and   WTC , which uses the write through policy. Both of them use the LRU ( Least Recently Used ) block replacement policy. The cache memory is connected to the main memory. Which of the following statements is/are TRUE?  (A)   A read miss in   WBC   never evicts a dirty block  (B)   A read miss in   WTC   never triggers a write back operation of a cache block to main memory  (C)   A write hit in   WBC   can modify the value of the dirty bit of a cache block  (D)   A write miss in   WTC   always writes the victim cache block to main memory before loading the missed block to the cache"
+    },
+    {
+      "questionNumber": 54,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider a 512 GB hard disk with 32 storage surfaces. There are 4096 sectors per track and each sector holds 1024 bytes of data. The number of cylinders in the hard disk is _________",
+      "options": [],
+      "rawText": "Consider a 512 GB hard disk with 32 storage surfaces. There are 4096 sectors per track and each sector holds 1024 bytes of data. The number of cylinders in the hard disk is _________"
+    },
+    {
+      "questionNumber": 55,
+      "questionType": "UNKNOWN",
+      "questionText": "The baseline execution time of a program on a 2 GHz single core machine is 100 nanoseconds ( ns ). The code corresponding to 90% of the execution time can be fully parallelized. The overhead for using an additional core is 10 ns when running on a multicore system. Assume that all cores in the multicore system run their share of the parallelized code for an equal amount of time. The number of cores that minimize the execution time of the program is ________",
+      "options": [],
+      "rawText": "The baseline execution time of a program on a 2 GHz single core machine is 100 nanoseconds ( ns ). The code corresponding to 90% of the execution time can be fully parallelized. The overhead for using an additional core is 10   ns   when running on a multicore system. Assume that all cores in the multicore system run their share of the parallelized code for an equal amount of time.  The number of cores that minimize the execution time of the program is ________"
+    },
+    {
+      "questionNumber": 56,
+      "questionType": "UNKNOWN",
+      "questionText": "A given program has 25% load/store instructions. Suppose the ideal CPI (cycles per instruction) without any memory stalls is 2. The program exhibits 2% miss rate on instruction cache and 8% miss rate on data cache. The miss penalty is 100 cycles. The speedup ( rounded off to two decimal places ) achieved with a perfect cache (i.e., with NO data or instruction cache misses) is _________\n\nComputer Science and Information Technology Set 1 (CS1)",
+      "options": [],
+      "rawText": "A given program has 25% load/store instructions. Suppose the ideal CPI (cycles per instruction) without any memory stalls is 2. The program exhibits 2% miss rate on instruction cache and 8% miss rate on data cache. The miss penalty is 100 cycles. The speedup ( rounded off to two decimal places ) achieved with a perfect cache (i.e., with NO data or instruction cache misses) is _________\n\nComputer Science and Information Technology Set 1 (CS1)  Page   34   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 57,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the following code snippet using the fork() and wait() system calls. Assume that the code compiles and runs correctly, and that the system calls run successfully without any errors. int x = 3; while(x > 0) { fork(); printf(\"hello\"); wait(NULL); x--; } The total number of times the printf statement is executed is _______",
+      "options": [],
+      "rawText": "Consider the following code snippet using the   fork()   and   wait()   system calls. Assume that the code compiles and runs correctly, and that the system calls run successfully without any errors.  int   x   =   3;  while(x   >   0)   {  fork();  printf(\"hello\");  wait(NULL);  x--;  }  The total number of times the   printf   statement is executed is _______"
+    },
+    {
+      "questionNumber": 58,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the entries shown below in the forwarding table of an IP router. Each entry consists of an IP prefix and the corresponding next hop router for packets whose destination IP address matches the prefix. The notation “/N” in a prefix indicates a subnet mask with the most significant N bits set to 1. Prefix Next hop router 10.1.1.0/24 R1 10.1.1.128/25 R2 10.1.1.64/26 R3 10.1.1.192/26 R4 This router forwards 20 packets each to 5 hosts. The IP addresses of the hosts are 10.1.1.16, 10.1.1.72, 10.1.1.132, 10.1.1.191, and 10.1.1.205 . The number of packets forwarded via the next hop router R2 is _______",
+      "options": [],
+      "rawText": "Consider the entries shown below in the forwarding table of an IP router. Each entry consists of an IP prefix and the corresponding next hop router for packets whose destination IP address matches the prefix. The notation “/N” in a prefix indicates a subnet mask with the most significant N bits set to 1.  Prefix   Next hop router  10.1.1.0/24   R1  10.1.1.128/25   R2  10.1.1.64/26   R3  10.1.1.192/26   R4  This router forwards 20 packets each to 5 hosts. The IP addresses of the hosts are 10.1.1.16, 10.1.1.72, 10.1.1.132, 10.1.1.191, and 10.1.1.205 . The number of packets forwarded via the next hop router R2 is _______"
+    },
+    {
+      "questionNumber": 59,
+      "questionType": "UNKNOWN",
+      "questionText": "Let 𝐺 = (𝑉, Σ, 𝑆, 𝑃) be a context-free grammar in Chomsky Normal Form with Σ = {𝑎, 𝑏, 𝑐} and 𝑉 containing 10 variable symbols including the start symbol 𝑆 . The string 𝑤 = 𝑎 30 𝑏 30 𝑐 30 is derivable from 𝑆 . The number of steps (application of rules) in the derivation 𝑆 → ∗ 𝑤 is _________\n\nComputer Science and Information Technology Set 1 (CS1)",
+      "options": [],
+      "rawText": "Let   𝐺 = (𝑉, Σ, 𝑆, 𝑃)   be a context-free grammar in Chomsky Normal Form with  Σ = {𝑎, 𝑏, 𝑐}   and   𝑉   containing   10   variable   symbols   including   the   start symbol   𝑆 . The string   𝑤 = 𝑎 30 𝑏 30 𝑐 30   is derivable from   𝑆 . The number of steps (application of rules) in the derivation   𝑆 → ∗   𝑤   is _________\n\nComputer Science and Information Technology Set 1 (CS1)  Page   35   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 60,
+      "questionType": "UNKNOWN",
+      "questionText": "The number of edges present in the forest generated by the DFS traversal of an undirected graph 𝐺 with 100 vertices is 40. The number of connected components in 𝐺 is _________",
+      "options": [],
+      "rawText": "The number of edges present in the forest generated by the DFS traversal of an undirected graph   𝐺   with 100 vertices is 40. The number of connected components in   𝐺   is _________"
+    },
+    {
+      "questionNumber": 61,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider the following two regular expressions over the alphabet {0,1} : 𝑟 = 0 ∗ + 1 ∗ 𝑠 = 01 ∗ + 10 ∗ The total number of strings of length less than or equal to 5, which are neither in 𝑟 nor in 𝑠 , is _________",
+      "options": [],
+      "rawText": "Consider the following two regular expressions over the alphabet   {0,1} :  𝑟 = 0 ∗   + 1 ∗  𝑠 = 01 ∗   + 10 ∗  The   total   number   of   strings   of   length   less   than   or   equal   to   5,   which   are neither in   𝑟   nor in   𝑠 , is _________"
+    },
+    {
+      "questionNumber": 62,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider a memory management system that uses a page size of 2 KB. Assume that both the physical and virtual addresses start from 0. Assume that the pages 0, 1, 2, and 3 are stored in the page frames 1, 3, 2, and 0, respectively. The physical address ( in decimal format ) corresponding to the virtual address 2500 ( in decimal format ) is _________",
+      "options": [],
+      "rawText": "Consider a memory management system that uses a page size of 2 KB. Assume that both the physical and virtual addresses start from 0. Assume that the pages 0, 1, 2, and 3 are stored in the page frames 1, 3, 2, and 0, respectively. The physical address ( in decimal format ) corresponding to the virtual address 2500 ( in decimal format ) is _________"
+    },
+    {
+      "questionNumber": 63,
+      "questionType": "UNKNOWN",
+      "questionText": "A bag contains 10 red balls and 15 blue balls. Two balls are drawn randomly without replacement. Given that the first ball drawn is red, the probability ( rounded off to 3 decimal places ) that both balls drawn are red is _________\n\nComputer Science and Information Technology Set 1 (CS1)",
+      "options": [],
+      "rawText": "A bag contains 10 red balls and 15 blue balls. Two balls are drawn randomly without replacement. Given that the first ball drawn is red, the probability ( rounded off to 3 decimal places ) that both balls drawn are red is _________\n\nComputer Science and Information Technology Set 1 (CS1)  Page   36   of   36  Organizing Institute: IISc Bengaluru"
+    },
+    {
+      "questionNumber": 64,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider a digital logic circuit consisting of three 2-to-1 multiplexers M1, M2, and M3 as shown below. X1 and X2 are inputs of M1. X3 and X4 are inputs of M2. A, B, and C are select lines of M1, M2, and M3, respectively. M1 M2 M3 A B C 1 0 1 0 1 0 X2 X1 X4 X3 Y Q1 Q2 S1 S2 S3 For an instance of inputs X1=1, X2=1, X3=0 , and X4=0 , the number of combinations of A, B, C that give the output Y=1 is _________",
+      "options": [],
+      "rawText": "Consider a digital logic circuit consisting of three 2-to-1 multiplexers M1, M2, and M3 as shown below. X1 and X2 are inputs of M1. X3 and X4 are inputs of M2. A, B, and C are select lines of M1, M2, and M3, respectively. M1  M2  M3 A B C 1 0 1 0 1 0 X2 X1 X4 X3 Y Q1 Q2 S1 S2 S3  For   an   instance   of   inputs   X1=1,   X2=1,   X3=0 ,   and   X4=0 ,   the   number   of combinations of A, B, C that give the output   Y=1   is _________"
+    },
+    {
+      "questionNumber": 65,
+      "questionType": "UNKNOWN",
+      "questionText": "Consider sending an IP datagram of size 1420 bytes (including 20 bytes of IP header) from a sender to a receiver over a path of two links with a router between them. The first link (sender to router) has an MTU (Maximum Transmission Unit) size of 542 bytes, while the second link (router to receiver) has an MTU size of 360 bytes. The number of fragments that would be delivered at the receiver is ________",
+      "options": [],
+      "rawText": "Consider sending an IP datagram of size 1420 bytes (including 20 bytes of IP header) from a sender to a receiver over a path of two links with a router between them. The first link (sender to router) has an MTU (Maximum Transmission Unit) size of 542 bytes, while the second link (router to receiver) has an MTU size of 360 bytes. The number of fragments that would be delivered at the receiver is ________"
+    }
+  ]
+}
