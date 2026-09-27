@@ -1,0 +1,1224 @@
+{
+  "sourceFile": "2025_CS1_questions.json",
+  "year": 2025,
+  "paper": "CS",
+  "exam": "GATE",
+  "subject": "Computer Science and Information Technology",
+  "totalQuestions": 65,
+  "questions": [
+    {
+      "questionNumber": 1,
+      "questionType": "MCQ",
+      "questionText": "Ravi had ______ younger brother who taught at ______ university. He was widely regarded as ______ honorable man. Select the option with the correct sequence of articles to fill in the blanks.",
+      "options": [
+        {
+          "label": "A",
+          "text": "a; a; an"
+        },
+        {
+          "label": "B",
+          "text": "the; an; a"
+        },
+        {
+          "label": "C",
+          "text": "a; an; a"
+        },
+        {
+          "label": "D",
+          "text": "an; an; a\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Ravi had ______ younger brother who taught at ______ university. He was widely regarded as ______ honorable man.  Select the option with the correct sequence of articles to fill in the blanks.  (A)   a; a; an  (B)   the; an; a  (C)   a; an; a  (D)   an; an; a\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   2   of   64"
+    },
+    {
+      "questionNumber": 2,
+      "questionType": "MCQ",
+      "questionText": "The CEO’s decision to downsize the workforce was considered myopic because it sacrificed long-term stability to accommodate short-term gains. Select the most appropriate option that can replace the word “myopic” without changing the meaning of the sentence.",
+      "options": [
+        {
+          "label": "A",
+          "text": "visionary"
+        },
+        {
+          "label": "B",
+          "text": "shortsighted"
+        },
+        {
+          "label": "C",
+          "text": "progressive"
+        },
+        {
+          "label": "D",
+          "text": "innovative\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "The CEO’s decision to downsize the workforce was considered myopic because it sacrificed long-term stability to accommodate short-term gains.  Select the most appropriate option that can replace the word “myopic” without changing the meaning of the sentence.  (A)   visionary  (B)   shortsighted  (C)   progressive  (D)   innovative\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   3   of   64"
+    },
+    {
+      "questionNumber": 3,
+      "questionType": "MCQ",
+      "questionText": "The average marks obtained by a class in an examination were calculated as 30.8. However, while checking the marks entered, the teacher found that the marks of one student were entered incorrectly as 24 instead of 42. After correcting the marks, the average becomes 31.4. How many students does the class have?",
+      "options": [
+        {
+          "label": "A",
+          "text": "25"
+        },
+        {
+          "label": "B",
+          "text": "28"
+        },
+        {
+          "label": "C",
+          "text": "30"
+        },
+        {
+          "label": "D",
+          "text": "32\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "The average marks obtained by a class in an examination were calculated as 30.8. However, while checking the marks entered, the teacher found that the marks of one student were entered incorrectly as 24 instead of 42. After correcting the marks, the average becomes 31.4. How many students does the class have?  (A)   25  (B)   28  (C)   30  (D)   32\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   4   of   64"
+    },
+    {
+      "questionNumber": 4,
+      "questionType": "MCQ",
+      "questionText": "Consider the relationships among P, Q, R, S, and T: • P is the brother of Q. • S is the daughter of Q. • T is the sister of S. • R is the mother of Q. The following statements are made based on the relationships given above. (1) R is the grandmother of S. (2) P is the uncle of S and T. (3) R has only one son. (4) Q has only one daughter. Which one of the following options is correct?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Both (1) and (2) are true."
+        },
+        {
+          "label": "B",
+          "text": "Both (1) and (3) are true."
+        },
+        {
+          "label": "C",
+          "text": "Only (3) is true."
+        },
+        {
+          "label": "D",
+          "text": "Only (4) is true.\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Consider the relationships among P, Q, R, S, and T:  •   P is the brother of Q.  •   S is the daughter of Q.  •   T is the sister of S.  •   R is the mother of Q.  The following statements are made based on the relationships given above.  (1) R is the grandmother of S.  (2) P is the uncle of S and T.  (3) R has only one son.  (4) Q has only one daughter.  Which one of the following options is correct?  (A)   Both (1) and (2) are true.  (B)   Both (1) and (3) are true.  (C)   Only (3) is true.  (D)   Only (4) is true.\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   5   of   64"
+    },
+    {
+      "questionNumber": 5,
+      "questionType": "MCQ",
+      "questionText": "According to the map shown in the figure, which one of the following statements is correct? Note: The figure shown is representative.",
+      "options": [
+        {
+          "label": "A",
+          "text": "The library is located to the northwest of the canteen."
+        },
+        {
+          "label": "B",
+          "text": "The hospital is located to the east of the chemistry lab."
+        },
+        {
+          "label": "C",
+          "text": "The chemistry lab is to the southeast of physics lab."
+        },
+        {
+          "label": "D",
+          "text": "The classrooms and canteen are next to each other. 5th Cross Road 1st Main Road N E W S Chemistry Lab Physics Lab Library Hostels Classrooms Hospital Canteen\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "According to the map shown in the figure, which one of the following statements is correct?  Note: The figure shown is representative.  (A)   The library is located to the northwest of the canteen.  (B)   The hospital is located to the east of the chemistry lab.  (C)   The chemistry lab is to the southeast of physics lab.  (D)   The classrooms and canteen are next to each other.  5th Cross Road  1st Main Road  N  E W  S  Chemistry Lab  Physics Lab  Library  Hostels  Classrooms  Hospital  Canteen\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   6   of   64  Q.6 – Q.10 Carry TWO marks Each"
+    },
+    {
+      "questionNumber": 6,
+      "questionType": "MCQ",
+      "questionText": "“I put the brown paper in my pocket along with the chalks, and possibly other things. I suppose every one must have reflected how primeval and how poetical are the things that one carries in one’s pocket: the pocket-knife, for instance the type of all human tools, the infant of the sword. Once I planned to write a book of poems entirely about the things in my pocket. But I found it would be too long: and the age of the great epics is past.” (From G.K. Chesterton’s “A Piece of Chalk”) Based only on the information provided in the above passage, which one of the following statements is true?",
+      "options": [
+        {
+          "label": "A",
+          "text": "The author of the passage carries a mirror in his pocket to reflect upon things."
+        },
+        {
+          "label": "B",
+          "text": "The author of the passage had decided to write a poem on epics."
+        },
+        {
+          "label": "C",
+          "text": "The pocket-knife is described as the infant of the sword."
+        },
+        {
+          "label": "D",
+          "text": "Epics are described as too inconvenient to write.\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "“I put the brown paper in my pocket along with the chalks, and possibly other things. I suppose every one must have reflected how primeval and how poetical are the things that one carries in one’s pocket: the pocket-knife, for instance the type of all human tools, the infant of the sword. Once I planned to write a book of poems entirely about the things in my pocket. But I found it would be too long: and the age of the great epics is past.”  (From G.K. Chesterton’s “A Piece of Chalk”)  Based only on the information provided in the above passage, which one of the following statements is true?  (A)   The author of the passage carries a mirror in his pocket to reflect upon things.  (B)   The author of the passage had decided to write a poem on epics.  (C)   The pocket-knife is described as the infant of the sword.  (D)   Epics are described as too inconvenient to write.\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   7   of   64"
+    },
+    {
+      "questionNumber": 7,
+      "questionType": "MCQ",
+      "questionText": "In the diagram, the lines QR and ST are parallel to each other. The shortest distance between these two lines is half the shortest distance between the point P and line QR. What is the ratio of the area of the triangle PST to the area of the trapezium SQRT? Note: The figure shown is representative.",
+      "options": [
+        {
+          "label": "A",
+          "text": "1 3"
+        },
+        {
+          "label": "B",
+          "text": "1 4"
+        },
+        {
+          "label": "C",
+          "text": "2 5"
+        },
+        {
+          "label": "D",
+          "text": "1 2 P Q R S T\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "In the diagram, the lines QR and ST are parallel to each other. The shortest distance between these two lines is half the shortest distance between the point P and line QR. What is the ratio of the area of the triangle PST to the area of the trapezium SQRT?  Note: The figure shown is representative.  (A)   1 3  (B)   1 4  (C)   2 5  (D)   1 2  P  Q   R  S   T\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   8   of   64"
+    },
+    {
+      "questionNumber": 8,
+      "questionType": "MCQ",
+      "questionText": "A fair six-faced dice, with the faces labelled ‘1’, ‘2’, ‘3’, ‘4’, ‘5’, and ‘6’, is rolled thrice. What is the probability of rolling ‘6’ exactly once?",
+      "options": [
+        {
+          "label": "A",
+          "text": "75 216"
+        },
+        {
+          "label": "B",
+          "text": "1 6"
+        },
+        {
+          "label": "C",
+          "text": "1 18"
+        },
+        {
+          "label": "D",
+          "text": "25 216\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "A fair six-faced dice, with the faces labelled ‘1’, ‘2’, ‘3’, ‘4’, ‘5’, and ‘6’, is rolled thrice. What is the probability of rolling ‘6’ exactly once?  (A)   75 216  (B)   1 6  (C)   1 18  (D)   25 216\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   9   of   64"
+    },
+    {
+      "questionNumber": 9,
+      "questionType": "UNKNOWN",
+      "questionText": "A square paper, shown in figure (I), is folded along the dotted lines as shown in the figures (II) and (III). Then a few cuts are made as shown in figure (IV). Which one of the following patterns will be obtained when the paper is unfolded? Note: The figures shown are representative.",
+      "options": [
+        {
+          "label": "A",
+          "text": "(B)"
+        },
+        {
+          "label": "C",
+          "text": "(D) (I) (II) (III) (IV)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "A square paper, shown in figure (I), is folded along the dotted lines as shown in the figures (II) and (III). Then a few cuts are made as shown in figure (IV). Which one of the following patterns will be obtained when the paper is unfolded?  Note: The figures shown are representative.  (A)  (B)  (C)  (D)  (I)   (II)   (III)   (IV)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   10   of   64"
+    },
+    {
+      "questionNumber": 10,
+      "questionType": "MCQ",
+      "questionText": "A shop has 4 distinct flavors of ice-cream. One can purchase any number of scoops of any flavor. The order in which the scoops are purchased is inconsequential. If one wants to purchase 3 scoops of ice-cream, in how many ways can one make that purchase?",
+      "options": [
+        {
+          "label": "A",
+          "text": "4"
+        },
+        {
+          "label": "B",
+          "text": "20"
+        },
+        {
+          "label": "C",
+          "text": "24"
+        },
+        {
+          "label": "D",
+          "text": "48 Q.11 – Q.35 Carry ONE mark Each"
+        }
+      ],
+      "rawText": "A shop has 4 distinct flavors of ice-cream. One can purchase any number of scoops of any flavor.   The order in which the scoops are purchased is inconsequential.  If one wants to purchase 3 scoops of ice-cream, in how many ways can one make that purchase?  (A)   4  (B)   20  (C)   24  (D)   48  Q.11 – Q.35 Carry ONE mark Each"
+    },
+    {
+      "questionNumber": 11,
+      "questionType": "UNKNOWN",
+      "questionText": "Suppose a program is running on a non-pipelined single processor computer system. The computer is connected to an external device that can interrupt the processor asynchronously. The processor needs to execute the interrupt service routine (ISR) to serve this interrupt. The following steps (not necessarily in order) are taken by the processor when the interrupt arrives: (i) The processor saves the content of the program counter. (ii) The program counter is loaded with the start address of the ISR. (iii) The processor finishes the present instruction. Which ONE of the following is the CORRECT sequence of steps?",
+      "options": [
+        {
+          "label": "A",
+          "text": "(iii), (i), (ii)"
+        },
+        {
+          "label": "B",
+          "text": "(i), (iii), (ii)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Suppose a program is running on a non-pipelined single processor computer system. The computer is connected to an external device that can interrupt the processor asynchronously. The processor needs to execute the interrupt service routine (ISR) to serve this interrupt. The following steps (not necessarily in order) are taken by the processor when the interrupt arrives:  (i)   The processor saves the content of the program counter.  (ii)   The program counter is loaded with the start address of the ISR.  (iii)   The processor finishes the present instruction.  Which ONE of the following is the CORRECT sequence of steps?  (A)   (iii), (i), (ii)  (B)   (i), (iii), (ii)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   11   of   64  (C)   (i), (ii), (iii)  (D)   (iii), (ii), (i)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   12   of   64"
+    },
+    {
+      "questionNumber": 12,
+      "questionType": "MCQ",
+      "questionText": "Which ONE of the following statements is FALSE regarding the symbol table?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Symbol table is responsible for keeping track of the scope of variables."
+        },
+        {
+          "label": "B",
+          "text": "Symbol table can be implemented using a binary search tree."
+        },
+        {
+          "label": "C",
+          "text": "Symbol table is not required after the parsing phase."
+        },
+        {
+          "label": "D",
+          "text": "Symbol table is created during the lexical analysis phase.\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Which ONE of the following statements is   FALSE   regarding the symbol table?  (A)   Symbol table is responsible for keeping track of the scope of variables.  (B)   Symbol table can be implemented using a binary search tree.  (C)   Symbol table is not required after the parsing phase.  (D)   Symbol table is created during the lexical analysis phase.\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   13   of   64"
+    },
+    {
+      "questionNumber": 13,
+      "questionType": "MCQ",
+      "questionText": "Which ONE of the following techniques used in compiler code optimization uses live variable analysis?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Run-time function call management"
+        },
+        {
+          "label": "B",
+          "text": "Register assignment to variables"
+        },
+        {
+          "label": "C",
+          "text": "Strength reduction"
+        },
+        {
+          "label": "D",
+          "text": "Constant folding\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Which ONE of the following techniques used in compiler code optimization uses live variable analysis?  (A)   Run-time function call management  (B)   Register assignment to variables  (C)   Strength reduction  (D)   Constant folding\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   14   of   64"
+    },
+    {
+      "questionNumber": 14,
+      "questionType": "MCQ",
+      "questionText": "Consider a demand paging memory management system with 32-bit logical address, 20-bit physical address, and page size of 2048 bytes. Assuming that the memory is byte addressable, what is the maximum number of entries in the page table?",
+      "options": [
+        {
+          "label": "A",
+          "text": "2 21"
+        },
+        {
+          "label": "B",
+          "text": "2 20"
+        },
+        {
+          "label": "C",
+          "text": "2 22"
+        },
+        {
+          "label": "D",
+          "text": "2 24\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Consider a demand paging memory management system with 32-bit logical address, 20-bit physical address, and page size of 2048 bytes. Assuming that the memory is byte addressable, what is the maximum number of entries in the page table?  (A)   2 21  (B)   2 20  (C)   2 22  (D)   2 24\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   15   of   64"
+    },
+    {
+      "questionNumber": 15,
+      "questionType": "MCQ",
+      "questionText": "A schedule of three database transactions 𝑇 1 , 𝑇 2 , and 𝑇 3 is shown. 𝑅 𝑖 (𝐴) and 𝑊 𝑖 (𝐴) denote read and write of data item 𝐴 by transaction 𝑇 𝑖 , 𝑖 = 1,2,3 . The transaction 𝑇 1 aborts at the end. Which other transaction(s) will be required to be rolled back? 𝑅 1 (𝑋) 𝑊 1 (𝑌) 𝑅 2 (𝑋) 𝑅 2 (𝑌) 𝑅 3 (𝑌) 𝐴𝐵𝑂𝑅𝑇(𝑇 1 )",
+      "options": [
+        {
+          "label": "A",
+          "text": "Only 𝑇 2"
+        },
+        {
+          "label": "B",
+          "text": "Only 𝑇 3"
+        },
+        {
+          "label": "C",
+          "text": "Both 𝑇 2 and 𝑇 3"
+        },
+        {
+          "label": "D",
+          "text": "Neither 𝑇 2 nor 𝑇 3\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "A schedule of three database transactions   𝑇 1 ,   𝑇 2 , and   𝑇 3   is shown.   𝑅 𝑖 (𝐴)   and  𝑊 𝑖 (𝐴)   denote read and write of data item   𝐴   by transaction   𝑇 𝑖 , 𝑖 = 1,2,3 . The transaction   𝑇 1   aborts at the end. Which other transaction(s) will be required to be rolled back?  𝑅 1 (𝑋) 𝑊 1 (𝑌) 𝑅 2 (𝑋) 𝑅 2 (𝑌) 𝑅 3 (𝑌) 𝐴𝐵𝑂𝑅𝑇(𝑇 1 )  (A)   Only   𝑇 2  (B)   Only   𝑇 3  (C)   Both   𝑇 2   and   𝑇 3  (D)   Neither   𝑇 2   nor   𝑇 3\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   16   of   64"
+    },
+    {
+      "questionNumber": 16,
+      "questionType": "UNKNOWN",
+      "questionText": "Identify the ONE CORRECT matching between the OSI layers and their corresponding functionalities as shown. OSI Layers Functionalities",
+      "options": [
+        {
+          "label": "A",
+          "text": "Network layer (I) Packet routing"
+        },
+        {
+          "label": "B",
+          "text": "Transport layer (II) Framing and error handling"
+        },
+        {
+          "label": "C",
+          "text": "Datalink layer (III) Host to host communication"
+        },
+        {
+          "label": "A",
+          "text": "(a)-(I),"
+        },
+        {
+          "label": "B",
+          "text": "-(II),"
+        },
+        {
+          "label": "C",
+          "text": "-(III)"
+        },
+        {
+          "label": "B",
+          "text": "(a)-(I),"
+        },
+        {
+          "label": "B",
+          "text": "-(III),"
+        },
+        {
+          "label": "C",
+          "text": "-(II)"
+        },
+        {
+          "label": "C",
+          "text": "(a)-(II),"
+        },
+        {
+          "label": "B",
+          "text": "-(I),"
+        },
+        {
+          "label": "C",
+          "text": "-(III)"
+        },
+        {
+          "label": "D",
+          "text": "(a)-(III),"
+        },
+        {
+          "label": "B",
+          "text": "-(II),"
+        },
+        {
+          "label": "C",
+          "text": "-(I)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Identify   the   ONE   CORRECT   matching   between   the   OSI   layers   and   their corresponding functionalities as shown.  OSI Layers   Functionalities  (a)   Network layer   (I)   Packet routing  (b)   Transport layer   (II)   Framing and error handling  (c)   Datalink layer   (III)   Host to host communication  (A)   (a)-(I), (b)-(II), (c)-(III)  (B)   (a)-(I), (b)-(III), (c)-(II)  (C)   (a)-(II), (b)-(I), (c)-(III)  (D)   (a)-(III), (b)-(II), (c)-(I)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   17   of   64"
+    },
+    {
+      "questionNumber": 17,
+      "questionType": "MCQ",
+      "questionText": "𝑔(. ) is a function from 𝐴 to 𝐵 , 𝑓(. ) is a function from 𝐵 to 𝐶 , and their composition defined as 𝑓(𝑔(. )) is a mapping from 𝐴 to 𝐶 . If 𝑓(. ) and 𝑓(𝑔(. )) are onto (surjective) functions, which ONE of the following is TRUE about the function 𝑔(. ) ?",
+      "options": [
+        {
+          "label": "A",
+          "text": "𝑔(. ) must be an onto (surjective) function."
+        },
+        {
+          "label": "B",
+          "text": "𝑔(. ) must be a one-to-one (injective) function."
+        },
+        {
+          "label": "C",
+          "text": "𝑔(. ) must be a bijective function, that is, both one-to-one and onto."
+        },
+        {
+          "label": "D",
+          "text": "𝑔(. ) is not required to be a one-to-one or onto function.\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "𝑔(. )   is a function from   𝐴   to   𝐵 ,   𝑓(. )   is a function from   𝐵   to   𝐶 , and their composition defined as   𝑓(𝑔(. ))   is a mapping from   𝐴   to   𝐶 .  If   𝑓(. )   and   𝑓(𝑔(. ))   are onto (surjective) functions, which ONE of the following is TRUE about the function   𝑔(. ) ?  (A)   𝑔(. )   must be an onto (surjective) function.  (B)   𝑔(. )   must be a one-to-one (injective) function.  (C)   𝑔(. )   must be a bijective function, that is, both one-to-one and onto.  (D)   𝑔(. )   is not required to be a one-to-one or onto function.\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   18   of   64"
+    },
+    {
+      "questionNumber": 18,
+      "questionType": "MCQ",
+      "questionText": "Let 𝐺 be any undirected graph with positive edge weights, and 𝑇 be a minimum spanning tree of 𝐺 . For any two vertices, 𝑢 and 𝑣 , let 𝑑 1 (𝑢, 𝑣) and 𝑑 2 (𝑢, 𝑣) be the shortest distances between 𝑢 and 𝑣 in 𝐺 and 𝑇 , respectively. Which ONE of the options is CORRECT for all possible 𝐺 , 𝑇 , 𝑢 and 𝑣 ?",
+      "options": [
+        {
+          "label": "A",
+          "text": "𝑑 1 (𝑢, 𝑣) = 𝑑 2 (𝑢, 𝑣)"
+        },
+        {
+          "label": "B",
+          "text": "𝑑 1 (𝑢, 𝑣) ≤ 𝑑 2 (𝑢, 𝑣)"
+        },
+        {
+          "label": "C",
+          "text": "𝑑 1 (𝑢, 𝑣) ≥ 𝑑 2 (𝑢, 𝑣)"
+        },
+        {
+          "label": "D",
+          "text": "𝑑 1 (𝑢, 𝑣) ≠ 𝑑 2 (𝑢, 𝑣)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Let   𝐺   be any undirected graph with positive edge weights, and   𝑇   be a minimum spanning tree of   𝐺 . For any two vertices,   𝑢   and   𝑣 , let   𝑑 1 (𝑢, 𝑣)   and   𝑑 2 (𝑢, 𝑣)   be the shortest distances between   𝑢   and   𝑣   in   𝐺   and   𝑇 , respectively. Which ONE of the options is CORRECT for all possible   𝐺 ,   𝑇 ,   𝑢   and   𝑣 ?  (A)   𝑑 1 (𝑢, 𝑣) = 𝑑 2 (𝑢, 𝑣)  (B)   𝑑 1 (𝑢, 𝑣) ≤ 𝑑 2 (𝑢, 𝑣)  (C)   𝑑 1 (𝑢, 𝑣) ≥ 𝑑 2 (𝑢, 𝑣)  (D)   𝑑 1 (𝑢, 𝑣) ≠ 𝑑 2 (𝑢, 𝑣)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   19   of   64"
+    },
+    {
+      "questionNumber": 19,
+      "questionType": "MCQ",
+      "questionText": "Consider the following context-free grammar 𝐺 , where 𝑆 , 𝐴 , and 𝐵 are the variables (non-terminals), 𝑎 and 𝑏 are the terminal symbols, 𝑆 is the start variable, and the rules of 𝐺 are described as: 𝑆 → 𝑎𝑎𝐵 | 𝐴𝑏𝑏 𝐴 → 𝑎 | 𝑎𝐴 𝐵 → 𝑏 | 𝑏𝐵 Which ONE of the languages 𝐿(𝐺) is accepted by 𝐺 ?",
+      "options": [
+        {
+          "label": "A",
+          "text": "𝐿(𝐺) = {𝑎 2 𝑏 𝑛 | 𝑛 ≥ 1} ∪ {𝑎 𝑛 𝑏 2 | 𝑛 ≥ 1}"
+        },
+        {
+          "label": "B",
+          "text": "𝐿(𝐺) = {𝑎 𝑛 𝑏 2𝑛 | 𝑛 ≥ 1} ∪ {𝑎 2𝑛 𝑏 𝑛 | 𝑛 ≥ 1}"
+        },
+        {
+          "label": "C",
+          "text": "𝐿(𝐺) = {𝑎 𝑛 𝑏 𝑛 | 𝑛 ≥ 1}"
+        },
+        {
+          "label": "D",
+          "text": "𝐿(𝐺) = {𝑎 2𝑛 𝑏 2𝑛 | 𝑛 ≥ 1}\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Consider the following context-free grammar   𝐺 , where   𝑆 ,   𝐴 , and   𝐵   are the variables (non-terminals),   𝑎   and   𝑏   are the terminal symbols,   𝑆   is the start variable, and the rules of   𝐺   are described as:  𝑆 → 𝑎𝑎𝐵 | 𝐴𝑏𝑏  𝐴 → 𝑎 | 𝑎𝐴  𝐵 → 𝑏 | 𝑏𝐵  Which ONE of the languages   𝐿(𝐺)   is accepted by   𝐺 ?  (A)   𝐿(𝐺) = {𝑎 2 𝑏 𝑛   | 𝑛 ≥ 1} ∪ {𝑎 𝑛 𝑏 2   | 𝑛 ≥ 1}  (B)   𝐿(𝐺) = {𝑎 𝑛 𝑏 2𝑛   | 𝑛 ≥ 1} ∪ {𝑎 2𝑛 𝑏 𝑛   | 𝑛 ≥ 1}  (C)   𝐿(𝐺) = {𝑎 𝑛 𝑏 𝑛   | 𝑛 ≥ 1}  (D)   𝐿(𝐺) = {𝑎 2𝑛 𝑏 2𝑛   | 𝑛 ≥ 1}\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   20   of   64"
+    },
+    {
+      "questionNumber": 20,
+      "questionType": "MCQ",
+      "questionText": "Consider the following recurrence relation: 𝑇(𝑛) = 2𝑇(𝑛 − 1) + 𝑛2 𝑛 for 𝑛 > 0 , 𝑇(0) = 1 . Which ONE of the following options is CORRECT?",
+      "options": [
+        {
+          "label": "A",
+          "text": "𝑇(𝑛) = Θ(𝑛 2 2 𝑛 )"
+        },
+        {
+          "label": "B",
+          "text": "𝑇(𝑛) = Θ(𝑛2 𝑛 )"
+        },
+        {
+          "label": "C",
+          "text": "𝑇(𝑛) = Θ((log 𝑛) 2 2 𝑛 )"
+        },
+        {
+          "label": "D",
+          "text": "𝑇(𝑛) = Θ(4 𝑛 )\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Consider the following recurrence relation:  𝑇(𝑛) = 2𝑇(𝑛 − 1) + 𝑛2 𝑛   for   𝑛 > 0 ,   𝑇(0) = 1 .  Which ONE of the following options is CORRECT?  (A)   𝑇(𝑛) = Θ(𝑛 2 2 𝑛 )  (B)   𝑇(𝑛) = Θ(𝑛2 𝑛 )  (C)   𝑇(𝑛) = Θ((log 𝑛) 2   2 𝑛 )  (D)   𝑇(𝑛) = Θ(4 𝑛 )\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   21   of   64"
+    },
+    {
+      "questionNumber": 21,
+      "questionType": "MCQ",
+      "questionText": "Consider the following 𝐵 + tree with 5 nodes, in which a node can store at most 3 key values. The value 23 is now inserted in the 𝐵 + tree. Which of the following options(s) is/are CORRECT?",
+      "options": [
+        {
+          "label": "A",
+          "text": "None of the nodes will split."
+        },
+        {
+          "label": "B",
+          "text": "At least one node will split and redistribute."
+        },
+        {
+          "label": "C",
+          "text": "The total number of nodes will remain same."
+        },
+        {
+          "label": "D",
+          "text": "The height of the tree will increase.\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Consider the following   𝐵 +   tree with 5 nodes, in which a node can store at most 3 key values. The value   23   is now inserted in the   𝐵 +   tree. Which of the following options(s) is/are CORRECT?  (A)   None of the nodes will split.  (B)   At least one node will split and redistribute.  (C)   The total number of nodes will remain same.  (D)   The height of the tree will increase.\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   22   of   64"
+    },
+    {
+      "questionNumber": 22,
+      "questionType": "MCQ",
+      "questionText": "Consider the 3-way handshaking protocol for TCP connection establishment. Let the three packets exchanged during the connection establishment be denoted as P1, P2, and P3, in order. Which of the following option(s) is/are TRUE with respect to TCP header flags that are set in the packets?",
+      "options": [
+        {
+          "label": "A",
+          "text": "P3: SYN = 1, ACK = 1"
+        },
+        {
+          "label": "B",
+          "text": "P2: SYN = 1, ACK = 1"
+        },
+        {
+          "label": "C",
+          "text": "P2: SYN = 0, ACK = 1"
+        },
+        {
+          "label": "D",
+          "text": "P1: SYN = 1\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Consider the 3-way handshaking protocol for TCP connection establishment. Let the three packets exchanged during the connection establishment be denoted as P1, P2, and P3, in order. Which of the following option(s) is/are TRUE with respect to TCP header flags that are set in the packets?  (A)   P3: SYN   =   1, ACK   =   1  (B)   P2: SYN   =   1, ACK   =   1  (C)   P2: SYN   =   0, ACK   =   1  (D)   P1: SYN   =   1\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   23   of   64"
+    },
+    {
+      "questionNumber": 23,
+      "questionType": "MCQ",
+      "questionText": "Consider the given system of linear equations for variables 𝑥 and 𝑦 , where 𝑘 is a real-valued constant. Which of the following option(s) is/are CORRECT? 𝑥 + 𝑘𝑦 = 1 𝑘𝑥 + 𝑦 = −1",
+      "options": [
+        {
+          "label": "A",
+          "text": "There is exactly one value of 𝑘 for which the above system of equations has no solution."
+        },
+        {
+          "label": "B",
+          "text": "There exist an infinite number of values of 𝑘 for which the system of equations has no solution."
+        },
+        {
+          "label": "C",
+          "text": "There exists exactly one value of 𝑘 for which the system of equations has exactly one solution."
+        },
+        {
+          "label": "D",
+          "text": "There exists exactly one value of 𝑘 for which the system of equations has an infinite number of solutions.\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Consider the given system of linear equations for variables   𝑥   and   𝑦 , where   𝑘   is a real-valued constant. Which of the following option(s) is/are CORRECT?  𝑥 + 𝑘𝑦 =   1 𝑘𝑥 + 𝑦 = −1  (A)   There is exactly one value of   𝑘   for which the above system of equations has no solution.  (B)   There exist an infinite number of values of   𝑘   for which the system of equations has no solution.  (C)   There exists exactly one value of   𝑘   for which the system of equations has exactly one solution.  (D)   There exists exactly one value of   𝑘   for which the system of equations has an infinite number of solutions.\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   24   of   64"
+    },
+    {
+      "questionNumber": 24,
+      "questionType": "MCQ",
+      "questionText": "Let 𝑋 be a 3-variable Boolean function that produces output as ‘ 1 ’ when at least two of the input variables are ‘ 1 ’. Which of the following statement(s) is/are CORRECT, where 𝑎, 𝑏, 𝑐, 𝑑, 𝑒 are Boolean variables?",
+      "options": [
+        {
+          "label": "A",
+          "text": "𝑋(𝑎, 𝑏, 𝑋(𝑐, 𝑑, 𝑒)) = 𝑋(𝑋(𝑎, 𝑏, 𝑐), 𝑑, 𝑒)"
+        },
+        {
+          "label": "B",
+          "text": "𝑋(𝑎, 𝑏, 𝑋(𝑎, 𝑏, 𝑐)) = 𝑋(𝑎, 𝑏, 𝑐)"
+        },
+        {
+          "label": "C",
+          "text": "𝑋(𝑎, 𝑏, 𝑋(𝑎, 𝑐, 𝑑)) = (𝑋(𝑎, 𝑏, 𝑎) AND 𝑋(𝑐, 𝑑, 𝑐))"
+        },
+        {
+          "label": "D",
+          "text": "𝑋(𝑎, 𝑏, 𝑐) = 𝑋(𝑎, 𝑋(𝑎, 𝑏, 𝑐), 𝑋(𝑎, 𝑐, 𝑐))\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Let   𝑋   be a 3-variable Boolean function that produces output as ‘ 1 ’ when at least two of the input variables are ‘ 1 ’. Which of the following statement(s) is/are CORRECT, where   𝑎, 𝑏, 𝑐, 𝑑, 𝑒   are Boolean variables?  (A)   𝑋(𝑎, 𝑏, 𝑋(𝑐, 𝑑, 𝑒)) = 𝑋(𝑋(𝑎, 𝑏, 𝑐), 𝑑, 𝑒)  (B)   𝑋(𝑎, 𝑏, 𝑋(𝑎, 𝑏, 𝑐)) = 𝑋(𝑎, 𝑏, 𝑐)  (C)   𝑋(𝑎, 𝑏, 𝑋(𝑎, 𝑐, 𝑑)) = (𝑋(𝑎, 𝑏, 𝑎) AND 𝑋(𝑐, 𝑑, 𝑐))  (D)   𝑋(𝑎, 𝑏, 𝑐) = 𝑋(𝑎, 𝑋(𝑎, 𝑏, 𝑐), 𝑋(𝑎, 𝑐, 𝑐))\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   25   of   64"
+    },
+    {
+      "questionNumber": 25,
+      "questionType": "MSQ",
+      "questionText": "The number −6 can be represented as 1010 in 4-bit 2’s complement representation. Which of the following is/are CORRECT 2’s complement representation(s) of −6 ?",
+      "options": [
+        {
+          "label": "A",
+          "text": "1000 1010 in 8-bits"
+        },
+        {
+          "label": "B",
+          "text": "1111 1010 in 8-bits"
+        },
+        {
+          "label": "C",
+          "text": "1000 0000 0000 1010 in 16-bits"
+        },
+        {
+          "label": "D",
+          "text": "1111 1111 1111 1010 in 16-bits\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "The number   −6   can be represented as 1010 in 4-bit 2’s complement representation. Which of the following is/are CORRECT 2’s complement representation(s) of   −6 ?  (A)   1000 1010 in 8-bits  (B)   1111 1010 in 8-bits  (C)   1000 0000 0000 1010 in 16-bits  (D)   1111 1111 1111 1010 in 16-bits\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   26   of   64"
+    },
+    {
+      "questionNumber": 26,
+      "questionType": "MCQ",
+      "questionText": "Which of the following statement(s) is/are TRUE for any binary search tree (BST) having 𝑛 distinct integers?",
+      "options": [
+        {
+          "label": "A",
+          "text": "The maximum length of a path from the root node to any other node is (𝑛 − 1) ."
+        },
+        {
+          "label": "B",
+          "text": "An inorder traversal will always produce a sorted sequence of elements."
+        },
+        {
+          "label": "C",
+          "text": "Finding an element takes 𝑂(log 2 𝑛) time in the worst case."
+        },
+        {
+          "label": "D",
+          "text": "Every BST is also a Min-Heap.\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Which of the following statement(s) is/are TRUE for any binary search tree (BST) having   𝑛   distinct integers?  (A)   The maximum length of a path from the root node to any other node is   (𝑛 − 1) .  (B)   An inorder traversal will always produce a sorted sequence of elements.  (C)   Finding an element takes   𝑂(log 2   𝑛)   time in the worst case.  (D)   Every BST is also a Min-Heap.\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   27   of   64"
+    },
+    {
+      "questionNumber": 27,
+      "questionType": "MCQ",
+      "questionText": "A partial data path of a processor is given in the figure, where RA, RB, and RZ are 32-bit registers. Which option(s) is/are CORRECT related to arithmetic operations using the data path as shown?",
+      "options": [
+        {
+          "label": "A",
+          "text": "The data path can implement arithmetic operations involving two registers."
+        },
+        {
+          "label": "B",
+          "text": "The data path can implement arithmetic operations involving one register and one immediate value."
+        },
+        {
+          "label": "C",
+          "text": "The data path can implement arithmetic operations involving two immediate values."
+        },
+        {
+          "label": "D",
+          "text": "The data path can only implement arithmetic operations involving one register and one immediate value.\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "A partial data path of a processor is given in the figure, where RA, RB, and RZ are 32-bit registers. Which option(s) is/are CORRECT related to arithmetic operations using the data path as shown?  (A)   The data path can implement arithmetic operations involving two registers.  (B)   The data path can implement arithmetic operations involving one register and one immediate value.  (C)   The data path can implement arithmetic operations involving two immediate values.  (D)   The data path can only implement arithmetic operations involving one register and one immediate value.\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   28   of   64"
+    },
+    {
+      "questionNumber": 28,
+      "questionType": "MCQ",
+      "questionText": "A regular language 𝐿 is accepted by a non-deterministic finite automaton (NFA) with 𝑛 states. Which of the following statement(s) is/are FALSE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "𝐿 may have an accepting NFA with < 𝑛 states."
+        },
+        {
+          "label": "B",
+          "text": "𝐿 may have an accepting DFA with < 𝑛 states."
+        },
+        {
+          "label": "C",
+          "text": "There exists a DFA with ≤ 2 𝑛 states that accepts 𝐿 ."
+        },
+        {
+          "label": "D",
+          "text": "Every DFA that accepts 𝐿 has > 2 𝑛 states.\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "A regular language   𝐿   is accepted by a non-deterministic finite automaton (NFA) with   𝑛   states. Which of the following statement(s) is/are FALSE?  (A)   𝐿   may have an accepting NFA with   < 𝑛   states.  (B)   𝐿   may have an accepting DFA with   < 𝑛   states.  (C)   There exists a DFA with   ≤ 2 𝑛   states that accepts   𝐿 .  (D)   Every DFA that accepts   𝐿   has   > 2 𝑛   states.\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   29   of   64"
+    },
+    {
+      "questionNumber": 29,
+      "questionType": "NAT",
+      "questionText": "Suppose in a multiprogramming environment, the following C program segment is executed. A process goes into I/O queue whenever an I/O related operation is performed. Assume that there will always be a context switch whenever a process requests for an I/O, and also whenever the process returns from an I/O. The number of times the process will enter the ready queue during its lifetime (not counting the time the process enters the ready queue when it is run initially) is _______. (Answer in integer) int main() { int x=0,i=0; scanf( \" %d \" ,&x); for(i=0; i<20; i++) { x = x+20; printf( \" %d\\n \" ,x); } return 0; }\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "Suppose in a multiprogramming environment, the following C program segment is executed. A process goes into I/O queue whenever an I/O related operation is performed. Assume that there will always be a context switch whenever a process requests for an I/O, and also whenever the process returns from an I/O. The number of times the process will enter the ready queue during its lifetime (not counting the time the process enters the ready queue when it is run initially) is _______. (Answer in integer)  int   main()  {  int   x=0,i=0;  scanf( \" %d \" ,&x);  for(i=0; i<20;   i++)  {  x   = x+20;  printf( \" %d\\n \" ,x);  }  return   0;  }\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   30   of   64"
+    },
+    {
+      "questionNumber": 30,
+      "questionType": "NAT",
+      "questionText": "Let 𝑆 be the set of all ternary strings defined over the alphabet {𝑎, 𝑏, 𝑐} . Consider all strings in 𝑆 that contain at least one occurrence of two consecutive symbols, that is, “aa”, “bb” or “cc”. The number of such strings of length 5 that are possible is _______. (Answer in integer)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "Let   𝑆   be the set of all ternary strings defined over the alphabet   {𝑎, 𝑏, 𝑐} . Consider all strings in   𝑆   that contain at least one occurrence of two consecutive symbols, that is, “aa”, “bb” or “cc”. The number of such strings of length 5 that are possible is _______. (Answer in integer)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   31   of   64"
+    },
+    {
+      "questionNumber": 31,
+      "questionType": "NAT",
+      "questionText": "Consider the given function 𝑓(𝑥) . 𝑓(𝑥) = { 𝑎𝑥 + 𝑏 for 𝑥 < 1 𝑥 3 + 𝑥 2 + 1 for 𝑥 ≥ 1 If the function is differentiable everywhere, the value of 𝑏 must be ________. (rounded off to one decimal place)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "Consider the given function   𝑓(𝑥) .  𝑓(𝑥) = {  𝑎𝑥 + 𝑏   for 𝑥 < 1 𝑥 3   + 𝑥 2   + 1   for 𝑥 ≥ 1  If the function is differentiable everywhere, the value of   𝑏   must be ________. (rounded off to one decimal place)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   32   of   64"
+    },
+    {
+      "questionNumber": 32,
+      "questionType": "NAT",
+      "questionText": "A box contains 5 coins: 4 regular coins and 1 fake coin. When a regular coin is tossed, the probability 𝑃(ℎ𝑒𝑎𝑑) = 0.5 and for a fake coin, 𝑃(ℎ𝑒𝑎𝑑) = 1 . You pick a coin at random and toss it twice, and get two heads. The probability that the coin you have chosen is the fake coin is _______. (rounded off to two decimal places)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "A box contains 5 coins: 4 regular coins and 1 fake coin. When a regular coin is tossed, the probability   𝑃(ℎ𝑒𝑎𝑑) = 0.5   and for a fake coin,   𝑃(ℎ𝑒𝑎𝑑) = 1 . You pick a coin at random and toss it twice, and get two heads. The probability that the coin you have chosen is the fake coin is _______. (rounded off to two decimal places)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   33   of   64"
+    },
+    {
+      "questionNumber": 33,
+      "questionType": "NAT",
+      "questionText": "The pseudocode of a function fun() is given below: fun(int A[0,…,n -1]){ for i=0 to n-2 for j=0 to n-i-2 if (A[j]>A[j+1]) then swap A[j] and A[j+1] } Let 𝐴[0, … ,29] be an array storing 30 distinct integers in descending order. The number of swap operations that will be performed, if the function fun() is called with 𝐴[0, … ,29] as argument, is __________. (Answer in integer)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "The pseudocode of a function   fun()   is given below:  fun(int   A[0,…,n -1]){  for   i=0   to   n-2  for   j=0   to   n-i-2  if   (A[j]>A[j+1])  then   swap   A[j]   and   A[j+1]  }  Let   𝐴[0, … ,29]   be an array storing 30 distinct integers in descending order. The number of swap operations that will be performed, if the function   fun()   is called with   𝐴[0, … ,29]   as argument, is __________. (Answer in integer)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   34   of   64"
+    },
+    {
+      "questionNumber": 34,
+      "questionType": "NAT",
+      "questionText": "#include <stdio.h> void foo(int *p, int x){ *p=x; } int main(){ int *z; int a = 20, b = 25; z = &a; foo(z,b); printf(\"%d\",a); return 0; } The output of the given C program is __________. (Answer in integer)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "#include   <stdio.h>  void   foo(int   *p,   int   x){  *p=x;  }  int   main(){  int   *z;  int   a   = 20, b   = 25;  z   =   &a;  foo(z,b);  printf(\"%d\",a);  return   0; }  The output of the given C program is __________. (Answer in integer)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   35   of   64"
+    },
+    {
+      "questionNumber": 35,
+      "questionType": "NAT",
+      "questionText": "The height of any rooted tree is defined as the maximum number of edges in the path from the root node to any leaf node. Suppose a Min-Heap 𝑇 stores 32 keys. The height of 𝑇 is _____________. (Answer in integer)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "The height of any rooted tree is defined as the maximum number of edges in the path from the root node to any leaf node.  Suppose a Min-Heap   𝑇   stores 32 keys. The height of   𝑇   is _____________. (Answer in integer)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   36   of   64  Q.36 – Q.65 Carry TWO marks Each"
+    },
+    {
+      "questionNumber": 36,
+      "questionType": "MCQ",
+      "questionText": "Consider a memory system with 1M bytes of main memory and 16K bytes of cache memory. Assume that the processor generates 20-bit memory address, and the cache block size is 16 bytes. If the cache uses direct mapping, how many bits will be required to store all the tag values? [Assume memory is byte addressable, 1K=2 10 , 1M=2 20 .]",
+      "options": [
+        {
+          "label": "A",
+          "text": "6 × 2 10"
+        },
+        {
+          "label": "B",
+          "text": "8 × 2 10"
+        },
+        {
+          "label": "C",
+          "text": "2 12"
+        },
+        {
+          "label": "D",
+          "text": "2 14\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Consider a memory system with 1M bytes of main memory and 16K bytes of cache memory. Assume that the processor generates 20-bit memory address, and the cache block size is 16 bytes. If the cache uses direct mapping, how many bits will be required to store all the   tag   values? [Assume memory is byte addressable, 1K=2 10 , 1M=2 20   .]  (A)   6 × 2 10  (B)   8 × 2 10  (C)   2 12  (D)   2 14\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   37   of   64"
+    },
+    {
+      "questionNumber": 37,
+      "questionType": "MCQ",
+      "questionText": "A processor has 64 general-purpose registers and 50 distinct instruction types. An instruction is encoded in 32-bits. What is the maximum number of bits that can be used to store the immediate operand for the given instruction? ADD R1, #25 // R1 = R1 + 25",
+      "options": [
+        {
+          "label": "A",
+          "text": "16"
+        },
+        {
+          "label": "B",
+          "text": "20"
+        },
+        {
+          "label": "C",
+          "text": "22"
+        },
+        {
+          "label": "D",
+          "text": "24\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "A processor has 64 general-purpose registers and 50 distinct instruction types. An instruction is encoded in 32-bits. What is the maximum number of bits that can be used to store the immediate operand for the given instruction?  ADD   R1,   #25   //   R1   =   R1   +   25  (A)   16  (B)   20  (C)   22  (D)   24\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   38   of   64"
+    },
+    {
+      "questionNumber": 38,
+      "questionType": "MCQ",
+      "questionText": "A computer has two processors, 𝑀 1 and 𝑀 2 . Four processes 𝑃 1 , 𝑃 2 , 𝑃 3 , 𝑃 4 with CPU bursts of 20, 16, 25, and 10 milliseconds, respectively, arrive at the same time and these are the only processes in the system. The scheduler uses non-preemptive priority scheduling, with priorities decided as follows: • 𝑀 1 uses priority of execution for the processes as, 𝑃 1 > 𝑃 3 > 𝑃 2 > 𝑃 4 , i.e., 𝑃 1 and 𝑃 4 have highest and lowest priorities, respectively. • 𝑀 2 uses priority of execution for the processes as, 𝑃 2 > 𝑃 3 > 𝑃 4 > 𝑃 1 , i.e., 𝑃 2 and 𝑃 1 have highest and lowest priorities, respectively. A process 𝑃 𝑖 is scheduled to a processor 𝑀 𝑘 , if the processor is free and no other process 𝑃 𝑗 is waiting with higher priority. At any given point of time, a process can be allocated to any one of the free processors without violating the execution priority rules. Ignore the context switch time. What will be the average waiting time of the processes in milliseconds?",
+      "options": [
+        {
+          "label": "A",
+          "text": "9.00"
+        },
+        {
+          "label": "B",
+          "text": "8.75"
+        },
+        {
+          "label": "C",
+          "text": "6.50"
+        },
+        {
+          "label": "D",
+          "text": "7.50\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "A computer has two processors,   𝑀 1   and   𝑀 2 . Four processes   𝑃 1 , 𝑃 2 , 𝑃 3 , 𝑃 4   with CPU bursts of 20, 16, 25, and 10 milliseconds, respectively, arrive at the same time and these are the only processes in the system. The scheduler uses non-preemptive priority scheduling, with priorities decided as follows:  •   𝑀 1   uses priority of execution for the processes as,   𝑃 1   > 𝑃 3   > 𝑃 2   > 𝑃 4 , i.e.,  𝑃 1   and   𝑃 4   have highest and lowest priorities, respectively.  •   𝑀 2   uses priority of execution for the processes as,   𝑃 2   > 𝑃 3   > 𝑃 4   > 𝑃 1 , i.e.,  𝑃 2   and   𝑃 1   have highest and lowest priorities, respectively.  A process   𝑃 𝑖   is scheduled to a processor   𝑀 𝑘 , if the processor is free and no other process   𝑃 𝑗   is waiting with higher priority. At any given point of time, a process can be allocated to any one of the free processors without violating the execution priority rules. Ignore the context switch time. What will be the average waiting time of the processes in milliseconds?  (A)   9.00  (B)   8.75  (C)   6.50  (D)   7.50\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   39   of   64"
+    },
+    {
+      "questionNumber": 39,
+      "questionType": "MCQ",
+      "questionText": "Consider two relations describing 𝑡𝑒𝑎𝑚𝑠 and 𝑝𝑙𝑎𝑦𝑒𝑟𝑠 in a sports league: • 𝑡𝑒𝑎𝑚𝑠(𝑡𝑖𝑑, 𝑡𝑛𝑎𝑚𝑒) : 𝑡𝑖𝑑 , 𝑡𝑛𝑎𝑚 e are team-id and team-name, respectively • 𝑝𝑙𝑎𝑦𝑒𝑟𝑠(𝑝𝑖𝑑, 𝑝𝑛𝑎𝑚𝑒, 𝑡𝑖𝑑) : 𝑝𝑖𝑑 , 𝑝𝑛𝑎𝑚𝑒, and 𝑡𝑖𝑑 denote player-id, player- name and the team-id of the player, respectively Which ONE of the following tuple relational calculus queries returns the name of the players who play for the team having 𝑡𝑛𝑎𝑚𝑒 as ′𝑀𝐼′ ?",
+      "options": [
+        {
+          "label": "A",
+          "text": "{ 𝑝. 𝑝𝑛𝑎𝑚𝑒 | 𝑝 ∈ 𝑝𝑙𝑎𝑦𝑒𝑟𝑠 ∧ ∃𝑡 (𝑡 ∈ 𝑡𝑒𝑎𝑚𝑠 ∧ 𝑝. 𝑡𝑖𝑑 = 𝑡. 𝑡𝑖𝑑 ∧ 𝑡. 𝑡𝑛𝑎𝑚𝑒 = ′𝑀𝐼′)}"
+        },
+        {
+          "label": "B",
+          "text": "{ 𝑝. 𝑝𝑛𝑎𝑚𝑒 | 𝑝 ∈ 𝑡𝑒𝑎𝑚𝑠 ∧ ∃𝑡 (𝑡 ∈ 𝑝𝑙𝑎𝑦𝑒𝑟𝑠 ∧ 𝑝. 𝑡𝑖𝑑 = 𝑡. 𝑡𝑖𝑑 ∧ 𝑡. 𝑡𝑛𝑎𝑚𝑒 = ′𝑀𝐼′)}"
+        },
+        {
+          "label": "C",
+          "text": "{ 𝑝. 𝑝𝑛𝑎𝑚𝑒 | 𝑝 ∈ 𝑝𝑙𝑎𝑦𝑒𝑟𝑠 ∧ ∃𝑡 (𝑡 ∈ 𝑡𝑒𝑎𝑚𝑠 ∧ 𝑡. 𝑡𝑛𝑎𝑚𝑒 = ′𝑀𝐼′)}"
+        },
+        {
+          "label": "D",
+          "text": "{ 𝑝. 𝑝𝑛𝑎𝑚𝑒 | 𝑝 ∈ 𝑡𝑒𝑎𝑚𝑠 ∧ ∃𝑡 (𝑡 ∈ 𝑝𝑙𝑎𝑦𝑒𝑟𝑠 ∧ 𝑡. 𝑡𝑛𝑎𝑚𝑒 = ′𝑀𝐼′)}\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Consider two relations describing   𝑡𝑒𝑎𝑚𝑠   and   𝑝𝑙𝑎𝑦𝑒𝑟𝑠   in a sports league:  •   𝑡𝑒𝑎𝑚𝑠(𝑡𝑖𝑑, 𝑡𝑛𝑎𝑚𝑒) :   𝑡𝑖𝑑 ,   𝑡𝑛𝑎𝑚 e are team-id and team-name, respectively  •   𝑝𝑙𝑎𝑦𝑒𝑟𝑠(𝑝𝑖𝑑, 𝑝𝑛𝑎𝑚𝑒, 𝑡𝑖𝑑) :   𝑝𝑖𝑑 ,   𝑝𝑛𝑎𝑚𝑒,   and   𝑡𝑖𝑑   denote player-id, player- name and the team-id of the player, respectively  Which ONE of the following tuple relational calculus queries returns the name of the players who play for the team having   𝑡𝑛𝑎𝑚𝑒   as   ′𝑀𝐼′ ?  (A)   { 𝑝. 𝑝𝑛𝑎𝑚𝑒 | 𝑝 ∈ 𝑝𝑙𝑎𝑦𝑒𝑟𝑠 ∧ ∃𝑡 (𝑡 ∈ 𝑡𝑒𝑎𝑚𝑠 ∧ 𝑝. 𝑡𝑖𝑑 = 𝑡. 𝑡𝑖𝑑 ∧ 𝑡. 𝑡𝑛𝑎𝑚𝑒 = ′𝑀𝐼′)}  (B)   { 𝑝. 𝑝𝑛𝑎𝑚𝑒 | 𝑝 ∈ 𝑡𝑒𝑎𝑚𝑠 ∧ ∃𝑡 (𝑡 ∈ 𝑝𝑙𝑎𝑦𝑒𝑟𝑠 ∧ 𝑝. 𝑡𝑖𝑑 = 𝑡. 𝑡𝑖𝑑 ∧ 𝑡. 𝑡𝑛𝑎𝑚𝑒 = ′𝑀𝐼′)}  (C)   { 𝑝. 𝑝𝑛𝑎𝑚𝑒 | 𝑝 ∈ 𝑝𝑙𝑎𝑦𝑒𝑟𝑠 ∧ ∃𝑡 (𝑡 ∈ 𝑡𝑒𝑎𝑚𝑠 ∧ 𝑡. 𝑡𝑛𝑎𝑚𝑒 = ′𝑀𝐼′)}  (D)   { 𝑝. 𝑝𝑛𝑎𝑚𝑒 | 𝑝 ∈ 𝑡𝑒𝑎𝑚𝑠 ∧ ∃𝑡 (𝑡 ∈ 𝑝𝑙𝑎𝑦𝑒𝑟𝑠 ∧ 𝑡. 𝑡𝑛𝑎𝑚𝑒 = ′𝑀𝐼′)}\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   40   of   64"
+    },
+    {
+      "questionNumber": 40,
+      "questionType": "MCQ",
+      "questionText": "A packet with the destination IP address 145.36.109.70 arrives at a router whose routing table is shown. Which interface will the packet be forwarded to?",
+      "options": [
+        {
+          "label": "A",
+          "text": "E3"
+        },
+        {
+          "label": "B",
+          "text": "E1"
+        },
+        {
+          "label": "C",
+          "text": "E2"
+        },
+        {
+          "label": "D",
+          "text": "E5\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "A packet with the destination IP address 145.36.109.70 arrives at a router whose routing table is shown. Which interface will the packet be forwarded to?  (A)   E3  (B)   E1  (C)   E2  (D)   E5\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   41   of   64"
+    },
+    {
+      "questionNumber": 41,
+      "questionType": "MCQ",
+      "questionText": "Let 𝐴 be a 2 × 2 matrix as given. 𝐴 = [ 1 1 1 −1 ] What are the eigenvalues of the matrix 𝐴 13 ?",
+      "options": [
+        {
+          "label": "A",
+          "text": "1, −1"
+        },
+        {
+          "label": "B",
+          "text": "2√2, −2√2"
+        },
+        {
+          "label": "C",
+          "text": "4√2, −4√2"
+        },
+        {
+          "label": "D",
+          "text": "64√2, −64√2\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Let   𝐴   be a   2 × 2   matrix as given.  𝐴 = [  1   1 1   −1  ]  What are the eigenvalues of the matrix   𝐴 13   ?  (A)   1, −1  (B)   2√2, −2√2  (C)   4√2, −4√2  (D)   64√2, −64√2\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   42   of   64"
+    },
+    {
+      "questionNumber": 42,
+      "questionType": "MCQ",
+      "questionText": "Consider the following four variable Boolean function in sum-of-product form 𝐹(𝑏 3 , 𝑏 2 , 𝑏 1 , 𝑏 0 ) = ∑(0, 2, 4, 8, 10, 11, 12) . where the value of the function is computed by considering 𝑏 3 𝑏 2 𝑏 1 𝑏 0 as a 4-bit binary number, where 𝑏 3 denotes the most significant bit and 𝑏 0 denotes the least significant bit. Note that there are no don’t care terms. Which ONE of the following options is the CORRECT minimized Boolean expression for 𝐹 ?",
+      "options": [
+        {
+          "label": "A",
+          "text": "𝑏̅ 1 𝑏̅ 0 + 𝑏̅ 2 𝑏̅ 0 + 𝑏 1 𝑏̅ 2 𝑏 3"
+        },
+        {
+          "label": "B",
+          "text": "𝑏̅ 1 𝑏̅ 0 + 𝑏̅ 2 𝑏̅ 0"
+        },
+        {
+          "label": "C",
+          "text": "𝑏̅ 2 𝑏̅ 0 + 𝑏 1 𝑏 2 𝑏 3"
+        },
+        {
+          "label": "D",
+          "text": "𝑏̅ 0 𝑏̅ 2 + 𝑏̅ 3\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Consider the following four variable Boolean function in sum-of-product form  𝐹(𝑏 3 , 𝑏 2 , 𝑏 1 , 𝑏 0 ) = ∑(0, 2, 4, 8, 10, 11, 12) .  where the value of the function is computed by considering   𝑏 3 𝑏 2 𝑏 1 𝑏 0   as a 4-bit binary number, where   𝑏 3   denotes the most significant bit and   𝑏 0   denotes the least significant bit. Note that there are no don’t care terms. Which ONE of the following options is the CORRECT minimized Boolean expression for   𝐹 ?  (A)   𝑏̅ 1 𝑏̅ 0   + 𝑏̅ 2 𝑏̅ 0   + 𝑏 1   𝑏̅ 2 𝑏 3  (B)   𝑏̅ 1   𝑏̅ 0   + 𝑏̅ 2   𝑏̅ 0  (C)   𝑏̅ 2 𝑏̅ 0   + 𝑏 1 𝑏 2 𝑏 3  (D)   𝑏̅ 0 𝑏̅ 2   + 𝑏̅ 3\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   43   of   64"
+    },
+    {
+      "questionNumber": 43,
+      "questionType": "MCQ",
+      "questionText": "Let 𝐺(𝑉, 𝐸) be an undirected and unweighted graph with 100 vertices. Let 𝑑(𝑢, 𝑣) denote the number of edges in a shortest path between vertices 𝑢 and 𝑣 in 𝑉 . Let the maximum value of 𝑑(𝑢, 𝑣), 𝑢, 𝑣 ∈ 𝑉 such that 𝑢 ≠ 𝑣, be 30 . Let 𝑇 be any breadth- first-search tree of 𝐺 . Which ONE of the given options is CORRECT for every such graph 𝐺 ?",
+      "options": [
+        {
+          "label": "A",
+          "text": "The height of 𝑇 is exactly 15 ."
+        },
+        {
+          "label": "B",
+          "text": "The height of 𝑇 is exactly 30 ."
+        },
+        {
+          "label": "C",
+          "text": "The height of 𝑇 is at least 15 ."
+        },
+        {
+          "label": "D",
+          "text": "The height of 𝑇 is at least 30 .\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Let   𝐺(𝑉, 𝐸)   be an undirected and unweighted graph with   100   vertices. Let   𝑑(𝑢, 𝑣)  denote the number of edges in a shortest path between vertices   𝑢   and   𝑣   in   𝑉 . Let the maximum value of   𝑑(𝑢, 𝑣), 𝑢, 𝑣 ∈ 𝑉   such that   𝑢 ≠ 𝑣,   be   30 . Let   𝑇   be any breadth- first-search tree of   𝐺 . Which ONE of the given options is CORRECT for every such graph   𝐺 ?  (A)   The height of   𝑇   is exactly   15 .  (B)   The height of   𝑇   is exactly   30 .  (C)   The height of   𝑇   is at least   15 .  (D)   The height of   𝑇   is at least   30 .\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   44   of   64"
+    },
+    {
+      "questionNumber": 44,
+      "questionType": "MCQ",
+      "questionText": "Consider the following two languages over the alphabet {𝑎, 𝑏} : 𝐿 1 = { 𝛼𝛽𝛼 | 𝛼 ∈ {𝑎, 𝑏} + AND 𝛽 ∈ {𝑎, 𝑏} + } 𝐿 2 = { 𝛼𝛽𝛼 | 𝛼 ∈ {𝑎} + AND 𝛽 ∈ {𝑎, 𝑏} + } Which ONE of the following statements is CORRECT?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Both 𝐿 1 and 𝐿 2 are regular languages."
+        },
+        {
+          "label": "B",
+          "text": "𝐿 1 is a regular language but 𝐿 2 is not a regular language."
+        },
+        {
+          "label": "C",
+          "text": "𝐿 1 is not a regular language but 𝐿 2 is a regular language."
+        },
+        {
+          "label": "D",
+          "text": "Neither 𝐿 1 nor 𝐿 2 is a regular language.\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Consider the following two languages over the alphabet   {𝑎, 𝑏} :  𝐿 1   = { 𝛼𝛽𝛼 | 𝛼 ∈ {𝑎, 𝑏} +   AND   𝛽 ∈ {𝑎, 𝑏} +   }  𝐿 2   = { 𝛼𝛽𝛼 | 𝛼 ∈ {𝑎} +   AND   𝛽 ∈ {𝑎, 𝑏} +   }  Which ONE of the following statements is CORRECT?  (A)   Both   𝐿 1   and   𝐿 2   are regular languages.  (B)   𝐿 1   is a regular language but   𝐿 2   is not a regular language.  (C)   𝐿 1   is not a regular language but   𝐿 2   is a regular language.  (D)   Neither   𝐿 1   nor   𝐿 2   is a regular language.\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   45   of   64"
+    },
+    {
+      "questionNumber": 45,
+      "questionType": "MCQ",
+      "questionText": "Consider the following two languages over the alphabet {𝑎, 𝑏, 𝑐} , where 𝑚 and 𝑛 are natural numbers. 𝐿 1 = {𝑎 𝑚 𝑏 𝑚 𝑐 𝑚+𝑛 | 𝑚, 𝑛 ≥ 1} 𝐿 2 = {𝑎 𝑚 𝑏 𝑛 𝑐 𝑚+𝑛 | 𝑚, 𝑛 ≥ 1} Which ONE of the following statements is CORRECT?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Both 𝐿 1 and 𝐿 2 are context-free languages."
+        },
+        {
+          "label": "B",
+          "text": "𝐿 1 is a context-free language but 𝐿 2 is not a context-free language."
+        },
+        {
+          "label": "C",
+          "text": "𝐿 1 is not a context-free language but 𝐿 2 is a context-free language."
+        },
+        {
+          "label": "D",
+          "text": "Neither 𝐿 1 nor 𝐿 2 are context-free languages.\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Consider the following two languages over the alphabet   {𝑎, 𝑏, 𝑐} , where   𝑚   and   𝑛  are natural numbers.  𝐿 1   = {𝑎 𝑚 𝑏 𝑚 𝑐 𝑚+𝑛   | 𝑚, 𝑛 ≥ 1}  𝐿 2   = {𝑎 𝑚 𝑏 𝑛 𝑐 𝑚+𝑛   | 𝑚, 𝑛 ≥ 1}  Which ONE of the following statements is CORRECT?  (A)   Both   𝐿 1   and   𝐿 2   are context-free languages.  (B)   𝐿 1   is a context-free language but   𝐿 2   is not a context-free language.  (C)   𝐿 1   is not a context-free language but   𝐿 2   is a context-free language.  (D)   Neither   𝐿 1   nor   𝐿 2   are context-free languages.\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   46   of   64"
+    },
+    {
+      "questionNumber": 46,
+      "questionType": "MCQ",
+      "questionText": "Which of the following statement(s) is/are TRUE while computing First and Follow during top down parsing by a compiler?",
+      "options": [
+        {
+          "label": "A",
+          "text": "For a production 𝐴 → 𝜖 , 𝜖 will be added to 𝐹𝑖𝑟𝑠𝑡(𝐴) ."
+        },
+        {
+          "label": "B",
+          "text": "If there is any input right end marker, it will be added to 𝐹𝑖𝑟𝑠𝑡(𝑆) , where 𝑆 is the start symbol."
+        },
+        {
+          "label": "C",
+          "text": "For a production 𝐴 → 𝜖 , 𝜖 will be added to 𝐹𝑜𝑙𝑙𝑜𝑤(𝐴) ."
+        },
+        {
+          "label": "D",
+          "text": "If there is any input right end marker, it will be added to 𝐹𝑜𝑙𝑙𝑜𝑤(𝑆) , where 𝑆 is the start symbol.\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Which of the following statement(s) is/are TRUE while computing   First   and   Follow  during top down parsing by a compiler?  (A)   For a production   𝐴 → 𝜖 ,   𝜖   will be added to   𝐹𝑖𝑟𝑠𝑡(𝐴) .  (B)   If there is any input right end marker, it will be added to   𝐹𝑖𝑟𝑠𝑡(𝑆) , where   𝑆   is the start symbol.  (C)   For a production   𝐴 → 𝜖 ,   𝜖   will be added to   𝐹𝑜𝑙𝑙𝑜𝑤(𝐴) .  (D)   If there is any input right end marker, it will be added to   𝐹𝑜𝑙𝑙𝑜𝑤(𝑆) , where   𝑆   is the start symbol.\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   47   of   64"
+    },
+    {
+      "questionNumber": 47,
+      "questionType": "MCQ",
+      "questionText": "Consider a relational schema 𝑡𝑒𝑎𝑚(𝑛𝑎𝑚𝑒, 𝑐𝑖𝑡𝑦, 𝑜𝑤𝑛𝑒𝑟) , with functional dependencies {𝑛𝑎𝑚𝑒 → 𝑐𝑖𝑡𝑦, 𝑛𝑎𝑚𝑒 → 𝑜𝑤𝑛𝑒𝑟} . The relation 𝑡𝑒𝑎𝑚 is decomposed into two relations, 𝑡1(𝑛𝑎𝑚𝑒, 𝑐𝑖𝑡𝑦) and 𝑡2(𝑛𝑎𝑚𝑒, 𝑜𝑤𝑛𝑒𝑟) . Which of the following statement(s) is/are TRUE?",
+      "options": [
+        {
+          "label": "A",
+          "text": "The relation 𝑡𝑒𝑎𝑚 is NOT in BCNF."
+        },
+        {
+          "label": "B",
+          "text": "The relations 𝑡1 and 𝑡2 are in BCNF."
+        },
+        {
+          "label": "C",
+          "text": "The decomposition constitutes a lossless join."
+        },
+        {
+          "label": "D",
+          "text": "The relation 𝑡𝑒𝑎𝑚 is NOT in 3NF.\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Consider   a   relational   schema   𝑡𝑒𝑎𝑚(𝑛𝑎𝑚𝑒, 𝑐𝑖𝑡𝑦, 𝑜𝑤𝑛𝑒𝑟) ,   with   functional dependencies   {𝑛𝑎𝑚𝑒 → 𝑐𝑖𝑡𝑦, 𝑛𝑎𝑚𝑒 → 𝑜𝑤𝑛𝑒𝑟} .  The   relation   𝑡𝑒𝑎𝑚   is   decomposed   into   two   relations,   𝑡1(𝑛𝑎𝑚𝑒, 𝑐𝑖𝑡𝑦)   and  𝑡2(𝑛𝑎𝑚𝑒, 𝑜𝑤𝑛𝑒𝑟) . Which of the following statement(s) is/are TRUE?  (A)   The relation   𝑡𝑒𝑎𝑚   is NOT in BCNF.  (B)   The relations   𝑡1   and   𝑡2   are in BCNF.  (C)   The decomposition constitutes a lossless join.  (D)   The relation   𝑡𝑒𝑎𝑚   is NOT in 3NF.\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   48   of   64"
+    },
+    {
+      "questionNumber": 48,
+      "questionType": "MCQ",
+      "questionText": "Which of the following predicate logic formulae/formula is/are CORRECT representation(s) of the statement: “ Everyone has exactly one mother ”? The meanings of the predicates used are: • 𝑚𝑜𝑡ℎ𝑒𝑟(𝑦, 𝑥) : 𝑦 is the mother of 𝑥 • 𝑛𝑜𝑡𝑒𝑞(𝑥, 𝑦) : 𝑥 and 𝑦 are not equal",
+      "options": [
+        {
+          "label": "A",
+          "text": "∀𝑥∃𝑦∃𝑧(𝑚𝑜𝑡ℎ𝑒𝑟(𝑦, 𝑥) ∧ ¬𝑚𝑜𝑡ℎ𝑒𝑟(𝑧, 𝑥))"
+        },
+        {
+          "label": "B",
+          "text": "∀𝑥∃𝑦[𝑚𝑜𝑡ℎ𝑒𝑟(𝑦, 𝑥) ∧ ∀𝑧(𝑛𝑜𝑡𝑒𝑞(𝑧, 𝑦) → ¬𝑚𝑜𝑡ℎ𝑒𝑟(𝑧, 𝑥))]"
+        },
+        {
+          "label": "C",
+          "text": "∀𝑥∀𝑦[𝑚𝑜𝑡ℎ𝑒𝑟(𝑦, 𝑥) → ∃𝑧(𝑚𝑜𝑡ℎ𝑒𝑟(𝑧, 𝑥) ∧ ¬𝑛𝑜𝑡𝑒𝑞(𝑧, 𝑦))]"
+        },
+        {
+          "label": "D",
+          "text": "∀𝑥∃𝑦[𝑚𝑜𝑡ℎ𝑒𝑟(𝑦, 𝑥) ∧ ¬∃𝑧(𝑛𝑜𝑡𝑒𝑞(𝑧, 𝑦) ∧ 𝑚𝑜𝑡ℎ𝑒𝑟(𝑧, 𝑥))]\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Which   of   the   following   predicate   logic   formulae/formula   is/are   CORRECT representation(s) of the statement: “ Everyone has exactly one mother ”?  The meanings of the predicates used are:  •   𝑚𝑜𝑡ℎ𝑒𝑟(𝑦, 𝑥) :   𝑦   is the mother of   𝑥  •   𝑛𝑜𝑡𝑒𝑞(𝑥, 𝑦) :   𝑥   and   𝑦   are not equal  (A)   ∀𝑥∃𝑦∃𝑧(𝑚𝑜𝑡ℎ𝑒𝑟(𝑦, 𝑥) ∧ ¬𝑚𝑜𝑡ℎ𝑒𝑟(𝑧, 𝑥))  (B)   ∀𝑥∃𝑦[𝑚𝑜𝑡ℎ𝑒𝑟(𝑦, 𝑥) ∧ ∀𝑧(𝑛𝑜𝑡𝑒𝑞(𝑧, 𝑦) → ¬𝑚𝑜𝑡ℎ𝑒𝑟(𝑧, 𝑥))]  (C)   ∀𝑥∀𝑦[𝑚𝑜𝑡ℎ𝑒𝑟(𝑦, 𝑥) → ∃𝑧(𝑚𝑜𝑡ℎ𝑒𝑟(𝑧, 𝑥) ∧ ¬𝑛𝑜𝑡𝑒𝑞(𝑧, 𝑦))]  (D)   ∀𝑥∃𝑦[𝑚𝑜𝑡ℎ𝑒𝑟(𝑦, 𝑥) ∧ ¬∃𝑧(𝑛𝑜𝑡𝑒𝑞(𝑧, 𝑦) ∧ 𝑚𝑜𝑡ℎ𝑒𝑟(𝑧, 𝑥))]\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   49   of   64"
+    },
+    {
+      "questionNumber": 49,
+      "questionType": "MSQ",
+      "questionText": "𝐴 = {0, 1, 2, 3, … } is the set of non-negative integers. Let Ϝ be the set of functions from 𝐴 to itself. For any two functions, 𝑓 1 , 𝑓 2 ∈ Ϝ , we define (𝑓 1 ⨀𝑓 2 )(𝑛) = 𝑓 1 (𝑛) + 𝑓 2 (𝑛) for every number 𝑛 in 𝐴 . Which of the following is/are CORRECT about the mathematical structure (Ϝ, ⨀) ?",
+      "options": [
+        {
+          "label": "A",
+          "text": "(Ϝ, ⨀) is an Abelian group."
+        },
+        {
+          "label": "B",
+          "text": "(Ϝ, ⨀) is an Abelian monoid."
+        },
+        {
+          "label": "C",
+          "text": "(Ϝ, ⨀) is a non-Abelian group."
+        },
+        {
+          "label": "D",
+          "text": "(Ϝ, ⨀) is a non-Abelian monoid.\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "𝐴 = {0, 1, 2, 3, … }   is the set of non-negative integers. Let   Ϝ   be the set of functions from   𝐴   to itself. For any two functions,   𝑓 1 , 𝑓 2   ∈ Ϝ , we define  (𝑓 1 ⨀𝑓 2 )(𝑛) = 𝑓 1 (𝑛) + 𝑓 2 (𝑛)  for every number   𝑛   in   𝐴 . Which of the following is/are CORRECT about the mathematical structure   (Ϝ, ⨀) ?  (A)   (Ϝ, ⨀)   is an Abelian group.  (B)   (Ϝ, ⨀)   is an Abelian monoid.  (C)   (Ϝ, ⨀)   is a non-Abelian group.  (D)   (Ϝ, ⨀)   is a non-Abelian monoid.\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   50   of   64"
+    },
+    {
+      "questionNumber": 50,
+      "questionType": "MCQ",
+      "questionText": "Consider the following deterministic finite automaton (DFA) defined over the alphabet, Σ = {𝑎, 𝑏} . Identify which of the following language(s) is/are accepted by the given DFA.",
+      "options": [
+        {
+          "label": "A",
+          "text": "The set of all strings containing an even number of 𝑏 ’s."
+        },
+        {
+          "label": "B",
+          "text": "The set of all strings containing the pattern 𝑏𝑎𝑏 ."
+        },
+        {
+          "label": "C",
+          "text": "The set of all strings ending with the pattern 𝑏𝑎𝑏 ."
+        },
+        {
+          "label": "D",
+          "text": "The set of all strings not containing the pattern 𝑎𝑏𝑎 .\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee"
+        }
+      ],
+      "rawText": "Consider the following deterministic finite automaton (DFA) defined over the alphabet,   Σ = {𝑎, 𝑏} . Identify which of the following language(s) is/are accepted by the given DFA.  (A)   The set of all strings containing an even number of   𝑏 ’s.  (B)   The set of all strings containing the pattern   𝑏𝑎𝑏 .  (C)   The set of all strings ending with the pattern   𝑏𝑎𝑏 .  (D)   The set of all strings not containing the pattern   𝑎𝑏𝑎 .\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   51   of   64"
+    },
+    {
+      "questionNumber": 51,
+      "questionType": "NAT",
+      "questionText": "A disk of size 512M bytes is divided into blocks of 64K bytes. A file is stored in the disk using linked allocation. In linked allocation, each data block reserves 4 bytes to store the pointer to the next data block. The link part of the last data block contains a NULL pointer (also of 4 bytes). Suppose a file of 1M bytes needs to be stored in the disk. Assume, 1K = 2 10 and 1M = 2 20 . The amount of space in bytes that will be wasted due to internal fragmentation is ______. (Answer in integer)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "A disk of size 512M bytes is divided into blocks of 64K bytes. A file is stored in the disk using linked allocation. In linked allocation, each data block reserves 4 bytes to store the pointer to the next data block. The link part of the last data block contains a   NULL   pointer (also of 4 bytes). Suppose a file of 1M bytes needs to be stored in the disk. Assume, 1K =   2 10   and 1M =   2 20 . The amount of space in bytes that will be wasted due to internal fragmentation is ______. (Answer in integer)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   52   of   64"
+    },
+    {
+      "questionNumber": 52,
+      "questionType": "NAT",
+      "questionText": "Refer to the given 3-address code sequence. This code sequence is split into basic blocks. The number of basic blocks is ________. (Answer in integer) 1001: i = 1 1002: j = 1 1003: t1 = 10*i 1004: t2 = t1+j 1005: t3 = 8*t2 1006: t4 = t3-88 1007: a[t4] = 0.0 1008: j = j+1 1009: if j <= 10 goto 1003 1010: i = i+1 1011: if i <= 10 goto 1002 1012: i = 1 1013: t5 = i-1 1014: t6 = 88*t5 1015: a[t6] = 1.0 1016: i = i+1 1017: if i <= 10 goto 1013\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "Refer to the given 3-address code sequence. This code sequence is split into basic blocks. The number of basic blocks is ________. (Answer in integer)  1001:   i   =   1  1002:   j   =   1  1003:   t1   =   10*i  1004:   t2   =   t1+j  1005:   t3   =   8*t2  1006:   t4   =   t3-88  1007:   a[t4] =   0.0  1008:   j   =   j+1  1009:   if   j   <= 10   goto   1003  1010:   i   =   i+1  1011:   if   i   <= 10   goto   1002  1012:   i   =   1  1013:   t5   =   i-1  1014:   t6   =   88*t5  1015:   a[t6]   =   1.0  1016:   i   =   i+1  1017:   if   i   <= 10   goto   1013\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   53   of   64"
+    },
+    {
+      "questionNumber": 53,
+      "questionType": "NAT",
+      "questionText": "A computer has a memory hierarchy consisting of two-level cache (L1 and L2) and a main memory. If the processor needs to access data from memory, it first looks into L1 cache. If the data is not found in L1 cache, it goes to L2 cache. If it fails to get the data from L2 cache, it goes to main memory, where the data is definitely available. Hit rates and access times of various memory units are shown in the figure. The average memory access time in nanoseconds ( ns ) is ________. (rounded off to two decimal places)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "A computer has a memory hierarchy consisting of two-level cache (L1 and L2) and a main memory. If the processor needs to access data from memory, it first looks into L1 cache. If the data is not found in L1 cache, it goes to L2 cache. If it fails to get the data from L2 cache, it goes to main memory, where the data is definitely available.   Hit rates   and   access times   of various memory units are shown in the figure. The   average memory   access time   in nanoseconds ( ns ) is ________. (rounded off to two decimal places)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   54   of   64"
+    },
+    {
+      "questionNumber": 54,
+      "questionType": "NAT",
+      "questionText": "In optimal page replacement algorithm, information about all future page references is available to the operating system (OS). A modification of the optimal page replacement algorithm is as follows: The OS correctly predicts only up to next 4 page references (including the current page) at the time of allocating a frame to a page. A process accesses the pages in the following order of page numbers: 1, 3, 2, 4, 2, 3, 1, 2, 4, 3, 1, 4 . If the system has three memory frames that are initially empty, the number of page faults that will occur during execution of the process is ________ . (Answer in integer)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "In optimal page replacement algorithm, information about all future page references is available to the operating system (OS). A modification of the optimal page replacement algorithm is as follows:  The OS correctly predicts only up to next 4 page references (including the current page) at the time of allocating a frame to a page.  A process accesses the pages in the following order of page numbers:  1, 3, 2, 4, 2, 3, 1, 2, 4, 3, 1, 4 .  If the system has three memory frames that are initially empty, the number of page faults that will occur during execution of the process is ________ .   (Answer in integer)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   55   of   64"
+    },
+    {
+      "questionNumber": 55,
+      "questionType": "NAT",
+      "questionText": "Consider the following database tables of a sports league. player(pid,pname,age) coach(cid,cname) team(tid,tname,city,cid) members(pid,tid) An instance of the table and an SQL query are given. player coach team members SELECT MIN(P.age) FROM player P WHERE P.pid IN ( SELECT M.pid FROM team T, coach C, members M WHERE C.cname = ' Mark ' AND T.cid = C.cid AND M.tid = T.tid ) The value returned by the given SQL query is ______ . (Answer in integer)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "Consider the following database tables of a sports league.  player(pid,pname,age)  coach(cid,cname)  team(tid,tname,city,cid)  members(pid,tid)  An instance of the table and an SQL query are given.  player   coach   team   members  SELECT   MIN(P.age)  FROM   player   P  WHERE   P.pid   IN   (  SELECT   M.pid  FROM   team   T,   coach   C,   members   M  WHERE   C.cname   =   ' Mark '  AND   T.cid   =   C.cid  AND   M.tid   =   T.tid  )  The value returned by the given SQL query is ______ . (Answer in integer)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   56   of   64"
+    },
+    {
+      "questionNumber": 56,
+      "questionType": "NAT",
+      "questionText": "Suppose a 5-bit message is transmitted from a source to a destination through a noisy channel. The probability that a bit of the message gets flipped during transmission is 0.01. Flipping of each bit is independent of one another. The probability that the message is delivered error-free to the destination is ______ . (rounded off to three decimal places)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "Suppose a 5-bit message is transmitted from a source to a destination through a noisy channel. The probability that a bit of the message gets flipped during transmission is 0.01. Flipping of each bit is independent of one another. The probability that the message is delivered error-free to the destination is ______ . (rounded off to three decimal places)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   57   of   64"
+    },
+    {
+      "questionNumber": 57,
+      "questionType": "NAT",
+      "questionText": "Suppose a message of size 15000 bytes is transmitted from a source to a destination using IPv4 protocol via two routers as shown in the figure. Each router has a defined maximum transmission unit (MTU) as shown in the figure, including IP header. The number of fragments that will be delivered to the destination is ________ . (Answer in integer)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "Suppose a message of size 15000 bytes is transmitted from a source to a destination using IPv4 protocol via two routers as shown in the figure. Each router has a defined maximum transmission unit (MTU) as shown in the figure, including IP header. The number of fragments that will be delivered to the destination is ________ . (Answer in integer)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   58   of   64"
+    },
+    {
+      "questionNumber": 58,
+      "questionType": "NAT",
+      "questionText": "Consider a probability distribution given by the density function 𝑃(𝑥) . 𝑃(𝑥) = { 𝐶𝑥 2 , for 1 ≤ 𝑥 ≤ 4 0, for 𝑥 < 1 or 𝑥 > 4 The probability that 𝑥 lies between 2 and 3, i.e., 𝑃(2 ≤ 𝑥 ≤ 3) is __________. (rounded off to three decimal places)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "Consider a probability distribution given by the density function   𝑃(𝑥) .  𝑃(𝑥) = { 𝐶𝑥 2 ,   for 1 ≤ 𝑥 ≤ 4 0,   for 𝑥 < 1 or 𝑥 > 4  The probability that   𝑥   lies between 2 and 3, i.e.,   𝑃(2 ≤ 𝑥 ≤ 3)   is __________. (rounded off to three decimal places)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   59   of   64"
+    },
+    {
+      "questionNumber": 59,
+      "questionType": "NAT",
+      "questionText": "Consider a finite state machine (FSM) with one input 𝑋 and one output 𝑓 , represented by the given state transition table. The minimum number of states required to realize this FSM is ________. (Answer in integer) Present state Next state Output 𝑓 𝑋 = 0 𝑋 = 1 𝑋 = 0 𝑋 = 1 A F B 0 0 B D C 0 0 C F E 0 0 D G A 1 0 E D C 0 0 F F B 1 1 G G H 0 1 H G A 1 0\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "Consider a finite state machine (FSM) with one input   𝑋   and one output   𝑓 , represented by the given state transition table. The minimum number of states required to realize this FSM is ________. (Answer in integer)  Present state   Next state   Output   𝑓  𝑋 = 0   𝑋 = 1   𝑋 = 0   𝑋 = 1  A   F   B   0   0  B   D   C   0   0  C   F   E   0   0  D   G   A   1   0  E   D   C   0   0  F   F   B   1   1  G   G   H   0   1  H   G   A   1   0\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   60   of   64"
+    },
+    {
+      "questionNumber": 60,
+      "questionType": "NAT",
+      "questionText": "Consider the given sequential circuit designed using D-Flip-flops. The circuit is initialized with some value (initial state). The number of distinct states the circuit will go through before returning back to the initial state is _________ . (Answer in integer)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "Consider the given sequential circuit designed using D-Flip-flops. The circuit is initialized with some value (initial state). The number of distinct states the circuit will go through before returning back to the initial state is _________ .   (Answer in integer)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   61   of   64"
+    },
+    {
+      "questionNumber": 61,
+      "questionType": "NAT",
+      "questionText": "#include <stdio.h> int foo(int S[],int size){ if(size == 0) return 0; if(size == 1) return 1; if(S[0] != S[1]) return 1+foo(S+1,size-1); return foo(S+1,size-1); } int main(){ int A[]={0,1,2,2,2,0,0,1,1}; printf(\"%d\",foo(A,9)); return 0; } The value printed by the given C program is _______ . (Answer in integer)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "#include   <stdio.h>  int   foo(int   S[],int   size){  if(size   ==   0)   return   0;  if(size   ==   1)   return   1;  if(S[0]   !=   S[1])   return   1+foo(S+1,size-1);  return   foo(S+1,size-1);  }  int   main(){  int   A[]={0,1,2,2,2,0,0,1,1};  printf(\"%d\",foo(A,9));  return   0; }  The value printed by the given C program is _______ . (Answer in integer)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   62   of   64"
+    },
+    {
+      "questionNumber": 62,
+      "questionType": "NAT",
+      "questionText": "Let LIST be a datatype for an implementation of linked list defined as follows: typedef struct list { int data; struct list *next; } LIST; Suppose a program has created two linked lists, L1 and L2, whose contents are given in the figure below (code for creating L1 and L2 is not provided here). L1 contains 9 nodes, and L2 contains 7 nodes. Consider the following C program segment that modifies the list L1. The number of nodes that will be there in L1 after the execution of the code segment is ________ . (Answer in integer) int find (int query, LIST *list) { while (list != NULL){ if(list->data == query) return 1; list = list->next; } return 0; } int main () { … … … ptr1=L1; ptr2=L2; while (ptr1->next != NULL){ query = ptr1->next->data; if (find (query, L2)) ptr1->next = ptr1->next->next; else ptr1 = ptr1->next; } … … … return 0; }\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "Let   LIST   be a datatype for an implementation of linked list defined as follows:  typedef   struct   list   { int   data; struct   list   *next; }   LIST;  Suppose a program has created two linked lists, L1 and L2, whose contents are given in the figure below (code for creating L1 and L2 is not provided here). L1 contains 9 nodes, and L2 contains 7 nodes.  Consider the following C program segment that modifies the list L1. The number of nodes that will be there in L1 after the execution of the code segment is ________ . (Answer in integer)  int   find   (int   query,   LIST   *list) {  while   (list   !=   NULL){  if(list->data   ==   query)   return   1;  list   = list->next;  }  return   0;  }  int   main   ()   {  …   …   …  ptr1=L1;   ptr2=L2;  while   (ptr1->next   !=   NULL){  query   = ptr1->next->data;  if   (find   (query,   L2))  ptr1->next   =   ptr1->next->next;  else   ptr1   =   ptr1->next;  }  …   …   …  return   0;  }\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   63   of   64"
+    },
+    {
+      "questionNumber": 63,
+      "questionType": "NAT",
+      "questionText": "Consider the following C program: #include <stdio.h> int gate (int n) { int d, t, newnum, turn; newnum = turn = 0; t=1; while (n>=t) t *= 10; t /=10; while (t>0) { d = n/t; n = n%t; t /= 10; if (turn) newnum = 10*newnum + d; turn = (turn + 1) % 2; } return newnum; } int main () { printf (\"%d\", gate(14362)); return 0; } The value printed by the given C program is _______ . (Answer in integer)\n\nComputer Science and Information Technology (CS1) Organising Institute: IIT Roorkee",
+      "options": [],
+      "rawText": "Consider the following C program:  #include   <stdio.h>  int   gate   (int   n)   {  int   d,   t,   newnum,   turn;  newnum   =   turn =   0;   t=1;  while   (n>=t)   t   *=   10;  t   /=10;  while   (t>0)   {  d   = n/t;  n   =   n%t;  t   /=   10;  if   (turn)   newnum   =   10*newnum   +   d;  turn   =   (turn   +   1)   %   2;  }  return   newnum;  }  int   main   ()   {  printf   (\"%d\",   gate(14362));  return   0;  }  The value printed by the given C program is _______ . (Answer in integer)\n\nComputer Science and Information Technology (CS1)  Organising Institute: IIT Roorkee   Page   64   of   64"
+    },
+    {
+      "questionNumber": 64,
+      "questionType": "NAT",
+      "questionText": "The maximum value of 𝑥 such that the edge between the nodes B and C is included in every minimum spanning tree of the given graph is _________ . (answer in integer)",
+      "options": [],
+      "rawText": "The maximum value of   𝑥   such that the edge between the nodes B and C is included in every minimum spanning tree of the given graph is _________ . (answer in integer)"
+    },
+    {
+      "questionNumber": 65,
+      "questionType": "NAT",
+      "questionText": "In a double hashing scheme, ℎ 1 (𝑘) = 𝑘 mod 11 and ℎ 2 (𝑘) = 1 + (𝑘 mod 7) are the auxiliary hash functions. The size 𝑚 of the hash table is 11 . The hash function for the i -th probe in the open address table is [ℎ 1 (𝑘) + 𝑖 ℎ 2 (𝑘)] mod 𝑚 . The following keys are inserted in the given order: 63, 50, 25, 79, 67, 24. The slot at which key 24 gets stored is ___________. (Answer in integer)",
+      "options": [],
+      "rawText": "In a double hashing scheme,   ℎ 1 (𝑘) = 𝑘 mod 11   and   ℎ 2 (𝑘) = 1 + (𝑘 mod 7)   are the auxiliary hash functions. The size   𝑚   of the hash table is   11 . The hash function for the   i -th probe in the open address table is   [ℎ 1 (𝑘) + 𝑖 ℎ 2 (𝑘)] mod 𝑚 . The following keys are inserted in the given order: 63, 50, 25, 79, 67, 24.  The slot at which key 24 gets stored is   ___________. (Answer in integer)"
+    }
+  ]
+}
