@@ -14,7 +14,7 @@ export function AdminDashboardPage() {
   const users = useApi(() => adminService.users(1), []);
   const audit = useApi(() => adminService.audit({ page: 1 }), []);
 
-  const loading = questions.loading || users.loading;
+  const loading = questions.loading || published.loading || users.loading || audit.loading;
   const totalQuestions = questions.data?.meta?.total ?? 0;
   const publishedTotal = published.data?.meta?.total ?? 0;
   const totalUsers = users.data?.meta?.total ?? 0;
