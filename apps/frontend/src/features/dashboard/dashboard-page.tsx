@@ -50,8 +50,8 @@ export function DashboardPage() {
   const topics = useApi(() => analyticsService.topics(1), []);
   const weak = useApi(() => analyticsService.dashboardWeak(5), []);
 
-  const loading = summary.loading || subjects.loading || weak.loading;
-  const error = summary.error ?? subjects.error ?? weak.error;
+  const loading = summary.loading || subjects.loading || topics.loading || weak.loading;
+  const error = summary.error ?? subjects.error ?? topics.error ?? weak.error;
 
   if (loading) return <div className="p-6"><SkeletonList rows={5} /></div>;
   if (error) return <div className="p-6"><ErrorState error={error} retry={summary.retry} /></div>;
