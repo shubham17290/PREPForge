@@ -485,6 +485,18 @@ export interface AdminQuestion {
     readonly options: number;
     readonly numericAnswers: number;
   };
+  readonly options?: readonly {
+    readonly id: string;
+    readonly body: string;
+    readonly isCorrect: boolean;
+    readonly sortOrder: number;
+  }[];
+  readonly numericAnswers?: readonly {
+    readonly id: string;
+    readonly numericValue: number;
+    readonly toleranceAbs: number;
+    readonly unit: string | null;
+  }[];
 }
 
 export interface AuditEntry {

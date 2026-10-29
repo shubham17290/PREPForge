@@ -263,13 +263,23 @@ function EditorForm({
   const [negativeMarks, setNegativeMarks] = useState(initial?.negativeMarks != null ? String(initial.negativeMarks) : "");
   const [difficulty, setDifficulty] = useState(initial?.difficulty ?? "medium");
   const [gateYear, setGateYear] = useState(String(initial?.gateYear ?? new Date().getFullYear()));
-  const [options, setOptions] = useState<OptionDraft[]>([
-    { body: "", is_correct: false },
-    { body: "", is_correct: false },
-  ]);
-  const [numericAnswers, setNumericAnswers] = useState<NumericDraft[]>([
-    { numeric_value: "", tolerance_abs: "0", unit: "" },
-  ]);
+  const [options, setOptions] = useState<OptionDraft[]>(
+    initial?.options && initial.options.length > 0
+      ? initial.options.map((option) => ({ body: option.body, is_correct: option.isCorrect }))
+      : [
+          { body: "", is_correct: false },
+          { body: "", is_correct: false },
+        ],
+  );
+  const [numericAnswers, setNumericAnswers] = useState<NumericDraft[]>(
+    initial?.numericAnswers && initial.numericAnswers.length > 0
+      ? initial.numericAnswers.map((answer) => ({
+          numeric_value: String(answer.numericValue),
+          tolerance_abs: String(answer.toleranceAbs),
+          unit: answer.unit ?? "",
+        }))
+      : [{ numeric_value: "", tolerance_abs: "0", unit: "" }],
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
