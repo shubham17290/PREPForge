@@ -254,13 +254,41 @@ export function AdminSubjectsPage() {
 
 export function AdminTopicsPage() {
   const { notify } = useToast();
-  const list = useApi(() => adminService.topics({ page: 1 }), []);
+  const [page, setPage] = useState(1);
+  const list = useApi(() => adminService.topics({ page }), [page]);
   const subjects = useApi(() => adminService.subjects(1), []);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<AdminTopic | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState<AdminTopic | null>(null);
   const [name, setName] = useState("");
   const [subjectId, setSubjectId] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const meta = list.data?.meta;
+  const pageSize = meta?.page_size ?? 0;
+  const total = meta?.total ?? 0;
+  const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) : 1;
+  const canPrev = page > 1;
+  const canNext = page < totalPages;
+
+  async function run(action: () => Promise<unknown>, successMessage: string) {
+    setBusy(true);
+    try {
+      await action();
+      notify(successMessage, "success");
+      list.retry();
+      setEditing(null);
+      setCreating(false);
+      setConfirmingDelete(null);
+    } catch (error) {
+      notify(
+        error instanceof ApiError ? error.message : "Request failed.",
+        "error",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
@@ -323,22 +351,7 @@ export function AdminTopicsPage() {
                     <button
                       type="button"
                       className="touch-target ml-2 rounded px-2 text-sm font-medium text-danger"
-                      onClick={() =>
-                        void (async () => {
-                          try {
-                            await adminService.deactivateTopic(topic.id);
-                            notify("Topic deactivated", "success");
-                            list.retry();
-                          } catch (error) {
-                            notify(
-                              error instanceof ApiError
-                                ? error.message
-                                : "Failed",
-                              "error",
-                            );
-                          }
-                        })()
-                      }
+                      onClick={() => setConfirmingDelete(topic)}
                     >
                       Deactivate
                     </button>
@@ -353,6 +366,30 @@ export function AdminTopicsPage() {
         )}
       </Card>
 
+      {!list.loading && list.data?.items && list.data.items.length > 0 && (
+        <nav aria-label="Topics pagination" className="mt-6 flex items-center justify-between">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!canPrev}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            ← Prev
+          </Button>
+          <span className="text-sm text-muted">
+            Page {page} of {totalPages}
+          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!canNext}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Next →
+          </Button>
+        </nav>
+      )}
+
       <Modal
         open={creating}
         title="Create topic"
@@ -362,21 +399,10 @@ export function AdminTopicsPage() {
           className="flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
-            setBusy(true);
-            adminService
-              .createTopic({ subject_id: subjectId, name })
-              .then(() => {
-                notify("Topic created", "success");
-                list.retry();
-                setCreating(false);
-              })
-              .catch((error) =>
-                notify(
-                  error instanceof ApiError ? error.message : "Failed",
-                  "error",
-                ),
-              )
-              .finally(() => setBusy(false));
+            void run(
+              () => adminService.createTopic({ subject_id: subjectId, name }),
+              "Topic created",
+            );
           }}
         >
           <select
@@ -415,21 +441,10 @@ export function AdminTopicsPage() {
           onSubmit={(event) => {
             event.preventDefault();
             if (!editing) return;
-            setBusy(true);
-            adminService
-              .updateTopic(editing.id, { name })
-              .then(() => {
-                notify("Topic updated", "success");
-                list.retry();
-                setEditing(null);
-              })
-              .catch((error) =>
-                notify(
-                  error instanceof ApiError ? error.message : "Failed",
-                  "error",
-                ),
-              )
-              .finally(() => setBusy(false));
+            void run(
+              () => adminService.updateTopic(editing.id, { name }),
+              "Topic updated",
+            );
           }}
         >
           <Input
@@ -442,6 +457,35 @@ export function AdminTopicsPage() {
             Save
           </Button>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(confirmingDelete)}
+        title="Deactivate topic?"
+        onClose={() => setConfirmingDelete(null)}
+      >
+        <p className="text-sm text-muted">
+          “{confirmingDelete?.name}” will be hidden from students. Existing data
+          is preserved.
+        </p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="secondary" onClick={() => setConfirmingDelete(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            loading={busy}
+            onClick={() =>
+              confirmingDelete &&
+              void run(
+                () => adminService.deactivateTopic(confirmingDelete.id),
+                "Topic deactivated",
+              )
+            }
+          >
+            Deactivate
+          </Button>
+        </div>
       </Modal>
     </div>
   );
