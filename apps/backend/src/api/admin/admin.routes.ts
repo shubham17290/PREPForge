@@ -216,6 +216,17 @@ adminRouter.put(
   }),
 );
 
+adminRouter.get(
+  "/questions/:id",
+  modOrAdmin,
+  asyncHandler(async (req, res) => {
+    const id = uuidParamOr404(req.params["id"], "Question");
+    const question = await findQuestionById(id);
+    if (!question) throw errors.notFound("RESOURCE_NOT_FOUND", "Question not found.");
+    ok(res, 200, question);
+  }),
+);
+
 adminRouter.post(
   "/questions/:id/publish",
   modOrAdmin,

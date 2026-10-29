@@ -167,6 +167,7 @@ export const adminService = {
 
   questions: (params: { status?: string; subject_id?: string; page?: number } = {}) =>
     api.get<Paginated<AdminQuestion>>(`/admin/questions${qs(params)}`),
+  getQuestion: (id: string) => api.get<AdminQuestion>(`/admin/questions/${id}`),
   createQuestion: (body: Record<string, unknown>) => api.post<AdminQuestion>("/admin/questions", body),
   updateQuestion: (id: string, body: Record<string, unknown>) => api.put<AdminQuestion>(`/admin/questions/${id}`, body),
   publishQuestion: (id: string) => api.post<{ id: string; version: number; status: string }>(`/admin/questions/${id}/publish`),

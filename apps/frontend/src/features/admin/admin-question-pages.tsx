@@ -23,7 +23,17 @@ const statusTone = {
 
 export function AdminQuestionsPage() {
   const [statusFilter, setStatusFilter] = useState("");
-  const list = useApi(() => adminService.questions({ status: statusFilter || undefined, page: 1 }), [statusFilter]);
+  const [page, setPage] = useState(1);
+  const list = useApi(
+    () => adminService.questions({ status: statusFilter || undefined, page }),
+    [statusFilter, page],
+  );
+  const meta = list.data?.meta;
+  const pageSize = meta?.page_size ?? 0;
+  const total = meta?.total ?? 0;
+  const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) : 1;
+  const canPrev = page > 1;
+  const canNext = page < totalPages;
   const toast = useToast();
   const [rejecting, setRejecting] = useState<AdminQuestion | null>(null);
   const [reason, setReason] = useState("");
@@ -68,7 +78,10 @@ export function AdminQuestionsPage() {
           <select
             id="q-status"
             value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
+            onChange={(event) => {
+              setStatusFilter(event.target.value);
+              setPage(1);
+            }}
             className="touch-target rounded-sm2 border border-line bg-surface px-3 py-2 text-sm"
           >
             <option value="">All</option>
@@ -139,6 +152,30 @@ export function AdminQuestionsPage() {
         </Card>
       )}
 
+      {!list.loading && list.data?.items && list.data.items.length > 0 && (
+        <nav aria-label="Questions pagination" className="mt-6 flex items-center justify-between">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!canPrev}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            ← Prev
+          </Button>
+          <span className="text-sm text-muted">
+            Page {page} of {totalPages}
+          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!canNext}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Next →
+          </Button>
+        </nav>
+      )}
+
       <Modal open={Boolean(rejecting)} title="Reject question" onClose={() => setRejecting(null)}>
         <form
           onSubmit={(event) => {
@@ -180,14 +217,14 @@ function NewQuestion() {
 }
 
 function EditQuestion({ id }: { id: string }) {
-  const detail = useApi(() => adminService.questions({ page: 1 }), [id]);
-  const existing = (detail.data?.items ?? []).find((item) => item.id === id);
-  // Editor loads from the list payload; full option/answer editing is supported on drafts via PUT.
+  const detail = useApi(() => adminService.getQuestion(id), [id]);
+  const existing = detail.data;
+  // Editor loads from the dedicated detail endpoint so editing works regardless of pagination.
   if (detail.loading) return <div className="mx-auto max-w-content p-6"><SkeletonList rows={6} /></div>;
   if (!existing) {
     return (
       <div className="mx-auto max-w-xl p-8 text-center text-muted">
-        Question not found in the current page.{" "}
+        Question not found.{" "}
         <Link className="font-medium text-primary" href="/admin/questions">Back to questions</Link>.
       </div>
     );
