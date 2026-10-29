@@ -17,8 +17,8 @@ export function AnalyticsPage() {
   const types = useApi(() => analyticsService.types(), []);
   const trend = useApi(() => analyticsService.trend(12), []);
 
-  const loading = overview.loading || subjects.loading || topics.loading;
-  const error = overview.error;
+  const loading = overview.loading || subjects.loading || topics.loading || weak.loading;
+  const error = overview.error ?? subjects.error ?? topics.error ?? weak.error;
 
   if (loading)
     return (
