@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useApi } from "@/hooks/use-api";
 import { adminService } from "@/services";
 import { Card, CardTitle, StatCard, Badge } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Breadcrumb } from "@/components/layout/navigation";
 import { SkeletonList } from "@/components/ui/states";
 import { formatDateTime } from "@/utils/format";
@@ -79,7 +80,18 @@ export function AdminDashboardPage() {
 
 export function AdminAuditPage() {
   const [entityType, setEntityType] = useState("");
-  const list = useApi(() => adminService.audit({ entity_type: entityType || undefined, page: 1 }), [entityType]);
+  const [page, setPage] = useState(1);
+  const list = useApi(
+    () => adminService.audit({ entity_type: entityType || undefined, page }),
+    [entityType, page],
+  );
+
+  const meta = list.data?.meta;
+  const pageSize = meta?.page_size ?? 0;
+  const total = meta?.total ?? 0;
+  const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) : 1;
+  const canPrev = page > 1;
+  const canNext = page < totalPages;
 
   return (
     <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
@@ -89,7 +101,10 @@ export function AdminAuditPage() {
         <select
           aria-label="Filter by entity type"
           value={entityType}
-          onChange={(event) => setEntityType(event.target.value)}
+          onChange={(event) => {
+            setEntityType(event.target.value);
+            setPage(1);
+          }}
           className="touch-target rounded-sm2 border border-line bg-surface px-3 py-2 text-sm"
         >
           <option value="">All entities</option>
@@ -129,6 +144,30 @@ export function AdminAuditPage() {
           <p className="py-8 text-center text-sm text-muted">No audit entries match.</p>
         )}
       </Card>
+
+      {!list.loading && list.data?.items && list.data.items.length > 0 && (
+        <nav aria-label="Audit pagination" className="mt-6 flex items-center justify-between">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!canPrev}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            ← Prev
+          </Button>
+          <span className="text-sm text-muted">
+            Page {page} of {totalPages}
+          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!canNext}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Next →
+          </Button>
+        </nav>
+      )}
     </div>
   );
 }
