@@ -175,6 +175,8 @@ export const adminService = {
     api.post<{ id: string; status: string }>(`/admin/questions/${id}/reject`, { reason }),
 
   users: (page = 1) => api.get<Paginated<AdminUserRow>>(`/admin/users${qs({ page })}`),
+  updateUser: (id: string, body: { status?: "active" | "disabled"; role_code?: string }) =>
+    api.patch<{ id: string; email: string; full_name: string; role: string; status: string }>(`/admin/users/${id}`, body),
 
   audit: (params: { entity_type?: string; actor_id?: string; page?: number } = {}) =>
     api.get<Paginated<AuditEntry>>(`/admin/audit${qs(params)}`),

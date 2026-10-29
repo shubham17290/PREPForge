@@ -2,12 +2,14 @@
 // ADM-DASH / ADM-AUDIT — admin overview stats + audit log table.
 import { useState } from "react";
 import { useApi } from "@/hooks/use-api";
-import { adminService } from "@/services";
+import { adminService, type AdminUserRow } from "@/services";
+import { ApiError } from "@/lib/api";
 import { Card, CardTitle, StatCard, Badge } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Breadcrumb } from "@/components/layout/navigation";
 import { SkeletonList } from "@/components/ui/states";
 import { formatDateTime } from "@/utils/format";
+import { useToast } from "@/components/ui/overlay";
 
 export function AdminDashboardPage() {
   const questions = useApi(() => adminService.questions({ page: 1 }), []);
@@ -30,6 +32,7 @@ export function AdminDashboardPage() {
           { href: "/admin/subjects", label: "Subjects" },
           { href: "/admin/topics", label: "Topics" },
           { href: "/admin/questions", label: "Questions" },
+          { href: "/admin/users", label: "Users" },
           { href: "/admin/audit", label: "Audit log" },
         ].map((item) => (
           <a key={item.href} href={item.href} className="touch-target rounded-md2 border border-line bg-surface px-4 py-2 text-sm font-medium hover:border-primary">
@@ -147,6 +150,119 @@ export function AdminAuditPage() {
 
       {!list.loading && list.data?.items && list.data.items.length > 0 && (
         <nav aria-label="Audit pagination" className="mt-6 flex items-center justify-between">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!canPrev}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            ← Prev
+          </Button>
+          <span className="text-sm text-muted">
+            Page {page} of {totalPages}
+          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!canNext}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Next →
+          </Button>
+        </nav>
+      )}
+    </div>
+  );
+}
+
+export function AdminUsersPage() {
+  const { notify } = useToast();
+  const [page, setPage] = useState(1);
+  const list = useApi(() => adminService.users(page), [page]);
+
+  const meta = list.data?.meta;
+  const pageSize = meta?.page_size ?? 0;
+  const total = meta?.total ?? 0;
+  const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) : 1;
+  const canPrev = page > 1;
+  const canNext = page < totalPages;
+
+  async function toggleStatus(user: AdminUserRow, nextStatus: "active" | "disabled") {
+    try {
+      await adminService.updateUser(user.id, { status: nextStatus });
+      notify(`User ${nextStatus === "disabled" ? "disabled" : "enabled"}`, "success");
+      list.retry();
+    } catch (error) {
+      notify(error instanceof ApiError ? error.message : "Update failed", "error");
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
+      <Breadcrumb items={[{ label: "Admin", href: "/admin" }, { label: "Users" }]} />
+      <h1 className="mb-4 mt-3 text-2xl font-bold">Users</h1>
+
+      {list.loading ? (
+        <SkeletonList rows={6} />
+      ) : list.error ? (
+        <div role="alert" className="rounded-md2 bg-danger-soft p-4 text-danger">{list.error.message}</div>
+      ) : (
+        <Card className="overflow-x-auto p-0">
+          <table className="w-full min-w-[760px] text-sm">
+            <thead>
+              <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
+                <th scope="col" className="px-4 py-3">Email</th>
+                <th scope="col" className="px-4 py-3">Name</th>
+                <th scope="col" className="px-4 py-3">Role</th>
+                <th scope="col" className="px-4 py-3">Status</th>
+                <th scope="col" className="px-4 py-3">Joined</th>
+                <th scope="col" className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {(list.data?.items ?? []).map((user) => (
+                <tr key={user.id}>
+                  <td className="px-4 py-3 font-medium">{user.email}</td>
+                  <td className="px-4 py-3">{user.full_name}</td>
+                  <td className="px-4 py-3">
+                    <Badge tone={user.role === "admin" ? "info" : user.role === "moderator" ? "warning" : "neutral"}>
+                      {user.role}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3">
+                    <Badge tone={user.status === "active" ? "success" : "danger"}>
+                      {user.status}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3 text-xs text-muted">{formatDateTime(user.created_at)}</td>
+                  <td className="px-4 py-3 text-right">
+                    {user.status === "active" ? (
+                      <button
+                        type="button"
+                        className="touch-target rounded px-2 text-sm font-medium text-danger"
+                        onClick={() => void toggleStatus(user, "disabled")}
+                      >
+                        Disable
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="touch-target rounded px-2 text-sm font-medium text-success"
+                        onClick={() => void toggleStatus(user, "active")}
+                      >
+                        Enable
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+
+      {!list.loading && list.data?.items && list.data.items.length > 0 && (
+        <nav aria-label="Users pagination" className="mt-6 flex items-center justify-between">
           <Button
             size="sm"
             variant="secondary"
