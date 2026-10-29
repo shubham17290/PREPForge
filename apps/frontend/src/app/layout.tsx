@@ -1,6 +1,8 @@
 import "@/styles/globals.css";
 import { AuthProvider } from "@/features/auth/auth-provider";
 import { MotionProvider } from "@/components/motion/MotionProvider";
+import { ToastProvider } from "@/components/ui/overlay";
+import { AppShell } from "@/components/layout/app-shell";
 
 export default function RootLayout({
   children,
@@ -11,7 +13,11 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <AuthProvider>
-          <MotionProvider>{children}</MotionProvider>
+          <ToastProvider>
+            <MotionProvider>
+              <AppShell>{children}</AppShell>
+            </MotionProvider>
+          </ToastProvider>
         </AuthProvider>
       </body>
     </html>

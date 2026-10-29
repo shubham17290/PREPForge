@@ -652,7 +652,7 @@ function Palette({
               onClick={() => onGo(index)}
               aria-label={`Question ${index + 1}${itemResult ? (itemResult.is_correct === null || itemResult.is_correct === undefined ? ", answered" : itemResult.is_correct ? ", correct" : ", incorrect") : isMarked(id) ? ", marked for review" : ", unanswered"}`}
               aria-current={index === current || undefined}
-              className={`size-9 rounded-md2 border text-xs font-semibold transition-transform ${stateClass} ${
+              className={`size-11 rounded-md2 border text-xs font-semibold transition-transform ${stateClass} ${
                 index === current ? "ring-2 ring-primary ring-offset-1" : ""
               }`}
             >

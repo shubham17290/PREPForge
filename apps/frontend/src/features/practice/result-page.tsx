@@ -113,7 +113,7 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
                   {openExplanation === question.id && (
                     <div className="mt-2 rounded-md2 bg-[color:var(--primary-soft)] p-3 text-sm">
                       <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">Explanation</p>
-                      <p>{data.explanations.find((item) => item.question_id === question.id)?.explanation ?? question.explanation ?? "Explanation will be available soon."}</p>
+                      <p>{data.explanations.find((item) => item.question_id === question.id)?.explanation ?? "Explanation will be available soon."}</p>
                     </div>
                   )}
                 </li>

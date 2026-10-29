@@ -101,16 +101,23 @@ export function BookmarksPage() {
 export function MistakesPage() {
   const router = useRouter();
   const [page, setPage] = useState(1);
-  const details = useApi(async () => {
-    const list = await studentService.mistakes(1);
+  const details = useApi(async (signal) => {
+    const list = await studentService.mistakes(page);
     const ids = (list.items ?? []).slice(0, 12).map((item) => item.question_id);
     const settled = await Promise.allSettled(ids.map((id) => questionsService.get(id)));
-    return settled
+    const questions = settled
       .filter(
         (entry): entry is PromiseFulfilledResult<PublicQuestion> => entry.status === "fulfilled"
       )
       .map((entry) => entry.value);
-  }, []);
+    return { questions, meta: list.meta };
+  }, [page]);
+
+  const questions = details.data?.questions ?? [];
+  const meta = details.data?.meta;
+  const totalPages = meta && meta.page_size > 0 ? Math.ceil(meta.total / meta.page_size) : 1;
+  const canPrev = page > 1;
+  const canNext = page < totalPages;
 
   return (
     <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
@@ -129,7 +136,7 @@ export function MistakesPage() {
         <SkeletonList rows={4} />
       ) : details.error ? (
         <ErrorState error={details.error} retry={details.retry} />
-      ) : (details.data ?? []).length === 0 ? (
+      ) : questions.length === 0 ? (
         <EmptyState
           icon="✨"
           message="No mistakes — keep it up!"
@@ -137,26 +144,49 @@ export function MistakesPage() {
           onCta={() => router.push("/practice")}
         />
       ) : (
-        <ul className="grid gap-3 lg:grid-cols-2">
-          {(details.data ?? []).map((question) => (
-            <li key={question.id}>
-              <Link href={`/questions/${question.id}`} className="group block h-full">
-                <Card className="h-full transition-shadow group-hover:shadow-med">
-                  <p className="line-clamp-3">{question.body}</p>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    <Badge tone="info">{question.type_code.toUpperCase()}</Badge>
-                    <Badge tone="neutral">GATE {question.gate_year}</Badge>
-                    <Badge tone={difficultyTone(question.difficulty)}>{question.difficulty}</Badge>
-                    {question.topic && <Badge tone="neutral">{question.topic.name}</Badge>}
-                  </div>
-                  <span className="mt-3 inline-flex touch-target items-center gap-1 text-sm font-medium text-[color:var(--accent)]">
-                    Open question →
-                  </span>
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="grid gap-3 lg:grid-cols-2">
+            {questions.map((question) => (
+              <li key={question.id}>
+                <Link href={`/questions/${question.id}`} className="group block h-full">
+                  <Card className="h-full transition-shadow group-hover:shadow-med">
+                    <p className="line-clamp-3">{question.body}</p>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      <Badge tone="info">{question.type_code.toUpperCase()}</Badge>
+                      <Badge tone="neutral">GATE {question.gate_year}</Badge>
+                      <Badge tone={difficultyTone(question.difficulty)}>{question.difficulty}</Badge>
+                      {question.topic && <Badge tone="neutral">{question.topic.name}</Badge>}
+                    </div>
+                    <span className="mt-3 inline-flex touch-target items-center gap-1 text-sm font-medium text-[color:var(--accent)]">
+                      Open question →
+                    </span>
+                  </Card>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <nav aria-label="Mistakes pagination" className="mt-6 flex items-center justify-between">
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!canPrev}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              ← Prev
+            </Button>
+            <span className="text-sm text-muted">
+              Page {page} of {totalPages}
+            </span>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!canNext}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next →
+            </Button>
+          </nav>
+        </>
       )}
     </div>
   );
