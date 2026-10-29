@@ -14,7 +14,7 @@ type Props = {
 
 const ring: Record<State, string> = {
   idle: "border-white/10 hover:border-white/20 hover:bg-white/[0.03]",
-  selected: "border-amber-500/60 bg-amber-500/[0.06]",
+  selected: "border-blue-500/60 bg-blue-500/[0.06]",
   correct: "border-emerald-500/60 bg-emerald-500/[0.07]",
   wrong: "border-rose-500/60 bg-rose-500/[0.06]",
 };

@@ -207,7 +207,7 @@ export function ProfilePage() {
         <dl className="divide-y divide-line">
           <Row label="Full name" value={user?.full_name ?? "—"} />
           <Row label="Email" value={user?.email ?? "—"} />
-          <Row label="Role" value={user?.role ?? "—"} />
+          <Row label="Role" value={user?.role ?? "—"} capitalize />
           <Row
             label="Target subject"
             value={targetSubject?.name ?? (user?.target_subject_id ? "—" : "Not set")}
@@ -223,11 +223,19 @@ export function ProfilePage() {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({
+  label,
+  value,
+  capitalize = false,
+}: {
+  label: string;
+  value: string;
+  capitalize?: boolean;
+}) {
   return (
     <div className="flex justify-between gap-4 py-3">
       <dt className="text-sm font-medium text-muted">{label}</dt>
-      <dd className="text-sm font-semibold capitalize">{value}</dd>
+      <dd className={`text-sm font-semibold${capitalize ? " capitalize" : ""}`}>{value}</dd>
     </div>
   );
 }

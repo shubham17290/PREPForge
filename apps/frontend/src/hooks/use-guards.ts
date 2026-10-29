@@ -17,16 +17,3 @@ export function useRequireAuth(): ReturnType<typeof useAuth> {
 
   return auth;
 }
-
-export function useRequireRole(roles: Array<"student" | "moderator" | "admin">): ReturnType<typeof useAuth> {
-  const auth = useRequireAuth();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (auth.status === "authenticated" && !roles.includes(auth.user?.role ?? "student")) {
-      router.replace("/dashboard");
-    }
-  }, [auth.status, auth.user?.role, roles, router]);
-
-  return auth;
-}

@@ -27,7 +27,7 @@ export function FeatureGrid() {
       <Stagger className="mt-6 grid gap-6 md:grid-cols-3">
         {features.map((f) => (
         <StaggerItem key={f.title}>
-          <TiltCard className="group h-full rounded-xl border border-white/[0.08] bg-white/[0.02] p-6 transition duration-200 hover:-translate-y-1 hover:border-amber-500/25 hover:bg-white/[0.035]">
+          <TiltCard className="group h-full rounded-xl border border-white/[0.08] bg-white/[0.02] p-6 transition duration-200 hover:-translate-y-1 hover:border-blue-500/25 hover:bg-white/[0.035]">
             <h3 className="text-base font-semibold text-white">{f.title}</h3>
             <p className="mt-2 text-sm leading-relaxed text-white/60">
               {f.body}

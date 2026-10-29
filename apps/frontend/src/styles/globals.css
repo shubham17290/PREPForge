@@ -2,44 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
-/* PHASE 5 §5 — design tokens (UI-04: CSS variables) — PD-2a dark pivot */
+/* PHASE 5 §5 — design tokens (UI-04: CSS variables) — Phase 9 premium navy/ice-blue identity */
 :root {
-  --bg: #0a0a0b;            /* app background */
-  --surface: #141416;       /* cards, panels */
-  --surface-2: #1c1c1f;     /* raised/neutral fills (badges, skeletons) */
-  --primary: #f59e0b;       /* forge amber */
-  --primary-strong: #d97706;
-  --primary-soft: rgba(245, 158, 11, 0.14);
-  --fill-ink: #17130a;      /* label color on saturated fills (primary/danger) */
-  --text: #f4f4f5;
-  --muted: #a1a1aa;
-  --success: #34d399;
+  --bg: #0B1220;            /* app background (midnight navy) */
+  --surface: #111827;       /* cards, panels */
+  --surface-2: #1F2937;     /* elevated surfaces, selected panels */
+  --primary: #60A5FA;       /* ice-blue interactive accent */
+  --primary-strong: #3B82F6;
+  --primary-soft: rgba(96, 165, 250, 0.14);
+  --fill-ink: #0B1220;      /* label color on saturated fills (primary/danger) */
+  --text: #E5E7EB;          /* cool silver main text */
+  --muted: #94A3B8;         /* secondary text */
+  --success: #34D399;
   --success-soft: rgba(52, 211, 153, 0.12);
-  --warning: #fbbf24;
+  --warning: #FBBF24;
   --warning-soft: rgba(251, 191, 36, 0.12);
-  --danger: #f87171;
+  --danger: #F87171;
   --danger-soft: rgba(248, 113, 113, 0.12);
-  --info: #60a5fa;
+  --info: #60A5FA;
   --info-soft: rgba(96, 165, 250, 0.12);
-  --border: rgba(255, 255, 255, 0.1);
+  --border: #263449;        /* borders and structural accents */
 
-  /* PREPForge accent (amber "forge" accent, PG-STD-01 — teal merged into amber, PD-1 D2) */
-  --accent: #f59e0b;
-  --accent-strong: #d97706;
-  --accent-soft: rgba(245, 158, 11, 0.14);
-  --accent-ink: #fde68a;
+  /* PREPForge accent (ice blue — same family as primary, kept distinct for brand role) */
+  --accent: #60A5FA;
+  --accent-strong: #3B82F6;
+  --accent-soft: rgba(96, 165, 250, 0.14);
+  --accent-ink: #BFDBFE;
 
   --radius-sm: 5px;
   --radius-md: 8px;
   --radius-lg: 16px;
 
-  --shadow-low: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.3);
-  --shadow-med: 0 4px 12px rgb(0 0 0 / 0.5);
+  --shadow-low: 0 1px 2px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+  --shadow-med: 0 4px 12px rgb(0 0 0 / 0.6);
 
   /* PD-2a D5 — glow tokens (static only, no animation) */
-  --glow-primary: 0 0 0 2px rgba(245, 158, 11, 0.2), 0 0 16px rgba(245, 158, 11, 0.25);
-  --glow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --gradient-hero: radial-gradient(120% 120% at 50% 0%, rgba(245, 158, 11, 0.16), rgba(245, 158, 11, 0) 60%);
+  --glow-primary: 0 0 0 2px rgba(96, 165, 250, 0.2), 0 0 16px rgba(96, 165, 250, 0.25);
+  --glow-card: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --gradient-hero: radial-gradient(120% 120% at 50% 0%, rgba(96, 165, 250, 0.14), rgba(96, 165, 250, 0) 60%);
 }
 
 @layer base {
@@ -77,9 +77,9 @@
   /* PD-2c pilot — dashboard-only hex lattice (static amber ≈5%, no animation) */
   .bg-hex-grid {
     background-image:
-      repeating-linear-gradient(30deg, rgba(245, 158, 11, 0.05) 0 1px, transparent 1px 14px),
-      repeating-linear-gradient(150deg, rgba(245, 158, 11, 0.05) 0 1px, transparent 1px 14px),
-      repeating-linear-gradient(90deg, rgba(245, 158, 11, 0.05) 0 1px, transparent 1px 14px);
+      repeating-linear-gradient(30deg, rgba(96, 165, 250, 0.05) 0 1px, transparent 1px 14px),
+      repeating-linear-gradient(150deg, rgba(96, 165, 250, 0.05) 0 1px, transparent 1px 14px),
+      repeating-linear-gradient(90deg, rgba(96, 165, 250, 0.05) 0 1px, transparent 1px 14px);
   }
 }
 
@@ -99,9 +99,9 @@
 
 .bg-hex-grid-landing {
   background-image:
-    repeating-linear-gradient(30deg, rgba(245, 158, 11, 0.05) 0 1px, transparent 1px 14px),
-    repeating-linear-gradient(150deg, rgba(245, 158, 11, 0.05) 0 1px, transparent 1px 14px),
-    repeating-linear-gradient(90deg, rgba(245, 158, 11, 0.05) 0 1px, transparent 1px 14px);
+    repeating-linear-gradient(30deg, rgba(96, 165, 250, 0.05) 0 1px, transparent 1px 14px),
+    repeating-linear-gradient(150deg, rgba(96, 165, 250, 0.05) 0 1px, transparent 1px 14px),
+    repeating-linear-gradient(90deg, rgba(96, 165, 250, 0.05) 0 1px, transparent 1px 14px);
 }
 
 @media (prefers-reduced-motion: no-preference) {

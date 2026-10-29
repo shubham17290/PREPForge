@@ -17,7 +17,7 @@ export function BookmarkButton({
       animate={{ scale: !reduced && active ? [1, 1.15, 1] : 1 }}
       transition={{ duration: 0.22, ease: "easeOut" }}
       whileTap={reduced ? undefined : { scale: 0.94 }}
-      className="rounded-md p-2 text-white/60 transition-colors duration-200 hover:bg-white/[0.05] hover:text-amber-400"
+      className="rounded-md p-2 text-white/60 transition-colors duration-200 hover:bg-white/[0.05] hover:text-blue-400"
     >
       {/* your existing bookmark icon, conditionally styled by `active` */}
     </motion.button>

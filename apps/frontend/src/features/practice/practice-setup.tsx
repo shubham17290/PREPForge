@@ -80,9 +80,12 @@ export function PracticeSetupPage() {
 
   const validationMessage = useMemo(() => {
     if (creating) return null;
-    if (needsTopic) return subjectId && !activeTopicId ? "Pick a topic to focus this session." : null;
-    return subjectId ? null : "Pick a subject to continue.";
-  }, [creating, needsTopic, subjectId, activeTopicId]);
+    // Mistake review is owner-scoped on the server and ignores subject filters.
+    if (mode === "mistake") return null;
+    if (!subjectId) return "Pick a subject to continue.";
+    if (needsTopic && !activeTopicId) return "Pick a topic to focus this session.";
+    return null;
+  }, [creating, mode, needsTopic, subjectId, activeTopicId]);
 
   async function handleStart() {
     if (creating) return;
@@ -171,7 +174,8 @@ export function PracticeSetupPage() {
               </div>
             </Card>
 
-            {/* Step 2 — subject + topic */}
+            {/* Step 2 — subject + topic (irrelevant for mistake review) */}
+            {mode !== "mistake" && (
             <Card>
               <StepTitle step="2" title={needsTopic ? "Pick subject & topic" : "Pick subject"} />
               <p className="-mt-1 mb-3 text-xs text-muted">
@@ -234,6 +238,7 @@ export function PracticeSetupPage() {
                 </div>
               )}
             </Card>
+            )}
 
             {/* Step 3 — session settings */}
             <Card>
@@ -294,8 +299,16 @@ export function PracticeSetupPage() {
               <CardTitle>Session summary</CardTitle>
               <dl className="space-y-3 text-sm">
                 <SummaryRow label="Format" value={modeTitle(mode)} />
-                <SummaryRow label="Subject" value={selectedSubject?.name ?? "—"} />
-                <SummaryRow label="Topic" value={mode === "topic" ? (selectedTopic?.name ?? "—") : "Whole subject"} />
+                <SummaryRow
+                  label="Subject"
+                  value={mode === "mistake" ? "Your mistakes" : (selectedSubject?.name ?? "—")}
+                />
+                {mode !== "mistake" && (
+                  <SummaryRow
+                    label="Topic"
+                    value={mode === "topic" ? (selectedTopic?.name ?? "—") : "Whole subject"}
+                  />
+                )}
                 <SummaryRow label="Questions" value={`Up to ${questionCount}`} />
                 <SummaryRow label="Timing" value={timed ? "Timed" : "Untimed"} />
                 <SummaryRow label="Grading" value="Instant · official key" />

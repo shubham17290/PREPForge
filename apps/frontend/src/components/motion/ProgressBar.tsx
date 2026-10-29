@@ -26,7 +26,7 @@ export function ProgressBar({
         <motion.div
           className={
             barClassName ??
-            "h-full w-full origin-left rounded-full bg-gradient-to-r from-amber-500 to-amber-300"
+            "h-full w-full origin-left rounded-full bg-gradient-to-r from-blue-500 to-blue-300"
           }
           initial={{ scaleX: 0 }}
           whileInView={{ scaleX: pct }}

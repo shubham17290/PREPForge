@@ -31,7 +31,7 @@ export function Hero() {
       <motion.div variants={container} initial="hidden" animate={animate}>
         <motion.span
           variants={item}
-          className="inline-flex items-center rounded-full border border-amber-500/25 bg-amber-500/5 px-3 py-1 text-xs font-medium tracking-wide text-amber-300/90"
+          className="inline-flex items-center rounded-full border border-blue-500/25 bg-blue-500/5 px-3 py-1 text-xs font-medium tracking-wide text-blue-300/90"
         >
           Built for GATE CS & IT
         </motion.span>
@@ -42,7 +42,7 @@ export function Hero() {
         >
           Practice smarter.
           <br />
-          <span className="text-amber-400">Crack GATE.</span>
+          <span className="text-blue-400">Crack GATE.</span>
         </motion.h1>
 
         <motion.p
@@ -58,7 +58,7 @@ export function Hero() {
           className="mt-8 flex flex-wrap items-center gap-4"
         >
           <MagneticButton
-            className="group inline-flex items-center gap-2 rounded-lg bg-amber-500 px-5 py-3 text-sm font-semibold text-black transition-colors duration-200 hover:bg-amber-400"
+            className="group inline-flex items-center gap-2 rounded-lg bg-blue-500 px-5 py-3 text-sm font-semibold text-black transition-colors duration-200 hover:bg-blue-400"
             onClick={() => {
               /* existing handler */
             }}

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Spinner } from "@/components/ui/states";
-import { useRequireAuth, useRequireRole } from "@/hooks/use-guards";
+import { useRequireAuth } from "@/hooks/use-guards";
 
 // ----------------------------------------------------------------------
 // Types
@@ -74,7 +74,7 @@ export function RequireAuth({ children }: GuardProps) {
  * Uses a shared session loader and a dedicated AccessDenied UI for unauthorized users.
  */
 export function RequireAdmin({ children }: GuardProps) {
-  const auth = useRequireRole(["admin", "moderator"]);
+  const auth = useRequireAuth();
 
   // Unauthenticated/guests are handled by the hook (redirect to login).
   if (auth.status === "unauthenticated" || auth.status === "guest") return null;
