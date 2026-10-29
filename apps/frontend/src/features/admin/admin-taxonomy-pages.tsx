@@ -13,7 +13,14 @@ import { Breadcrumb } from "@/components/layout/navigation";
 import type React from "react";
 export function AdminSubjectsPage() {
   const { notify } = useToast();
-  const list = useApi(() => adminService.subjects(1), []);
+  const [page, setPage] = useState(1);
+  const list = useApi(() => adminService.subjects(page), [page]);
+  const meta = list.data?.meta;
+  const pageSize = meta?.page_size ?? 0;
+  const total = meta?.total ?? 0;
+  const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) : 1;
+  const canPrev = page > 1;
+  const canNext = page < totalPages;
   const [editing, setEditing] = useState<AdminSubject | null>(null);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -123,6 +130,30 @@ export function AdminSubjectsPage() {
         )}
       </Card>
 
+      {!list.loading && list.data?.items && list.data.items.length > 0 && (
+        <nav aria-label="Subjects pagination" className="mt-6 flex items-center justify-between">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!canPrev}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            ← Prev
+          </Button>
+          <span className="text-sm text-muted">
+            Page {page} of {totalPages}
+          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!canNext}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Next →
+          </Button>
+        </nav>
+      )}
+
       <Modal
         open={creating}
         title="Create subject"
@@ -172,7 +203,6 @@ export function AdminSubjectsPage() {
               () =>
                 adminService.updateSubject(editing.id, {
                   name,
-                  is_active: !confirmingDelete,
                 }),
               "Subject updated",
             );
