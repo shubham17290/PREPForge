@@ -1,10 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { ParsedQuestion } from './question-parser.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = path.resolve(__dirname, '..', '..', '..', '..');
 const STAGING_DIR = path.join(PROJECT_ROOT, 'apps', 'backend', 'data', 'staging');
 

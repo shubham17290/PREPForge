@@ -1,10 +1,7 @@
 import { PDFParse } from 'pdf-parse';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 export const PROJECT_ROOT = path.resolve(__dirname, '..', '..', '..', '..');
 
 export interface PDFExtractResult {
@@ -72,26 +69,21 @@ export async function extractPDFText(
     verbosity: options.verbosity ?? 0,
   });
 
-  try {
-    await parser.load();
-  } catch (err) {
-    throw new PDFExtractError(
-      `Failed to load PDF: ${err instanceof Error ? err.message : String(err)}`,
-      'LOAD_FAILED',
-      absolutePath
-    );
-  }
-
   let text = '';
+  let numPages = 0;
+
   try {
-    const result = await parser.getText();
-    text = result.text ?? '';
+    const textResult = await parser.getText();
+    text = textResult.text ?? '';
+    numPages = textResult.total;
   } catch (err) {
     throw new PDFExtractError(
       `Failed to extract text: ${err instanceof Error ? err.message : String(err)}`,
       'EXTRACTION_FAILED',
       absolutePath
     );
+  } finally {
+    await parser.destroy().catch(() => {});
   }
 
   if (!text || text.trim().length === 0) {
@@ -99,8 +91,6 @@ export async function extractPDFText(
   } else if (text.length < 100) {
     warnings.push(`Extracted text is very short (${text.length} chars) - PDF may be mostly images`);
   }
-
-  const numPages = parser.doc?.numPages ?? 0;
 
   return {
     text,
