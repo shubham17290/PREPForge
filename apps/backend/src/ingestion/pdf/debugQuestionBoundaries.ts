@@ -5,7 +5,7 @@ const EXTRACTION_DIRECTORY = path.resolve("data/raw/CS/question_papers/extracted
 
 const TARGET_FILES = ["2025_CS2_text.txt", "2026_CS1_text.txt", "2026_CS2_text.txt"];
 
-const QUESTION_MARKER_REGEX = /\bQ\s*\.?\s*(\d{1,3})(?:\s*[\.\):\-])?(?=\s+[A-Za-z(])/gi;
+const QUESTION_MARKER_REGEX = /\bQ\s*\.?\s*(\d{1,3})(?:\s*[.):-])?(?=\s+[A-Za-z(])/gi;
 
 function normalizeText(text: string): string {
   return text.replace(/\s+/g, " ").trim();

@@ -19,7 +19,7 @@ const PAGE_MARKER_REGEX = /^==========\s*PAGE\s+\d+\s*==========$/i;
  * Q1)
  * Q1:
  */
-const QUESTION_MARKER_REGEX = /\bQ\s*[.:]?\s*(\d{1,3})(?:\s*[\.\):\-])?\s+/gi;
+const QUESTION_MARKER_REGEX = /\bQ\s*[.:]?\s*(\d{1,3})(?:\s*[.):-])?\s+/gi;
 
 /*
  * OCR sometimes converts:

@@ -38,21 +38,9 @@ const PAGE_MARKER_REGEX = /^\s*=+\s*PAGE\s+(\d+)\s*=+\s*$/i;
  * This regex only identifies candidates.
  * Section-heading candidates are filtered separately.
  */
-const QUESTION_MARKER_REGEX = /\bQ\s*\.?\s*(\d{1,3})(?:\s*[\.\):])?(?=\s+)/gi;
+const QUESTION_MARKER_REGEX = /\bQ\s*\.?\s*(\d{1,3})(?:\s*[.:)])?(?=\s+)/gi;
 
-const QUESTION_WORD_REGEX = /\bQuestion\s+(\d{1,3})(?:\s*[\.\):])?(?=\s+)/gi;
-
-/**
- * Section heading:
- *
- * Q.1 – Q.5 Carry ONE mark Each
- * Q.6 - Q.10 Carry TWO marks Each
- *
- * We do NOT want either number from this heading
- * to become a question boundary.
- */
-const SECTION_RANGE_REGEX =
-  /\bQ\s*\.?\s*(\d{1,3})\s*[–—-]\s*Q\s*\.?\s*(\d{1,3})\s+Carry\s+(?:ONE|TWO|\d+)\s+marks?\b/gi;
+const QUESTION_WORD_REGEX = /\bQuestion\s+(\d{1,3})(?:\s*[.:)])?(?=\s+)/gi;
 
 /**
  * Single-number section heading:
@@ -346,7 +334,7 @@ function detectQuestionMarkers(
 ): QuestionBoundary[] {
   const candidates: QuestionBoundary[] = [];
 
-  const collectMatches = (regex: RegExp, source: "Q" | "Question") => {
+  const collectMatches = (regex: RegExp) => {
     regex.lastIndex = 0;
 
     let match: RegExpExecArray | null;
@@ -383,8 +371,8 @@ function detectQuestionMarkers(
     regex.lastIndex = 0;
   };
 
-  collectMatches(QUESTION_MARKER_REGEX, "Q");
-  collectMatches(QUESTION_WORD_REGEX, "Question");
+  collectMatches(QUESTION_MARKER_REGEX);
+  collectMatches(QUESTION_WORD_REGEX);
 
   /**
    * Same marker can theoretically be detected by both
