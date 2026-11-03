@@ -31,7 +31,8 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
       .list({ page: 1, page_size: 100 })
       .then((page) => {
         if (cancelled) return;
-        const found = (page.items ?? []).find((n) => n.question_id === questionId) ?? null;
+        const found =
+          (page.items ?? []).find((n) => n.question_id === questionId) ?? null;
         setNote(found);
         if (found) setNoteDraft(found.body);
       })
@@ -59,13 +60,19 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
         setNote(updated);
         notify("Note updated", "success");
       } else {
-        const created = await notesService.create({ question_id: questionId, body: trimmed });
+        const created = await notesService.create({
+          question_id: questionId,
+          body: trimmed,
+        });
         setNote(created);
         notify("Note saved", "success");
       }
       setNoteEditing(false);
     } catch (e) {
-      notify(e instanceof ApiError ? e.message : "Could not save note.", "error");
+      notify(
+        e instanceof ApiError ? e.message : "Could not save note.",
+        "error",
+      );
     } finally {
       setNoteSaving(false);
     }
@@ -81,7 +88,10 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
       setNoteEditing(false);
       notify("Note deleted", "info");
     } catch (e) {
-      notify(e instanceof ApiError ? e.message : "Could not delete note.", "error");
+      notify(
+        e instanceof ApiError ? e.message : "Could not delete note.",
+        "error",
+      );
     } finally {
       setNoteSaving(false);
     }
@@ -97,8 +107,11 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
 
   if (error || !data) {
     return (
-      <div className="mx-auto max-w-xl p-6">
-        <ErrorState error={error ?? { code: "UNKNOWN", message: "Question unavailable." }} retry={retry} />
+      <div className="mx-auto max-w-xl px-4 py-8 sm:px-8">
+        <ErrorState
+          error={error ?? { code: "UNKNOWN", message: "Question unavailable." }}
+          retry={retry}
+        />
       </div>
     );
   }
@@ -119,7 +132,8 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
         <div>
           <h1 className="text-2xl font-bold">Question preview</h1>
           <p className="mt-1 text-sm text-muted">
-            Saved from a practice session — review it, then jump straight into a focused set.
+            Saved from a practice session — review it, then jump straight into a
+            focused set.
           </p>
         </div>
         <span
@@ -136,12 +150,16 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
           <Badge tone="info">{subject.name}</Badge>
           {topic && <Badge tone="neutral">{topic.name}</Badge>}
           <Badge tone="neutral">GATE {data.gate_year}</Badge>
-          <Badge tone={difficultyTone(data.difficulty)}>{data.difficulty}</Badge>
+          <Badge tone={difficultyTone(data.difficulty)}>
+            {data.difficulty}
+          </Badge>
           <Badge tone="neutral">
             {data.marks} mark{data.marks === 1 ? "" : "s"}
           </Badge>
         </div>
-        <p className="mt-4 whitespace-pre-wrap text-base leading-relaxed">{data.body}</p>
+        <p className="mt-4 whitespace-pre-wrap text-base leading-relaxed">
+          {data.body}
+        </p>
       </Card>
 
       {/* Your note — plain text, owner-scoped, D4 whitespace-pre-wrap */}
@@ -152,7 +170,9 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
         ) : noteEditing || !note ? (
           <>
             <label htmlFor="question-note-body" className="text-sm font-medium">
-              {note ? "Edit your note (plain text, 1–1000 chars)" : "Add a personal note for this question"}
+              {note
+                ? "Edit your note (plain text, 1–1000 chars)"
+                : "Add a personal note for this question"}
             </label>
             <textarea
               id="question-note-body"
@@ -174,12 +194,20 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
                 {note ? "Update note" : "Save note"}
               </Button>
               {noteEditing && (
-                <Button variant="secondary" onClick={() => setNoteEditing(false)} disabled={noteSaving}>
+                <Button
+                  variant="secondary"
+                  onClick={() => setNoteEditing(false)}
+                  disabled={noteSaving}
+                >
                   Cancel
                 </Button>
               )}
               {note && (
-                <Button variant="secondary" onClick={() => void deleteNote()} disabled={noteSaving}>
+                <Button
+                  variant="secondary"
+                  onClick={() => void deleteNote()}
+                  disabled={noteSaving}
+                >
                   Delete
                 </Button>
               )}
@@ -187,7 +215,10 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
           </>
         ) : (
           <>
-            <p data-testid="note-body" className="whitespace-pre-wrap text-sm leading-relaxed">
+            <p
+              data-testid="note-body"
+              className="whitespace-pre-wrap text-sm leading-relaxed"
+            >
               {note.body}
             </p>
             <div className="mt-3 flex gap-2">
@@ -202,7 +233,12 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
               >
                 Edit
               </Button>
-              <Button variant="secondary" size="sm" onClick={() => void deleteNote()} disabled={noteSaving}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void deleteNote()}
+                disabled={noteSaving}
+              >
                 Delete
               </Button>
             </div>
@@ -214,8 +250,9 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
       <Card className="mt-4 border-dashed">
         <CardTitle>How would you answer it?</CardTitle>
         <p className="text-sm text-muted">
-          Correct answers and explanations are revealed the moment you submit during a practice
-          session — attempt this question to see instant grading.
+          Correct answers and explanations are revealed the moment you submit
+          during a practice session — attempt this question to see instant
+          grading.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {topic && (

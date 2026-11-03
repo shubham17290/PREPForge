@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useApi } from "@/hooks/use-api";
 import { analyticsService } from "@/services";
 import { Card, CardTitle, StatCard } from "@/components/ui/card";
-import { AnimatedCounter, RevealOnScroll, useMountValue } from "@/components/motion";
+import {
+  AnimatedCounter,
+  RevealOnScroll,
+  useMountValue,
+} from "@/components/motion";
 import { ErrorState, SkeletonList } from "@/components/ui/states";
 import { formatAccuracy, formatSeconds } from "@/utils/format";
 
@@ -17,18 +21,19 @@ export function AnalyticsPage() {
   const types = useApi(() => analyticsService.types(), []);
   const trend = useApi(() => analyticsService.trend(12), []);
 
-  const loading = overview.loading || subjects.loading || topics.loading || weak.loading;
+  const loading =
+    overview.loading || subjects.loading || topics.loading || weak.loading;
   const error = overview.error ?? subjects.error ?? topics.error ?? weak.error;
 
   if (loading)
     return (
-      <div className="mx-auto max-w-content p-6">
+      <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
         <SkeletonList rows={6} />
       </div>
     );
   if (error) {
     return (
-      <div className="mx-auto max-w-xl p-6">
+      <div className="mx-auto max-w-xl px-4 py-8 sm:px-8">
         <ErrorState error={error} retry={overview.retry} />
       </div>
     );
@@ -57,10 +62,15 @@ export function AnalyticsPage() {
     <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
       <RevealOnScroll y={20}>
         <h1 className="text-2xl font-bold">Performance</h1>
-        <p className="mt-1 text-sm text-muted">Where you stand and what to fix next.</p>
+        <p className="mt-1 text-sm text-muted">
+          Where you stand and what to fix next.
+        </p>
       </RevealOnScroll>
 
-      <RevealOnScroll y={20} className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <RevealOnScroll
+        y={20}
+        className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4"
+      >
         <StatCard
           label="Overall accuracy"
           emphasis
@@ -90,7 +100,10 @@ export function AnalyticsPage() {
             overview.data?.avg_time_s == null ? (
               formatSeconds(null)
             ) : (
-              <AnimatedCounter value={overview.data.avg_time_s} format={(n) => formatSeconds(n)} />
+              <AnimatedCounter
+                value={overview.data.avg_time_s}
+                format={(n) => formatSeconds(n)}
+              />
             )
           }
         />
@@ -142,7 +155,9 @@ export function AnalyticsPage() {
                 }))}
               />
               {(difficulty.data?.items ?? []).length === 0 && (
-                <p className="py-4 text-center text-sm text-muted">No data yet.</p>
+                <p className="py-4 text-center text-sm text-muted">
+                  No data yet.
+                </p>
               )}
             </>
           )}
@@ -166,7 +181,9 @@ export function AnalyticsPage() {
                 }))}
               />
               {(types.data?.items ?? []).length === 0 && (
-                <p className="py-4 text-center text-sm text-muted">No data yet.</p>
+                <p className="py-4 text-center text-sm text-muted">
+                  No data yet.
+                </p>
               )}
             </>
           )}
@@ -181,19 +198,30 @@ export function AnalyticsPage() {
           ) : trend.error ? (
             <ErrorState error={trend.error} retry={trend.retry} />
           ) : (trend.data?.points ?? []).length === 0 ? (
-            <p className="py-4 text-center text-sm text-muted">No trend data yet.</p>
+            <p className="py-4 text-center text-sm text-muted">
+              No trend data yet.
+            </p>
           ) : (
-            <div className="flex items-end gap-1 py-2" role="img" aria-label="Accuracy trend">
+            <div
+              className="flex items-end gap-1 py-2"
+              role="img"
+              aria-label="Accuracy trend"
+            >
               {(trend.data?.points ?? []).map((p) => {
                 const h = Math.round(p.accuracy * 100);
                 return (
-                  <div key={p.week} className="flex flex-1 flex-col items-center gap-1">
+                  <div
+                    key={p.week}
+                    className="flex flex-1 flex-col items-center gap-1"
+                  >
                     <div
                       className={`w-full rounded-t ${h >= 60 ? "bg-success" : h >= 45 ? "bg-warning" : "bg-danger"}`}
                       style={{ height: `${Math.max(h, 4)}px` }}
                       title={`${p.week}: ${h}% · ${p.attempts}Q`}
                     />
-                    <span className="text-[10px] text-muted">{p.week.slice(5)}</span>
+                    <span className="text-[10px] text-muted">
+                      {p.week.slice(5)}
+                    </span>
                     <span className="text-[10px] font-medium">{h}%</span>
                   </div>
                 );
@@ -201,13 +229,14 @@ export function AnalyticsPage() {
             </div>
           )}
           <p className="mt-2 text-xs text-muted">
-            Weeks oldest → newest. Hover/tilt for details — bars show accuracy, label shows week.
+            Weeks oldest → newest. Hover/tilt for details — bars show accuracy,
+            label shows week.
           </p>
         </Card>
       </RevealOnScroll>
 
       <RevealOnScroll y={20}>
-        <Card className="mt-6 border-warning/40">
+        <Card className="border-primary/40 bg-primary-soft/40 mt-6">
           <CardTitle>Weak topics &amp; recommendations</CardTitle>
           <ul className="flex flex-col gap-2">
             {(weak.data ?? []).map((topic, index) => (
@@ -219,7 +248,8 @@ export function AnalyticsPage() {
                   <div>
                     <p className="font-medium">{topic.topic_name ?? "Topic"}</p>
                     <p className="text-xs text-muted">
-                      {formatAccuracy(topic.accuracy)} over {topic.attempts} attempts
+                      {formatAccuracy(topic.accuracy)} over {topic.attempts}{" "}
+                      attempts
                     </p>
                   </div>
                   <Link
@@ -247,19 +277,35 @@ export function AnalyticsPage() {
 function BarRows({
   items,
 }: {
-  items: Array<{ id: string; label: string; accuracy: number; attempts: number; extra?: string }>;
+  items: Array<{
+    id: string;
+    label: string;
+    accuracy: number;
+    attempts: number;
+    extra?: string;
+  }>;
 }) {
   return (
     <ul className="flex flex-col gap-3" role="list">
       {items.map((item, index) => {
         const percent = Math.round(item.accuracy * 100);
-        const tone = percent >= 60 ? "bg-success" : percent >= 45 ? "bg-warning" : "bg-danger";
+        const tone =
+          percent >= 60
+            ? "bg-success"
+            : percent >= 45
+              ? "bg-warning"
+              : "bg-danger";
         return (
           <li key={item.id}>
             <RevealOnScroll delay={Math.min(index * 50, 500)}>
               <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
-                <span className="min-w-0 truncate font-medium">{item.label}</span>
-                <span aria-hidden="true" className="shrink-0 text-xs text-muted">
+                <span className="min-w-0 truncate font-medium">
+                  {item.label}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="shrink-0 text-xs text-muted"
+                >
                   {percent}%{item.extra ? ` · ${item.extra}` : ""}
                 </span>
               </div>
@@ -268,7 +314,10 @@ function BarRows({
                 aria-label={`${item.label}: ${percent}% accuracy`}
                 className="h-2 overflow-hidden rounded-full bg-line"
               >
-                <BarFill percent={Math.max(percent, item.attempts > 0 ? 2 : 0)} tone={tone} />
+                <BarFill
+                  percent={Math.max(percent, item.attempts > 0 ? 2 : 0)}
+                  tone={tone}
+                />
               </div>
             </RevealOnScroll>
           </li>

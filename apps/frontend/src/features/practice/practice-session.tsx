@@ -4,8 +4,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ApiError } from "@/lib/api";
-import { notesService, practiceService, questionsService, studentService } from "@/services";
-import type { AttemptResponse, NoteItem, PersistedAttempt, PublicQuestion, SessionQuestion, SessionState } from "@/types/api";
+import {
+  notesService,
+  practiceService,
+  questionsService,
+  studentService,
+} from "@/services";
+import type {
+  AttemptResponse,
+  NoteItem,
+  PersistedAttempt,
+  PublicQuestion,
+  SessionQuestion,
+  SessionState,
+} from "@/types/api";
 import { Button } from "@/components/ui/button";
 import { Badge, difficultyTone, SegmentProgress } from "@/components/ui/card";
 import { ErrorState, Spinner } from "@/components/ui/states";
@@ -29,8 +41,12 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const [drafts, setDrafts] = useState<Record<string, AnswerDraft>>({});
   const [results, setResults] = useState<Record<string, AttemptResponse>>({});
   const [marked, setMarked] = useState<Set<string>>(new Set());
-  const [bookmarksByQuestion, setBookmarksByQuestion] = useState<Record<string, string>>({});
-  const [notesByQuestion, setNotesByQuestion] = useState<Record<string, NoteItem>>({});
+  const [bookmarksByQuestion, setBookmarksByQuestion] = useState<
+    Record<string, string>
+  >({});
+  const [notesByQuestion, setNotesByQuestion] = useState<
+    Record<string, NoteItem>
+  >({});
   const [noteModalOpen, setNoteModalOpen] = useState(false);
   const [noteDraft, setNoteDraft] = useState("");
   const [noteSaving, setNoteSaving] = useState(false);
@@ -40,7 +56,9 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const [markPulse, setMarkPulse] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [completing, setCompleting] = useState(false);
-  const [notLive, setNotLive] = useState<"completed" | "abandoned" | null>(null);
+  const [notLive, setNotLive] = useState<"completed" | "abandoned" | null>(
+    null,
+  );
 
   const questionStartRef = useRef<number>(0);
   const [now, setNow] = useState(0);
@@ -56,7 +74,9 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         if (error instanceof ApiError && error.status === 409) {
           sessionState = await practiceService.state(sessionId);
           if (sessionState.status !== "in_progress") {
-            setNotLive(sessionState.status === "abandoned" ? "abandoned" : "completed");
+            setNotLive(
+              sessionState.status === "abandoned" ? "abandoned" : "completed",
+            );
             setState(sessionState);
             return;
           }
@@ -98,7 +118,10 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
             draft = { option_ids: selected };
           } else {
             // mcq single
-            draft = selected.length === 1 ? { option_id: selected[0] } : { option_ids: selected };
+            draft =
+              selected.length === 1
+                ? { option_id: selected[0] }
+                : { option_ids: selected };
           }
         }
         if (draft) hydratedDrafts[qid] = draft;
@@ -123,7 +146,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       setMarked(hydratedMarked);
 
       const details = await Promise.allSettled(
-        fetchedQuestions.map((item) => questionsService.get(item.id))
+        fetchedQuestions.map((item) => questionsService.get(item.id)),
       );
       const metaMap: Record<string, PublicQuestion> = {};
       details.forEach((entry) => {
@@ -132,7 +155,9 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       setMeta(metaMap);
     } catch (error) {
       setLoadError(
-        error instanceof ApiError ? error : new ApiError(500, "UNKNOWN", "Unexpected error.")
+        error instanceof ApiError
+          ? error
+          : new ApiError(500, "UNKNOWN", "Unexpected error."),
       );
     } finally {
       setLoading(false);
@@ -169,9 +194,15 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const displaySeconds = useMemo(() => {
     if (!state) return 0;
     if (state.timed && state.expires_at) {
-      return Math.max(0, Math.floor((new Date(state.expires_at).getTime() - now) / 1000));
+      return Math.max(
+        0,
+        Math.floor((new Date(state.expires_at).getTime() - now) / 1000),
+      );
     }
-    return Math.max(0, Math.floor((now - new Date(state.started_at).getTime()) / 1000));
+    return Math.max(
+      0,
+      Math.floor((now - new Date(state.started_at).getTime()) / 1000),
+    );
   }, [state, now]);
 
   useEffect(() => {
@@ -190,14 +221,17 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     try {
       const elapsed = Math.min(
         3600,
-        Math.max(0, Math.floor((now - questionStartRef.current) / 1000))
+        Math.max(0, Math.floor((now - questionStartRef.current) / 1000)),
       );
       const result = await practiceService.attempt(state.id, {
         question_id: qid,
         answer: draft,
         time_taken_seconds: elapsed,
       });
-      setResults((currentResults) => ({ ...currentResults, [question.id]: result }));
+      setResults((currentResults) => ({
+        ...currentResults,
+        [question.id]: result,
+      }));
       setSavedFlash(true);
       setTimeout(() => setSavedFlash(false), 1600);
       if (result.is_correct === null || result.is_correct === undefined) {
@@ -209,13 +243,20 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
             : (result.marks ?? 0) > 0
               ? `Saved — partial credit (+${result.marks})`
               : "Saved — incorrect",
-          result.is_correct ? "success" : "error"
+          result.is_correct ? "success" : "error",
         );
       }
     } catch (error) {
-      if (error instanceof ApiError && error.code === "CONFLICT_SESSION_NOT_LIVE")
+      if (
+        error instanceof ApiError &&
+        error.code === "CONFLICT_SESSION_NOT_LIVE"
+      )
         setNotLive("completed");
-      else notify(error instanceof ApiError ? error.message : "Could not save answer.", "error");
+      else
+        notify(
+          error instanceof ApiError ? error.message : "Could not save answer.",
+          "error",
+        );
     } finally {
       setSaving(false);
     }
@@ -236,12 +277,18 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         notify("Bookmark removed", "info");
       } else {
         const created = await studentService.addBookmark(question.id);
-        setBookmarksByQuestion((current) => ({ ...current, [created.question_id]: created.id }));
+        setBookmarksByQuestion((current) => ({
+          ...current,
+          [created.question_id]: created.id,
+        }));
         setBookmarkPulse((key) => key + 1);
         notify("Bookmarked ⭐", "success");
       }
     } catch (error) {
-      notify(error instanceof ApiError ? error.message : "Bookmark failed", "error");
+      notify(
+        error instanceof ApiError ? error.message : "Bookmark failed",
+        "error",
+      );
     }
   }
 
@@ -267,17 +314,25 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     try {
       const existing = notesByQuestion[question.id];
       if (existing) {
-        const updated = await notesService.update(existing.id, { body: trimmed });
+        const updated = await notesService.update(existing.id, {
+          body: trimmed,
+        });
         setNotesByQuestion((prev) => ({ ...prev, [question.id]: updated }));
         notify("Note updated", "success");
       } else {
-        const created = await notesService.create({ question_id: question.id, body: trimmed });
+        const created = await notesService.create({
+          question_id: question.id,
+          body: trimmed,
+        });
         setNotesByQuestion((prev) => ({ ...prev, [question.id]: created }));
         notify("Note saved", "success");
       }
       setNoteModalOpen(false);
     } catch (error) {
-      notify(error instanceof ApiError ? error.message : "Could not save note.", "error");
+      notify(
+        error instanceof ApiError ? error.message : "Could not save note.",
+        "error",
+      );
     } finally {
       setNoteSaving(false);
     }
@@ -299,7 +354,10 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       setNoteModalOpen(false);
       setNoteDraft("");
     } catch (error) {
-      notify(error instanceof ApiError ? error.message : "Could not delete note.", "error");
+      notify(
+        error instanceof ApiError ? error.message : "Could not delete note.",
+        "error",
+      );
     } finally {
       setNoteSaving(false);
     }
@@ -312,11 +370,19 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       await practiceService.complete(state.id);
       router.push(`/results/${state.id}`);
     } catch (error) {
-      if (error instanceof ApiError && error.code === "CONFLICT_SESSION_NOT_LIVE") {
+      if (
+        error instanceof ApiError &&
+        error.code === "CONFLICT_SESSION_NOT_LIVE"
+      ) {
         setNotLive("completed");
         setConfirmOpen(false);
       } else {
-        notify(error instanceof ApiError ? error.message : "Could not submit session.", "error");
+        notify(
+          error instanceof ApiError
+            ? error.message
+            : "Could not submit session.",
+          "error",
+        );
       }
       setCompleting(false);
     }
@@ -325,7 +391,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   if (loading) return <Spinner label="Preparing your questions" />;
   if (loadError) {
     return (
-      <div className="mx-auto max-w-xl p-6">
+      <div className="mx-auto max-w-xl px-4 py-8 sm:px-8">
         <ErrorState error={loadError} retry={() => void bootstrap()} />
       </div>
     );
@@ -385,7 +451,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
   return (
     <div className="mx-auto flex max-w-content flex-col px-4 pb-28 sm:px-8">
-      <header className="sticky top-0 z-20 -mx-4 mb-4 border-b border-line bg-surface/95 px-4 py-2 backdrop-blur sm:-mx-8 sm:px-8">
+      <header className="bg-surface/95 sticky top-0 z-20 -mx-4 mb-4 border-b border-line px-4 py-2 backdrop-blur sm:-mx-8 sm:px-8">
         <div className="flex items-center justify-between gap-3 py-1">
           <p aria-live="polite" className="text-sm font-semibold">
             Question {current + 1} of {questions.length}
@@ -393,7 +459,9 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
           <div className="flex items-center gap-2">
             <span
               className={`rounded-full px-3 py-1 font-mono text-sm font-semibold ${
-                state?.timed ? "bg-danger-soft text-danger" : "bg-surface-2 text-muted"
+                state?.timed
+                  ? "bg-danger-soft text-danger"
+                  : "bg-surface-2 text-muted"
               }`}
               data-testid="timer"
             >
@@ -404,12 +472,17 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
               data-testid="bookmark-button"
               onClick={() => void toggleBookmark()}
               aria-label={
-                bookmarksByQuestion[question.id] ? "Remove bookmark" : "Bookmark this question"
+                bookmarksByQuestion[question.id]
+                  ? "Remove bookmark"
+                  : "Bookmark this question"
               }
               aria-pressed={Boolean(bookmarksByQuestion[question.id])}
               className="touch-target rounded-md2 border border-line bg-surface px-2 text-lg"
             >
-              <span key={bookmarkPulse} className={bookmarkPulse > 0 ? "anm5-pulse" : undefined}>
+              <span
+                key={bookmarkPulse}
+                className={bookmarkPulse > 0 ? "anm5-pulse" : undefined}
+              >
                 {bookmarksByQuestion[question.id] ? "★" : "☆"}
               </span>
             </button>
@@ -417,7 +490,9 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
               type="button"
               data-testid="note-button"
               onClick={openNoteModal}
-              aria-label={notesByQuestion[question.id] ? "Edit note" : "Add note"}
+              aria-label={
+                notesByQuestion[question.id] ? "Edit note" : "Add note"
+              }
               aria-pressed={Boolean(notesByQuestion[question.id])}
               className={`touch-target rounded-md2 border px-2 text-lg ${notesByQuestion[question.id] ? "border-warning bg-warning-soft text-warning" : "border-line bg-surface"}`}
             >
@@ -430,7 +505,11 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
             if (marked.has(item.id)) return "marked";
             const itemResult = results[item.id];
             if (!itemResult) return "unanswered";
-            if (itemResult.is_correct === null || itemResult.is_correct === undefined) return "answered";
+            if (
+              itemResult.is_correct === null ||
+              itemResult.is_correct === undefined
+            )
+              return "answered";
             return itemResult.is_correct ? "correct" : "incorrect";
           })}
         />
@@ -438,50 +517,74 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
       <div className="flex flex-wrap items-center gap-1.5">
         {questionMeta && <Badge tone="info">{questionMeta.subject.name}</Badge>}
-        {questionMeta?.topic && <Badge tone="neutral">{questionMeta.topic.name}</Badge>}
+        {questionMeta?.topic && (
+          <Badge tone="neutral">{questionMeta.topic.name}</Badge>
+        )}
         <Badge tone="neutral">GATE {question.gate_year}</Badge>
-        <Badge tone={difficultyTone(question.difficulty)}>{question.difficulty}</Badge>
+        <Badge tone={difficultyTone(question.difficulty)}>
+          {question.difficulty}
+        </Badge>
         <Badge tone="neutral">{question.type_code.toUpperCase()}</Badge>
         <Badge tone={question.marks >= 2 ? "warning" : "neutral"}>
           {question.marks} mark{question.marks === 1 ? "" : "s"}
         </Badge>
-        {graded && graded.is_correct !== null && graded.is_correct !== undefined && (
-          <Badge tone={graded.is_correct ? "success" : (graded.marks ?? 0) > 0 ? "warning" : "danger"}>
-            {graded.is_correct
-              ? "✓ Correct"
-              : (graded.marks ?? 0) > 0
-                ? `◐ Partial +${graded.marks}`
-                : "✗ Incorrect"}
-          </Badge>
-        )}
+        {graded &&
+          graded.is_correct !== null &&
+          graded.is_correct !== undefined && (
+            <Badge
+              tone={
+                graded.is_correct
+                  ? "success"
+                  : (graded.marks ?? 0) > 0
+                    ? "warning"
+                    : "danger"
+              }
+            >
+              {graded.is_correct
+                ? "✓ Correct"
+                : (graded.marks ?? 0) > 0
+                  ? `◐ Partial +${graded.marks}`
+                  : "✗ Incorrect"}
+            </Badge>
+          )}
         {marked.has(question.id) && <Badge tone="warning">⚑ Marked</Badge>}
       </div>
 
-      <main key={question.id} className="anm5-qenter mt-4 rounded-md2 border border-line bg-surface p-5 shadow-low">
-        <p className="whitespace-pre-wrap text-base leading-relaxed">{question.body}</p>
+      <main
+        key={question.id}
+        className="anm5-qenter mt-4 rounded-md2 border border-line bg-surface p-5 shadow-low"
+      >
+        <p className="whitespace-pre-wrap text-base leading-relaxed">
+          {question.body}
+        </p>
         <div className="mt-6">
           <QuestionOptions
             question={question}
             disabled={isLocked}
             selected={draft ?? null}
             onSelect={(answer) =>
-              setDrafts((currentDrafts) => ({ ...currentDrafts, [question.id]: answer }))
+              setDrafts((currentDrafts) => ({
+                ...currentDrafts,
+                [question.id]: answer,
+              }))
             }
             gradedResult={graded ?? null}
           />
         </div>
-        {graded && graded.is_correct !== null && graded.is_correct !== undefined && (
-          <p
-            role="status"
-            className={`mt-4 rounded-md2 px-3 py-2 text-sm font-medium ${graded.is_correct ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}
-          >
-            {graded.is_correct
-              ? `Correct — +${graded.marks} marks`
-              : (graded.marks ?? 0) > 0
-                ? `Partially correct — +${graded.marks} marks (full marks need the exact correct set)`
-                : `Incorrect — ${graded.marks} marks`}
-          </p>
-        )}
+        {graded &&
+          graded.is_correct !== null &&
+          graded.is_correct !== undefined && (
+            <p
+              role="status"
+              className={`mt-4 rounded-md2 px-3 py-2 text-sm font-medium ${graded.is_correct ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}
+            >
+              {graded.is_correct
+                ? `Correct — +${graded.marks} marks`
+                : (graded.marks ?? 0) > 0
+                  ? `Partially correct — +${graded.marks} marks (full marks need the exact correct set)`
+                  : `Incorrect — ${graded.marks} marks`}
+            </p>
+          )}
       </main>
 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -504,21 +607,34 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
               : "border-line bg-surface text-muted"
           }`}
         >
-          <span key={markPulse} className={markPulse > 0 ? "anm5-pulse" : undefined}>
-            ⚑ {marked.has(question.id) ? "Marked for review" : "Mark for review"}
+          <span
+            key={markPulse}
+            className={markPulse > 0 ? "anm5-pulse" : undefined}
+          >
+            ⚑{" "}
+            {marked.has(question.id) ? "Marked for review" : "Mark for review"}
           </span>
         </button>
-        <Button data-testid="save-answer-button" className="anm5-press" onClick={() => void persistAnswer()} loading={saving} disabled={isLocked}>
+        <Button
+          data-testid="save-answer-button"
+          className="anm5-press"
+          onClick={() => void persistAnswer()}
+          loading={saving}
+          disabled={isLocked}
+        >
           {graded ? "Update answer" : "Save answer"}
         </Button>
       </div>
-      <p aria-live="polite" className="mt-1 h-5 text-xs font-medium text-success">
+      <p
+        aria-live="polite"
+        className="mt-1 h-5 text-xs font-medium text-success"
+      >
         {savedFlash ? "Answer saved ✓" : ""}
       </p>
 
       <nav
         aria-label="Question navigation"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 px-4 py-2 backdrop-blur sm:static sm:mt-6 sm:border-0 sm:bg-transparent sm:px-0"
+        className="bg-surface/95 fixed inset-x-0 bottom-0 z-20 border-t border-line px-4 py-2 backdrop-blur sm:static sm:mt-6 sm:border-0 sm:bg-transparent sm:px-0"
       >
         <div className="mx-auto flex max-w-content items-center gap-3">
           <Button
@@ -542,17 +658,25 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
               Next →
             </Button>
           ) : (
-            <Button size="sm" onClick={() => setConfirmOpen(true)} disabled={completing}>
+            <Button
+              size="sm"
+              onClick={() => setConfirmOpen(true)}
+              disabled={completing}
+            >
               Finish ✓
             </Button>
           )}
         </div>
       </nav>
 
-      <Modal open={confirmOpen} title="Submit session?" onClose={() => setConfirmOpen(false)}>
+      <Modal
+        open={confirmOpen}
+        title="Submit session?"
+        onClose={() => setConfirmOpen(false)}
+      >
         <p className="text-sm text-muted">
-          You answered <strong>{answeredCount}</strong> of <strong>{questions.length}</strong>{" "}
-          questions.
+          You answered <strong>{answeredCount}</strong> of{" "}
+          <strong>{questions.length}</strong> questions.
           {questions.length - answeredCount > 0 && (
             <>
               {" "}
@@ -573,7 +697,11 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         </div>
       </Modal>
 
-      <Modal open={noteModalOpen} title={notesByQuestion[question.id] ? "Edit note" : "Add note"} onClose={() => setNoteModalOpen(false)}>
+      <Modal
+        open={noteModalOpen}
+        title={notesByQuestion[question.id] ? "Edit note" : "Add note"}
+        onClose={() => setNoteModalOpen(false)}
+      >
         <label htmlFor="practice-note-body" className="text-sm font-medium">
           Your note (plain text, 1–1000 chars)
         </label>
@@ -589,14 +717,22 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         <p className="mt-1 text-xs text-muted">{noteDraft.length} / 1000</p>
         <div className="mt-4 flex justify-between gap-2">
           {notesByQuestion[question.id] ? (
-            <Button variant="secondary" onClick={() => void deleteNote()} disabled={noteSaving}>
+            <Button
+              variant="secondary"
+              onClick={() => void deleteNote()}
+              disabled={noteSaving}
+            >
               Delete
             </Button>
           ) : (
             <span />
           )}
           <div className="flex gap-2">
-            <Button variant="secondary" onClick={() => setNoteModalOpen(false)} disabled={noteSaving}>
+            <Button
+              variant="secondary"
+              onClick={() => setNoteModalOpen(false)}
+              disabled={noteSaving}
+            >
               Cancel
             </Button>
             <Button
@@ -630,7 +766,11 @@ function Palette({
   onGo: (index: number) => void;
 }) {
   return (
-    <ol className="flex flex-1 flex-wrap justify-center gap-1" aria-label="Question palette" data-testid="palette">
+    <ol
+      className="flex flex-1 flex-wrap justify-center gap-1"
+      aria-label="Question palette"
+      data-testid="palette"
+    >
       {Array.from({ length: total }).map((_, index) => {
         const id = ids[index];
         const itemResult = id ? isGraded(id) : undefined;
@@ -638,7 +778,8 @@ function Palette({
           id && isMarked(id)
             ? "border-warning bg-warning-soft text-warning"
             : itemResult
-              ? itemResult.is_correct === null || itemResult.is_correct === undefined
+              ? itemResult.is_correct === null ||
+                itemResult.is_correct === undefined
                 ? "border-primary bg-[color:var(--primary-soft)]"
                 : itemResult.is_correct
                   ? "border-success bg-success-soft text-success"

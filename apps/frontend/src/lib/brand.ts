@@ -17,6 +17,8 @@ export interface BrandConfig {
   readonly accent: string;
   readonly accentSoft: string;
   readonly accentInk: string;
+  readonly forge: string;
+  readonly forgeSoft: string;
 }
 
 // -----------------------------------------------------------------------------
@@ -32,10 +34,13 @@ export const BRAND = {
   name: "PREPForge",
   tagline: "Forge your GATE CS & IT prep with real previous-year questions.",
   shortName: "PF",
-  // Ice-blue accent (Phase 9). Mirrors --accent tokens.
-  accent: "#60A5FA", // ice blue
-  accentSoft: "rgba(96, 165, 250, 0.14)", // ice blue @ 14% wash
-  accentInk: "#BFDBFE", // ice blue-200 (text on dark accent wash)
+  // Emerald-teal accent. Mirrors --accent tokens.
+  accent: "#2DD4BF", // emerald teal
+  accentSoft: "rgba(45, 212, 191, 0.12)", // emerald @ 12% wash
+  accentInk: "#99F6E4", // teal-200 (text on dark accent wash)
+  // Rare warm brand accent for hero CTAs / streak highlights only.
+  forge: "#D4A853",
+  forgeSoft: "rgba(212, 168, 83, 0.12)",
 } as const satisfies BrandConfig;
 
 // -----------------------------------------------------------------------------

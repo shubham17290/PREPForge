@@ -23,7 +23,7 @@ interface AuthCardProps {
 function AuthCard({ title, children }: AuthCardProps) {
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-10">
-      <div className="rounded-lg2 border border-line bg-surface p-6 shadow-low sm:p-8">
+      <div className="bg-hero-ambient rounded-lg2 border border-line bg-surface p-6 shadow-low sm:p-8">
         <h1 className="mb-6 text-2xl font-bold">{title}</h1>
         {children}
       </div>

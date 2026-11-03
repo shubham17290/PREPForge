@@ -20,13 +20,15 @@ const config = {
           strong: "var(--primary-strong)",
           soft: "var(--primary-soft)",
         },
-        // PREPForge "forge" accent (amber) — PG-STD-01 (teal merged, PD-1 D2)
+        // PREPForge accent (emerald teal — aliases primary)
         accent: {
           DEFAULT: "var(--accent)",
           strong: "var(--accent-strong)",
           soft: "var(--accent-soft)",
           ink: "var(--accent-ink)",
         },
+        // Rare warm brand accent (hero CTA / streak highlights only)
+        forge: { DEFAULT: "var(--forge)", soft: "var(--forge-soft)" },
         // Label color on saturated fills (primary/danger buttons, toasts)
         "fill-ink": "var(--fill-ink)",
         ink: "var(--text)",

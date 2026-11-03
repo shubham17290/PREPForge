@@ -46,7 +46,10 @@ export function AdminQuestionsPage() {
       toast.notify("Question published ✓", "success");
       list.retry();
     } catch (error) {
-      toast.notify(error instanceof ApiError ? error.message : "Publish failed", "error");
+      toast.notify(
+        error instanceof ApiError ? error.message : "Publish failed",
+        "error",
+      );
     } finally {
       setBusy(false);
     }
@@ -62,7 +65,10 @@ export function AdminQuestionsPage() {
       setReason("");
       list.retry();
     } catch (error) {
-      toast.notify(error instanceof ApiError ? error.message : "Reject failed", "error");
+      toast.notify(
+        error instanceof ApiError ? error.message : "Reject failed",
+        "error",
+      );
     } finally {
       setBusy(false);
     }
@@ -70,11 +76,15 @@ export function AdminQuestionsPage() {
 
   return (
     <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
-      <Breadcrumb items={[{ label: "Admin", href: "/admin" }, { label: "Questions" }]} />
+      <Breadcrumb
+        items={[{ label: "Admin", href: "/admin" }, { label: "Questions" }]}
+      />
       <div className="mb-4 mt-3 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Questions</h1>
         <div className="flex items-center gap-2">
-          <label className="text-sm text-muted" htmlFor="q-status">Status</label>
+          <label className="text-sm text-muted" htmlFor="q-status">
+            Status
+          </label>
           <select
             id="q-status"
             value={statusFilter}
@@ -85,11 +95,18 @@ export function AdminQuestionsPage() {
             className="touch-target rounded-sm2 border border-line bg-surface px-3 py-2 text-sm"
           >
             <option value="">All</option>
-            {["draft", "in_review", "published", "rejected", "archived"].map((status) => (
-              <option key={status} value={status}>{status}</option>
-            ))}
+            {["draft", "in_review", "published", "rejected", "archived"].map(
+              (status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ),
+            )}
           </select>
-          <Link href="/admin/questions/new" className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 text-sm font-medium text-fill-ink">
+          <Link
+            href="/admin/questions/new"
+            className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 text-sm font-medium text-fill-ink"
+          >
             New question
           </Link>
         </div>
@@ -98,17 +115,32 @@ export function AdminQuestionsPage() {
       {list.loading ? (
         <SkeletonList rows={5} />
       ) : list.error ? (
-        <div role="alert" className="rounded-md2 bg-danger-soft p-4 text-danger">{list.error.message}</div>
+        <div
+          role="alert"
+          className="rounded-md2 bg-danger-soft p-4 text-danger"
+        >
+          {list.error.message}
+        </div>
       ) : (
         <Card className="overflow-x-auto p-0">
           <table className="w-full min-w-[760px] text-sm">
             <thead>
               <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
-                <th scope="col" className="px-4 py-3">Question</th>
-                <th scope="col" className="px-4 py-3">Type</th>
-                <th scope="col" className="px-4 py-3">Year</th>
-                <th scope="col" className="px-4 py-3">Status</th>
-                <th scope="col" className="px-4 py-3 text-right">Review</th>
+                <th scope="col" className="px-4 py-3">
+                  Question
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Type
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Year
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Status
+                </th>
+                <th scope="col" className="px-4 py-3 text-right">
+                  Review
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -116,16 +148,29 @@ export function AdminQuestionsPage() {
                 <tr key={question.id}>
                   <td className="max-w-sm px-4 py-3">
                     <p className="line-clamp-1 font-medium">{question.body}</p>
-                    <span className="text-xs text-muted">{question.subject.name}{question.topic ? ` · ${question.topic.name}` : ""}</span>
+                    <span className="text-xs text-muted">
+                      {question.subject.name}
+                      {question.topic ? ` · ${question.topic.name}` : ""}
+                    </span>
                   </td>
-                  <td className="px-4 py-3">{question.questionType.code.toUpperCase()}</td>
+                  <td className="px-4 py-3">
+                    {question.questionType.code.toUpperCase()}
+                  </td>
                   <td className="px-4 py-3">{question.gateYear}</td>
-                  <td className="px-4 py-3"><Badge tone={statusTone[question.status]}>{question.status}</Badge></td>
+                  <td className="px-4 py-3">
+                    <Badge tone={statusTone[question.status]}>
+                      {question.status}
+                    </Badge>
+                  </td>
                   <td className="px-4 py-3 text-right">
-                    <Link href={`/admin/questions/${question.id}/edit`} className="rounded px-2 text-sm font-medium text-primary">
+                    <Link
+                      href={`/admin/questions/${question.id}/edit`}
+                      className="rounded px-2 text-sm font-medium text-primary"
+                    >
                       Edit
                     </Link>
-                    {(question.status === "draft" || question.status === "in_review") && (
+                    {(question.status === "draft" ||
+                      question.status === "in_review") && (
                       <>
                         <button
                           type="button"
@@ -153,7 +198,10 @@ export function AdminQuestionsPage() {
       )}
 
       {!list.loading && list.data?.items && list.data.items.length > 0 && (
-        <nav aria-label="Questions pagination" className="mt-6 flex items-center justify-between">
+        <nav
+          aria-label="Questions pagination"
+          className="mt-6 flex items-center justify-between"
+        >
           <Button
             size="sm"
             variant="secondary"
@@ -176,7 +224,11 @@ export function AdminQuestionsPage() {
         </nav>
       )}
 
-      <Modal open={Boolean(rejecting)} title="Reject question" onClose={() => setRejecting(null)}>
+      <Modal
+        open={Boolean(rejecting)}
+        title="Reject question"
+        onClose={() => setRejecting(null)}
+      >
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -191,7 +243,9 @@ export function AdminQuestionsPage() {
             onChange={(event) => setReason(event.target.value)}
             hint="Shared with the author to fix the question."
           />
-          <Button type="submit" variant="danger" loading={busy}>Reject question</Button>
+          <Button type="submit" variant="danger" loading={busy}>
+            Reject question
+          </Button>
         </form>
       </Modal>
     </div>
@@ -213,23 +267,46 @@ export function AdminQuestionEditorPage({ editId }: { editId?: string }) {
 }
 
 function NewQuestion() {
-  return <EditorForm title="Add question" subjectId="" initial={null} onSubmit={adminService.createQuestion} />;
+  return (
+    <EditorForm
+      title="Add question"
+      subjectId=""
+      initial={null}
+      onSubmit={adminService.createQuestion}
+    />
+  );
 }
 
 function EditQuestion({ id }: { id: string }) {
   const detail = useApi(() => adminService.getQuestion(id), [id]);
   const existing = detail.data;
   // Editor loads from the dedicated detail endpoint so editing works regardless of pagination.
-  if (detail.loading) return <div className="mx-auto max-w-content p-6"><SkeletonList rows={6} /></div>;
+  if (detail.loading)
+    return (
+      <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
+        <SkeletonList rows={6} />
+      </div>
+    );
   if (!existing) {
     return (
       <div className="mx-auto max-w-xl p-8 text-center text-muted">
         Question not found.{" "}
-        <Link className="font-medium text-primary" href="/admin/questions">Back to questions</Link>.
+        <Link className="font-medium text-primary" href="/admin/questions">
+          Back to questions
+        </Link>
+        .
       </div>
     );
   }
-  return <EditorForm key={existing.id} title="Edit question" subjectId="" initial={existing} onSubmit={(body) => adminService.updateQuestion(id, body)} />;
+  return (
+    <EditorForm
+      key={existing.id}
+      title="Edit question"
+      subjectId=""
+      initial={existing}
+      onSubmit={(body) => adminService.updateQuestion(id, body)}
+    />
+  );
 }
 
 type SubmitFn = (body: Record<string, unknown>) => Promise<unknown>;
@@ -248,24 +325,38 @@ function EditorForm({
   void _subjectId;
   const router = useRouter();
   const { notify } = useToast();
-  const [formSubjectId, setFormSubjectId] = useState(initial?.subject.code ?? "");
+  const [formSubjectId, setFormSubjectId] = useState(
+    initial?.subject.code ?? "",
+  );
   const subjects = useApi(() => adminService.subjects(1), []);
   const topics = useApi(
-    () => (formSubjectId ? adminService.topics({ subject_id: formSubjectId }) : Promise.resolve(null)),
+    () =>
+      formSubjectId
+        ? adminService.topics({ subject_id: formSubjectId })
+        : Promise.resolve(null),
     [formSubjectId],
   );
 
   const [topicId, setTopicId] = useState(initial?.topic?.id ?? "");
-  const [typeCode, setTypeCode] = useState<AdminQuestion["questionType"]["code"]>(initial?.questionType.code ?? "mcq");
+  const [typeCode, setTypeCode] = useState<
+    AdminQuestion["questionType"]["code"]
+  >(initial?.questionType.code ?? "mcq");
   const [body, setBody] = useState(initial?.body ?? "");
   const [explanation, setExplanation] = useState(initial?.explanation ?? "");
   const [marks, setMarks] = useState(String(initial?.marks ?? 1));
-  const [negativeMarks, setNegativeMarks] = useState(initial?.negativeMarks != null ? String(initial.negativeMarks) : "");
+  const [negativeMarks, setNegativeMarks] = useState(
+    initial?.negativeMarks != null ? String(initial.negativeMarks) : "",
+  );
   const [difficulty, setDifficulty] = useState(initial?.difficulty ?? "medium");
-  const [gateYear, setGateYear] = useState(String(initial?.gateYear ?? new Date().getFullYear()));
+  const [gateYear, setGateYear] = useState(
+    String(initial?.gateYear ?? new Date().getFullYear()),
+  );
   const [options, setOptions] = useState<OptionDraft[]>(
     initial?.options && initial.options.length > 0
-      ? initial.options.map((option) => ({ body: option.body, is_correct: option.isCorrect }))
+      ? initial.options.map((option) => ({
+          body: option.body,
+          is_correct: option.isCorrect,
+        }))
       : [
           { body: "", is_correct: false },
           { body: "", is_correct: false },
@@ -288,21 +379,32 @@ function EditorForm({
     if (body.trim().length < 5) found["body"] = "At least 5 characters.";
     if (!formSubjectId) found["subject"] = "Pick a subject.";
     const yearNumber = Number(gateYear);
-    if (!Number.isInteger(yearNumber) || yearNumber < 1990) found["gate_year"] = "Enter a valid year (1990+).";
+    if (!Number.isInteger(yearNumber) || yearNumber < 1990)
+      found["gate_year"] = "Enter a valid year (1990+).";
     const marksNumber = Number(marks);
-    if (!Number.isFinite(marksNumber) || marksNumber < 0 || marksNumber > 100) found["marks"] = "0–100.";
-    if ((typeCode === "mcq" || typeCode === "msq") && options.some((option) => !option.body.trim())) {
+    if (!Number.isFinite(marksNumber) || marksNumber < 0 || marksNumber > 100)
+      found["marks"] = "0–100.";
+    if (
+      (typeCode === "mcq" || typeCode === "msq") &&
+      options.some((option) => !option.body.trim())
+    ) {
       found["options"] = "Every option needs text.";
     }
-    if (typeCode === "mcq" && options.filter((option) => option.is_correct).length !== 1) {
+    if (
+      typeCode === "mcq" &&
+      options.filter((option) => option.is_correct).length !== 1
+    ) {
       found["options"] = "MCQ needs exactly one correct option.";
     }
     if (typeCode === "msq" && options.every((option) => !option.is_correct)) {
       found["options"] = "MSQ needs at least one correct option.";
     }
     if (typeCode === "nat") {
-      const values = numericAnswers.filter((key) => key.numeric_value.trim() !== "");
-      if (values.length === 0) found["numeric_answers"] = "Provide at least one accepted value.";
+      const values = numericAnswers.filter(
+        (key) => key.numeric_value.trim() !== "",
+      );
+      if (values.length === 0)
+        found["numeric_answers"] = "Provide at least one accepted value.";
     }
     return found;
   }
@@ -331,19 +433,26 @@ function EditorForm({
                 .filter((key) => key.numeric_value.trim() !== "")
                 .map((key) => ({
                   numeric_value: Number(key.numeric_value),
-                  tolerance_abs: key.tolerance_abs === "" ? 0 : Number(key.tolerance_abs),
+                  tolerance_abs:
+                    key.tolerance_abs === "" ? 0 : Number(key.tolerance_abs),
                   unit: key.unit || null,
                 })),
             }
           : {
-              options: options.map((option, index) => ({ ...option, sort_order: index + 1 })),
+              options: options.map((option, index) => ({
+                ...option,
+                sort_order: index + 1,
+              })),
             }),
       });
       notify("Question saved ✓", "success");
       router.push("/admin/questions");
     } catch (error) {
       if (error instanceof ApiError) setErrors(error.fieldErrors);
-      notify(error instanceof ApiError ? error.message : "Save failed", "error");
+      notify(
+        error instanceof ApiError ? error.message : "Save failed",
+        "error",
+      );
     } finally {
       setSaving(false);
     }
@@ -351,7 +460,13 @@ function EditorForm({
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-8">
-      <Breadcrumb items={[{ label: "Admin", href: "/admin" }, { label: "Questions", href: "/admin/questions" }, { label: title }]} />
+      <Breadcrumb
+        items={[
+          { label: "Admin", href: "/admin" },
+          { label: "Questions", href: "/admin/questions" },
+          { label: title },
+        ]}
+      />
       <h1 className="mb-6 mt-3 text-2xl font-bold">{title}</h1>
 
       <form onSubmit={onSave} noValidate className="flex flex-col gap-5">
@@ -368,16 +483,32 @@ function EditorForm({
           >
             <option value="">Select…</option>
             {(subjects.data?.items ?? []).map((subject) => (
-              <option key={subject.id} value={subject.id}>{subject.name}</option>
+              <option key={subject.id} value={subject.id}>
+                {subject.name}
+              </option>
             ))}
           </Select>
-          <Select label="Topic" value={topicId} onChange={(event) => setTopicId(event.target.value)} disabled={!formSubjectId}>
+          <Select
+            label="Topic"
+            value={topicId}
+            onChange={(event) => setTopicId(event.target.value)}
+            disabled={!formSubjectId}
+          >
             <option value="">None</option>
             {(topics.data?.items ?? []).map((topic) => (
-              <option key={topic.id} value={topic.id}>{topic.name}</option>
+              <option key={topic.id} value={topic.id}>
+                {topic.name}
+              </option>
             ))}
           </Select>
-          <Select label="Type" required value={typeCode} onChange={(event) => setTypeCode(event.target.value as typeof typeCode)}>
+          <Select
+            label="Type"
+            required
+            value={typeCode}
+            onChange={(event) =>
+              setTypeCode(event.target.value as typeof typeCode)
+            }
+          >
             <option value="mcq">MCQ — single correct</option>
             <option value="msq">MSQ — multiple correct</option>
             <option value="nat">NAT — numeric answer</option>
@@ -397,7 +528,9 @@ function EditorForm({
             label="GATE year"
             required
             value={gateYear}
-            onChange={(event) => setGateYear(event.target.value.replace(/\D/g, "").slice(0, 4))}
+            onChange={(event) =>
+              setGateYear(event.target.value.replace(/\D/g, "").slice(0, 4))
+            }
             error={errors["gate_year"]}
           />
           <Input
@@ -425,13 +558,21 @@ function EditorForm({
             onChange={(event) => setBody(event.target.value)}
             className={`mt-1 w-full rounded-sm2 border px-3 py-2 ${errors["body"] ? "border-danger" : "border-line"}`}
           />
-          {errors["body"] && <span role="alert" className="text-xs text-danger">{errors["body"]}</span>}
+          {errors["body"] && (
+            <span role="alert" className="text-xs text-danger">
+              {errors["body"]}
+            </span>
+          )}
         </label>
 
         {(typeCode === "mcq" || typeCode === "msq") && (
           <fieldset className="rounded-md2 border border-line p-4">
             <legend className="px-1 text-sm font-semibold">Options</legend>
-            {errors["options"] && <p role="alert" className="mb-2 text-xs text-danger">{errors["options"]}</p>}
+            {errors["options"] && (
+              <p role="alert" className="mb-2 text-xs text-danger">
+                {errors["options"]}
+              </p>
+            )}
             <ul className="flex flex-col gap-2">
               {options.map((option, index) => (
                 <li key={index} className="flex items-center gap-2">
@@ -457,7 +598,11 @@ function EditorForm({
                     value={option.body}
                     onChange={(event) =>
                       setOptions((current) =>
-                        current.map((item, position) => (position === index ? { ...item, body: event.target.value } : item)),
+                        current.map((item, position) =>
+                          position === index
+                            ? { ...item, body: event.target.value }
+                            : item,
+                        ),
                       )
                     }
                     placeholder={`Option ${index + 1}`}
@@ -468,7 +613,11 @@ function EditorForm({
                     <button
                       type="button"
                       aria-label={`Remove option ${index + 1}`}
-                      onClick={() => setOptions((current) => current.filter((_, position) => position !== index))}
+                      onClick={() =>
+                        setOptions((current) =>
+                          current.filter((_, position) => position !== index),
+                        )
+                      }
                       className="touch-target text-lg text-danger"
                     >
                       ×
@@ -482,7 +631,12 @@ function EditorForm({
               size="sm"
               variant="ghost"
               className="mt-2"
-              onClick={() => setOptions((current) => [...current, { body: "", is_correct: false }])}
+              onClick={() =>
+                setOptions((current) => [
+                  ...current,
+                  { body: "", is_correct: false },
+                ])
+              }
             >
               + Add option
             </Button>
@@ -491,18 +645,31 @@ function EditorForm({
 
         {typeCode === "nat" && (
           <fieldset className="rounded-md2 border border-line p-4">
-            <legend className="px-1 text-sm font-semibold">Accepted numeric answers</legend>
-            {errors["numeric_answers"] && <p role="alert" className="mb-2 text-xs text-danger">{errors["numeric_answers"]}</p>}
+            <legend className="px-1 text-sm font-semibold">
+              Accepted numeric answers
+            </legend>
+            {errors["numeric_answers"] && (
+              <p role="alert" className="mb-2 text-xs text-danger">
+                {errors["numeric_answers"]}
+              </p>
+            )}
             <ul className="flex flex-col gap-2">
               {numericAnswers.map((key, index) => (
-                <li key={index} className="grid grid-cols-[2fr_1fr_1fr_auto] items-end gap-2">
+                <li
+                  key={index}
+                  className="grid grid-cols-[2fr_1fr_1fr_auto] items-end gap-2"
+                >
                   <Input
                     label="Value"
                     mono
                     value={key.numeric_value}
                     onChange={(event) =>
                       setNumericAnswers((current) =>
-                        current.map((item, position) => (position === index ? { ...item, numeric_value: event.target.value } : item)),
+                        current.map((item, position) =>
+                          position === index
+                            ? { ...item, numeric_value: event.target.value }
+                            : item,
+                        ),
                       )
                     }
                   />
@@ -512,7 +679,11 @@ function EditorForm({
                     value={key.tolerance_abs}
                     onChange={(event) =>
                       setNumericAnswers((current) =>
-                        current.map((item, position) => (position === index ? { ...item, tolerance_abs: event.target.value } : item)),
+                        current.map((item, position) =>
+                          position === index
+                            ? { ...item, tolerance_abs: event.target.value }
+                            : item,
+                        ),
                       )
                     }
                   />
@@ -521,7 +692,11 @@ function EditorForm({
                     value={key.unit}
                     onChange={(event) =>
                       setNumericAnswers((current) =>
-                        current.map((item, position) => (position === index ? { ...item, unit: event.target.value } : item)),
+                        current.map((item, position) =>
+                          position === index
+                            ? { ...item, unit: event.target.value }
+                            : item,
+                        ),
                       )
                     }
                   />
@@ -529,7 +704,11 @@ function EditorForm({
                     <button
                       type="button"
                       aria-label={`Remove answer ${index + 1}`}
-                      onClick={() => setNumericAnswers((current) => current.filter((_, position) => position !== index))}
+                      onClick={() =>
+                        setNumericAnswers((current) =>
+                          current.filter((_, position) => position !== index),
+                        )
+                      }
                       className="touch-target text-lg text-danger"
                     >
                       ×
@@ -543,7 +722,12 @@ function EditorForm({
               size="sm"
               variant="ghost"
               className="mt-2"
-              onClick={() => setNumericAnswers((current) => [...current, { numeric_value: "", tolerance_abs: "0", unit: "" }])}
+              onClick={() =>
+                setNumericAnswers((current) => [
+                  ...current,
+                  { numeric_value: "", tolerance_abs: "0", unit: "" },
+                ])
+              }
             >
               + Add accepted value
             </Button>
@@ -561,8 +745,14 @@ function EditorForm({
         </label>
 
         <div className="flex justify-end gap-2">
-          <Link href="/admin/questions"><Button variant="secondary" type="button">Cancel</Button></Link>
-          <Button type="submit" loading={saving}>Save question</Button>
+          <Link href="/admin/questions">
+            <Button variant="secondary" type="button">
+              Cancel
+            </Button>
+          </Link>
+          <Button type="submit" loading={saving}>
+            Save question
+          </Button>
         </div>
       </form>
     </div>

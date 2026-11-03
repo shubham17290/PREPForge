@@ -10,7 +10,7 @@ export type CursorGlowProps = {
 
 export function CursorGlow({
   size = 520,
-  color = "rgba(245,158,11,0.13)",
+  color = "rgba(45,212,191,0.12)",
   className,
 }: CursorGlowProps = {}) {
   const { enableRich } = useMotionCtx();
@@ -70,7 +70,7 @@ export function CursorGlow({
       style={{
         width: size,
         height: size,
-        background: `radial-gradient(circle, ${color} 0%, rgba(245,158,11,0.055) 38%, transparent 72%)`,
+        background: `radial-gradient(circle, ${color} 0%, rgba(45,212,191,0.05) 38%, transparent 72%)`,
         filter: "blur(18px)",
       }}
     />

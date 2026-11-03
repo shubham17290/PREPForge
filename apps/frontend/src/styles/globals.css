@@ -2,32 +2,35 @@
 @tailwind components;
 @tailwind utilities;
 
-/* PHASE 5 §5 — design tokens (UI-04: CSS variables) — Phase 9 premium navy/ice-blue identity */
+/* PHASE 5 §5 — design tokens (UI-04: CSS variables) — premium near-black / emerald-teal identity */
 :root {
-  --bg: #0B1220;            /* app background (midnight navy) */
-  --surface: #111827;       /* cards, panels */
-  --surface-2: #1F2937;     /* elevated surfaces, selected panels */
-  --primary: #60A5FA;       /* ice-blue interactive accent */
-  --primary-strong: #3B82F6;
-  --primary-soft: rgba(96, 165, 250, 0.14);
-  --fill-ink: #0B1220;      /* label color on saturated fills (primary/danger) */
-  --text: #E5E7EB;          /* cool silver main text */
-  --muted: #94A3B8;         /* secondary text */
-  --success: #34D399;
+  --bg: #050908; /* app background (near-black, cool green cast) */
+  --surface: #0b1110; /* cards, panels */
+  --surface-2: #111a18; /* elevated surfaces, selected panels */
+  --primary: #2dd4bf; /* emerald-teal interactive accent */
+  --primary-strong: #14b8a6;
+  --primary-soft: rgba(45, 212, 191, 0.12);
+  --fill-ink: #04110f; /* label color on saturated fills (primary/danger) */
+  --text: #e6f4f0; /* cool silver main text */
+  --muted: #8fa8a2; /* secondary text */
+  --success: #34d399;
   --success-soft: rgba(52, 211, 153, 0.12);
-  --warning: #FBBF24;
+  --warning: #fbbf24;
   --warning-soft: rgba(251, 191, 36, 0.12);
-  --danger: #F87171;
+  --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.12);
-  --info: #60A5FA;
-  --info-soft: rgba(96, 165, 250, 0.12);
-  --border: #263449;        /* borders and structural accents */
+  --info: #2dd4bf;
+  --info-soft: rgba(45, 212, 191, 0.12);
+  --border: #1e2b28; /* borders and structural accents */
+  --border-strong: #2f423e;
+  --forge: #d4a853; /* rare warm brand accent (hero CTA / streak) */
+  --forge-soft: rgba(212, 168, 83, 0.12);
 
-  /* PREPForge accent (ice blue — same family as primary, kept distinct for brand role) */
-  --accent: #60A5FA;
-  --accent-strong: #3B82F6;
-  --accent-soft: rgba(96, 165, 250, 0.14);
-  --accent-ink: #BFDBFE;
+  /* PREPForge accent (aliases primary — emerald-teal brand role) */
+  --accent: var(--primary);
+  --accent-strong: var(--primary-strong);
+  --accent-soft: var(--primary-soft);
+  --accent-ink: #99f6e4;
 
   --radius-sm: 5px;
   --radius-md: 8px;
@@ -37,19 +40,61 @@
   --shadow-med: 0 4px 12px rgb(0 0 0 / 0.6);
 
   /* PD-2a D5 — glow tokens (static only, no animation) */
-  --glow-primary: 0 0 0 2px rgba(96, 165, 250, 0.2), 0 0 16px rgba(96, 165, 250, 0.25);
+  --glow-primary:
+    0 0 0 2px rgba(45, 212, 191, 0.2), 0 0 18px rgba(45, 212, 191, 0.22);
   --glow-card: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --gradient-hero: radial-gradient(120% 120% at 50% 0%, rgba(96, 165, 250, 0.14), rgba(96, 165, 250, 0) 60%);
+  --gradient-hero: radial-gradient(
+    120% 120% at 50% 0%,
+    rgba(45, 212, 191, 0.14),
+    rgba(45, 212, 191, 0) 62%
+  );
+  /* Flowing emerald wave field — layered soft radial bands on near-black. */
+  --gradient-wave:
+    radial-gradient(
+      70% 95% at 12% 78%,
+      rgba(45, 212, 191, 0.32) 0%,
+      rgba(16, 185, 129, 0.14) 34%,
+      transparent 66%
+    ),
+    radial-gradient(
+      58% 82% at 74% 92%,
+      rgba(94, 234, 212, 0.22) 0%,
+      rgba(20, 184, 166, 0.1) 38%,
+      transparent 70%
+    ),
+    radial-gradient(
+      46% 70% at 48% 42%,
+      rgba(45, 212, 191, 0.1) 0%,
+      transparent 72%
+    ),
+    linear-gradient(180deg, #050908 0%, #07110f 55%, #050908 100%);
 }
 
 @layer base {
   html {
     @apply bg-[color:var(--bg)] text-[color:var(--text)];
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family:
+      system-ui,
+      -apple-system,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
   }
   body {
-    @apply antialiased leading-relaxed;
+    @apply leading-relaxed antialiased;
     font-size: 15.5px;
+    background-image:
+      radial-gradient(
+        80% 55% at 50% -10%,
+        rgba(45, 212, 191, 0.08) 0%,
+        transparent 60%
+      ),
+      radial-gradient(
+        45% 40% at 100% 100%,
+        rgba(20, 184, 166, 0.05) 0%,
+        transparent 70%
+      );
+    background-attachment: fixed;
   }
   /* visible focus ring everywhere (Phase 5 §12) */
   :focus-visible {
@@ -58,7 +103,9 @@
     border-radius: var(--radius-sm);
   }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
+    *,
+    *::before,
+    *::after {
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
@@ -74,12 +121,24 @@
     min-height: 44px;
     min-width: 44px;
   }
-  /* PD-2c pilot — dashboard-only hex lattice (static amber ≈5%, no animation) */
+  /* PD-2c pilot — dashboard-only hex lattice (static emerald ≈5%, no animation) */
   .bg-hex-grid {
     background-image:
-      repeating-linear-gradient(30deg, rgba(96, 165, 250, 0.05) 0 1px, transparent 1px 14px),
-      repeating-linear-gradient(150deg, rgba(96, 165, 250, 0.05) 0 1px, transparent 1px 14px),
-      repeating-linear-gradient(90deg, rgba(96, 165, 250, 0.05) 0 1px, transparent 1px 14px);
+      repeating-linear-gradient(
+        30deg,
+        rgba(45, 212, 191, 0.05) 0 1px,
+        transparent 1px 14px
+      ),
+      repeating-linear-gradient(
+        150deg,
+        rgba(45, 212, 191, 0.05) 0 1px,
+        transparent 1px 14px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        rgba(45, 212, 191, 0.05) 0 1px,
+        transparent 1px 14px
+      );
   }
 }
 
@@ -97,11 +156,28 @@
   background-image: var(--gradient-hero);
 }
 
+/* Flowing emerald wave field used by the landing hero and premium surfaces. */
+.bg-wave-hero {
+  background-image: var(--gradient-wave);
+}
+
 .bg-hex-grid-landing {
   background-image:
-    repeating-linear-gradient(30deg, rgba(96, 165, 250, 0.05) 0 1px, transparent 1px 14px),
-    repeating-linear-gradient(150deg, rgba(96, 165, 250, 0.05) 0 1px, transparent 1px 14px),
-    repeating-linear-gradient(90deg, rgba(96, 165, 250, 0.05) 0 1px, transparent 1px 14px);
+    repeating-linear-gradient(
+      30deg,
+      rgba(45, 212, 191, 0.05) 0 1px,
+      transparent 1px 14px
+    ),
+    repeating-linear-gradient(
+      150deg,
+      rgba(45, 212, 191, 0.05) 0 1px,
+      transparent 1px 14px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(45, 212, 191, 0.05) 0 1px,
+      transparent 1px 14px
+    );
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -111,22 +187,88 @@
 }
 
 /* ===== PYQ practice micro-interactions (Phase 5) ===== */
-@keyframes anm5-pulse { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
-.anm5-pulse { display: inline-block; animation: anm5-pulse 180ms ease-out; }
-.anm5-press:active { transform: scale(0.98); transition: transform 150ms ease; }
-@keyframes anm5-correct { 0% { transform: scale(1); } 40% { transform: scale(1.015); } 100% { transform: scale(1); } }
-.anm5-correct { animation: anm5-correct 220ms ease-out; }
-@keyframes anm5-wrong { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-3px); } 65% { transform: translateX(2px); } }
-.anm5-wrong { animation: anm5-wrong 200ms ease-out; }
-@keyframes anm5-qenter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-.anm5-qenter { animation: anm5-qenter 200ms ease-out; }
-.anm5-progress { transition: width 300ms ease-out; }
-@media (prefers-reduced-motion: reduce) {
-  .anm5-pulse { animation: none; }
-  .anm5-press:active { transform: none; transition: none; }
-  .anm5-correct { animation: none; }
-  .anm5-wrong { animation: none; }
-  .anm5-qenter { animation: none; }
-  .anm5-progress { transition: none; }
+@keyframes anm5-pulse {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
-
+.anm5-pulse {
+  display: inline-block;
+  animation: anm5-pulse 180ms ease-out;
+}
+.anm5-press:active {
+  transform: scale(0.98);
+  transition: transform 150ms ease;
+}
+@keyframes anm5-correct {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.015);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.anm5-correct {
+  animation: anm5-correct 220ms ease-out;
+}
+@keyframes anm5-wrong {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-3px);
+  }
+  65% {
+    transform: translateX(2px);
+  }
+}
+.anm5-wrong {
+  animation: anm5-wrong 200ms ease-out;
+}
+@keyframes anm5-qenter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.anm5-qenter {
+  animation: anm5-qenter 200ms ease-out;
+}
+.anm5-progress {
+  transition: width 300ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .anm5-pulse {
+    animation: none;
+  }
+  .anm5-press:active {
+    transform: none;
+    transition: none;
+  }
+  .anm5-correct {
+    animation: none;
+  }
+  .anm5-wrong {
+    animation: none;
+  }
+  .anm5-qenter {
+    animation: none;
+  }
+  .anm5-progress {
+    transition: none;
+  }
+}

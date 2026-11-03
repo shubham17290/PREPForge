@@ -40,7 +40,7 @@ export function LandingPage() {
   return (
     <div className="mx-auto max-w-content px-4 py-10 sm:px-8">
       <style dangerouslySetInnerHTML={{ __html: HERO_ENTRANCE_CSS }} />
-      <section className="relative isolate overflow-hidden rounded-lg2 border border-line bg-gradient-to-br from-[color:var(--accent-soft)] via-surface to-[color:var(--primary-soft)] p-8 text-center sm:p-14">
+      <section className="bg-wave-hero relative isolate overflow-hidden rounded-lg2 border border-line p-8 text-center sm:p-14">
         <AmbientBackground />
         <CursorGlow />
         <div className="mx-auto max-w-3xl">
@@ -61,7 +61,7 @@ export function LandingPage() {
                 href="/practice"
                 tabIndex={status === "authenticated" ? 0 : -1}
                 maxOffset={6}
-                className="group touch-target inline-flex w-full items-center justify-center gap-2 rounded-md2 font-medium transition-colors disabled:cursor-not-allowed bg-primary text-fill-ink hover:bg-[color:var(--primary-strong)] disabled:bg-primary-soft disabled:text-muted focus-visible:shadow-glow hover:shadow-glow h-12 px-6 text-base sm:w-auto"
+                className="group touch-target inline-flex w-full items-center justify-center gap-2 rounded-md2 bg-[color:var(--forge)] font-medium text-[color:var(--fill-ink)] transition-colors hover:bg-[#c69a45] focus-visible:shadow-glow disabled:cursor-not-allowed disabled:bg-[color:var(--forge-soft)] disabled:text-muted h-12 px-6 text-base sm:w-auto"
               >
                 <span className="inline-flex items-center gap-2 transition-transform duration-200 group-hover:scale-[1.02]">
                   <span>Start practicing</span>
