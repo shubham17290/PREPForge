@@ -9,16 +9,16 @@
 //   proxy / CDN error pages that don't return our envelope).
 
 import type { ApiEnvelope } from "@/types/api";
+import { env } from "@/lib/env";
 
 // -----------------------------------------------------------------------------
 // Config
 // -----------------------------------------------------------------------------
 
-const RAW_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000/api/v1";
-
-/** Strip trailing slashes so `${BASE_URL}${path}` never double-slashes. */
-const BASE_URL = RAW_BASE_URL.replace(/\/+$/, "");
+// Single authoritative source for the API base URL (validated by env.ts).
+// No localhost fallback: an invalid/missing value fails fast at module load
+// instead of silently pointing at a dev server in production.
+const BASE_URL = env.apiBaseUrl;
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_ACCEPT = "application/json";

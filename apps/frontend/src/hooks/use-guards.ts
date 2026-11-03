@@ -10,7 +10,7 @@ export function useRequireAuth(): ReturnType<typeof useAuth> {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (auth.status === "guest") {
+    if (auth.status === "unauthenticated" || auth.status === "guest") {
       router.replace(`/login?next=${encodeURIComponent(pathname)}`);
     }
   }, [auth.status, router, pathname]);

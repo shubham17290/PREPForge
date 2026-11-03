@@ -135,7 +135,9 @@ export interface TopicSummary {
 // Questions (student view — answers hidden except after submit)
 // =============================================================================
 
-/** MCQ / MSQ answer option (student view, no `is_correct`). */
+/** Privileged answer option (admin/grader view) — includes correctness.
+ *  NOT part of the student-facing question payload; students never receive
+ *  `is_correct` via public question endpoints. */
 export interface PublicOption {
   readonly id: string;
   readonly body: string;
@@ -167,8 +169,9 @@ export interface PublicQuestion {
   readonly negative_marks: number | null;
   readonly subject: SubjectRef;
   readonly topic: TopicRef | null;
-  readonly explanation?: string | null;
-  readonly answers?: QuestionAnswers;
+  // NOTE: `explanation` and `answers` (incl. is_correct / tolerances) are
+  // privileged — only disclosed to admin/moderator or via the authorized
+  // grading result. They are intentionally absent from the student DTO.
 }
 
 // =============================================================================

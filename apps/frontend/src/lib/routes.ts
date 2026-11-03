@@ -26,7 +26,7 @@ export const routes = {
   dashboard: () => "/dashboard",
   profile: () => "/profile",
   subjects: () => "/subjects",
-  subject: (subjectId: string) => `/subjects/${subjectId}`,
+  subject: (subjectId: string) => `/subjects/${subjectId}/topics`,
 
   questions: (params?: { subjectId?: string; topicId?: string }) =>
     `/questions${qs(params ?? {})}`,
@@ -38,7 +38,7 @@ export const routes = {
     setId?: string;
   }) => `/practice${qs(params ?? {})}`,
   practiceSession: (sessionId: string) => `/practice/${sessionId}`,
-  practiceResults: (sessionId: string) => `/practice/${sessionId}/results`,
+  practiceResults: (sessionId: string) => `/results/${sessionId}`,
 
   history: () => "/history",
   bookmarks: () => "/bookmarks",

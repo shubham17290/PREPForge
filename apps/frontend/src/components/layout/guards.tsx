@@ -58,10 +58,10 @@ function AccessDenied() {
 export function RequireAuth({ children }: GuardProps) {
   const auth = useRequireAuth();
 
-  // Guests are handled by the hook (usually redirected to login)
-  if (auth.status === "guest") return null;
+  // Unauthenticated/guests are handled by the hook (redirect to login).
+  if (auth.status === "unauthenticated" || auth.status === "guest") return null;
 
-  // Show loader while session is loading or unauthenticated
+  // Show loader while session is loading.
   if (auth.status !== "authenticated") {
     return <SessionLoader />;
   }
@@ -76,10 +76,10 @@ export function RequireAuth({ children }: GuardProps) {
 export function RequireAdmin({ children }: GuardProps) {
   const auth = useRequireRole(["admin", "moderator"]);
 
-  // Guests are handled by the hook (usually redirected to login)
-  if (auth.status === "guest") return null;
+  // Unauthenticated/guests are handled by the hook (redirect to login).
+  if (auth.status === "unauthenticated" || auth.status === "guest") return null;
 
-  // Show loader while session is loading or unauthenticated
+  // Show loader while session is loading.
   if (auth.status !== "authenticated") {
     return <SessionLoader />;
   }

@@ -3,11 +3,16 @@
 import {
   createContext,
   useCallback,
+  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+
+import { authService } from "@/services";
+import { ApiError } from "@/lib/api";
+import type { CurrentUser } from "@/types/api";
 
 export type AuthStatus =
   "loading" | "authenticated" | "unauthenticated" | "guest";
@@ -50,11 +55,21 @@ export const AuthContext = createContext<AuthContextValue | null>(null);
 
 // Client-only flag via useSyncExternalStore — SSR-safe and lint-clean
 // (no setState in effect): server/first-paint render stays "loading",
-// then resolves to "unauthenticated" once the client takes over — the
-// same sequence the previous mount effect produced.
+// then resolves once the client takes over.
 const emptySubscribe = () => () => {};
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
+
+function toAuthUser(me: CurrentUser): AuthUser {
+  return {
+    id: me.id,
+    email: me.email,
+    full_name: me.full_name,
+    role: me.role as AuthRole,
+    target_subject_id: me.target_subject_id,
+    created_at: me.created_at,
+  };
+}
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -66,21 +81,61 @@ export function AuthProvider({ children }: AuthProviderProps) {
     getServerSnapshot,
   );
 
-  const effectiveStatus: AuthStatus =
-    isClient && status === "loading" ? "unauthenticated" : status;
+  // Resolve the session on mount (client only). /auth/me is the source of truth.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const me = await authService.me();
+        if (cancelled) return;
+        setUser(toAuthUser(me));
+        setStatus("authenticated");
+      } catch (error) {
+        if (cancelled) return;
+        // Only a 401 means "no valid session". Other failures (network, 5xx)
+        // are treated as unauthenticated so the app never hangs on "loading",
+        // but we do not claim the session expired.
+        setUser(null);
+        setStatus("unauthenticated");
+        if (!(error instanceof ApiError) || error.status !== 401) {
+          console.warn("[auth] session lookup failed:", error);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const login = useCallback(async (credentials: LoginCredentials) => {
-    void credentials;
+    await authService.login(credentials);
+    const me = await authService.me();
+    setUser(toAuthUser(me));
+    setStatus("authenticated");
   }, []);
 
   const register = useCallback(async (payload: RegisterPayload) => {
-    void payload;
+    await authService.register({
+      email: payload.email,
+      password: payload.password,
+      full_name: payload.full_name,
+    });
   }, []);
 
   const logout = useCallback(async () => {
+    try {
+      await authService.logout();
+    } catch {
+      // Ignore backend failures; clear client state regardless.
+    }
     setUser(null);
     setStatus("unauthenticated");
   }, []);
+
+  // On the server (and during hydration) we keep "loading" so the guard shows
+  // a spinner instead of flashing the login page.
+  const effectiveStatus: AuthStatus =
+    isClient ? status : "loading";
 
   const value = useMemo<AuthContextValue>(
     () => ({ user, status: effectiveStatus, login, register, logout }),

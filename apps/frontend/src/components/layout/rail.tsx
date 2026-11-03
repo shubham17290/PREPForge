@@ -207,7 +207,7 @@ function UserMenu({ displayName, initial, onLogout }: UserMenuProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         title="Account"
-        className="grid size-9 place-items-center rounded-full bg-[color:var(--accent-soft)] text-sm font-bold text-[color:var(--accent-ink)] transition-colors duration-150 hover:bg-surface-2"
+        className="grid size-11 place-items-center rounded-full bg-[color:var(--accent-soft)] text-sm font-bold text-[color:var(--accent-ink)] transition-colors duration-150 hover:bg-surface-2"
       >
         <span aria-hidden="true">{initial}</span>
       </button>
@@ -238,7 +238,7 @@ export function Rail() {
         href={authenticated ? "/dashboard" : "/"}
         aria-label="PREPForge home"
         title="PREPForge home"
-        className="grid size-9 shrink-0 place-items-center rounded-md2 bg-[color:var(--accent)] text-lg font-bold text-fill-ink transition-colors duration-150 hover:bg-[color:var(--accent-strong)]"
+        className="grid size-11 shrink-0 place-items-center rounded-md2 bg-[color:var(--accent)] text-lg font-bold text-fill-ink transition-colors duration-150 hover:bg-[color:var(--accent-strong)]"
       >
         <span aria-hidden="true">⚒</span>
       </Link>
