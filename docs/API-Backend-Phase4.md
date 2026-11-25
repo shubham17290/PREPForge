@@ -174,8 +174,9 @@ PostgreSQL
 - **Validation:** required; rate limit 5/min → 429; account lockout after 5 fails/15min.
 - **Response 200:**
 ```json
-{ "success": true, "data": { "access_token": "jwt-or-session", "expires_at": "iso", "user": { "id": "...", "email": "...", "role": "student" } } }
+{ "success": true, "data": { "expires_at": "iso", "user": { "id": "...", "email": "...", "role": "student" } } }
 ```
+- **Notes:** the raw session token is delivered **only** via the HttpOnly `gate_pyq_session` cookie set on this response — it is intentionally absent from the JSON body (Backlog Item 2, H1). The frontend authenticates via the cookie (`credentials: "include"`); no client reads a token from the body.
 - **Errors:** 400 missing fields; 401 AUTH_INVALID_CREDENTIALS; 401 AUTH_ACCOUNT_DISABLED; 429 RATE_LIMITED.
 
 ### 3.2.3 `POST /api/v1/auth/logout`
