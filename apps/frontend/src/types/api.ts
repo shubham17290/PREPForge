@@ -99,7 +99,10 @@ export interface CurrentUser {
 }
 
 export interface LoginResult {
-  readonly access_token: string;
+  // NOTE (Backlog Item 2, H1): the raw session token is delivered ONLY via
+  // the HttpOnly cookie set by POST /auth/login — it is intentionally absent
+  // from this response body. The frontend authenticates via the cookie
+  // (credentials: "include") and never reads a token from here.
   readonly expires_at: string;
   readonly user: {
     readonly id: string;

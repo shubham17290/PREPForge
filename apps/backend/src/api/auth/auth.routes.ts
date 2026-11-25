@@ -57,8 +57,12 @@ authRouter.post(
 
     const result = await authService.login({ email: email as string, password: password as string, ip: clientIp(req) });
     setSessionCookie(res, result.accessToken);
+    // The raw session token is delivered ONLY via the HttpOnly cookie above.
+    // It must never appear in the JSON body (Backlog Item 2, H1): any XSS,
+    // logging, or proxy capture of the response would otherwise yield a
+    // bearer-equivalent session. The frontend authenticates via the cookie
+    // (credentials: "include") and never reads a token from this response.
     ok(res, 200, {
-      access_token: result.accessToken,
       expires_at: result.expiresAt.toISOString(),
       user: { id: result.user.id, email: result.user.email, role: result.user.roleCode },
     });
