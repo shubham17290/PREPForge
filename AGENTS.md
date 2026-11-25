@@ -112,7 +112,7 @@ PostgreSQL
 - **Session ownership is enforced**: non-owner access returns 404 (not 403)
   for student-scoped resources.
 - Preserve existing **MCQ / MSQ / NAT** contracts and open decisions:
-  OD-01 (GATE negative marking), OD-03 (MSQ partial credit + NAT tolerance),
+  OD-01 (GATE negative marking), OD-03 (MSQ all-or-nothing, no partial credit, no negative marking for MSQ/NAT — DECIDED 2026-11-25, Backlog Item 1),
   OD-06 (unanswered at submit = skipped, never negative).
 - Frozen grading inputs: attempts reference immutable question snapshots, not
   the live `questions` row.

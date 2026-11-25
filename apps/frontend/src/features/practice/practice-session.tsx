@@ -237,11 +237,13 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       if (result.is_correct === null || result.is_correct === undefined) {
         notify("Answer saved — awaiting result", "info");
       } else {
+        // OD-03 (decided): MSQ is all-or-nothing — there is no partial
+        // credit. A wrong answer always scores 0, so never imply otherwise.
         notify(
           result.is_correct
             ? "Correct! 🎉"
-            : (result.marks ?? 0) > 0
-              ? `Saved — partial credit (+${result.marks})`
+            : question.type_code === "msq"
+              ? "Saved — incorrect (MSQ needs the exact set; no partial credit)"
               : "Saved — incorrect",
           result.is_correct ? "success" : "error",
         );
@@ -532,19 +534,9 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
           graded.is_correct !== null &&
           graded.is_correct !== undefined && (
             <Badge
-              tone={
-                graded.is_correct
-                  ? "success"
-                  : (graded.marks ?? 0) > 0
-                    ? "warning"
-                    : "danger"
-              }
+              tone={graded.is_correct ? "success" : "danger"}
             >
-              {graded.is_correct
-                ? "✓ Correct"
-                : (graded.marks ?? 0) > 0
-                  ? `◐ Partial +${graded.marks}`
-                  : "✗ Incorrect"}
+              {graded.is_correct ? "✓ Correct" : "✗ Incorrect"}
             </Badge>
           )}
         {marked.has(question.id) && <Badge tone="warning">⚑ Marked</Badge>}
@@ -580,8 +572,8 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
             >
               {graded.is_correct
                 ? `Correct — +${graded.marks} marks`
-                : (graded.marks ?? 0) > 0
-                  ? `Partially correct — +${graded.marks} marks (full marks need the exact correct set)`
+                : question.type_code === "msq"
+                  ? "Incorrect — MSQ needs the exact set; no partial credit"
                   : `Incorrect — ${graded.marks} marks`}
             </p>
           )}

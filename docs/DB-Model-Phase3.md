@@ -241,7 +241,7 @@ erDiagram
 | body | text | no | — | — | question text (may be long) |
 | explanation | text | yes | — | — | FR-EXPL-01 |
 | marks | numeric(4,1) | no | 1 | — | GATE mark value |
-| negative_marks | numeric(4,1) | yes | 0 | — | negative policy (OD-01) |
+| negative_marks | numeric(4,1) | yes | 0 | — | negative policy (OD-01); must be 0 for MSQ/NAT (OD-03 decided 2026-11-25) |
 | difficulty | text | no | 'medium' | — | easy\|medium\|hard (check) |
 | status | text | no | 'draft' | — | draft\|in_review\|published\|rejected\|archived |
 | version | int | no | 1 | — | current published version # |
@@ -537,7 +537,7 @@ These are simple aggregate queries over the indexed attempt columns; **do not st
 5. **Storing correct answers** — **options hold `is_correct`; NAT values normalized** in `question_numeric_answers`; each snapshot embeds them. Never store the secret raw in `questions`; grading computed from the version snapshot.
 6. **Options as separate table vs JSONB** — **separate `question_options` table**: reason: FK integrity, per-option sort, future re-ordering, aggregation; trade-off: more joins than a single JSON blob.
 7. **NAT answers (range/tolerance/units)** — `question_numeric_answers` with `numeric_value`, `tolerance_abs` + `tolerance_rel`, optional `unit`, integer `precision`: reason — GATE numeric answers are exact-with-tolerance, not intervals; multiple keys allowed. Trade-off: relative tolerance kept explicit (no implicit rounding rule).
-8. **MSQ multiple correct** — one option set per question with `is_correct` per option; grading = exact-set match (full) else partial per OD-03. Trade-off: app computes set equality; DB enforces per-option shape, not the whole set.
+8. **MSQ multiple correct** — one option set per question with `is_correct` per option; grading = exact-set match (full) else 0, never negative (OD-03 decided 2026-11-25: all-or-nothing, no partial credit). Trade-off: app computes set equality; DB enforces per-option shape, not the whole set.
 9. **Question versioning** — every publish bumps `questions.version` and appends an immutable `question_versions.snapshot(jsonb)`; attempts reference the snapshot id, so historical attempts never change when content is corrected. Reason: FR-PERF-01 reconstruction; trade-off: snapshot blobs add storage (small; JSON).
 10. **Question source metadata** — `question_sources` (name, exam_year, paper_number, shift) as a referenced table; reason: year-wise practice (PM-YEAR) + licensing provenance; trade-off: one extra join per question (indexed).
 
@@ -570,7 +570,7 @@ Default proposal: keep **raw attempt data for the student's public exam history*
 |---|---|---|
 | **Big-INT / numeric precision** in NAT grading (OD-03) | Medium | Tolerance-based compare function applied in app layer; uncertainty confined to correctness of edge floats — add unit tests at Phase 5, not schema |
 | **Question version snapshot bloat** | Low | Snapshot is compact JSON; version only on publish; archive old snapshots if needed |
-| **MSQ set-equality grading correctness** | Medium | Single, shared grading service owns "exact-set → full / partial" logic; MVP risk — validate with a canonical test set before launch |
+| **MSQ set-equality grading correctness** | Medium | Single, shared grading service owns "exact-set → full / 0, never negative" logic; MVP risk — validate with a canonical test set before launch |
 | **Retention/privacy (DB-R)** | Medium | Accept DPDP; implement export + right-to-delete before scale |
 | **Concurrent content edits** | Low | `version` optimistic lock + transaction; conflict surfaced to admin |
 | **Attempts must never leak between users** | High | `user_id` never taken from body; server sets from session; RLS policy in PG as defense-in-depth |
@@ -583,7 +583,7 @@ Default proposal: keep **raw attempt data for the student's public exam history*
 | ID | Question | Options | Recommended Default | Impact if Unresolved |
 |---|---|---|---|---|
 | OD-01 | MCQ negative-marking policy | official / custom / none | GATE official | grading correctness (§13.5, attempts.marks) |
-| OD-03 | MSQ partial + NAT tolerance | exact / partial; tolerance | full-on-exact; partial credit; tolerance ±0.1 (+ authored per-question) | grading + snapshot design |
+| OD-03 | MSQ partial + NAT tolerance | exact / partial; tolerance | **DECIDED 2026-11-25: all-or-nothing (no partial credit), no negative marking for MSQ/NAT;** tolerance ±0.1 (+ authored per-question) | grading + snapshot design |
 | OD-04 | Taxonomy depth (chapters/subtopics) | 2-level; 3-4 level | 2-level, optional chapters/subtopics nullable | `chapters`/`subtopics` stay (Future) |
 | OD-05 | Weak-topic threshold / min attempts | variants | acc < 45% AND attempts ≥ 5 | analytics query constants |
 | OD-06 | Unanswered-at-submit policy | wrong / skipped / not scored | "skipped", not scored (age OD-06) | attempts.is_correct for skipped submissions |

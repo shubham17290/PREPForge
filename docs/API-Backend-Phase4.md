@@ -372,8 +372,9 @@ input   : question_version, submitted_option_id_set
 correct : set of option_ids where is_correct = true (size k)
 grade   : submitted must be subset of question options; no duplicates
           if correct == submitted            →  full marks
-          else if submitted ⊂ correct (proper) → partial marks (OD-03 default: partial credit)
-          else                                 →  zero (or negative per policy, OD-01)
+          else                                 →  zero, never negative (OD-03 decided 2026-11-25:
+                                               all-or-nothing, no partial credit, no negative
+                                               marking for MSQ/NAT)
 response: is_correct, correct set, explanation
 validation: 1 ≤ |submitted| ≤ n-1; every id belongs to question
 ```
@@ -385,7 +386,7 @@ normalize: trim; parse numeric (decimals, scientific notation e.g. 1.5e3, sign);
 compare : |submitted - numeric_value| <= tolerance_abs
           OR |submitted - numeric_value| <= tolerance_rel * |numeric_value|   (if set)
           unit must match if declared
-grade   : Boolean correct; no partial
+grade   : Boolean correct; no partial; no negative marking (OD-03 decided 2026-11-25)
 response: is_correct, correct_value (reveal timing per FR-EVAL-04), explanation
 validation: must parse to finite number; unit optional if no unit declared
 ```
@@ -558,7 +559,7 @@ src/
 |---|---|---|---|---|
 | API-01 | Auth transport | Stateless JWT bearer vs server-side cookie-session | **Cookie-session** (revocable, Phase 3 `sessions`) | CSRF surface, mobile-client ergonomics |
 | API-02 | Time-limit expiry auto-finalize | auto-submit at deadline vs student-submit-only | Student-submit-only MVP; auto-submit as Future | Session correctness at deadlines |
-| API-03 | MSQ partial-marking amounts (ties to OD-03) | full-on-exact / configurable partial | Per-question authored `partial_marks` (default 0 if unset) | Grading fairness |
+| API-03 | MSQ partial-marking amounts (ties to OD-03) | full-on-exact / configurable partial | **DECIDED 2026-11-25: all-or-nothing, no partial marks, no negative marking for MSQ/NAT** | Grading fairness |
 | API-04 | Subject listing visibility for guests | public read vs auth-only | Public read (landing, trial) with counts-only | Onboarding vs data leak from accuracy |
 | API-05 | Free-text question search in MVP | SQL LIKE/iLIKE (bounded) | Exclude from MVP; filters only | Content discoverability |
 | API-06 | Pagination style | offset vs keyset cursor | Offset (page/page_size) for MVP | Deep-page perf at scale |

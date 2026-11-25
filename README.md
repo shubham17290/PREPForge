@@ -731,8 +731,8 @@ npm run test:e2e --workspace frontend
 | 🧾 Type | 📏 Rule | 📉 Negative Marking |
 |:---:|---|:---:|
 | **MCQ** | Exact match against the frozen answer | ✅ Applied |
-| **MSQ** | All-or-nothing set equality *(OD-03 partial-credit under review)* | Per policy |
-| **NAT** | Absolute **or** relative tolerance window | ✅ Applied |
+| **MSQ** | All-or-nothing set equality (OD-03 decided: no partial credit) | ❌ None |
+| **NAT** | Absolute **or** relative tolerance window | ❌ None |
 | **Unanswered** | Scored `0` — **never negative** | — |
 
 </div>
@@ -798,7 +798,7 @@ gantt
 - [x] ✅ 22-model Prisma schema with migrations
 - [x] ✅ Server-authoritative grading engine
 - [ ] 🔴 **Restore `AuthProvider`** to re-enable guarded pages
-- [ ] 🟡 **Reconcile MSQ OD-03** — partial credit vs all-or-nothing
+- [x] ✅ **MSQ OD-03 decided** — all-or-nothing, no partial credit, no negative marking for MSQ/NAT
 - [ ] 🔴 **Parse answer keys** from `data/raw/CS/answer_keys/*.pdf`
 - [ ] 🔴 **Bridge canonical JSON → importer** and publish real PYQs
 - [ ] 🟡 **Fix `tsc` build** — ESM/CJS split in ingestion
@@ -1042,7 +1042,7 @@ Distributed under the **MIT License** — see [`LICENSE`](LICENSE) for details.
 This README reflects the project's intended production state. The audit report dated 2026-09-27 identifies several open items that must be closed before the README's claims are fully backed by runtime behavior:
 
 1. **Auth provider regression** — `features/auth/auth-provider.tsx` contains no-op stubs; restore the `authService.login/register/logout/me` wiring.
-2. **MSQ grading contract** — decide between partial-credit (OD-03) and all-or-nothing; align service, tests, and smoke test.
+2. **MSQ grading contract** — ✅ CLOSED 2026-11-25 (Backlog Item 1): decided all-or-nothing, no partial credit, no negative marking for MSQ/NAT; enforced in the grading service and in publish/import validation, with UI copy and tests aligned.
 3. **Backend build** — the ESM/CJS module split in `src/ingestion/` currently fails `tsc`; split `tsconfig` or isolate ingestion.
 4. **Stale docs** — refresh `docs/ARCHITECTURE-OVERVIEW.md` for the Gen-2 OCR pipeline and React 19.
 5. **Repo hygiene** — remove tracked scratch files, duplicate trees (`apps/apps/`, `apps/frontend/apps/`), and reconcile the `valley-session` worktree.

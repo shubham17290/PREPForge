@@ -1,6 +1,13 @@
 // PHASE 12G-T14 — Grading Service
 // Grades practice answers using frozen QuestionVersion snapshots.
 // Never uses live Question/QuestionOption data — only frozen published versions.
+//
+// OD-03 (DECIDED 2026-11-25, Backlog Item 1): MSQ is all-or-nothing exact-set
+// match with NO negative marking; NAT is within-tolerance with NO negative
+// marking; unanswered is 0, never negative. Only MCQ carries negative marks
+// (GATE official policy, OD-01). The write path (content.service.ts) rejects
+// negative_marks != 0 for MSQ/NAT; this grader also forces 0 here so a stale
+// snapshot with a nonzero value can never penalise an MSQ/NAT answer.
 
 export interface GradingInput {
   questionTypeCode: string;
@@ -108,7 +115,9 @@ export function gradePracticeAnswer(input: GradingInput): GradingResult {
       correctOptionIds.every((id) => studentSelected.includes(id));
 
     const marksAwarded = isCorrect ? marks : 0;
-    const negativeMarksApplied = isCorrect ? 0 : negativeMarksValue;
+    // OD-03 (decided): GATE awards no negative marks for MSQ — wrong answers
+    // score 0 regardless of the snapshot's negative_marks value.
+    const negativeMarksApplied = 0;
 
     return {
       correct: isCorrect,
@@ -149,7 +158,9 @@ export function gradePracticeAnswer(input: GradingInput): GradingResult {
     }
 
     const marksAwarded = isCorrect ? marks : 0;
-    const negativeMarksApplied = isCorrect ? 0 : negativeMarksValue;
+    // OD-03 (decided): GATE awards no negative marks for NAT — wrong answers
+    // score 0 regardless of the snapshot's negative_marks value.
+    const negativeMarksApplied = 0;
 
     return {
       correct: isCorrect,
