@@ -601,6 +601,140 @@ describe("Practice service", () => {
     expect(result.payload.marks).toBe(0);
   });
 
+  // OD-03 (decided 2026-11-25, Backlog Item 1): MSQ is all-or-nothing with
+  // NO negative marking; NAT is within-tolerance with NO negative marking.
+  // Snapshots below deliberately carry negativeMarks > 0 (0.5) — the grader
+  // must still apply 0. MCQ keeps its negative marking (OD-01).
+  it("recordAttemptRoute grades an exact MSQ set as correct with full marks and no negative", async () => {
+    findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
+    getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
+      makeQuestionVersionWithSnapshot("qv-1", makeMSQSnapshot()),
+    ]);
+    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: true, marks: new Prisma.Decimal(2), timeTakenSeconds: 45, answeredAt: new Date(), responseVersion: 1 });
+
+    const result = await recordAttemptRoute("session-1", "user-1", {
+      question_id: "q-1",
+      answer: { option_ids: ["opt-1", "opt-2"] },
+      time_taken_seconds: 45,
+    });
+
+    expect(result.payload.is_correct).toBe(true);
+    expect(result.payload.marks).toBe(2);
+    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
+      isCorrect: true,
+      marks: 2,
+      negativeMarksApplied: 0,
+    }));
+  });
+
+  it("recordAttemptRoute grades an MSQ subset as 0 with no negative marks", async () => {
+    findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
+    getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
+      makeQuestionVersionWithSnapshot("qv-1", makeMSQSnapshot()),
+    ]);
+    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 45, answeredAt: new Date(), responseVersion: 1 });
+
+    const result = await recordAttemptRoute("session-1", "user-1", {
+      question_id: "q-1",
+      answer: { option_ids: ["opt-1"] },
+      time_taken_seconds: 45,
+    });
+
+    expect(result.payload.is_correct).toBe(false);
+    expect(result.payload.marks).toBe(0);
+    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
+      isCorrect: false,
+      marks: 0,
+      negativeMarksApplied: 0,
+    }));
+  });
+
+  it("recordAttemptRoute grades an MSQ superset as 0 with no negative marks", async () => {
+    findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
+    getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
+      makeQuestionVersionWithSnapshot("qv-1", makeMSQSnapshot()),
+    ]);
+    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 45, answeredAt: new Date(), responseVersion: 1 });
+
+    const result = await recordAttemptRoute("session-1", "user-1", {
+      question_id: "q-1",
+      answer: { option_ids: ["opt-1", "opt-2", "opt-3"] },
+      time_taken_seconds: 45,
+    });
+
+    expect(result.payload.is_correct).toBe(false);
+    expect(result.payload.marks).toBe(0);
+    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
+      isCorrect: false,
+      marks: 0,
+      negativeMarksApplied: 0,
+    }));
+  });
+
+  it("recordAttemptRoute applies no negative marks to a wrong MSQ answer even when the snapshot carries negative_marks > 0", async () => {
+    findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
+    getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
+      makeQuestionVersionWithSnapshot("qv-1", makeMSQSnapshot({ negativeMarks: 0.5 })),
+    ]);
+    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 45, answeredAt: new Date(), responseVersion: 1 });
+
+    const result = await recordAttemptRoute("session-1", "user-1", {
+      question_id: "q-1",
+      answer: { option_ids: ["opt-3"] },
+      time_taken_seconds: 45,
+    });
+
+    expect(result.payload.is_correct).toBe(false);
+    expect(result.payload.marks).toBe(0);
+    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
+      negativeMarksApplied: 0,
+    }));
+  });
+
+  it("recordAttemptRoute grades a wrong NAT answer as 0 with no negative marks", async () => {
+    findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
+    getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
+      makeQuestionVersionWithSnapshot("qv-1", makeNATSnapshot()),
+    ]);
+    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 60, answeredAt: new Date(), responseVersion: 1 });
+
+    const result = await recordAttemptRoute("session-1", "user-1", {
+      question_id: "q-1",
+      answer: { value: 43 },
+      time_taken_seconds: 60,
+    });
+
+    expect(result.payload.is_correct).toBe(false);
+    expect(result.payload.marks).toBe(0);
+    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
+      isCorrect: false,
+      marks: 0,
+      negativeMarksApplied: 0,
+    }));
+  });
+
+  it("recordAttemptRoute still applies negative marks to a wrong MCQ answer", async () => {
+    findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
+    getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
+      makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot()),
+    ]);
+    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 30, answeredAt: new Date(), responseVersion: 1 });
+
+    const result = await recordAttemptRoute("session-1", "user-1", {
+      question_id: "q-1",
+      answer: { option_id: "opt-1" },
+      time_taken_seconds: 30,
+    });
+
+    expect(result.payload.is_correct).toBe(false);
+    expect(result.payload.marks).toBe(0);
+    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
+      isCorrect: false,
+      marks: 0,
+      negativeMarksApplied: 0.33,
+    }));
+  });
+
   it("recordAttemptRoute accepts valid NAT answer (numeric value)", async () => {
     findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
     getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([

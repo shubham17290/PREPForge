@@ -497,7 +497,9 @@ export async function recordAttemptRoute(sessionId: string, userId: string, inpu
     getSnapshotValue<number>(snapshot, "negativeMarks") ??
     getSnapshotValue<number>(snapshot, "negative_marks");
 
-  // Grade the answer
+  // Grade the answer. OD-03 (decided): gradePracticeAnswer forces
+  // negativeMarksApplied to 0 for MSQ/NAT regardless of the snapshot value;
+  // only MCQ can carry negative marks.
   const gradingResult = gradePracticeAnswer({
     questionTypeCode: questionType.code,
     studentAnswer: {

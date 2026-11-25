@@ -188,6 +188,13 @@ export async function validateQuestionInput(
     if (!Number.isFinite(negative) || negative < 0 || negative > 100) {
       details.push({ field: "negative_marks", code: "VALIDATION_OUT_OF_RANGE", message: '"negative_marks" must be between 0 and 100.' });
     }
+    // OD-03 (decided 2026-11-25, Backlog Item 1): GATE awards no negative
+    // marks for MSQ or NAT. Reject any nonzero value at the write path
+    // (create/edit/import all funnel through here) so a bad value can never
+    // reach a published snapshot. MCQ keeps its negative marking (OD-01).
+    if ((typeCode === "msq" || typeCode === "nat") && negative !== 0) {
+      details.push({ field: "negative_marks", code: "VALIDATION_NEGATIVE_MARKS_NOT_ALLOWED", message: '"negative_marks" must be 0 for MSQ and NAT questions (GATE: no negative marking).' });
+    }
   }
   if (raw["gate_year"] !== undefined) {
     const year = Number(raw["gate_year"]);
@@ -379,6 +386,25 @@ export async function publishQuestionValidated(actorId: string, id: string) {
         code: "VALIDATION_KEY_REQUIRED_ON_PUBLISH",
         message:
           "Answer key required before publishing (MCQ: exactly one correct option, MSQ: at least one correct option, NAT: at least one finite numeric value).",
+      },
+    ]);
+  }
+
+  // OD-03 (decided 2026-11-25, Backlog Item 1): GATE awards no negative
+  // marks for MSQ or NAT. Block publishing a question whose stored
+  // negative_marks is nonzero — defence in depth alongside the
+  // validateQuestionInput check (an edit that omitted type_code bypasses it)
+  // and the grader, which forces 0 for MSQ/NAT regardless of the snapshot.
+  // Existing published snapshots are NOT rewritten here; see PROGRESS.md.
+  const storedNegativeMarks =
+    question.negativeMarks === null ? null : Number(question.negativeMarks);
+  if ((typeCode === "msq" || typeCode === "nat") && storedNegativeMarks !== null && storedNegativeMarks !== 0) {
+    throw errors.validation([
+      {
+        field: "negative_marks",
+        code: "VALIDATION_NEGATIVE_MARKS_NOT_ALLOWED",
+        message:
+          '"negative_marks" must be 0 for MSQ and NAT questions (GATE: no negative marking). Clear it before publishing.',
       },
     ]);
   }
