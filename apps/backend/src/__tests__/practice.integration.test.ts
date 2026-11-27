@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
 import { getTestDatabaseUrl } from "./helpers/test-db";
 import { PrismaClient } from "@prisma/client";
+import { seededShuffle } from "../core/utils/random";
 
 // Fail fast before app is imported — must use TEST_DATABASE_URL, never fallback
 const _testUrlEarly = getTestDatabaseUrl();
@@ -562,5 +563,149 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
       const unknown = await request(app).get("/api/v1/practice-sessions?unknown=1").set("Cookie", authCookie);
       expect(unknown.status).toBe(422);
     });
+  });
+
+  // ─── Item 6 — Seeded pool shuffle (H4), real HTTP + real PG ──────────────
+  // Two identical-filter sessions must get different pools, each pool exactly
+  // the seeded shuffle of the full eligible set (reproduced from the stored
+  // shuffleSeed), and the pool must stay frozen within a session.
+  describe("Item 6 — seeded pool shuffle", () => {
+    const SHUFFLE_COUNT = 10;
+    const SHUFFLE_SELECT = 5;
+    let shuffleSubjectId = "";
+    let shuffleTopicId = "";
+    const shuffleQuestionIds: string[] = [];
+
+    beforeAll(async () => {
+      const subject = await testPrisma.subject.create({
+        data: { code: `t19_shuffle_cs_${RUN}`, name: `T19 Shuffle CS ${RUN}`, sortOrder: 998 },
+      });
+      shuffleSubjectId = subject.id;
+      const topic = await testPrisma.topic.create({
+        data: { subjectId: shuffleSubjectId, name: `T19 Shuffle Topic ${RUN}`, sortOrder: 998 },
+      });
+      shuffleTopicId = topic.id;
+      const qtype = await testPrisma.questionType.findFirstOrThrow({ where: { code: "mcq" } });
+      for (let n = 1; n <= SHUFFLE_COUNT; n++) {
+        const q = await testPrisma.question.create({
+          data: {
+            questionTypeId: qtype.id,
+            subjectId: shuffleSubjectId,
+            topicId: shuffleTopicId,
+            body: `${PREFIX} Shuffle Q${n} — which traversal visits a BST in sorted order?`,
+            explanation: `${PREFIX} Shuffle explanation ${n}.`,
+            marks: 1,
+            negativeMarks: 0.33,
+            difficulty: "easy",
+            status: "published",
+            version: 1,
+            gateYear: 2099,
+            createdById: testUserId,
+            reviewedById: testUserId,
+          },
+        });
+        const opt = await testPrisma.questionOption.create({
+          data: { questionId: q.id, body: `${PREFIX} Shuffle opt ${n}`, isCorrect: true, sortOrder: 0 },
+        });
+        await testPrisma.questionVersion.create({
+          data: {
+            questionId: q.id,
+            version: 1,
+            snapshot: {
+              question_id: q.id,
+              type_code: "mcq",
+              body: q.body,
+              explanation: q.explanation,
+              marks: 1,
+              negative_marks: 0.33,
+              difficulty: "easy",
+              gate_year: 2099,
+              subject_id: shuffleSubjectId,
+              topic_id: shuffleTopicId,
+              options: [{ id: opt.id, body: opt.body, is_correct: true }],
+              numeric_answers: [],
+            } as unknown as import("@prisma/client").Prisma.InputJsonValue,
+            createdById: testUserId,
+            reason: "Item 6 shuffle seed",
+          },
+        });
+        shuffleQuestionIds.push(q.id);
+      }
+    }, 120_000);
+
+    it("two identical-filter sessions differ, each matching its stored seed; pool frozen within a session", async () => {
+      // Eligible ids in repo order (id asc) — the shuffle's input order.
+      const eligible = await testPrisma.question.findMany({
+        where: { topicId: shuffleTopicId, status: "published" },
+        orderBy: { id: "asc" },
+        select: { id: true },
+      });
+      const eligibleIds = eligible.map((q) => q.id);
+      expect(eligibleIds).toHaveLength(SHUFFLE_COUNT);
+      expect([...eligibleIds].sort()).toEqual([...shuffleQuestionIds].sort());
+
+      async function createSession(): Promise<string> {
+        const res = await request(app)
+          .post("/api/v1/practice-sessions")
+          .set("Cookie", authCookie)
+          .send({
+            mode: "topic",
+            filters: { subject_id: shuffleSubjectId, topic_id: shuffleTopicId, question_types: ["mcq"] },
+            timed: false,
+            question_count: SHUFFLE_SELECT,
+          });
+        expect(res.status).toBe(201);
+        expect(res.body.success).toBe(true);
+        return (res.body.data as { id: string }).id;
+      }
+
+      async function frozenPool(sessionId: string): Promise<{ ids: string[]; seed: number }> {
+        const row = await testPrisma.practiceSession.findUniqueOrThrow({ where: { id: sessionId } });
+        const config = row.config as unknown as {
+          frozenPoolSnapshot: Array<{ questionId: string }>;
+          selectionMetadata: { shuffleSeed: number };
+        };
+        return { ids: config.frozenPoolSnapshot.map((f) => f.questionId), seed: config.selectionMetadata.shuffleSeed };
+      }
+
+      async function questionIds(sessionId: string): Promise<string[]> {
+        const res = await request(app).get(`/api/v1/practice-sessions/${sessionId}/questions`).set("Cookie", authCookie);
+        expect(res.status).toBe(200);
+        return (res.body.data as Array<{ id: string }>).map((q) => q.id);
+      }
+
+      const sessionA = await createSession();
+      const sessionB = await createSession();
+
+      const poolA = await frozenPool(sessionA);
+      const poolB = await frozenPool(sessionB);
+      expect(poolA.seed).not.toBe(poolB.seed);
+      // Each pool is exactly the seeded shuffle of the full eligible set,
+      // sliced to the requested count — reproducible from the stored seed.
+      expect(poolA.ids).toEqual(seededShuffle(eligibleIds, poolA.seed).slice(0, SHUFFLE_SELECT));
+      expect(poolB.ids).toEqual(seededShuffle(eligibleIds, poolB.seed).slice(0, SHUFFLE_SELECT));
+      // 10 eligible, 5 selected → 10P5 = 30240 ordered pools; two
+      // independent sessions differ in practice.
+      expect(poolA.ids).not.toEqual(poolB.ids);
+
+      // Frozen within a session: start, then the questions endpoint returns
+      // the same order on repeated reads.
+      for (const sessionId of [sessionA, sessionB]) {
+        const start = await request(app).post(`/api/v1/practice-sessions/${sessionId}/start`).set("Cookie", authCookie).send({});
+        expect(start.status).toBe(200);
+      }
+      const poolAIds = await frozenPool(sessionA).then((p) => p.ids);
+      expect(await questionIds(sessionA)).toEqual(poolAIds);
+      expect(await questionIds(sessionA)).toEqual(poolAIds);
+
+      // Best-effort cleanup of this block's fixtures (throwaway test DB;
+      // the outer afterAll already removes the test user's sessions).
+      await testPrisma.practiceSession.deleteMany({ where: { id: { in: [sessionA, sessionB] } } }).catch(() => {});
+      await testPrisma.questionVersion.deleteMany({ where: { questionId: { in: shuffleQuestionIds } } }).catch(() => {});
+      await testPrisma.questionOption.deleteMany({ where: { questionId: { in: shuffleQuestionIds } } }).catch(() => {});
+      await testPrisma.question.deleteMany({ where: { id: { in: shuffleQuestionIds } } }).catch(() => {});
+      await testPrisma.topic.deleteMany({ where: { id: shuffleTopicId } }).catch(() => {});
+      await testPrisma.subject.deleteMany({ where: { id: shuffleSubjectId } }).catch(() => {});
+    }, 120_000);
   });
 });

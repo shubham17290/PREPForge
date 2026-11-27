@@ -13,6 +13,7 @@ import {
   createSession, findSessionByIdAndOwner, updateSessionStatus,
   upsertAnswer, listAnswersForSession, parseSessionConfig,
   getQuestionVersionsByIds, getMaxPossibleMarks,
+  findEligiblePublishedQuestions,
   findPublishedQuestionsByIds,
 } from "../core/repositories/practice.repo";
 
@@ -166,5 +167,42 @@ describe("Practice repository compatibility", () => {
     db.question.findMany.mockClear();
     expect(await findPublishedQuestionsByIds([], 5)).toEqual([]);
     expect(db.question.findMany).not.toHaveBeenCalled();
+  });
+
+  // Item 6: limit is optional — without it the repo returns the FULL eligible
+  // set (the service shuffles and slices); with it, the DB-side take applies.
+  it("findEligiblePublishedQuestions without limit fetches the full eligible set (no take)", async () => {
+    db.question.findMany.mockResolvedValue([]);
+    expect(await findEligiblePublishedQuestions({ topic_id: "topic-1" })).toEqual([]);
+    expect(db.question.findMany).toHaveBeenCalledWith({
+      where: { status: "published", topicId: "topic-1" },
+      include: {
+        versions: {
+          where: { question: { status: "published" } },
+          orderBy: { version: "desc" },
+          take: 1,
+        },
+        questionType: true,
+      },
+      orderBy: { id: "asc" },
+    });
+    // The take key is omitted entirely (conditional spread), not take: undefined.
+    expect(db.question.findMany.mock.calls[0][0]).not.toHaveProperty("take");
+  });
+
+  it("findEligiblePublishedQuestions with limit still applies the DB-side take", async () => {
+    db.question.findMany.mockResolvedValue([]);
+    expect(await findEligiblePublishedQuestions({ topic_id: "topic-1", limit: 2 })).toEqual([]);
+    expect(db.question.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 2 }));
+  });
+
+  it("findPublishedQuestionsByIds without limit fetches the full mistake list (no take)", async () => {
+    db.question.findMany.mockResolvedValue([]);
+    expect(await findPublishedQuestionsByIds(["q-2", "q-1"])).toEqual([]);
+    expect(db.question.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: { in: ["q-2", "q-1"] }, status: "published" },
+      orderBy: { id: "asc" },
+    }));
+    expect(db.question.findMany.mock.calls[0][0]).not.toHaveProperty("take");
   });
 });
