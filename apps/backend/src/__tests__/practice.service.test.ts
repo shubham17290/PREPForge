@@ -59,12 +59,14 @@ import {
   createSessionRoute,
   recordAttemptRoute,
   completeSession,
+  finalizeExpiredSession,
   getDeadlineForSession,
   isTimedExpired,
   getTimedDurationMs,
   getResult,
   listPracticeSessions,
 } from "../core/services/practice.service";
+import { AppError } from "../core/errors";
 import {
   createSession,
   findSessionByIdAndOwner,
@@ -83,6 +85,7 @@ import {
   getQuestionVersionsWithSnapshotByIds,
   calculateSessionScore,
   getMaxPossibleMarks,
+  completeSession as completeSessionRepo,
   type SessionConfig,
 } from "../core/repositories/practice.repo";
 import { incorrectAttemptsForUser } from "../core/repositories/student.repo";
@@ -106,6 +109,7 @@ const getQuestionVersionsByIdsMock = vi.mocked(getQuestionVersionsByIds);
 const getQuestionVersionsWithSnapshotByIdsMock = vi.mocked(getQuestionVersionsWithSnapshotByIds);
 const calculateSessionScoreMock = vi.mocked(calculateSessionScore);
 const getMaxPossibleMarksMock = vi.mocked(getMaxPossibleMarks);
+const completeSessionRepoMock = vi.mocked(completeSessionRepo);
 const updateSessionForStartMock = vi.mocked(updateSessionForStart);
 const incorrectAttemptsForUserMock = vi.mocked(incorrectAttemptsForUser);
 
@@ -1427,6 +1431,110 @@ describe("Practice service", () => {
         time_taken_seconds: 10,
       })).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
     });
+  // ─── Item 5 — Timed auto-submit: lazy server finalisation ────────────────
+  describe("Item 5 — Expired timed sessions are finalised lazily (auto-submit)", () => {
+    const pastDeadline = () => new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    const futureDeadline = () => new Date(Date.now() + 10 * 60 * 1000).toISOString();
+    const completedRow = (expired: SessionRow): SessionRow => ({
+      ...expired,
+      status: "completed",
+      endedAt: new Date(),
+      score: new Prisma.Decimal(1),
+    });
+
+    it("1. finalizeExpiredSession returns null for untimed / unexpired / terminal sessions", async () => {
+      const untimed = makeSession({ timed: false, totalQuestions: 2, startedAt: new Date(Date.now() - 24 * 60 * 60 * 1000) });
+      expect(await finalizeExpiredSession(untimed, "user-1")).toBeNull();
+      const unexpired = makeTimedSession({ deadline: futureDeadline(), totalQuestions: 2 });
+      expect(await finalizeExpiredSession(unexpired, "user-1")).toBeNull();
+      const alreadyCompleted = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2, status: "completed" });
+      expect(await finalizeExpiredSession(alreadyCompleted, "user-1")).toBeNull();
+      expect(completeSessionRepoMock).not.toHaveBeenCalled();
+    });
+
+    it("2. Attempt on an expired timed session finalises it, then rejects the attempt", async () => {
+      const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
+      findSessionMock.mockResolvedValue(expired);
+      calculateSessionScoreMock.mockResolvedValue(new Prisma.Decimal(1));
+      await expect(recordAttemptRoute("session-1", "user-1", {
+        question_id: "q-1",
+        answer: { option_id: "opt-2" },
+        time_taken_seconds: 10,
+      })).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
+      expect(upsertAnswerMock).not.toHaveBeenCalled();
+      // The session was finalised (score from pre-deadline attempts) before the 409.
+      expect(completeSessionRepoMock).toHaveBeenCalledTimes(1);
+      expect(completeSessionRepoMock.mock.calls[0][0]).toBe("session-1");
+      expect(completeSessionRepoMock.mock.calls[0][1]).toBe("user-1");
+      expect(calculateSessionScoreMock).toHaveBeenCalledWith("session-1", ["qv-1", "qv-2"]);
+    });
+
+    it("3. savePracticeAnswer on an expired timed session finalises it, then rejects", async () => {
+      const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
+      findSessionMock.mockResolvedValue(expired);
+      await expect(savePracticeAnswer({
+        sessionId: "session-1",
+        userId: "user-1",
+        questionId: "q-1",
+        publishedVersionId: "qv-1",
+        questionNumber: 1,
+        selectedAnswers: ["A"],
+      })).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
+      expect(completeSessionRepoMock).toHaveBeenCalledTimes(1);
+      expect(upsertAnswerMock).not.toHaveBeenCalled();
+    });
+
+    it("4. getPracticeSession on an expired timed session returns completed", async () => {
+      const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
+      const completed = completedRow(expired);
+      findSessionMock
+        .mockResolvedValueOnce(expired) // getPracticeSession fetch
+        .mockResolvedValueOnce(expired) // completeSession fetch (inside finalise)
+        .mockResolvedValueOnce(completed); // finalise refresh fetch
+      const dto = await getPracticeSession("session-1", "user-1");
+      expect(dto.status).toBe("completed");
+      expect(dto.timed).toBe(true);
+      expect(completeSessionRepoMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("5. activatePracticeSession on an expired timed session finalises, then 409s like a completed session", async () => {
+      const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
+      const completed = completedRow(expired);
+      findSessionMock
+        .mockResolvedValueOnce(expired) // activate fetch
+        .mockResolvedValueOnce(expired) // completeSession fetch (inside finalise)
+        .mockResolvedValueOnce(completed); // finalise refresh fetch
+      await expect(activatePracticeSession("session-1", "user-1"))
+        .rejects.toMatchObject({ code: "SUBMITTED_SESSION_IMMUTABLE" });
+      expect(completeSessionRepoMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("6. A concurrent finalise (SESSION_ALREADY_COMPLETED) is treated as finalised, not an error", async () => {
+      const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
+      const completed = completedRow(expired);
+      completeSessionRepoMock.mockRejectedValueOnce(
+        new AppError(409, "SESSION_ALREADY_COMPLETED", "Session is already completed"),
+      );
+      findSessionMock
+        .mockResolvedValueOnce(expired) // completeSession fetch
+        .mockResolvedValueOnce(completed); // finalise refresh fetch
+      const result = await finalizeExpiredSession(expired, "user-1");
+      expect(result?.status).toBe("completed");
+      expect(completeSessionRepoMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("7. finalizeExpiredSession on an expired session returns the completed row", async () => {
+      const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
+      const completed = completedRow(expired);
+      findSessionMock
+        .mockResolvedValueOnce(expired) // completeSession fetch
+        .mockResolvedValueOnce(completed); // finalise refresh fetch
+      const result = await finalizeExpiredSession(expired, "user-1");
+      expect(result?.status).toBe("completed");
+      expect(result?.score).toEqual(new Prisma.Decimal(1));
+    });
+  });
+
   });
 
   // ─── T23.3 Fix — START-anchored deadline (6 new tests) ─────────────────────

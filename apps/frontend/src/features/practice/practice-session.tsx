@@ -61,6 +61,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   );
 
   const questionStartRef = useRef<number>(0);
+  const autoSubmittedRef = useRef(false);
   const [now, setNow] = useState(0);
 
   const bootstrap = useCallback(async () => {
@@ -205,6 +206,22 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     );
   }, [state, now]);
 
+  const timeUp = Boolean(
+    state?.timed && state.expires_at && displaySeconds <= 0,
+  );
+
+  // Timed auto-submit: when the countdown hits 0, submit exactly once and
+  // lock the UI. The server is authoritative (it finalises expired
+  // sessions and rejects late attempts), this only drives the client.
+  useEffect(() => {
+    if (!state || state.status !== "in_progress" || !timeUp) return;
+    if (autoSubmittedRef.current || completing) return;
+    autoSubmittedRef.current = true;
+    notify("Time's up — submitting your session…", "info");
+    void onComplete();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeUp, state]);
+
   useEffect(() => {
     questionStartRef.current = Date.now();
   }, [current]);
@@ -251,8 +268,11 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     } catch (error) {
       if (
         error instanceof ApiError &&
-        error.code === "CONFLICT_SESSION_NOT_LIVE"
+        (error.code === "CONFLICT_SESSION_NOT_LIVE" ||
+          error.code === "SESSION_EXPIRED")
       )
+        // The session is over (expired while answering): show the
+        // completed screen with its View-result link instead of a toast.
         setNotLive("completed");
       else
         notify(
@@ -378,6 +398,13 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       ) {
         setNotLive("completed");
         setConfirmOpen(false);
+      } else if (
+        error instanceof ApiError &&
+        error.code === "SESSION_ALREADY_COMPLETED"
+      ) {
+        // The server already finalised this session (e.g. it expired
+        // while the submit was in flight) — that is the success outcome.
+        router.push(`/results/${state.id}`);
       } else {
         notify(
           error instanceof ApiError
@@ -430,6 +457,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
   const question = questions[current];
   const answeredCount = Object.keys(results).length;
+  const isLocked = state?.status !== "in_progress" || timeUp;
 
   if (!question) {
     return (
@@ -444,7 +472,6 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
   const draft = drafts[question.id];
   const graded = results[question.id];
-  const isLocked = state?.status !== "in_progress";
   const questionMeta = meta[question.id];
 
   function goTo(index: number) {

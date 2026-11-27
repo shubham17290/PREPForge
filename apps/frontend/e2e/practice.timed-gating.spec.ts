@@ -212,3 +212,60 @@ test("Timed refresh: answer → reload → palette answered (not verdict), no ba
     await expect(page.getByText(/correct/i).first()).toBeVisible({ timeout: 10000 });
   });
 });
+
+// ─── Item 5 — Timed auto-submit ──────────────────────────────────────────────
+test("Timed auto-submit: countdown reaching 0 submits without clicking Finish", async ({ page }) => {
+  test.setTimeout(90_000);
+  await withSingleQuestionIntercept(page, async () => {
+    await registerAndLogin(page, RUN + "autoSub");
+    // Rewrite the START response so the client sees a ~5s deadline instead
+    // of the real 120s one. The client must submit itself at 0.
+    await page.route("**/practice-sessions/*/start", async (route) => {
+      const response = await route.fetch();
+      const json = await response.json().catch(() => null);
+      if (json?.data) {
+        json.data.expires_at = new Date(Date.now() + 5000).toISOString();
+      }
+      await route.fulfill({ response, body: JSON.stringify(json) });
+    });
+    try {
+      await startSession(page, ids.subject, `Topic T24.1 ${RUN}`, true);
+      // No Finish click anywhere: the timer hitting 0 must auto-submit and
+      // navigate to the result page on its own.
+      await expect(page).toHaveURL(/\/results\//, { timeout: 20000 });
+      await expect(page.getByText(/of 2 max/)).toBeVisible({ timeout: 10000 });
+    } finally {
+      await page.unroute("**/practice-sessions/*/start").catch(() => {});
+    }
+  });
+});
+
+test("Expired on load: opening an expired timed session shows the completed screen with View result", async ({ page }) => {
+  test.setTimeout(90_000);
+  await withSingleQuestionIntercept(page, async () => {
+    await registerAndLogin(page, RUN + "expired");
+    await startSession(page, ids.subject, `Topic T24.1 ${RUN}`, true);
+    const sessionId = page.url().split("/practice/")[1]?.split("?")[0].split("/")[0];
+    expect(sessionId).toBeTruthy();
+    // Force the deadline into the past (test-only DB edit, same as the
+    // backend integration test) — the session is now expired server-side.
+    const { createTestPrismaClient } = await import("../../backend/src/__tests__/helpers/test-db");
+    const prisma = createTestPrismaClient();
+    try {
+      const row = await prisma.practiceSession.findUniqueOrThrow({ where: { id: sessionId } });
+      const config = row.config as Record<string, unknown>;
+      await prisma.practiceSession.update({
+        where: { id: sessionId },
+        data: { config: { ...config, deadline: new Date(Date.now() - 60_000).toISOString() } },
+      });
+    } finally {
+      await prisma.$disconnect().catch(() => {});
+    }
+    // Reload: start 409s (session already finalised), state reads back
+    // completed, and the completed screen is shown instead of the practice UI.
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "This session is already completed" })).toBeVisible({ timeout: 15000 });
+    await page.getByRole("link", { name: "View result" }).click();
+    await expect(page).toHaveURL(new RegExp(`/results/${sessionId}`), { timeout: 15000 });
+  });
+});
