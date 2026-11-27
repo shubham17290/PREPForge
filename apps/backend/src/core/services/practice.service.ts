@@ -1,5 +1,5 @@
 ﻿// PHASE 12G-T10 Practice Service Layer
-import { errors } from "../errors";
+import { AppError, errors } from "../errors";
 import { config } from "../config/env";
 
 import {
@@ -59,6 +59,32 @@ export async function getDeadlineForSession(session: PracticeSession): Promise<D
 export async function isTimedExpired(session: PracticeSession, now = new Date()): Promise<boolean> {
   const deadline = await getDeadlineForSession(session);
   return deadline !== null && now.getTime() >= deadline.getTime();
+}
+
+// ─── Lazy finalisation of expired timed sessions ───────────────────────────
+// No cron / background job: the first server contact after the deadline
+// finalises the session (status completed, endedAt, score from the
+// pre-deadline graded attempts — post-deadline attempts are already
+// rejected — plus the once-only session XP via the existing idempotency
+// key). Returns the refreshed session row, or null when there is nothing
+// to finalise (untimed, unexpired, or already terminal). A concurrent
+// finalise winning the race is the same final state, not an error.
+export async function finalizeExpiredSession(
+  session: PracticeSession,
+  userId: string,
+): Promise<PracticeSession | null> {
+  if (session.status !== STATUS.IN_PROGRESS) return null;
+  if (!(await isTimedExpired(session))) return null;
+  try {
+    await completeSession(session.id, userId);
+  } catch (error) {
+    if (error instanceof AppError && error.code === "SESSION_ALREADY_COMPLETED") {
+      // A concurrent finalise already completed the session.
+    } else {
+      throw error;
+    }
+  }
+  return await findSessionByIdAndOwner(session.id, userId);
 }
 
 export interface CreateSessionInput {
@@ -324,7 +350,11 @@ export async function getPracticeSession(sessionId: string, userId: string): Pro
   if (!session) {
     throw errors.notFound("SESSION_NOT_FOUND", `Session ${sessionId} not found or not owned`);
   }
-  return await toPublicSessionDTO(session);
+  // Lazy finalisation: an expired timed session reads back as completed.
+  // Best-effort — a finalise failure must not break the state read; the
+  // next contact retries, and attempts stay blocked past the deadline.
+  const finalized = await finalizeExpiredSession(session, userId).catch(() => null);
+  return await toPublicSessionDTO(finalized ?? session);
 }
 
 export async function activatePracticeSession(sessionId: string, userId: string): Promise<PublicSessionDTO> {
@@ -335,6 +365,13 @@ export async function activatePracticeSession(sessionId: string, userId: string)
 
   const currentStatus = session.status;
   if (currentStatus === STATUS.IN_PROGRESS) {
+    // An expired timed session must never come back as live: finalise it,
+    // then behave exactly like a completed session (409) so callers land
+    // on the completed/result flow instead of a dead practice page.
+    if (session.timed && (await isTimedExpired(session))) {
+      await finalizeExpiredSession(session, userId).catch(() => null);
+      throw errors.conflict("SUBMITTED_SESSION_IMMUTABLE", "Cannot activate a submitted, completed, or abandoned session");
+    }
     // For timed sessions, anchor deadline at START (not CREATE). First START sets startedAt + deadline.
     if (session.timed) {
       try {
@@ -377,6 +414,10 @@ export async function savePracticeAnswer(input: SaveAnswerInput): Promise<void> 
   }
 
   if (session.timed && await isTimedExpired(session)) {
+    // Finalise first (best-effort) so the expired session shows up as
+    // completed with its pre-deadline score; the attempt itself is still
+    // rejected — the deadline is authoritative.
+    await finalizeExpiredSession(session, input.userId).catch(() => null);
     throw errors.sessionExpired();
   }
 
@@ -412,6 +453,10 @@ export async function recordAttemptRoute(sessionId: string, userId: string, inpu
   }
 
   if (session.timed && await isTimedExpired(session)) {
+    // Finalise first (best-effort) so the expired session shows up as
+    // completed with its pre-deadline score; the attempt itself is still
+    // rejected — the deadline is authoritative.
+    await finalizeExpiredSession(session, userId).catch(() => null);
     throw errors.sessionExpired();
   }
 

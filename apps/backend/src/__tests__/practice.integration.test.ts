@@ -397,6 +397,82 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     expect((compData.score as Record<string, unknown>).total_marks).toBe((result.score as Record<string, unknown>).total_marks);
   }, 120_000);
 
+  // Item 5 — Timed auto-submit: the server finalises an expired timed
+  // session on first contact after the deadline (lazy finalisation, no
+  // cron); the client auto-submits at 0 on top of this contract.
+  it("Timed expiry: attempt after deadline is rejected AND the session is finalised (score from pre-deadline attempts)", async () => {
+    // ---------- CREATE (timed, 1 question → deadline = START + 120s) ----------
+    const createRes = await request(app)
+      .post("/api/v1/practice-sessions")
+      .set("Cookie", authCookie)
+      .send({
+        mode: "topic",
+        filters: { subject_id: testSubjectId, topic_id: testTopicId, question_types: ["mcq"] },
+        timed: true,
+        question_count: 1,
+      });
+    expect(createRes.status).toBe(201);
+    const timedSessionId = (createRes.body.data as Record<string, unknown>).id as string;
+    expect(timedSessionId).toBeTruthy();
+
+    // ---------- START (anchors the deadline) ----------
+    const startRes = await request(app).post(`/api/v1/practice-sessions/${timedSessionId}/start`).set("Cookie", authCookie).send({});
+    expect(startRes.status).toBe(200);
+    const startData = startRes.body.data as Record<string, unknown>;
+    expect(startData.status).toBe("in_progress");
+    expect(typeof startData.expires_at).toBe("string");
+
+    // ---------- ATTEMPT before deadline (verdict withheld for timed) ----------
+    const attemptRes = await request(app)
+      .post(`/api/v1/practice-sessions/${timedSessionId}/attempts`)
+      .set("Cookie", authCookie)
+      .send({ question_id: testQuestionId, answer: { option_id: correctOptionId }, time_taken_seconds: 10 });
+    expect(attemptRes.status).toBe(201);
+    expect((attemptRes.body.data as Record<string, unknown>).is_correct).toBeNull();
+
+    // ---------- Force the deadline into the past (test-only DB edit) ----------
+    const row = await testPrisma.practiceSession.findUniqueOrThrow({ where: { id: timedSessionId } });
+    const config = row.config as unknown as Record<string, unknown>;
+    await testPrisma.practiceSession.update({
+      where: { id: timedSessionId },
+      data: { config: { ...config, deadline: new Date(Date.now() - 60_000).toISOString() } },
+    });
+
+    // ---------- ATTEMPT after deadline → 409 SESSION_EXPIRED ----------
+    const lateRes = await request(app)
+      .post(`/api/v1/practice-sessions/${timedSessionId}/attempts`)
+      .set("Cookie", authCookie)
+      .send({ question_id: testQuestionId, answer: { option_id: correctOptionId }, time_taken_seconds: 10 });
+    expect(lateRes.status).toBe(409);
+    expect(lateRes.body.success).toBe(false);
+    expect((lateRes.body.error as Record<string, unknown>).code).toBe("SESSION_EXPIRED");
+
+    // ---------- GET state → the server has finalised the session ----------
+    const stateRes = await request(app).get(`/api/v1/practice-sessions/${timedSessionId}`).set("Cookie", authCookie);
+    expect(stateRes.status).toBe(200);
+    expect((stateRes.body.data as Record<string, unknown>).status).toBe("completed");
+
+    // ---------- DB: completed, score = pre-deadline attempt only (2 marks) ----------
+    const dbSess = await testPrisma.practiceSession.findUniqueOrThrow({ where: { id: timedSessionId } });
+    expect(dbSess.status).toBe("completed");
+    expect(Number(dbSess.score)).toBe(2);
+    expect(dbSess.endedAt).toBeTruthy();
+
+    // ---------- GET result → 200 (not RESULT_NOT_READY) ----------
+    const resRes = await request(app).get(`/api/v1/practice-sessions/${timedSessionId}/result`).set("Cookie", authCookie);
+    expect(resRes.status).toBe(200);
+    const result = resRes.body.data as Record<string, unknown>;
+    expect(result.status).toBe("completed");
+    expect((result.score as Record<string, unknown>).total_marks).toBe(2);
+
+    // ---------- POST /complete on the already-finalised session → 409 ----------
+    // (This is the contract the client relies on: a racing auto-submit
+    // treats SESSION_ALREADY_COMPLETED as success and shows the result.)
+    const compRes = await request(app).post(`/api/v1/practice-sessions/${timedSessionId}/complete`).set("Cookie", authCookie).send({});
+    expect(compRes.status).toBe(409);
+    expect((compRes.body.error as Record<string, unknown>).code).toBe("SESSION_ALREADY_COMPLETED");
+  }, 120_000);
+
   describe("T24.2 History list — GET /practice-sessions (owner-scoped, paginated, snake_case)", () => {
     it("11. GET /practice-sessions unauthenticated → 401", async () => {
       const res = await request(app).get("/api/v1/practice-sessions");
