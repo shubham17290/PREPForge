@@ -288,6 +288,7 @@ async function renderPageToPng(
 
     try {
       await page.render({
+        canvas: null,
         canvasContext: context,
         viewport,
       }).promise;

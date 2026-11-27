@@ -449,6 +449,7 @@ describe("PYQ importer — reliability hardening (Phase 12F.2-T3)", () => {
     });
     expect(result.imported).toBe(2);
     expect(result.failed).toBe(0);
+    if (!result.verification) throw new Error("verification missing after successful import");
     expect(result.verification.success).toBe(true);
     expect(result.verification.issues).toHaveLength(0);
     expect(result.verification.checkedImported).toBe(2);
@@ -537,6 +538,7 @@ describe("PYQ importer — reliability hardening (Phase 12F.2-T3)", () => {
     expect(second.imported).toBe(0);
     expect(second.alreadyExisting).toBe(2);
     expect(second.failed).toBe(0);
+    if (!second.verification) throw new Error("verification missing after idempotent rerun");
     expect(second.verification.success).toBe(true);
     expect(second.verification.countInvariant).toEqual({
       expectedImportable: 2,
