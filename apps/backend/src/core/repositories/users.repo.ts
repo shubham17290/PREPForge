@@ -76,6 +76,10 @@ export async function listUsers(page: number, pageSize: number) {
   return { items, total };
 }
 
+export async function updateUserPassword(id: string, passwordHash: string) {
+  return prisma.user.update({ where: { id }, data: { passwordHash } });
+}
+
 export async function revokeAllSessions(userId: string): Promise<number> {
   const result = await prisma.session.updateMany({
     where: { userId, revokedAt: null },

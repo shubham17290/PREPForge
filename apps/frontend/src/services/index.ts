@@ -65,6 +65,8 @@ export const authService = {
   logout: () => api.post<null>("/auth/logout"),
   me: () => api.get<CurrentUser>("/auth/me"),
   resetPassword: (email: string) => api.post<null>("/auth/reset-password", { email }),
+  confirmPasswordReset: (token: string, newPassword: string) =>
+    api.post<null>("/auth/reset-password/confirm", { token, new_password: newPassword }),
 };
 
 // ─── Subjects & topics ───────────────────────────────────────────────────────

@@ -62,7 +62,7 @@ PostgreSQL
 > All endpoints are from approved PRD MVP + Should scope; no invented features.
 
 ### 2.1 Authentication
-- `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/reset-password` (Should). Prefixed `/api/v1`.
+- `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/reset-password`, `POST /auth/reset-password/confirm` (Should). Prefixed `/api/v1`.
 
 ### 2.2 Subjects & Topics
 - `GET /subjects`, `GET /subjects/{id}`, `GET /subjects/{id}/topics`, `GET /subjects/{id}/topics/{tid}/questions`.
@@ -101,7 +101,8 @@ PostgreSQL
 | POST | /api/v1/auth/login | Public | — | authenticate | FR-AUTH-02 |
 | POST | /api/v1/auth/logout | User | any authenticated | revoke session | FR-AUTH-03 |
 | GET | /api/v1/auth/me | User | any | profile + role | FR-AUTH-02 |
-| POST | /api/v1/auth/reset-password | Public | — | recovery (Should) | FR-AUTH-05 |
+| POST | /api/v1/auth/reset-password | Public | — | request recovery link (generic 200; CSPRNG token, hashed, 1 h TTL, emailed via configured SMTP) | FR-AUTH-05 |
+| POST | /api/v1/auth/reset-password/confirm | Public | — | consume reset token + set new password (single-use; revokes all sessions) | FR-AUTH-05 |
 | GET | /api/v1/subjects | Public* | read | list subjects | FR-SUBJ-01 |
 | GET | /api/v1/subjects/{id} | Public* | read | subject detail | FR-SUBJ-02 |
 | GET | /api/v1/subjects/{id}/topics | User | read | topics list | FR-TOPIC-01 |
