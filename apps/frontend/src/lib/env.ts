@@ -4,6 +4,16 @@
 // - Validated ONCE at module load. If a required var is missing or invalid,
 //   the app throws immediately with a clear message — not a silent `undefined`
 //   deep inside a fetch call.
+// - EXCEPTION: `NEXT_PUBLIC_API_BASE_URL` must NOT throw here. Next.js
+//   prerenders pages at build time, and this module is imported during
+//   prerender (via `lib/api.ts` -> `features/auth/auth-provider.tsx`).
+//   Throwing on a missing value fails `next build` on any host where the
+//   variable is not set at build time (e.g. Vercel with no env vars
+//   configured — every deploy failed this way). A missing value is
+//   therefore `""`, and `lib/api.ts` fails fast with a clear
+//   `API_NOT_CONFIGURED` error on the first request instead. No localhost
+//   fallback is introduced: an unconfigured client never silently points
+//   at a dev server.
 // - Only `NEXT_PUBLIC_*` vars are inlined into the client bundle by Next.js.
 //   Server-only vars are guarded with an explicit `typeof window` check.
 // - No external deps (zod, envalid) — keeps the bundle lean.
@@ -68,10 +78,18 @@ export const env = {
   /** True in local dev. */
   isDevelopment: process.env.NODE_ENV === "development",
 
-  /** Base URL of the backend API (without trailing slash). */
-  apiBaseUrl: url(
-    "NEXT_PUBLIC_API_BASE_URL",
-    process.env.NEXT_PUBLIC_API_BASE_URL,
+  /**
+   * Base URL of the backend API (without trailing slash).
+   * Empty string when `NEXT_PUBLIC_API_BASE_URL` is unset at build time —
+   * see the design note at the top of this file. `lib/api.ts` refuses
+   * requests with `API_NOT_CONFIGURED` in that case. A present-but-invalid
+   * URL still throws here, so a typo fails fast instead of shipping.
+   */
+  apiBaseUrl: (
+    optionalUrl(
+      "NEXT_PUBLIC_API_BASE_URL",
+      process.env.NEXT_PUBLIC_API_BASE_URL,
+    ) ?? ""
   ).replace(/\/+$/, ""),
 
   /** Public base URL of the app itself (used for share links, OG tags). */
