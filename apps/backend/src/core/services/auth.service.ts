@@ -1,8 +1,9 @@
 // PHASE 8 — Auth domain service (Phase 4 §3.2.1–3.2.5, §5, §6)
 import { Prisma } from "@prisma/client";
 import { config } from "../config/env";
-import { errors } from "../errors";
+import { AppError, errors } from "../errors";
 import { hashPassword, newSessionToken, sha256Hex, verifyPassword } from "../utils/crypto";
+import { sendPasswordResetEmail } from "../mail/mailer";
 import * as usersRepo from "../repositories/users.repo";
 import * as sessionsRepo from "../repositories/sessions.repo";
 
@@ -44,22 +45,27 @@ export interface RegisterInput {
   targetSubjectId?: string;
 }
 
+/** Shared password-strength rule for register and password reset: 8–72 chars with at least 1 letter and 1 digit. */
+function assertStrongPassword(password: string): void {
+  if (
+    password.length < 8 ||
+    password.length > 72 ||
+    !/[a-zA-Z]/.test(password) ||
+    !/\d/.test(password)
+  ) {
+    throw errors.validation(
+      [{ field: "password", code: "VALIDATION_WEAK_PASSWORD", message: "Password must be 8-72 chars with at least 1 letter and 1 digit." }],
+    );
+  }
+}
+
 export async function register(input: RegisterInput): Promise<{
   id: string;
   email: string;
   fullName: string;
   role: string;
 }> {
-  if (
-    input.password.length < 8 ||
-    input.password.length > 72 ||
-    !/[a-zA-Z]/.test(input.password) ||
-    !/\d/.test(input.password)
-  ) {
-    throw errors.validation(
-      [{ field: "password", code: "VALIDATION_WEAK_PASSWORD", message: "Password must be 8-72 chars with at least 1 letter and 1 digit." }],
-    );
-  }
+  assertStrongPassword(input.password);
 
   const role = await usersRepo.ensureRole("student", "Student");
 
@@ -117,17 +123,56 @@ export async function logout(sessionId: string | undefined): Promise<void> {
   if (sessionId) await sessionsRepo.revokeSession(sessionId);
 }
 
-/** FR-AUTH-05 (Should). Response is always generic to prevent account enumeration. */
-export async function requestPasswordReset(rawTokenSink: (token: string) => void, email: string): Promise<void> {
+/**
+ * FR-AUTH-05 (Should). Response is always generic to prevent account
+ * enumeration: unknown/inactive emails resolve exactly like real ones.
+ *
+ * Backlog Item 3 (C1): the reset token is a CSPRNG opaque token
+ * (`newSessionToken()` — `crypto.randomBytes(32)`); only its SHA-256 hash is
+ * stored, it expires after `config.passwordReset.ttlMs` (default 1 h), and
+ * the raw token is delivered only inside the emailed reset link — never in
+ * any API response. When SMTP is not configured the mailer logs a warning
+ * and sends nothing; the endpoint still returns generic success.
+ */
+export async function requestPasswordReset(email: string): Promise<void> {
   const user = await usersRepo.findUserByEmail(email);
-  if (user && user.status === "active" && user.deletedAt === null) {
-    const raw = `${email}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
-    const token = sha256Hex(raw).slice(0, 43);
-    await sessionsRepo.createPasswordResetToken({
-      userId: user.id,
-      tokenHash: sha256Hex(token),
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-    });
-    rawTokenSink(token); // delivery hook (email transport out of MVP scope)
+  if (!user || user.status !== "active" || user.deletedAt !== null) return;
+  const token = newSessionToken();
+  await sessionsRepo.createPasswordResetToken({
+    userId: user.id,
+    tokenHash: token.hash,
+    expiresAt: new Date(Date.now() + config.passwordReset.ttlMs),
+  });
+  const resetUrl = `${config.corsOrigin}/reset-password?token=${encodeURIComponent(token.raw)}`;
+  await sendPasswordResetEmail(user.email, resetUrl);
+}
+
+/**
+ * Consume a password-reset token and set a new password (Backlog Item 3, C1).
+ * Invalid, expired, and already-used tokens all fail with the same generic
+ * 422 so the endpoint is not a token oracle. A weak new password is rejected
+ * before the token is consumed, so the user can retry with the same link.
+ * On success all existing sessions are revoked, so a compromised session
+ * cannot survive the reset.
+ */
+export async function confirmPasswordReset(input: { token: string; newPassword: string }): Promise<void> {
+  const invalidToken = (): AppError =>
+    errors.validation([
+      { field: "token", code: "RESET_TOKEN_INVALID", message: "This reset link is invalid or has expired. Request a new one." },
+    ]);
+  const record = await sessionsRepo.findPasswordResetTokenByHash(sha256Hex(input.token));
+  if (!record || record.usedAt !== null || record.expiresAt.getTime() <= Date.now()) {
+    throw invalidToken();
   }
+  const user = await usersRepo.findUserById(record.userId);
+  if (!user || user.status !== "active" || user.deletedAt !== null) {
+    throw invalidToken();
+  }
+  assertStrongPassword(input.newPassword);
+  // Mark used first: a raced second use (or any failure after this point)
+  // must not leave a live token behind. 0 rows ⇒ consumed concurrently.
+  const marked = await sessionsRepo.markPasswordResetTokenUsed(record.id);
+  if (marked === 0) throw invalidToken();
+  await usersRepo.updateUserPassword(record.userId, hashPassword(input.newPassword));
+  await usersRepo.revokeAllSessions(record.userId);
 }

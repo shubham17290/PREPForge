@@ -27,3 +27,23 @@ export async function revokeSession(id: string): Promise<void> {
 export async function createPasswordResetToken(input: { userId: string; tokenHash: string; expiresAt: Date }) {
   return prisma.passwordResetToken.create({ data: input });
 }
+
+export async function findPasswordResetTokenByHash(tokenHash: string) {
+  return prisma.passwordResetToken.findUnique({
+    where: { tokenHash },
+    select: { id: true, userId: true, expiresAt: true, usedAt: true },
+  });
+}
+
+/**
+ * Single-use guard (Backlog Item 3, C1): marks the token used only if it has
+ * not been used before. Returns the number of rows marked (0 ⇒ the token was
+ * already consumed between lookup and use — a raced reuse).
+ */
+export async function markPasswordResetTokenUsed(id: string): Promise<number> {
+  const result = await prisma.passwordResetToken.updateMany({
+    where: { id, usedAt: null },
+    data: { usedAt: new Date() },
+  });
+  return result.count;
+}

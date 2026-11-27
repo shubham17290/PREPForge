@@ -26,6 +26,25 @@ export const config = {
     ttlMs: positiveInt(process.env.SESSION_TTL_HOURS, 24 * 30) * 60 * 60 * 1000,
   },
 
+  // Password reset (Backlog Item 3, C1). The reset link is built from
+  // corsOrigin (FRONTEND_ORIGIN) — no separate APP_URL variable.
+  passwordReset: {
+    ttlMs: positiveInt(process.env.PASSWORD_RESET_TOKEN_TTL_MINUTES, 60) * 60 * 1000,
+  },
+
+  // Outbound mail (Backlog Item 3, C1). Provider-agnostic SMTP: any host
+  // works (Gmail app password, Resend SMTP, SendGrid, local relay, …).
+  // Unconfigured (no SMTP_HOST) means no mail is sent — see mailer.ts.
+  // Secrets never live here (read from process.env only).
+  smtp: {
+    host: process.env.SMTP_HOST,
+    port: positiveInt(process.env.SMTP_PORT, 587),
+    secure: process.env.SMTP_SECURE === "true",
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS,
+    from: process.env.SMTP_FROM,
+  },
+
   rateLimit: {
     loginPerMinute: positiveInt(process.env.RATE_LIMIT_LOGIN_PER_MIN, 5),
     globalPerMinute: positiveInt(process.env.RATE_LIMIT_GLOBAL_PER_MIN, 120),

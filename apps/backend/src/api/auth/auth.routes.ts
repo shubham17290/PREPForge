@@ -20,6 +20,10 @@ const loginLimiter = rateLimiter({
 
 const resetLimiter = rateLimiter({ windowMs: 60_000, max: 3 });
 
+// Separate instance from resetLimiter so confirm attempts do not consume the
+// request budget (and vice versa); same 3/min pattern (Backlog Item 3, C1).
+const resetConfirmLimiter = rateLimiter({ windowMs: 60_000, max: 3 });
+
 authRouter.post(
   "/register",
   asyncHandler(async (req, res) => {
@@ -105,9 +109,24 @@ authRouter.post(
     v.strictKeys(["email"]);
     const email = v.string("email", { required: true, max: 254, email: true, lowercase: true });
     v.finish();
-    await authService.requestPasswordReset(() => {
-      // Delivery transport (email) is out of MVP scope; token persisted for the flow.
-    }, email as string);
+    // Generic 200 either way (FR-AUTH-05): the service never reveals whether
+    // the email exists, and the raw token is never in this response — it is
+    // delivered only inside the emailed reset link (Backlog Item 3, C1).
+    await authService.requestPasswordReset(email as string);
+    ok(res, 200, null);
+  }),
+);
+
+authRouter.post(
+  "/reset-password/confirm",
+  resetConfirmLimiter,
+  asyncHandler(async (req, res) => {
+    const v = new Validator(req.body);
+    v.strictKeys(["token", "new_password"]);
+    const token = v.string("token", { required: true, min: 10, max: 128 });
+    const newPassword = v.string("new_password", { required: true, min: 8, max: 72 });
+    v.finish();
+    await authService.confirmPasswordReset({ token: token as string, newPassword: newPassword as string });
     ok(res, 200, null);
   }),
 );

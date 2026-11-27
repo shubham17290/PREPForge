@@ -247,8 +247,17 @@ RegisterPage.displayName = "RegisterPage";
 // -----------------------------------------------------------------------------
 
 export function ResetPasswordPage() {
+  // A reset link lands here as /reset-password?token=… — show the
+  // new-password form. Without a token this is the request form (Backlog
+  // Item 3, C1). useSearchParams() requires the <Suspense> boundary in
+  // app/reset-password/page.tsx (same as the login page).
+  const params = useSearchParams();
+  const token = params.get("token") ?? "";
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -265,6 +274,70 @@ export function ResetPasswordPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  async function onConfirmSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    if (newPassword !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+    setLoading(true);
+
+    try {
+      await authService.confirmPasswordReset(token, newPassword);
+      setDone(true);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (token) {
+    return (
+      <AuthCard title="Choose a new password">
+        {done ? (
+          <p
+            role="status"
+            className="rounded-md2 bg-success-soft px-3 py-3 text-sm text-success"
+          >
+            Your password has been updated. Log in with your new password.
+          </p>
+        ) : (
+          <form onSubmit={onConfirmSubmit} noValidate className="flex flex-col gap-4">
+            <PasswordInput
+              label="New password"
+              required
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              autoComplete="new-password"
+            />
+            <PasswordInput
+              label="Confirm new password"
+              required
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              autoComplete="new-password"
+            />
+            {error && (
+              <p role="alert" className="text-sm font-medium text-danger">
+                {error}
+              </p>
+            )}
+            <Button type="submit" loading={loading}>
+              Reset password
+            </Button>
+          </form>
+        )}
+        <p className="mt-4 text-center text-sm text-muted">
+          <Link href="/login" className="font-medium text-primary">
+            Back to log in
+          </Link>
+        </p>
+      </AuthCard>
+    );
   }
 
   return (
