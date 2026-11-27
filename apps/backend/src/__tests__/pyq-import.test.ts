@@ -238,6 +238,18 @@ describe("PYQ importer — pre-flight classification", () => {
     const good = await loadImported(55);
     expect(good.question).not.toBeNull();
   });
+
+  it("skips a NAT staged with nonzero negative_marks (OD-03: no negative marking for NAT)", async () => {
+    const artifact = makeArtifact([
+      { question_number: 59, type: "nat", options: [], marks: 2, negative_marks: 0.33, answer: { type: "numeric", value: 12, raw_text: "12" } },
+    ]);
+    const result = await importPyqStagingArtifact({ artifact, ...importerConfig() });
+    expect(result.imported).toBe(0);
+    expect(result.skipped).toBe(1);
+    expect(result.skippedQuestions[0].questionNumber).toBe(59);
+    expect(result.skippedQuestions[0].reason).toBe("VALIDATION_NEGATIVE_MARKS_NOT_ALLOWED");
+    expect((await prisma.questionSource.findMany({ where: { name: buildPyqSourceName(EXAM_YEAR, 59) } })).length).toBe(0);
+  });
 });
 
 
@@ -275,7 +287,11 @@ describe("PYQ importer — identity, null-preservation, and atomicity", () => {
   it("carries staged paper/shift + numeric negative_marks and a numeric answer through unchanged", async () => {
     const result = await importPyqStagingArtifact({
       artifact: makeArtifact(
-        [{ question_number: 58, type: "nat", options: [], marks: 2, negative_marks: 0.33, answer: { type: "numeric", value: 12, raw_text: "12" } }],
+        // OD-03 (Item 1): NAT must not carry negative marking — the only
+        // GATE-valid staged value is 0 (a nonzero value is SKIPPED, see
+        // the pre-flight test below), so the verbatim carry-through here
+        // is asserted on 0, not on the pre-OD-03 0.33.
+        [{ question_number: 58, type: "nat", options: [], marks: 2, negative_marks: 0, answer: { type: "numeric", value: 12, raw_text: "12" } }],
         { paper_number: "1", shift: "Morning" },
       ),
       ...importerConfig(),
@@ -287,7 +303,7 @@ describe("PYQ importer — identity, null-preservation, and atomicity", () => {
     expect(loaded.source?.paperNumber).toBe("1");
     expect(loaded.source?.shift).toBe("Morning");
     expect(Number(loaded.question?.marks)).toBe(2);
-    expect(Number(loaded.question?.negativeMarks)).toBeCloseTo(0.33, 5);
+    expect(Number(loaded.question?.negativeMarks)).toBe(0);
     expect(loaded.options).toHaveLength(0);
     expect(loaded.numericAnswers).toHaveLength(1);
     expect(Number(loaded.numericAnswers[0].numericValue)).toBe(12);

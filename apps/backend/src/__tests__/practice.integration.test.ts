@@ -90,8 +90,9 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     expect(login.body.success).toBe(true);
     authCookie = extractCookie(login);
     expect(authCookie).toContain("gate_pyq_session=");
-    // Also verify login returns access_token
-    expect(login.body.data.access_token).toBeTruthy();
+    // Login token is cookie-only since Item 2 (PR #3): the body carries
+    // {expires_at, user} only, never access_token. The cookie assertion
+    // above is the session proof; do not re-assert access_token here.
 
     // Create published MCQ with 3 options (1 correct) + version snapshot (snake_case shape as persisted)
     const q = await testPrisma.question.create({
