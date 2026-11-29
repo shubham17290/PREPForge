@@ -16,8 +16,11 @@ import { env } from "@/lib/env";
 // -----------------------------------------------------------------------------
 
 // Single authoritative source for the API base URL (validated by env.ts).
-// No localhost fallback: an invalid/missing value fails fast at module load
-// instead of silently pointing at a dev server in production.
+// Empty when NEXT_PUBLIC_API_BASE_URL was unset at build time — this must
+// not throw at module load, or `next build` fails during static prerender
+// on hosts without the variable (see env.ts). Requests fail fast with
+// API_NOT_CONFIGURED instead. No localhost fallback: an unconfigured
+// client never silently points at a dev server in production.
 const BASE_URL = env.apiBaseUrl;
 
 const DEFAULT_TIMEOUT_MS = 30_000;
@@ -143,6 +146,18 @@ async function request<T>(
 ): Promise<T> {
   const { signal, timeoutMs = DEFAULT_TIMEOUT_MS, headers } = options;
   const { signal: combinedSignal, cleanup } = combineSignals(signal, timeoutMs);
+
+  // Fail fast with a clear, actionable error instead of fetching a
+  // relative path (which would hit the frontend origin) when the API
+  // base URL was never configured at build time.
+  if (BASE_URL === "") {
+    cleanup();
+    throw new ApiError(
+      0,
+      "API_NOT_CONFIGURED",
+      "Backend API URL is not configured. Set NEXT_PUBLIC_API_BASE_URL and rebuild.",
+    );
+  }
 
   const hasBody = body !== undefined;
 
