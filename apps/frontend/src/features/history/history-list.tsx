@@ -144,7 +144,9 @@ export function HistoryList() {
                     )}
                     {session.score && (
                       <p className="mt-1 text-sm text-muted">
-                        Score {session.score.total_marks} / {session.score.max_marks}
+                        Net score{" "}
+                        {Math.round((session.score.total_marks - session.score.negative_marks) * 100) / 100} /{" "}
+                        {session.score.max_marks}
                         {session.score.negative_marks ? ` · Negative ${session.score.negative_marks}` : ""}
                       </p>
                     )}

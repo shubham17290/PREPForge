@@ -102,6 +102,35 @@ export async function findQuestionById(id: string) {
   });
 }
 
+/** Answer keys (options with correctness + numeric answers) for many questions in two queries. */
+export async function findAnswerKeysForQuestions(ids: string[]) {
+  if (ids.length === 0) return new Map<string, AnswerKeyRows>();
+  const [options, numericAnswers] = await prisma.$transaction([
+    prisma.questionOption.findMany({
+      where: { questionId: { in: ids } },
+      orderBy: [{ questionId: "asc" }, { sortOrder: "asc" }],
+      select: { id: true, questionId: true, body: true, isCorrect: true, sortOrder: true },
+    }),
+    prisma.questionNumericAnswer.findMany({ where: { questionId: { in: ids } } }),
+  ]);
+  const byQuestion = new Map<string, AnswerKeyRows>();
+  for (const id of ids) byQuestion.set(id, { options: [], numericAnswers: [] });
+  for (const option of options) byQuestion.get(option.questionId)?.options.push(option);
+  for (const answer of numericAnswers) byQuestion.get(answer.questionId)?.numericAnswers.push(answer);
+  return byQuestion;
+}
+
+export interface AnswerKeyRows {
+  options: Array<{ id: string; body: string; isCorrect: boolean; sortOrder: number }>;
+  numericAnswers: Array<{
+    numericValue: Prisma.Decimal;
+    toleranceAbs: Prisma.Decimal | null;
+    toleranceRel: Prisma.Decimal | null;
+    unit: string | null;
+    precision: number | null;
+  }>;
+}
+
 /** Latest immutable snapshot for the question's current version (Phase 3 §6.11). */
 export async function currentVersionForQuestion(questionId: string) {
   const question = await prisma.question.findUnique({ where: { id: questionId }, select: { id: true, version: true } });

@@ -3,7 +3,12 @@ import { Router } from "express";
 import { requireAuth } from "../../core/middleware/auth";
 import { DIFFICULTIES, QUESTION_TYPE_CODES } from "../../core/config/env";
 import { errors } from "../../core/errors";
-import { findQuestionById, listPublishedQuestions } from "../../core/repositories/questions.repo";
+import {
+  findAnswerKeysForQuestions,
+  findQuestionById,
+  listPublishedQuestions,
+  type AnswerKeyRows,
+} from "../../core/repositories/questions.repo";
 import { asyncHandler, ok, pageParams, paginationMeta } from "../../core/utils/http";
 import { Validator, isUuid } from "../../core/validation/schema";
 import { publicQuestionView } from "../subjects/subjects.routes";
@@ -66,8 +71,10 @@ questionsRouter.get(
 
     const base = items.map(publicQuestionView);
     if (includeAnswer === true) {
+      // One batched lookup for the whole page (previously two queries per item).
+      const keys = await findAnswerKeysForQuestions(items.map((item) => item.id));
       for (let index = 0; index < base.length; index += 1) {
-        base[index]["answers"] = await answerViewFor(items[index].id);
+        base[index]["answers"] = answerView(keys.get(items[index].id));
       }
     }
     ok(res, 200, { items: base, meta: paginationMeta(query, total) });
@@ -94,18 +101,17 @@ questionsRouter.get(
     view["status"] = question.status;
     if (privileged) {
       view["explanation"] = question.explanation;
-      view["answers"] = await answerViewFor(question.id);
+      view["answers"] = answerView(question);
     }
     ok(res, 200, view);
   }),
 );
 
-async function answerViewFor(questionId: string): Promise<Record<string, unknown>> {
-  const question = await findQuestionById(questionId);
+function answerView(keys: AnswerKeyRows | null | undefined): Record<string, unknown> {
   return {
-    options: question?.options.map((option) => ({ id: option.id, body: option.body, is_correct: option.isCorrect })) ?? [],
+    options: keys?.options.map((option) => ({ id: option.id, body: option.body, is_correct: option.isCorrect })) ?? [],
     numeric_answers:
-      question?.numericAnswers.map((answer) => ({
+      keys?.numericAnswers.map((answer) => ({
         numeric_value: Number(answer.numericValue),
         tolerance_abs: answer.toleranceAbs === null ? null : Number(answer.toleranceAbs),
         tolerance_rel: answer.toleranceRel === null ? null : Number(answer.toleranceRel),

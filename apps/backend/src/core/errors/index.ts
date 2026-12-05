@@ -14,6 +14,7 @@ const ErrorCodes = {
   FORBIDDEN_ROLE: "FORBIDDEN_ROLE",
   FORBIDDEN_NOT_OWNER: "FORBIDDEN_NOT_OWNER",
   FORBIDDEN_AUTHOR_CANNOT_PUBLISH: "FORBIDDEN_AUTHOR_CANNOT_PUBLISH",
+  FORBIDDEN_ORIGIN: "FORBIDDEN_ORIGIN",
   RESOURCE_NOT_FOUND: "RESOURCE_NOT_FOUND",
   SESSION_NOT_FOUND: "SESSION_NOT_FOUND",
   QUESTION_NOT_FOUND: "QUESTION_NOT_FOUND",
@@ -62,6 +63,9 @@ export const errors = {
   },
   role(msg = "You do not have permission to perform this action."): AppError {
     return new AppError(403, ErrorCodes.FORBIDDEN_ROLE, msg);
+  },
+  forbiddenOrigin(): AppError {
+    return new AppError(403, ErrorCodes.FORBIDDEN_ORIGIN, "Request origin is not allowed.");
   },
   notOwner(msg = "You do not own this resource."): AppError {
     return new AppError(403, ErrorCodes.FORBIDDEN_NOT_OWNER, msg);

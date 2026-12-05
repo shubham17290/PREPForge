@@ -25,7 +25,7 @@ import {
 } from "../repositories/practice.repo";
 import { incorrectAttemptsForUser } from "../repositories/student.repo";
 import type { PracticeSession, Prisma } from "@prisma/client";
-import { gradePracticeAnswer } from "../grading/grading.service";
+import { getCorrectOptionIds, getNumericAnswers, gradePracticeAnswer } from "../grading/grading.service";
 import { grantXp, computeAttemptXp } from "./gamification.service";
 
 
@@ -437,6 +437,12 @@ export async function savePracticeAnswer(input: SaveAnswerInput): Promise<void> 
   await upsertAnswer(upsertInput);
 }
 
+const MAX_SELECTED_OPTIONS = 26;
+
+function isValidOptionId(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= 64;
+}
+
 // Route-compatible recordAttempt
 export async function recordAttemptRoute(sessionId: string, userId: string, input: RouteRecordAttemptInput): Promise<RecordAttemptResult> {
   const session = await findSessionByIdAndOwner(sessionId, userId);
@@ -491,9 +497,17 @@ export async function recordAttemptRoute(sessionId: string, userId: string, inpu
 
   if (answer && typeof answer === "object") {
     if ("option_id" in answer && typeof answer.option_id === "string") {
+      if (!isValidOptionId(answer.option_id)) {
+        throw errors.validation([{ field: "answer.option_id", code: "VALIDATION_INVALID_VALUE", message: "option_id must be a non-empty string of at most 64 characters." }]);
+      }
       selectedAnswers = [answer.option_id];
     } else if ("option_ids" in answer && Array.isArray(answer.option_ids)) {
-      selectedAnswers = answer.option_ids as string[];
+      const ids: unknown[] = answer.option_ids;
+      if (ids.length > MAX_SELECTED_OPTIONS || !ids.every(isValidOptionId)) {
+        throw errors.validation([{ field: "answer.option_ids", code: "VALIDATION_INVALID_VALUE", message: `option_ids must be an array of at most ${MAX_SELECTED_OPTIONS} non-empty strings.` }]);
+      }
+      // Duplicates carry no meaning for set-equality grading — drop them.
+      selectedAnswers = [...new Set(ids as string[])];
     } else if ("value" in answer) {
       const raw = (answer as Record<string, unknown>).value;
       if (typeof raw === "number") {
@@ -636,34 +650,6 @@ function getQuestionType(snapshot: Record<string, unknown>): { code: string; sup
     return { code: String(typeCodeSnake), supportsMultiple: undefined };
   }
   return undefined;
-}
-
-function getCorrectOptionIds(snapshot: Record<string, unknown>): string[] {
-  const options = getSnapshotValue<Record<string, unknown>[]>(snapshot, "options");
-  if (!options) return [];
-  return options
-    .filter((opt) => opt.isCorrect === true || (opt as Record<string, unknown>).is_correct === true)
-    .map((opt) => String(opt.id));
-}
-
-function getNumericAnswers(snapshot: Record<string, unknown>): Array<{
-  value: number;
-  toleranceAbs: number;
-  toleranceRel: number;
-  unit?: string;
-  precision?: number;
-}> {
-  const numericAnswers =
-    getSnapshotValue<Record<string, unknown>[]>(snapshot, "numericAnswers") ??
-    getSnapshotValue<Record<string, unknown>[]>(snapshot, "numeric_answers");
-  if (!numericAnswers) return [];
-  return numericAnswers.map((na) => ({
-    value: Number((na.numericValue ?? (na as Record<string, unknown>).numeric_value) as unknown),
-    toleranceAbs: Number((na.toleranceAbs ?? (na as Record<string, unknown>).tolerance_abs ?? 0) as unknown),
-    toleranceRel: Number((na.toleranceRel ?? (na as Record<string, unknown>).tolerance_rel ?? 0) as unknown),
-    unit: na.unit ? String(na.unit) : undefined,
-    precision: na.precision ? Number(na.precision) : undefined,
-  }));
 }
 
 export async function getPracticeSessionAnswers(sessionId: string, userId: string) {

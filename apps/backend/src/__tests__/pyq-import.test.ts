@@ -6,7 +6,6 @@
 // source names prefixed "GATE CS <year> Q", so cleanup can only ever remove rows
 // this file created.
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { PrismaClient } from "@prisma/client";
 import { randomBytes, pbkdf2Sync } from "node:crypto";
 import type { StagedQuestion, StagingOutput } from "../ingestion/staging.js";
 import {
@@ -20,8 +19,11 @@ import {
 } from "../ingestion/pyq-importer.js";
 import { createQuestionWithSource } from "../core/repositories/questions.repo.js";
 import { validateQuestionInput } from "../core/services/content.service.js";
+import { createTestPrismaClient } from "./helpers/test-db";
 
-const prisma = new PrismaClient();
+// Bound to TEST_DATABASE_URL only. The importer under test uses the app
+// singleton, which src/__tests__/setup/isolate-db.ts points at the same DB.
+const prisma = createTestPrismaClient();
 
 // Kept clear of every other fixture year (2023/2024/2026/2031/2032/2034/209x) and
 // within the validator's gate_year window (<= current year + 1).

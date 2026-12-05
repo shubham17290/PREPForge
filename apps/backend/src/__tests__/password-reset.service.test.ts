@@ -141,7 +141,8 @@ describe("confirmPasswordReset (Backlog Item 3)", () => {
     // The stored hash is a real PBKDF2 hash of the new password.
     expect(verifyPassword("NewPass123", passwordHash)).toBe(true);
     expect(verifyPassword("WrongPass123", passwordHash)).toBe(false);
-    expect(mockedRevokeAllSessions).toHaveBeenCalledWith("user-1");
+    // Session revocation (and voiding other reset links) happens atomically
+    // inside usersRepo.updateUserPassword — see users.repo.ts.
   });
 
   it("rejects an unknown token and changes nothing", async () => {

@@ -76,8 +76,19 @@ export async function listUsers(page: number, pageSize: number) {
   return { items, total };
 }
 
+/**
+ * Set a new password hash. In the same transaction every live session is
+ * revoked and every outstanding password-reset link is voided, so a
+ * compromised session or an older emailed link cannot survive the change.
+ */
 export async function updateUserPassword(id: string, passwordHash: string) {
-  return prisma.user.update({ where: { id }, data: { passwordHash } });
+  const now = new Date();
+  const [user] = await prisma.$transaction([
+    prisma.user.update({ where: { id }, data: { passwordHash } }),
+    prisma.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: now } }),
+    prisma.passwordResetToken.updateMany({ where: { userId: id, usedAt: null }, data: { usedAt: now } }),
+  ]);
+  return user;
 }
 
 export async function revokeAllSessions(userId: string): Promise<number> {

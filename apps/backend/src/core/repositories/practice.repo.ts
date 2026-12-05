@@ -1,6 +1,14 @@
 // Persistence compatibility for the current PracticeSession / Attempt schema.
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { prisma } from "./prisma";
+import { errors } from "../errors";
+
+/** Prisma "transaction failed due to a write conflict or a deadlock" (Serializable retry signal). */
+function isSerializationConflict(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034";
+}
+
+const SERIALIZABLE_MAX_ATTEMPTS = 3;
 
 export interface SessionConfig {
   mode: string;
@@ -109,10 +117,19 @@ export function completeSession(
   score?: Prisma.Decimal,
   afterPersist?: () => Promise<void>,
 ) {
+  // The status guard makes completion a compare-and-set: a concurrent
+  // completion (or a session that left in_progress meanwhile) matches no row
+  // instead of overwriting the earlier final state and score.
   return prisma.practiceSession
     .update({
-      where: { id: sessionId, userId },
+      where: { id: sessionId, userId, status: "in_progress" },
       data: { status: "completed", endedAt: new Date(), score },
+    })
+    .catch((error: unknown) => {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+        throw errors.conflict("SESSION_ALREADY_COMPLETED", "Session is already completed");
+      }
+      throw error;
     })
     .then(async (session) => {
       if (afterPersist) await afterPersist();
@@ -206,9 +223,21 @@ export interface AnswerUpsertInput {
   onPersisted?: (tx: Prisma.TransactionClient, attempt: { id: string; isCorrect: boolean }) => Promise<void>;
 }
 
-export function upsertAnswer(input: AnswerUpsertInput) {
-  // Attempt has no composite unique constraint. Serialize read/write transactions;
-  // Prisma serialization conflicts propagate to the caller, like other DB errors.
+export async function upsertAnswer(input: AnswerUpsertInput) {
+  // Attempt has no composite unique constraint, so read/write runs in a
+  // Serializable transaction. Concurrent saves for the same question (e.g. a
+  // double click) surface as P2034 serialization conflicts — retry those a
+  // few times; any other error propagates unchanged.
+  for (let attemptNo = 1; ; attemptNo += 1) {
+    try {
+      return await upsertAnswerOnce(input);
+    } catch (error) {
+      if (!isSerializationConflict(error) || attemptNo >= SERIALIZABLE_MAX_ATTEMPTS) throw error;
+    }
+  }
+}
+
+function upsertAnswerOnce(input: AnswerUpsertInput) {
   return prisma.$transaction(async (tx) => {
     const existing = await tx.attempt.findFirst({
       where: { sessionId: input.sessionId, questionVersionId: input.questionVersionId },
@@ -344,12 +373,21 @@ export function calculateSessionScore(sessionId: string, frozenQuestionVersionId
         sessionId,
         questionVersionId: { in: frozenQuestionVersionIds },
       },
-      select: { marks: true },
+      select: { marks: true, selectedAnswers: true },
     });
 
-    // Sum up the marks (which already include negative marking from grading)
-    const total = attempts.reduce((sum, attempt) => sum + Number(attempt.marks), 0);
-    return new Prisma.Decimal(total);
+    // Net score = awarded marks − negative marks. The grader stores awarded
+    // marks in `marks` (0 for a wrong answer) and the MCQ penalty separately in
+    // selectedAnswers.__negativeMarksApplied, so both must be combined here.
+    const total = attempts.reduce((sum, attempt) => {
+      const state = attempt.selectedAnswers;
+      const negative =
+        state !== null && typeof state === "object" && !Array.isArray(state)
+          ? Number((state as Record<string, unknown>).__negativeMarksApplied ?? 0)
+          : 0;
+      return sum + Number(attempt.marks) - (Number.isFinite(negative) ? negative : 0);
+    }, 0);
+    return new Prisma.Decimal(total.toFixed(2));
   });
 }
 

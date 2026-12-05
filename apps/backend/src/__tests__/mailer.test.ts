@@ -54,6 +54,9 @@ describe("mailer (Backlog Item 3)", () => {
       host: "smtp.example.test",
       port: 587,
       secure: false,
+      connectionTimeout: 15_000,
+      greetingTimeout: 15_000,
+      socketTimeout: 15_000,
       auth: { user: "mailer@example.test", pass: "secret" },
     });
     expect(mockSendMail).toHaveBeenCalledTimes(1);

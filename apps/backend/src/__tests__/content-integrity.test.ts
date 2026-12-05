@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { PrismaClient } from "@prisma/client";
 import { randomBytes, pbkdf2Sync } from "node:crypto";
+import { createTestPrismaClient } from "./helpers/test-db";
 import {
   createQuestionValidated,
   importQuestions,
@@ -8,7 +8,10 @@ import {
   updateQuestionValidated,
 } from "../core/services/content.service";
 
-const prisma = new PrismaClient();
+// Bound to TEST_DATABASE_URL only (fails fast when it is missing or equals the
+// real DATABASE_URL). The services under test use the app singleton, which
+// src/__tests__/setup/isolate-db.ts has already pointed at the same database.
+const prisma = createTestPrismaClient();
 
 const DEV_USER_ID = "00000000-0000-4000-8000-0000000000aa";
 const DEV_USER_EMAIL = "dev-seed@gate-pyq.local";
@@ -76,24 +79,42 @@ async function ensureDevPublisher() {
 }
 
 async function cleanup() {
+  // Scoped sweep: only rows owned by this file's fixtures are removed —
+  // questions at gate_year >= 2090, "[TEST] "-prefixed bodies, the keyless-policy
+  // ids, and anything written by the two test actors. Never a table-wide wipe.
+  const actorIds = [DEV_USER_ID, DEV_PUBLISHER_ID];
+  const testQuestionIds = (
+    await prisma.question.findMany({
+      where: {
+        OR: [
+          { gateYear: { gte: 2090 } },
+          { body: { startsWith: "[TEST] " } },
+          { id: { in: keylessTestQuestionIds } },
+        ],
+      },
+      select: { id: true },
+    })
+  ).map((question) => question.id);
+
   // PHASE 12F.2-S: audit rows reference users with onDelete: Restrict — remove
   // service-written audit entries for both test actors BEFORE user deletion.
-  await prisma.auditLog.deleteMany({ where: { actorId: { in: [DEV_USER_ID, DEV_PUBLISHER_ID] } } });
-  await prisma.attempt.deleteMany({});
-  await prisma.bookmark.deleteMany({});
-  await prisma.practiceSession.deleteMany({});
-  await prisma.questionVersion.deleteMany({});
-  await prisma.questionNumericAnswer.deleteMany({});
-  await prisma.questionOption.deleteMany({});
-  // PHASE 12F.2-S: the keyless-policy questions live at gate_year 2026 (below
-  // the 2090 fixture line) and may reference sources at exam_year >= 2090, so
-  // questions MUST be swept BEFORE sources or the FK RESTRICT blocks the source
-  // sweep. The "[TEST] " prefix catches them; the id list is a safety net for
-  // any test body that does not carry the prefix.
-  await prisma.question.deleteMany({
-    where: { OR: [{ body: { startsWith: "[TEST] " } }, { id: { in: keylessTestQuestionIds } }] },
+  await prisma.auditLog.deleteMany({ where: { actorId: { in: actorIds } } });
+  await prisma.attempt.deleteMany({
+    where: { OR: [{ userId: { in: actorIds } }, { questionVersion: { questionId: { in: testQuestionIds } } }] },
   });
-  await prisma.$queryRaw`DELETE FROM "questions" WHERE "gate_year" >= 2090`;
+  await prisma.bookmark.deleteMany({
+    where: { OR: [{ userId: { in: actorIds } }, { questionId: { in: testQuestionIds } }] },
+  });
+  await prisma.note.deleteMany({
+    where: { OR: [{ userId: { in: actorIds } }, { questionId: { in: testQuestionIds } }] },
+  });
+  await prisma.practiceSession.deleteMany({ where: { userId: { in: actorIds } } });
+  await prisma.questionVersion.deleteMany({ where: { questionId: { in: testQuestionIds } } });
+  await prisma.questionNumericAnswer.deleteMany({ where: { questionId: { in: testQuestionIds } } });
+  await prisma.questionOption.deleteMany({ where: { questionId: { in: testQuestionIds } } });
+  // Questions MUST be swept BEFORE sources or the FK RESTRICT blocks the source
+  // sweep (keyless-policy questions may reference sources at exam_year >= 2090).
+  await prisma.question.deleteMany({ where: { id: { in: testQuestionIds } } });
   await prisma.$queryRaw`DELETE FROM "question_sources" WHERE "exam_year" >= 2090`;
   await prisma.topic.deleteMany({ where: { subjectId: SUBJECT_ID } });
   await prisma.subject.deleteMany({ where: { id: SUBJECT_ID } });

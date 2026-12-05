@@ -58,6 +58,18 @@ function optionalUrl(
   return url(key, value);
 }
 
+/**
+ * API base: an absolute URL (cross-origin API) or a same-origin path such as
+ * "/api/v1" (served through the Next.js rewrite in next.config.mjs when
+ * API_PROXY_TARGET is set — this keeps the session cookie first-party).
+ */
+function apiBase(key: string, value: string | undefined): string | undefined {
+  if (value === undefined || value.trim() === "") return undefined;
+  const trimmed = value.trim();
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+  return url(key, trimmed);
+}
+
 // -----------------------------------------------------------------------------
 // Public env — safe to read on client and server
 // -----------------------------------------------------------------------------
@@ -86,7 +98,7 @@ export const env = {
    * URL still throws here, so a typo fails fast instead of shipping.
    */
   apiBaseUrl: (
-    optionalUrl(
+    apiBase(
       "NEXT_PUBLIC_API_BASE_URL",
       process.env.NEXT_PUBLIC_API_BASE_URL,
     ) ?? ""
@@ -97,6 +109,13 @@ export const env = {
     "NEXT_PUBLIC_APP_URL",
     process.env.NEXT_PUBLIC_APP_URL,
   ),
+
+  /**
+   * Show the shared seed-account credentials on the login page. Off unless
+   * NEXT_PUBLIC_SHOW_DEMO_LOGIN=true — a public demo account can be locked
+   * out (or abused) by anyone, so production builds must opt in explicitly.
+   */
+  showDemoLogin: process.env.NEXT_PUBLIC_SHOW_DEMO_LOGIN === "true",
 
   /** PostHog / analytics key (optional — analytics disabled if unset). */
   analyticsKey: optional(

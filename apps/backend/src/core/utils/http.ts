@@ -29,7 +29,14 @@ export function parseCookies(header: string | undefined): Record<string, string>
     if (idx < 0) continue;
     const key = part.slice(0, idx).trim();
     const value = part.slice(idx + 1).trim();
-    if (key) out[key] = decodeURIComponent(value);
+    if (!key) continue;
+    // A malformed %-sequence in ANY cookie (often set by an unrelated app on
+    // the same domain) must not turn every authenticated request into a 500.
+    try {
+      out[key] = decodeURIComponent(value);
+    } catch {
+      out[key] = value;
+    }
   }
   return out;
 }
@@ -37,8 +44,8 @@ export function parseCookies(header: string | undefined): Record<string, string>
 export function setSessionCookie(res: Response, rawToken: string): void {
   res.cookie(config.session.cookieName, rawToken, {
     httpOnly: true,
-    secure: config.isProd,
-    sameSite: "lax",
+    secure: config.session.secure,
+    sameSite: config.session.sameSite,
     path: "/",
     expires: new Date(Date.now() + config.session.ttlMs),
   });
@@ -47,8 +54,8 @@ export function setSessionCookie(res: Response, rawToken: string): void {
 export function clearSessionCookie(res: Response): void {
   res.cookie(config.session.cookieName, "", {
     httpOnly: true,
-    secure: config.isProd,
-    sameSite: "lax",
+    secure: config.session.secure,
+    sameSite: config.session.sameSite,
     path: "/",
     expires: new Date(0),
   });
@@ -80,9 +87,12 @@ export function paginationMeta(query: PageQuery, total: number): {
   return { page: query.page, page_size: query.pageSize, total };
 }
 
+/**
+ * Client address as resolved by Express. X-Forwarded-For is honoured only for
+ * the hops trusted via the "trust proxy" setting (config.trustProxy), so a
+ * client cannot spoof its address by sending the header itself.
+ */
 export function clientIp(req: Request): string | null {
-  const forwarded = req.header("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim() || null;
   return req.ip ?? null;
 }
 
