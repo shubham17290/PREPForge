@@ -22,12 +22,21 @@ services:
         value: "/bin/true"
       - key: DATABASE_URL
         sync: false
+      # Required for *.neon.tech DATABASE_URL: permits ONLY `migrate-wasm deploy`
+      # (applies pending migrations; never resets/drops) during the Render build.
+      - key: ALLOW_REMOTE_MIGRATE
+        value: "1"
       # Exact frontend origin, e.g. https://prepforge.vercel.app
       - key: FRONTEND_ORIGIN
         sync: false
-      # Render puts one load balancer in front of the service.
+      # Render puts one load balancer in front of the service ("1" direct).
+      # When traffic arrives via Vercel's API_PROXY_TARGET rewrite, override to
+      # "2" in the Render dashboard so per-IP limits see the real client IP.
       - key: TRUST_PROXY
         value: "1"
+      # Same-origin Vercel /api rewrite keeps first-party Lax cookies working.
+      - key: COOKIE_SAMESITE
+        value: "lax"
       # Optional comma-separated preview origins for credentialed CORS.
       - key: EXTRA_ALLOWED_ORIGINS
         sync: false
