@@ -1,3 +1,4 @@
+import "dotenv/config";
 // PHASE 8 — Typed configuration (Phase 4 §13 core/config)
 // Values are defaults; secrets never live here (read from process.env only).
 
@@ -12,6 +13,20 @@ export const config = {
   port: positiveInt(process.env.PORT, 4000),
   apiPrefix: "/api/v1",
 
+  trustProxy: (() => {
+    const raw = process.env.TRUST_PROXY;
+    if (raw === undefined || raw.trim() === "") return process.env.NODE_ENV === "production" ? 1 : false;
+    if (raw === "true") return 1;
+    if (raw === "false") return false;
+    const asNum = Number(raw);
+    return Number.isInteger(asNum) && asNum >= 0 ? asNum : raw;
+  })() as boolean | number | string,
+
+  extraOrigins: (process.env.ALLOWED_ORIGINS ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0),
+
   corsOrigin: (() => {
     const origin = process.env.FRONTEND_ORIGIN ?? "http://localhost:3000";
     try {
@@ -23,6 +38,13 @@ export const config = {
 
   session: {
     cookieName: "gate_pyq_session",
+    // Same-origin deployments (Next `/api` rewrite) use "lax"; split-origin
+    // production frontends set COOKIE_SAME_SITE=none (requires HTTPS/secure).
+    sameSite: (() => {
+      const raw = (process.env.COOKIE_SAME_SITE ?? "").toLowerCase();
+      if (raw === "none" || raw === "strict" || raw === "lax") return raw;
+      return "lax";
+    })() as "lax" | "strict" | "none",
     ttlMs: positiveInt(process.env.SESSION_TTL_HOURS, 24 * 30) * 60 * 60 * 1000,
   },
 
@@ -47,6 +69,7 @@ export const config = {
 
   rateLimit: {
     loginPerMinute: positiveInt(process.env.RATE_LIMIT_LOGIN_PER_MIN, 5),
+    registerPerMinute: positiveInt(process.env.RATE_LIMIT_REGISTER_PER_MIN, 5),
     globalPerMinute: positiveInt(process.env.RATE_LIMIT_GLOBAL_PER_MIN, 120),
     windowMs: 60 * 1000,
   },

@@ -11,12 +11,13 @@
 // ─────────────────────────────────────────────────────────────
 
 generator client {
-  provider = "prisma-client-js"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -181,7 +182,11 @@ model QuestionSource {
 
   questions Question[]
 
-  @@unique([examYear, paperNumber, shift, questionNumber], map: "uq_question_sources_identity")
+  // Partial unique index `uq_question_sources_identity` lives in migration SQL:
+  // UNIQUE (exam_year, paper_number, shift, question_number)
+  // WHERE paper_number IS NOT NULL AND shift IS NOT NULL AND question_number IS NOT NULL.
+  // Prisma cannot express partial @@unique predicates; declaring a full @@unique here
+  // caused migrate diff to try dropping/replacing the partial index with a stricter one.
   @@map("question_sources")
 }
 
@@ -193,7 +198,7 @@ model Question {
   body           String   @map("body")
   explanation    String?  @map("explanation")
   marks          Decimal  @default(1) @map("marks") @db.Decimal(6, 3)
-  negativeMarks  Decimal? @default(0) @map("negative_marks") @db.Decimal(6, 3)
+  negativeMarks  Decimal? @map("negative_marks") @db.Decimal(6, 3)
   difficulty     String   @default("medium") @map("difficulty")
   status         String   @default("draft") @map("status")
   version        Int      @default(1) @map("version")
@@ -292,12 +297,14 @@ model PracticeSession {
   startedAt      DateTime  @default(now()) @map("started_at") @db.Timestamptz
   endedAt        DateTime? @map("ended_at") @db.Timestamptz
   abandonedAt    DateTime? @map("abandoned_at") @db.Timestamptz
-  score          Decimal?  @map("score") @db.Decimal(8, 2)
+  score          Decimal?  @map("score") @db.Decimal(8, 3)
 
   user     User         @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   mode     PracticeMode @relation(fields: [modeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   attempts Attempt[]
 
+  @@index([userId, startedAt], map: "ix_practice_sessions_user_id_started_at")
+  @@index([userId, status], map: "ix_practice_sessions_user_id_status")
   @@map("practice_sessions")
 }
 
@@ -309,7 +316,7 @@ model Attempt {
   sequence          Int      @map("sequence")
   selectedAnswers   Json     @map("selected_answers")
   isCorrect         Boolean  @map("is_correct")
-  marks             Decimal  @default(0) @map("marks") @db.Decimal(6, 2)
+  marks             Decimal  @default(0) @map("marks") @db.Decimal(6, 3)
   timeTakenSeconds  Int      @map("time_taken_seconds")
   answeredAt        DateTime @default(now()) @map("answered_at") @db.Timestamptz
   responseVersion   Int      @default(1) @map("response_version")
@@ -320,7 +327,7 @@ model Attempt {
 
   @@index([userId, answeredAt], map: "ix_attempts_user_id_answered_at")
   @@index([questionVersionId], map: "ix_attempts_question_version_id")
-  @@index([sessionId], map: "ix_attempts_session_id")
+  @@unique([sessionId, questionVersionId], map: "uq_attempts_session_question_version")
   @@map("attempts")
 }
 
@@ -371,6 +378,8 @@ model Note {
   user     User     @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   question Question @relation(fields: [questionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
+  @@unique([userId, questionId], map: "uq_notes_user_question")
+  @@index([userId, updatedAt], map: "ix_notes_user_id_updated_at")
   @@map("notes")
 }
 
@@ -392,6 +401,7 @@ model QuestionReport {
   reporter User     @relation(fields: [reporterUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([status], map: "ix_question_reports_status")
+  @@index([reporterUserId, questionId], map: "ix_question_reports_reporter_question")
   @@map("question_reports")
 }
 

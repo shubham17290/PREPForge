@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
 import { getTestDatabaseUrl } from "./helpers/test-db";
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient, type PrismaClient } from "../core/repositories/prisma-client";
 
 const _testUrlEarly = getTestDatabaseUrl();
 const _originalDatabaseUrl = process.env.DATABASE_URL;
@@ -40,7 +40,7 @@ describe("Analytics integration — T24.3 difficulty/types/trend", () => {
   beforeAll(async () => {
     const mod = await import("../index");
     app = (mod as unknown as { default: import("express").Express }).default;
-    testPrisma = new PrismaClient({ datasources: { db: { url: _testUrlEarly } } } as unknown as ConstructorParameters<typeof PrismaClient>[0]);
+    testPrisma = createPrismaClient(_testUrlEarly);
     await testPrisma.$connect();
 
     await testPrisma.practiceMode.upsert({ where: { code: "topic" }, update: {}, create: { code: "topic", name: "Topic" } });
@@ -122,11 +122,15 @@ describe("Analytics integration — T24.3 difficulty/types/trend", () => {
       data: { userId: userAId, modeId: mode.id, config: {}, timed: false, totalQuestions: 2, status: "completed", startedAt: new Date("2026-01-05T10:00:00Z") },
     });
 
+    const sessA2 = await testPrisma.practiceSession.create({
+      data: { userId: userAId, modeId: mode.id, config: {}, timed: false, totalQuestions: 2, status: "completed", startedAt: new Date("2026-01-12T10:00:00Z") },
+    });
+
     await testPrisma.attempt.createMany({
       data: [
         { sessionId: sessA.id, userId: userAId, questionVersionId: vEasy.id, sequence: 1, selectedAnswers: {}, isCorrect: true, marks: 1, timeTakenSeconds: 30, answeredAt: new Date("2026-01-05T10:00:00Z") },
-        { sessionId: sessA.id, userId: userAId, questionVersionId: vEasy.id, sequence: 2, selectedAnswers: {}, isCorrect: true, marks: 1, timeTakenSeconds: 40, answeredAt: new Date("2026-01-12T10:00:00Z") },
-        { sessionId: sessA.id, userId: userAId, questionVersionId: vHard.id, sequence: 3, selectedAnswers: {}, isCorrect: false, marks: 0, timeTakenSeconds: 60, answeredAt: new Date("2026-01-12T11:00:00Z") },
+        { sessionId: sessA2.id, userId: userAId, questionVersionId: vEasy.id, sequence: 1, selectedAnswers: {}, isCorrect: true, marks: 1, timeTakenSeconds: 40, answeredAt: new Date("2026-01-12T10:00:00Z") },
+        { sessionId: sessA2.id, userId: userAId, questionVersionId: vHard.id, sequence: 2, selectedAnswers: {}, isCorrect: false, marks: 0, timeTakenSeconds: 60, answeredAt: new Date("2026-01-12T11:00:00Z") },
       ],
     });
 
@@ -143,8 +147,7 @@ describe("Analytics integration — T24.3 difficulty/types/trend", () => {
     let prisma: PrismaClient;
     if (testPrisma) prisma = testPrisma;
     else {
-      const { PrismaClient: PC } = await import("@prisma/client");
-      prisma = new (PC as unknown as { new (options: unknown): PrismaClient })({ datasources: { db: { url: _testUrlEarly } } } as unknown as never);
+      prisma = createPrismaClient(_testUrlEarly);
     }
     try {
       if (userAId) {
@@ -258,5 +261,40 @@ describe("Analytics integration — T24.3 difficulty/types/trend", () => {
     // B's easy accuracy should be 0, A's 1
     expect(easyB!.accuracy).toBe(0);
     expect((easyA!.accuracy as number) > 0).toBe(true);
+  });
+  it("18. /mistakes reflects latest graded attempt, embeds question preview, ignores drafts", async () => {
+    const res = await request(app).get("/api/v1/mistakes").set("Cookie", cookieA);
+    expect(res.status).toBe(200);
+    const items = res.body.data.items as Array<Record<string, unknown>>;
+    expect(items).toHaveLength(1);
+    expect(items[0].question_id).toBe(qHardId);
+    expect((items[0].question as Record<string, unknown>).id).toBe(qHardId);
+    expect((items[0].question as Record<string, unknown>).type_code).toBe("nat");
+
+    // A later correct attempt clears qHardId from mistakes.
+    const mode = await testPrisma.practiceMode.findFirstOrThrow({ where: { code: "topic" } });
+    const vHard = await testPrisma.questionVersion.findFirstOrThrow({ where: { questionId: qHardId } });
+    const sessClear = await testPrisma.practiceSession.create({
+      data: { userId: userAId, modeId: mode.id, config: {}, timed: false, totalQuestions: 1, status: "completed", startedAt: new Date("2026-01-13T10:00:00Z") },
+    });
+    await testPrisma.attempt.create({
+      data: { sessionId: sessClear.id, userId: userAId, questionVersionId: vHard.id, sequence: 1, selectedAnswers: { value: "42" }, isCorrect: true, marks: 2, timeTakenSeconds: 20, answeredAt: new Date("2026-01-13T10:05:00Z") },
+    });
+    // A newer DRAFT wrong autosave must NOT resurrect the mistake.
+    const sessDraft = await testPrisma.practiceSession.create({
+      data: { userId: userAId, modeId: mode.id, config: {}, timed: false, totalQuestions: 1, status: "in_progress", startedAt: new Date("2026-01-14T10:00:00Z") },
+    });
+    await testPrisma.attempt.create({
+      data: { sessionId: sessDraft.id, userId: userAId, questionVersionId: vHard.id, sequence: 1, selectedAnswers: { value: "0", __draft: true }, isCorrect: false, marks: 0, timeTakenSeconds: 0, answeredAt: new Date("2026-01-14T10:05:00Z") },
+    });
+
+    const after = await request(app).get("/api/v1/mistakes").set("Cookie", cookieA);
+    expect(after.status).toBe(200);
+    expect(after.body.data.items).toHaveLength(0);
+
+    // Draft attempt must also be excluded from performance overview aggregates.
+    const overview = await request(app).get("/api/v1/performance/overview").set("Cookie", cookieA);
+    expect(overview.status).toBe(200);
+    expect(overview.body.data.total_attempts).toBe(4);
   });
 });

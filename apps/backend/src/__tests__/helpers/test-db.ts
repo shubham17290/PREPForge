@@ -2,7 +2,7 @@
 // Provides fail-fast resolution of TEST_DATABASE_URL and a Prisma client bound to it.
 // Production code in `src/core/repositories/prisma.ts` continues to use DATABASE_URL unchanged.
 
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient, type PrismaClient } from "../../core/repositories/prisma-client";
 
 function normalizeUrl(raw: string | undefined): string | undefined {
   if (raw === undefined) return undefined;
@@ -61,10 +61,7 @@ export function getTestDatabaseUrl(): string {
 export function createTestPrismaClient(): PrismaClient {
   const url = getTestDatabaseUrl();
 
-  return new PrismaClient({
-    datasources: { db: { url } },
-    log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
-  });
+  return createPrismaClient(url);
 }
 
 /**

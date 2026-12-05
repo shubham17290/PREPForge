@@ -1,164 +1,147 @@
-"use client";
-
-// PHASE 5 §15 — UX state primitives: Spinner, SkeletonList, EmptyState, ErrorState.
-
 import type { ReactNode } from "react";
+import { ApiError } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
-import { Button } from "./button";
 
-// =============================================================================
-// Spinner
-// =============================================================================
-
-export type SpinnerSize = "sm" | "md" | "lg";
-
-const SPINNER_SIZE: Record<SpinnerSize, string> = {
-  sm: "size-4",
-  md: "size-5",
-  lg: "size-8",
-};
-
-export interface SpinnerProps {
-  /** Accessible label announced to screen readers. Defaults to "Loading". */
-  readonly label?: string;
-  /** Visual size of the spinner ring. Defaults to "md". */
-  readonly size?: SpinnerSize;
-  /** Optional className applied to the wrapper. */
-  readonly className?: string;
+export function Spinner({
+  size = "md",
+  className,
+}: {
+  size?: "sm" | "md" | "lg";
+  className?: string;
+}) {
+  const px = size === "sm" ? "h-4 w-4" : size === "lg" ? "h-8 w-8" : "h-5 w-5";
+  return (
+    <span
+      role="status"
+      aria-label="Loading"
+      className={cn(
+        "inline-block animate-spin rounded-full border-2 border-current border-t-transparent",
+        px,
+        className,
+      )}
+    />
+  );
 }
 
-/**
- * Inline loading indicator.
- * `role="status"` gives an implicit polite live region — screen readers
- * announce the label once without needing an extra `aria-live` attribute.
- */
-export function Spinner({ label = "Loading", size = "md", className }: SpinnerProps) {
+export function PageLoading({ label = "Loading your workspace…" }: { label?: string }) {
   return (
-    <div
-      role="status"
-      className={cn("flex items-center justify-center gap-2 py-8 text-muted", className)}
-    >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "animate-spin rounded-full border-2 border-line border-t-primary motion-reduce:animate-none",
-          SPINNER_SIZE[size]
-        )}
-      />
-      <span className="text-sm">{label}</span>
+    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-muted">
+      <div className="relative flex h-12 w-12 items-center justify-center">
+        <span className="absolute inset-0 animate-ping rounded-full bg-primary/15" />
+        <span className="relative flex h-10 w-10 items-center justify-center rounded-full border border-primary/25 bg-primary-soft">
+          <Spinner size="sm" className="text-primary" />
+        </span>
+      </div>
+      <p className="text-sm font-medium">{label}</p>
     </div>
   );
 }
 
-// =============================================================================
-// SkeletonList
-// =============================================================================
-
-export interface SkeletonListProps {
-  /** Number of skeleton rows to render. Defaults to 4. */
-  readonly rows?: number;
-  /** Accessible label announced while loading. Defaults to "Loading content". */
-  readonly label?: string;
-  /** Optional className applied to the skeleton container. */
-  readonly className?: string;
-}
-
-/**
- * Placeholder rows rendered while content loads.
- * Wrapped in `role="status"` so screen readers hear the loading label, while
- * the visual skeletons themselves are `aria-hidden`.
- */
 export function SkeletonList({
   rows = 4,
-  label = "Loading content",
   className,
-}: SkeletonListProps) {
+}: {
+  rows?: number;
+  className?: string;
+}) {
   return (
-    <div role="status" aria-label={label}>
-      <span className="sr-only">{label}</span>
-      <div aria-hidden="true" className={cn("flex flex-col gap-3", className)}>
-        {Array.from({ length: rows }).map((_, index) => (
-          <div
-            // Positional placeholders with no stable identity — index is safe.
-
-            key={index}
-            className="skeleton h-16 w-full"
-          />
-        ))}
-      </div>
+    <div
+      className={cn("flex flex-col gap-3", className)}
+      aria-busy="true"
+      aria-label="Loading content"
+    >
+      {Array.from({ length: rows }, (_, i) => (
+        <div
+          key={i}
+          className="rounded-lg2 border border-line bg-surface/60 p-5"
+        >
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex-1 space-y-3">
+              <div className="skeleton h-3.5 w-2/3" />
+              <div className="skeleton h-3 w-1/3 opacity-70" />
+            </div>
+            <div className="skeleton h-9 w-20 opacity-70" />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
-
-// =============================================================================
-// EmptyState
-// =============================================================================
 
 export interface EmptyStateProps {
-  /** Decorative icon — string or JSX. Defaults to a file-cabinet emoji. */
-  readonly icon?: ReactNode;
-  /** Message explaining the empty state. */
-  readonly message: string;
-  /** Optional call-to-action button label. */
-  readonly cta?: string;
-  /** Handler for the CTA. Required if `cta` is provided. */
-  readonly onCta?: () => void;
+  icon?: ReactNode | IconName;
+  title?: string;
+  message: string;
+  cta?: string;
+  onCta?: () => void;
+  secondaryCta?: ReactNode;
 }
 
-/** Friendly placeholder for "no data yet" screens. */
-export function EmptyState({ icon = "🗂", message, cta, onCta }: EmptyStateProps) {
+export function EmptyState({
+  icon = "inbox",
+  title,
+  message,
+  cta,
+  onCta,
+  secondaryCta,
+}: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-md2 border border-dashed border-line bg-surface px-6 py-12 text-center">
-      <span aria-hidden="true" className="text-4xl">
-        {icon}
-      </span>
-      <p className="text-muted">{message}</p>
-      {cta && onCta ? (
-        <Button type="button" onClick={onCta}>
-          {cta}
-        </Button>
-      ) : null}
+    <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-lg2 border border-dashed border-line-strong bg-surface/50 px-6 py-14 text-center">
+      <div className="pointer-events-none absolute inset-x-12 top-0 h-24 bg-primary/5 blur-3xl" />
+      <div className="relative mb-4 flex h-14 w-14 items-center justify-center rounded-lg2 border border-primary/20 bg-primary-soft text-primary shadow-glow">
+        {typeof icon === "string" ? <Icon name={icon as IconName} size={24} /> : icon}
+      </div>
+      {title && <h3 className="mb-1.5 text-base font-semibold text-ink">{title}</h3>}
+      <p className="max-w-sm text-sm text-muted">{message}</p>
+      {(cta || secondaryCta) && (
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+          {cta && onCta && <Button onClick={onCta}>{cta}</Button>}
+          {secondaryCta}
+        </div>
+      )}
     </div>
   );
 }
 
-// =============================================================================
-// ErrorState
-// =============================================================================
-
-export interface ErrorLike {
-  readonly code: string;
-  readonly message: string;
-}
-
-/** Auth/permission error codes that warrant the "locked" icon. */
-const FORBIDDEN_CODES = new Set(["FORBIDDEN_ROLE", "FORBIDDEN_NOT_OWNER"]);
-
 export interface ErrorStateProps {
-  readonly error: ErrorLike;
-  /** Optional retry handler; renders a Retry button when provided. */
-  readonly retry?: () => void;
+  error: unknown;
+  retry?: () => void;
+  title?: string;
 }
 
-/** Inline error surface with an optional retry action. */
-export function ErrorState({ error, retry }: ErrorStateProps) {
-  const forbidden = FORBIDDEN_CODES.has(error.code);
-  const message = error.message.trim() || "Something went wrong.";
+export function ErrorState({ error, retry, title }: ErrorStateProps) {
+  const isForbidden = error instanceof ApiError && error.status === 403;
+  const isNotFound = error instanceof ApiError && error.status === 404;
+  const heading =
+    title ??
+    (isForbidden
+      ? "Access restricted"
+      : isNotFound
+        ? "Not found"
+        : "Something went wrong");
+  const message =
+    error instanceof Error
+      ? error.message
+      : "We couldn't load this right now. Please try again.";
 
   return (
     <div
       role="alert"
-      className="flex flex-col items-center gap-3 rounded-md2 border border-danger bg-danger-soft px-6 py-10 text-center"
+      className="relative flex flex-col items-center justify-center overflow-hidden rounded-lg2 border border-danger/25 bg-danger-soft/40 px-6 py-12 text-center"
     >
-      <span aria-hidden="true" className="text-3xl">
-        {forbidden ? "🔒" : "⚠️"}
-      </span>
-      <p className="font-medium text-danger">{message}</p>
-      {retry ? (
-        <Button type="button" variant="secondary" onClick={retry}>
-          Retry
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg2 border border-danger/25 bg-danger-soft text-danger">
+        <Icon name={isForbidden ? "lock" : isNotFound ? "search" : "alert"} size={22} />
+      </div>
+      <h3 className="mb-1.5 text-base font-semibold text-ink">{heading}</h3>
+      <p className="max-w-md text-sm text-muted">{message}</p>
+      {retry && !isForbidden && !isNotFound && (
+        <Button variant="secondary" size="sm" className="mt-5" onClick={retry}>
+          <Icon name="refresh" size={14} />
+          Try again
         </Button>
-      ) : null}
+      )}
     </div>
   );
 }

@@ -1,14 +1,13 @@
 // G1 — XP ledger repository integration (isolated TEST_DATABASE_URL only).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Prisma, PrismaClient } from "@prisma/client";
-import { getTestDatabaseUrl } from "./helpers/test-db";
+import { Prisma, type PrismaClient } from "../core/repositories/prisma-client";
+import { createTestPrismaClient } from "./helpers/test-db";
 import {
   createXpEvent,
   findByKey,
   sumXpForUser,
 } from "../core/repositories/gamification.repo";
 
-const testUrl = getTestDatabaseUrl();
 
 const RUN = Date.now().toString(36).slice(-6);
 const USER_A = `g1-user-a-${RUN}`;
@@ -18,7 +17,7 @@ const KEY_PREFIX = `g1:${RUN}`;
 let db: PrismaClient;
 
 beforeAll(async () => {
-  db = new PrismaClient({ datasources: { db: { url: testUrl } } });
+  db = createTestPrismaClient();
   await db.$connect();
 
   await db.role.upsert({

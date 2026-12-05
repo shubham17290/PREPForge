@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
 import { getTestDatabaseUrl } from "./helpers/test-db";
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient, type PrismaClient } from "../core/repositories/prisma-client";
 
 // Fail fast before app is imported — must use TEST_DATABASE_URL, never fallback
 const _testUrlEarly = getTestDatabaseUrl();
@@ -49,7 +49,7 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     const mod = await import("../index");
     app = (mod as unknown as { default: import("express").Express }).default;
     // Use direct PrismaClient with test URL to avoid helper's production-equality check after DATABASE_URL override
-    testPrisma = new PrismaClient({ datasources: { db: { url: _testUrlEarly } } } as unknown as ConstructorParameters<typeof PrismaClient>[0]);
+    testPrisma = createPrismaClient(_testUrlEarly);
     await testPrisma.$connect();
 
     // Ensure required lookup rows exist
@@ -150,7 +150,7 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
       data: {
         questionId: testQuestionId,
         version: 1,
-        snapshot: snapshot as unknown as import("@prisma/client").Prisma.InputJsonValue,
+        snapshot: snapshot as unknown as import("../core/repositories/prisma-client").Prisma.InputJsonValue,
         createdById: testUserId,
         reason: "T19 seed",
       },
@@ -164,9 +164,7 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     let prisma: PrismaClient;
     if (testPrisma) prisma = testPrisma;
     else {
-      const { PrismaClient: PC } = await import("@prisma/client");
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      prisma = new (PC as any)({ datasources: { db: { url: _testUrlEarly } } });
+      prisma = createPrismaClient(_testUrlEarly);
     }
     try {
       if (testSessionId) {

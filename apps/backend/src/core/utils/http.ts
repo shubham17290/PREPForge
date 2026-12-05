@@ -29,7 +29,13 @@ export function parseCookies(header: string | undefined): Record<string, string>
     if (idx < 0) continue;
     const key = part.slice(0, idx).trim();
     const value = part.slice(idx + 1).trim();
-    if (key) out[key] = decodeURIComponent(value);
+    if (!key) continue;
+    try {
+      out[key] = decodeURIComponent(value);
+    } catch {
+      // Malformed percent-encoding in a cookie must not crash the request.
+      out[key] = value;
+    }
   }
   return out;
 }
@@ -38,7 +44,7 @@ export function setSessionCookie(res: Response, rawToken: string): void {
   res.cookie(config.session.cookieName, rawToken, {
     httpOnly: true,
     secure: config.isProd,
-    sameSite: "lax",
+    sameSite: config.session.sameSite,
     path: "/",
     expires: new Date(Date.now() + config.session.ttlMs),
   });
@@ -48,7 +54,7 @@ export function clearSessionCookie(res: Response): void {
   res.cookie(config.session.cookieName, "", {
     httpOnly: true,
     secure: config.isProd,
-    sameSite: "lax",
+    sameSite: config.session.sameSite,
     path: "/",
     expires: new Date(0),
   });
@@ -81,9 +87,9 @@ export function paginationMeta(query: PageQuery, total: number): {
 }
 
 export function clientIp(req: Request): string | null {
-  const forwarded = req.header("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim() || null;
-  return req.ip ?? null;
+  // Express only honors X-Forwarded-For when `trust proxy` is configured;
+  // reading the raw header directly let clients spoof their IP when unproxied.
+  return req.ip ?? req.socket.remoteAddress ?? null;
 }
 
 export function assertFound<T>(value: T, code?: string, message?: string): NonNullable<T> {

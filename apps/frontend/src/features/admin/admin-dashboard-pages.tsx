@@ -1,82 +1,134 @@
 "use client";
-// ADM-DASH / ADM-AUDIT — admin overview stats + audit log table.
+// Admin overview, audit log explorer, and user management (roles + status).
 import { useState } from "react";
+import Link from "next/link";
 import { useApi } from "@/hooks/use-api";
+import { useAuth } from "@/hooks/use-auth";
 import { adminService, type AdminUserRow } from "@/services";
 import { ApiError } from "@/lib/api";
-import { Card, CardTitle, StatCard, Badge } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Breadcrumb } from "@/components/layout/navigation";
-import { SkeletonList } from "@/components/ui/states";
+import { Badge, Card, CardTitle, StatCard } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { CONTROL_BASE, Select } from "@/components/ui/field";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { PageHeader } from "@/components/layout/page-header";
+import { Pagination } from "@/components/layout/navigation";
+import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
 import { formatDateTime } from "@/utils/format";
-import { useToast } from "@/components/ui/overlay";
+import type { QuestionReportStatus } from "@/types/api";
+import { Modal, useToast } from "@/components/ui/overlay";
+import { cn } from "@/lib/utils";
+
+const ADMIN_TILES: Array<{ href: string; label: string; desc: string; icon: IconName; adminOnly?: boolean }> = [
+  { href: "/admin/questions", label: "Question studio", desc: "Review & publish versions", icon: "layers" },
+  { href: "/admin/reports", label: "Report queue", desc: "Triage student error reports", icon: "flag" },
+  { href: "/admin/subjects", label: "Subjects", desc: "Manage subject catalog", icon: "subjects", adminOnly: true },
+  { href: "/admin/topics", label: "Topics", desc: "Maintain syllabus taxonomy", icon: "filter", adminOnly: true },
+  { href: "/admin/users", label: "Users", desc: "Roles & account status", icon: "user", adminOnly: true },
+  { href: "/admin/audit", label: "Audit log", desc: "Immutable governance trail", icon: "shield", adminOnly: true },
+];
 
 export function AdminDashboardPage() {
+  const { user } = useAuth();
   const questions = useApi(() => adminService.questions({ page: 1 }), []);
   const published = useApi(() => adminService.questions({ status: "published", page: 1 }), []);
-  const users = useApi(() => adminService.users(1), []);
-  const audit = useApi(() => adminService.audit({ page: 1 }), []);
+  const review = useApi(() => adminService.questions({ status: "in_review", page: 1 }), []);
+  const isAdmin = user?.role === "admin";
+  const users = useApi(() => adminService.users(1), [], { enabled: isAdmin });
+  const audit = useApi(() => adminService.audit({ page: 1 }), [], { enabled: isAdmin });
+  const openReports = useApi(() => adminService.questionReports({ status: "open", page: 1 }), []);
 
-  const loading = questions.loading || published.loading || users.loading || audit.loading;
+  const initialLoading =
+    questions.initialLoading ||
+    published.initialLoading ||
+    openReports.initialLoading ||
+    (isAdmin && audit.initialLoading);
   const totalQuestions = questions.data?.meta?.total ?? 0;
   const publishedTotal = published.data?.meta?.total ?? 0;
-  const totalUsers = users.data?.meta?.total ?? 0;
 
   return (
-    <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
-      <h1 className="text-2xl font-bold">Admin</h1>
-      <p className="mt-1 text-sm text-muted">Platform content and governance.</p>
+    <div className="mx-auto max-w-content space-y-6 px-4 py-6 sm:px-8 sm:py-8">
+      <PageHeader
+        eyebrow="Governance"
+        title="Admin console"
+        description="Platform content lifecycle, taxonomy, access control, and audit trail."
+        badge={<Badge tone="forge" className="capitalize">{user?.role}</Badge>}
+      />
 
-      <nav aria-label="Admin sections" className="mt-4 flex flex-wrap gap-2">
-        {[
-          { href: "/admin/subjects", label: "Subjects" },
-          { href: "/admin/topics", label: "Topics" },
-          { href: "/admin/questions", label: "Questions" },
-          { href: "/admin/users", label: "Users" },
-          { href: "/admin/audit", label: "Audit log" },
-        ].map((item) => (
-          <a key={item.href} href={item.href} className="touch-target rounded-md2 border border-line bg-surface px-4 py-2 text-sm font-medium hover:border-primary">
-            {item.label}
-          </a>
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        {ADMIN_TILES.filter((t) => !t.adminOnly || user?.role === "admin").map((tile) => (
+          <Link key={tile.href} href={tile.href} className="group rounded-lg2">
+            <Card interactive className="h-full p-4">
+              <span className="flex h-9 w-9 items-center justify-center rounded-md2 border border-primary/25 bg-primary-soft text-primary">
+                <Icon name={tile.icon} size={17} />
+              </span>
+              <p className="mt-3 text-sm font-semibold text-ink group-hover:text-primary">{tile.label}</p>
+              <p className="mt-0.5 text-xs text-muted">{tile.desc}</p>
+            </Card>
+          </Link>
         ))}
-      </nav>
+      </div>
 
-      {loading ? (
-        <div className="mt-6"><SkeletonList rows={3} /></div>
+      {initialLoading ? (
+        <SkeletonList rows={3} />
       ) : (
-        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard label="Questions" value={totalQuestions} />
+        <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+          <StatCard label="Questions" icon="layers" value={totalQuestions} sub="All versions" />
           <StatCard
             label="Published"
-            value={totalQuestions > 0 ? `${Math.round((publishedTotal / totalQuestions) * 100)}%` : "—"}
-            sub={`${publishedTotal} of ${totalQuestions}`}
+            icon="check-circle"
+            accent="success"
             emphasis
+            value={totalQuestions > 0 ? `${Math.round((publishedTotal / totalQuestions) * 100)}%` : "—"}
+            sub={`${publishedTotal} live in practice`}
           />
-          <StatCard label="Users" value={totalUsers} />
-          <StatCard label="Recent actions" value={audit.data?.meta?.total ?? 0} sub="audit entries" />
+          <StatCard
+            label="In review"
+            icon="clock"
+            accent="warning"
+            value={review.data?.meta?.total ?? 0}
+            sub="Awaiting reviewer"
+          />
+          <StatCard
+            label="Open reports"
+            icon="flag"
+            accent="iris"
+            value={openReports.data?.meta?.total ?? 0}
+            sub={isAdmin ? `${users.data?.meta?.total ?? 0} registered users` : "Awaiting moderator triage"}
+          />
         </div>
       )}
 
-      <Card className="mt-6">
-        <CardTitle>Latest audit activity</CardTitle>
-        <ul className="divide-y divide-line">
-          {(audit.data?.items ?? []).slice(0, 6).map((entry) => (
-            <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
-              <span>
-                <Badge tone="info">{entry.action}</Badge>{" "}
-                <span className="text-muted">by {entry.actor?.email ?? "system"}</span>
-              </span>
-              <span className="text-xs text-muted">{formatDateTime(entry.created_at)}</span>
-            </li>
-          ))}
-          {(audit.data?.items ?? []).length === 0 && (
-            <li className="py-4 text-center text-sm text-muted">No audit entries yet.</li>
-          )}
-        </ul>
-        <a href="/admin/audit" className="mt-2 inline-block text-sm font-medium text-primary">
-          View full audit log →
-        </a>
+      {isAdmin && (
+      <Card>
+        <CardTitle
+          icon="shield"
+          action={
+            <Link href="/admin/audit" className="text-xs font-semibold text-muted hover:text-primary">
+              View full audit log →
+            </Link>
+          }
+        >
+          Latest audit activity
+        </CardTitle>
+        {(audit.data?.items ?? []).length === 0 ? (
+          <p className="py-4 text-center text-sm text-muted">No audit entries yet.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {(audit.data?.items ?? []).slice(0, 6).map((entry) => (
+              <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                <span className="flex flex-wrap items-center gap-2">
+                  <Badge tone="info">{entry.action}</Badge>
+                  <span className="text-muted">
+                    <span className="font-medium text-ink">{entry.entity_type}</span> by {entry.actor?.email ?? "system"}
+                  </span>
+                </span>
+                <span className="text-xs text-muted">{formatDateTime(entry.created_at)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
+      )}
     </div>
   );
 }
@@ -89,170 +141,62 @@ export function AdminAuditPage() {
     [entityType, page],
   );
 
-  const meta = list.data?.meta;
-  const pageSize = meta?.page_size ?? 0;
-  const total = meta?.total ?? 0;
-  const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) : 1;
-  const canPrev = page > 1;
-  const canNext = page < totalPages;
-
   return (
-    <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
-      <Breadcrumb items={[{ label: "Admin", href: "/admin" }, { label: "Audit log" }]} />
-      <div className="mb-4 mt-3 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Audit log</h1>
-        <select
-          aria-label="Filter by entity type"
-          value={entityType}
-          onChange={(event) => {
-            setEntityType(event.target.value);
-            setPage(1);
-          }}
-          className="touch-target rounded-sm2 border border-line bg-surface px-3 py-2 text-sm"
-        >
-          <option value="">All entities</option>
-          {["questions", "subjects", "topics", "users", "practice_sessions"].map((value) => (
-            <option key={value} value={value}>{value}</option>
-          ))}
-        </select>
-      </div>
+    <div className="mx-auto max-w-content px-4 py-6 sm:px-8 sm:py-8">
+      <PageHeader
+        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Audit log" }]}
+        eyebrow="Governance"
+        title="Audit log"
+        description="Every administrative mutation, recorded with actor, timestamp, and before/after state."
+        badge={list.fetching ? <Badge tone="primary" dot>Updating…</Badge> : undefined}
+        actions={
+          <div className="w-48">
+            <Select
+              aria-label="Filter by entity type"
+              value={entityType}
+              onChange={(event) => {
+                setEntityType(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">All entities</option>
+              {["questions", "subjects", "topics", "users", "practice_sessions"].map((value) => (
+                <option key={value} value={value}>{value}</option>
+              ))}
+            </Select>
+          </div>
+        }
+      />
 
-      <Card className="overflow-x-auto p-0">
-        <table className="w-full min-w-[760px] text-sm">
-          <thead>
-            <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
-              <th scope="col" className="px-4 py-3">When</th>
-              <th scope="col" className="px-4 py-3">Actor</th>
-              <th scope="col" className="px-4 py-3">Action</th>
-              <th scope="col" className="px-4 py-3">Entity</th>
-              <th scope="col" className="px-4 py-3">After</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line font-mono text-xs">
-            {(list.data?.items ?? []).map((entry) => (
-              <tr key={entry.id}>
-                <td className="whitespace-nowrap px-4 py-2.5">{formatDateTime(entry.created_at)}</td>
-                <td className="max-w-[180px] truncate px-4 py-2.5">{entry.actor?.email ?? "—"}</td>
-                <td className="px-4 py-2.5">{entry.action}</td>
-                <td className="px-4 py-2.5">{entry.entity_type}</td>
-                <td className="max-w-[240px] truncate px-4 py-2.5 text-muted">
-                  {entry.after ? JSON.stringify(entry.after) : "—"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {list.loading && <p className="py-6 text-center text-sm text-muted">Loading…</p>}
-        {!list.loading && (list.data?.items ?? []).length === 0 && (
-          <p className="py-8 text-center text-sm text-muted">No audit entries match.</p>
-        )}
-      </Card>
-
-      {!list.loading && list.data?.items && list.data.items.length > 0 && (
-        <nav aria-label="Audit pagination" className="mt-6 flex items-center justify-between">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!canPrev}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            ← Prev
-          </Button>
-          <span className="text-sm text-muted">
-            Page {page} of {totalPages}
-          </span>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!canNext}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Next →
-          </Button>
-        </nav>
-      )}
-    </div>
-  );
-}
-
-export function AdminUsersPage() {
-  const { notify } = useToast();
-  const [page, setPage] = useState(1);
-  const list = useApi(() => adminService.users(page), [page]);
-
-  const meta = list.data?.meta;
-  const pageSize = meta?.page_size ?? 0;
-  const total = meta?.total ?? 0;
-  const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) : 1;
-  const canPrev = page > 1;
-  const canNext = page < totalPages;
-
-  async function toggleStatus(user: AdminUserRow, nextStatus: "active" | "disabled") {
-    try {
-      await adminService.updateUser(user.id, { status: nextStatus });
-      notify(`User ${nextStatus === "disabled" ? "disabled" : "enabled"}`, "success");
-      list.retry();
-    } catch (error) {
-      notify(error instanceof ApiError ? error.message : "Update failed", "error");
-    }
-  }
-
-  return (
-    <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
-      <Breadcrumb items={[{ label: "Admin", href: "/admin" }, { label: "Users" }]} />
-      <h1 className="mb-4 mt-3 text-2xl font-bold">Users</h1>
-
-      {list.loading ? (
+      {list.initialLoading ? (
         <SkeletonList rows={6} />
       ) : list.error ? (
-        <div role="alert" className="rounded-md2 bg-danger-soft p-4 text-danger">{list.error.message}</div>
+        <ErrorState error={list.error} retry={list.retry} />
+      ) : (list.data?.items ?? []).length === 0 ? (
+        <EmptyState icon="shield" message="No audit entries match." />
       ) : (
         <Card className="overflow-x-auto p-0">
-          <table className="w-full min-w-[760px] text-sm">
+          <table className="w-full min-w-[780px] text-sm">
             <thead>
-              <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
-                <th scope="col" className="px-4 py-3">Email</th>
-                <th scope="col" className="px-4 py-3">Name</th>
-                <th scope="col" className="px-4 py-3">Role</th>
-                <th scope="col" className="px-4 py-3">Status</th>
-                <th scope="col" className="px-4 py-3">Joined</th>
-                <th scope="col" className="px-4 py-3 text-right">Actions</th>
+              <tr className="border-b border-line bg-surface-2/50 text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <th scope="col" className="px-4 py-3">When</th>
+                <th scope="col" className="px-4 py-3">Actor</th>
+                <th scope="col" className="px-4 py-3">Action</th>
+                <th scope="col" className="px-4 py-3">Entity</th>
+                <th scope="col" className="px-4 py-3">After</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
-              {(list.data?.items ?? []).map((user) => (
-                <tr key={user.id}>
-                  <td className="px-4 py-3 font-medium">{user.email}</td>
-                  <td className="px-4 py-3">{user.full_name}</td>
+            <tbody className="divide-y divide-line font-mono text-xs">
+              {list.data?.items.map((entry) => (
+                <tr key={entry.id} className="hover:bg-surface-2/35">
+                  <td className="whitespace-nowrap px-4 py-3">{formatDateTime(entry.created_at)}</td>
+                  <td className="max-w-[200px] truncate px-4 py-3">{entry.actor?.email ?? "—"}</td>
                   <td className="px-4 py-3">
-                    <Badge tone={user.role === "admin" ? "info" : user.role === "moderator" ? "warning" : "neutral"}>
-                      {user.role}
-                    </Badge>
+                    <Badge tone="info">{entry.action}</Badge>
                   </td>
-                  <td className="px-4 py-3">
-                    <Badge tone={user.status === "active" ? "success" : "danger"}>
-                      {user.status}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-muted">{formatDateTime(user.created_at)}</td>
-                  <td className="px-4 py-3 text-right">
-                    {user.status === "active" ? (
-                      <button
-                        type="button"
-                        className="touch-target rounded px-2 text-sm font-medium text-danger"
-                        onClick={() => void toggleStatus(user, "disabled")}
-                      >
-                        Disable
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="touch-target rounded px-2 text-sm font-medium text-success"
-                        onClick={() => void toggleStatus(user, "active")}
-                      >
-                        Enable
-                      </button>
-                    )}
+                  <td className="px-4 py-3">{entry.entity_type}</td>
+                  <td className="max-w-[280px] truncate px-4 py-3 text-muted" title={entry.after ? JSON.stringify(entry.after) : undefined}>
+                    {entry.after ? JSON.stringify(entry.after) : "—"}
                   </td>
                 </tr>
               ))}
@@ -260,30 +204,366 @@ export function AdminUsersPage() {
           </table>
         </Card>
       )}
+      <Pagination meta={list.data?.meta} onPage={setPage} />
+    </div>
+  );
+}
 
-      {!list.loading && list.data?.items && list.data.items.length > 0 && (
-        <nav aria-label="Users pagination" className="mt-6 flex items-center justify-between">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!canPrev}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            ← Prev
-          </Button>
-          <span className="text-sm text-muted">
-            Page {page} of {totalPages}
-          </span>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!canNext}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Next →
-          </Button>
-        </nav>
+export function AdminUsersPage() {
+  const { notify } = useToast();
+  const { user: me } = useAuth();
+  const [page, setPage] = useState(1);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const list = useApi(() => adminService.users(page), [page]);
+
+  async function updateUser(
+    user: AdminUserRow,
+    patch: { status?: "active" | "disabled"; role_code?: AdminUserRow["role"] },
+    successMessage: string,
+  ) {
+    setBusyId(user.id);
+    try {
+      await adminService.updateUser(user.id, patch);
+      notify(successMessage, "success");
+      list.retry();
+    } catch (error) {
+      notify(error instanceof ApiError ? error.message : "Update failed", "error");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-content px-4 py-6 sm:px-8 sm:py-8">
+      <PageHeader
+        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Users" }]}
+        eyebrow="Access control"
+        title="Users"
+        description="Assign moderator/admin roles or disable compromised accounts. You cannot modify your own account."
+        badge={list.fetching ? <Badge tone="primary" dot>Updating…</Badge> : undefined}
+      />
+
+      {list.initialLoading ? (
+        <SkeletonList rows={6} />
+      ) : list.error ? (
+        <ErrorState error={list.error} retry={list.retry} />
+      ) : (
+        <Card className="overflow-x-auto p-0">
+          <table className="w-full min-w-[780px] text-sm">
+            <thead>
+              <tr className="border-b border-line bg-surface-2/50 text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <th scope="col" className="px-4 py-3">User</th>
+                <th scope="col" className="px-4 py-3">Role</th>
+                <th scope="col" className="px-4 py-3">Status</th>
+                <th scope="col" className="px-4 py-3">Joined</th>
+                <th scope="col" className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {(list.data?.items ?? []).map((user) => {
+                const isSelf = me?.id === user.id;
+                const busy = busyId === user.id;
+                return (
+                  <tr key={user.id} className="hover:bg-surface-2/35">
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-ink">
+                        {user.full_name}
+                        {isSelf && <span className="ml-2 text-xs font-normal text-primary">(you)</span>}
+                      </p>
+                      <p className="text-xs text-muted">{user.email}</p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <select
+                        aria-label={`Role for ${user.email}`}
+                        value={user.role}
+                        disabled={isSelf || busy}
+                        onChange={(e) =>
+                          void updateUser(
+                            user,
+                            { role_code: e.target.value as AdminUserRow["role"] },
+                            `Role updated to ${e.target.value}`,
+                          )
+                        }
+                        className={cn(
+                          "rounded-sm2 border border-line bg-bg/50 px-2.5 py-1.5 text-xs font-semibold capitalize disabled:opacity-60",
+                          user.role === "admin" ? "text-forge" : user.role === "moderator" ? "text-warning" : "text-ink",
+                        )}
+                      >
+                        <option value="student">student</option>
+                        <option value="moderator">moderator</option>
+                        <option value="admin">admin</option>
+                      </select>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge tone={user.status === "active" ? "success" : "danger"} dot>
+                        {user.status}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted">{formatDateTime(user.created_at)}</td>
+                    <td className="px-4 py-3 text-right">
+                      <Button
+                        size="sm"
+                        variant={user.status === "active" ? "ghost" : "secondary"}
+                        className={user.status === "active" ? "text-danger hover:bg-danger-soft" : "text-success"}
+                        disabled={isSelf}
+                        loading={busy}
+                        onClick={() =>
+                          void updateUser(
+                            user,
+                            { status: user.status === "active" ? "disabled" : "active" },
+                            `User ${user.status === "active" ? "disabled" : "enabled"}`,
+                          )
+                        }
+                      >
+                        {user.status === "active" ? "Disable" : "Enable"}
+                      </Button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </Card>
       )}
+      <Pagination meta={list.data?.meta} onPage={setPage} />
+    </div>
+  );
+}
+
+const REPORT_STATUS_TABS: Array<{ value: QuestionReportStatus | ""; label: string }> = [
+  { value: "open", label: "Open" },
+  { value: "reviewed", label: "Reviewed" },
+  { value: "resolved", label: "Resolved" },
+  { value: "dismissed", label: "Dismissed" },
+  { value: "", label: "All" },
+];
+
+const REASON_LABELS: Record<string, string> = {
+  wrong_answer: "Wrong answer key",
+  ambiguous: "Ambiguous wording",
+  typo: "Typo / grammar",
+  broken_content: "Broken formula / figure",
+  duplicate: "Duplicate question",
+  other: "Other",
+};
+
+export function AdminReportsPage() {
+  const [status, setStatus] = useState<QuestionReportStatus | "">("open");
+  const [page, setPage] = useState(1);
+  const [resolving, setResolving] = useState<{
+    id: string;
+    target: "resolved" | "dismissed" | "reviewed";
+    body: string;
+  } | null>(null);
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+
+  const list = useApi(
+    () => adminService.questionReports({ status: status || undefined, page }),
+    [status, page],
+  );
+
+  async function submitResolution(event: React.FormEvent) {
+    event.preventDefault();
+    if (!resolving) return;
+    if (resolving.target !== "reviewed" && note.trim().length === 0) {
+      toast.notify("Add a short moderator note before closing this report.", "error");
+      return;
+    }
+    setSaving(true);
+    try {
+      await adminService.resolveQuestionReport(resolving.id, {
+        status: resolving.target,
+        ...(note.trim() ? { resolution: note.trim() } : {}),
+      });
+      toast.notify(
+        resolving.target === "reviewed" ? "Marked as reviewed" : `Report ${resolving.target}`,
+        "success",
+      );
+      setResolving(null);
+      setNote("");
+      list.retry();
+    } catch (error) {
+      toast.notify(error instanceof ApiError ? error.message : "Could not update report", "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-content px-4 py-6 sm:px-8 sm:py-8">
+      <PageHeader
+        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Report queue" }]}
+        eyebrow="Quality loop"
+        title="Student question reports"
+        description="Triage student-flagged issues. Resolving a report lets the student flag any new issue on the question."
+        badge={list.fetching ? <Badge tone="primary" dot>Updating…</Badge> : undefined}
+      />
+
+      <div className="mb-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter reports by status">
+        {REPORT_STATUS_TABS.map((tab) => {
+          const active = status === tab.value;
+          return (
+            <button
+              key={tab.value || "all"}
+              type="button"
+              aria-pressed={active}
+              onClick={() => {
+                setStatus(tab.value);
+                setPage(1);
+              }}
+              className={cn(
+                "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
+                active
+                  ? "border-primary/55 bg-primary-soft text-accent-ink"
+                  : "border-line bg-surface/70 text-muted hover:text-ink",
+              )}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {list.initialLoading ? (
+        <SkeletonList rows={4} />
+      ) : list.error ? (
+        <ErrorState error={list.error} retry={list.retry} />
+      ) : (list.data?.items ?? []).length === 0 ? (
+        <EmptyState
+          icon="flag"
+          message={status === "open" ? "No open reports — the queue is clear." : "No reports in this state."}
+        />
+      ) : (
+        <div className="space-y-3.5">
+          {(list.data?.items ?? []).map((report) => {
+            const actionable = report.status === "open" || report.status === "reviewed";
+            return (
+              <Card key={report.id} className="p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={report.status === "open" ? "warning" : report.status === "resolved" ? "success" : "neutral"}>
+                      {report.status}
+                    </Badge>
+                    <Badge tone="danger">{REASON_LABELS[report.reason] ?? report.reason}</Badge>
+                    <span className="text-xs text-muted">
+                      {report.question.subject.name}
+                      {report.question.topic ? ` · ${report.question.topic.name}` : ""} · GATE {report.question.gate_year}
+                    </span>
+                  </div>
+                  <span className="text-xs text-muted">{formatDateTime(report.created_at)}</span>
+                </div>
+
+                <p className="mt-3 text-sm font-medium leading-relaxed text-ink">{report.question.body}</p>
+                {report.detail && (
+                  <p className="mt-2.5 rounded-md2 border border-line bg-bg/50 px-3.5 py-2.5 text-sm text-ink/90">
+                    <span className="font-semibold text-muted">Student note: </span>
+                    {report.detail}
+                  </p>
+                )}
+                {report.resolution && (
+                  <p className="mt-2.5 rounded-md2 border border-success/25 bg-success-soft/50 px-3.5 py-2.5 text-sm text-ink/90">
+                    <span className="font-semibold text-success">Moderator note: </span>
+                    {report.resolution}
+                  </p>
+                )}
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                  <Link
+                    href={`/admin/questions/${report.question.id}/edit`}
+                    className={buttonVariants({ variant: "ghost", size: "sm" })}
+                  >
+                    <Icon name="eye" size={15} />
+                    Inspect question ({report.question.status})
+                  </Link>
+                  {actionable && (
+                    <div className="flex flex-wrap gap-2">
+                      {report.status === "open" && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setResolving({ id: report.id, target: "reviewed", body: report.question.body });
+                            setNote(report.resolution ?? "");
+                          }}
+                        >
+                          Mark reviewed
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-danger hover:bg-danger-soft"
+                        onClick={() => {
+                          setResolving({ id: report.id, target: "dismissed", body: report.question.body });
+                          setNote("");
+                        }}
+                      >
+                        Dismiss
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="border-success/30 text-success hover:bg-success-soft"
+                        onClick={() => {
+                          setResolving({ id: report.id, target: "resolved", body: report.question.body });
+                          setNote("");
+                        }}
+                      >
+                        Resolve
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      <Pagination meta={list.data?.meta} onPage={setPage} />
+
+      <Modal
+        open={Boolean(resolving)}
+        title={
+          resolving?.target === "resolved"
+            ? "Resolve report"
+            : resolving?.target === "dismissed"
+              ? "Dismiss report"
+              : "Mark report reviewed"
+        }
+        description={resolving?.body}
+        onClose={() => setResolving(null)}
+      >
+        <form onSubmit={(e) => void submitResolution(e)} className="flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="font-semibold text-ink">
+              Moderator note {resolving?.target !== "reviewed" && <span className="text-danger">*</span>}
+            </span>
+            <textarea
+              className={cn(CONTROL_BASE, "min-h-[100px] resize-y")}
+              maxLength={1000}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Describe the fix, revision, or why no change is needed."
+              autoFocus
+            />
+          </label>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setResolving(null)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant={resolving?.target === "dismissed" ? "danger" : "primary"}
+              loading={saving}
+            >
+              Confirm
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

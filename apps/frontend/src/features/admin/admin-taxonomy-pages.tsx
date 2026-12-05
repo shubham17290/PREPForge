@@ -7,20 +7,16 @@ import { ApiError } from "@/lib/api";
 import { adminService, type AdminSubject, type AdminTopic } from "@/services";
 import { Card, Badge } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/field";
+import { Input, Select } from "@/components/ui/field";
 import { Modal, useToast } from "@/components/ui/overlay";
-import { Breadcrumb } from "@/components/layout/navigation";
-import type React from "react";
+import { PageHeader } from "@/components/layout/page-header";
+import { Pagination } from "@/components/layout/navigation";
+import { ErrorState, SkeletonList } from "@/components/ui/states";
+import { cn } from "@/lib/utils";
 export function AdminSubjectsPage() {
   const { notify } = useToast();
   const [page, setPage] = useState(1);
   const list = useApi(() => adminService.subjects(page), [page]);
-  const meta = list.data?.meta;
-  const pageSize = meta?.page_size ?? 0;
-  const total = meta?.total ?? 0;
-  const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) : 1;
-  const canPrev = page > 1;
-  const canNext = page < totalPages;
   const [editing, setEditing] = useState<AdminSubject | null>(null);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -50,27 +46,35 @@ export function AdminSubjectsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
-      <Breadcrumb
-        items={[{ label: "Admin", href: "/admin" }, { label: "Subjects" }]}
+    <div className="mx-auto max-w-content px-4 py-6 sm:px-8 sm:py-8">
+      <PageHeader
+        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Subjects" }]}
+        eyebrow="Taxonomy"
+        title="Subjects"
+        description="Create and organize the GATE CS & IT subject catalog."
+        badge={list.fetching ? <Badge tone="primary" dot>Updating…</Badge> : undefined}
+        actions={
+          <Button
+            onClick={() => {
+              setCreating(true);
+              setCode("");
+              setName("");
+            }}
+          >
+            New subject
+          </Button>
+        }
       />
-      <div className="mb-6 mt-3 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Subjects</h1>
-        <Button
-          onClick={() => {
-            setCreating(true);
-            setCode("");
-            setName("");
-          }}
-        >
-          New subject
-        </Button>
-      </div>
 
+      {list.initialLoading ? (
+        <SkeletonList rows={5} />
+      ) : list.error ? (
+        <ErrorState error={list.error} retry={list.retry} />
+      ) : (
       <Card className="overflow-x-auto p-0">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
-            <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
+            <tr className="border-b border-line bg-surface-2/50 text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
               <th scope="col" className="px-4 py-3">
                 Code
               </th>
@@ -87,7 +91,7 @@ export function AdminSubjectsPage() {
           </thead>
           <tbody className="divide-y divide-line">
             {(list.data?.items ?? []).map((subject) => (
-              <tr key={subject.id}>
+              <tr key={subject.id} className="hover:bg-surface-2/35">
                 <td className="px-4 py-3 font-mono">{subject.code}</td>
                 <td className="px-4 py-3 font-medium">{subject.name}</td>
                 <td className="px-4 py-3">
@@ -120,39 +124,13 @@ export function AdminSubjectsPage() {
             ))}
           </tbody>
         </table>
-        {list.loading && (
-          <p className="py-6 text-center text-sm text-muted">Loading…</p>
-        )}
-        {list.error && (
-          <div className="p-4">
-            <ErrorInline error={list.error} retry={list.retry} />
-          </div>
+        {(list.data?.items ?? []).length === 0 && (
+          <p className="py-8 text-center text-sm text-muted">No subjects yet.</p>
         )}
       </Card>
-
-      {!list.loading && list.data?.items && list.data.items.length > 0 && (
-        <nav aria-label="Subjects pagination" className="mt-6 flex items-center justify-between">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!canPrev}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            ← Prev
-          </Button>
-          <span className="text-sm text-muted">
-            Page {page} of {totalPages}
-          </span>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!canNext}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Next →
-          </Button>
-        </nav>
       )}
+
+      <Pagination meta={list.data?.meta} onPage={setPage} />
 
       <Modal
         open={creating}
@@ -264,13 +242,6 @@ export function AdminTopicsPage() {
   const [subjectId, setSubjectId] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const meta = list.data?.meta;
-  const pageSize = meta?.page_size ?? 0;
-  const total = meta?.total ?? 0;
-  const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) : 1;
-  const canPrev = page > 1;
-  const canNext = page < totalPages;
-
   async function run(action: () => Promise<unknown>, successMessage: string) {
     setBusy(true);
     try {
@@ -291,27 +262,35 @@ export function AdminTopicsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
-      <Breadcrumb
-        items={[{ label: "Admin", href: "/admin" }, { label: "Topics" }]}
+    <div className="mx-auto max-w-content px-4 py-6 sm:px-8 sm:py-8">
+      <PageHeader
+        breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Topics" }]}
+        eyebrow="Taxonomy"
+        title="Topics"
+        description="Granular syllabus topics mapped to their parent subject."
+        badge={list.fetching ? <Badge tone="primary" dot>Updating…</Badge> : undefined}
+        actions={
+          <Button
+            onClick={() => {
+              setCreating(true);
+              setName("");
+              setSubjectId("");
+            }}
+          >
+            New topic
+          </Button>
+        }
       />
-      <div className="mb-6 mt-3 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Topics</h1>
-        <Button
-          onClick={() => {
-            setCreating(true);
-            setName("");
-            setSubjectId("");
-          }}
-        >
-          New topic
-        </Button>
-      </div>
 
+      {list.initialLoading ? (
+        <SkeletonList rows={5} />
+      ) : list.error ? (
+        <ErrorState error={list.error} retry={list.retry} />
+      ) : (
       <Card className="overflow-x-auto p-0">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
-            <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
+            <tr className="border-b border-line bg-surface-2/50 text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
               <th scope="col" className="px-4 py-3">
                 Topic
               </th>
@@ -328,7 +307,7 @@ export function AdminTopicsPage() {
           </thead>
           <tbody className="divide-y divide-line">
             {(list.data?.items ?? []).map((topic) => (
-              <tr key={topic.id}>
+              <tr key={topic.id} className="hover:bg-surface-2/35">
                 <td className="px-4 py-3 font-medium">{topic.name}</td>
                 <td className="px-4 py-3 text-muted">{topic.subject.name}</td>
                 <td className="px-4 py-3">
@@ -361,34 +340,13 @@ export function AdminTopicsPage() {
             ))}
           </tbody>
         </table>
-        {list.loading && (
-          <p className="py-6 text-center text-sm text-muted">Loading…</p>
+        {(list.data?.items ?? []).length === 0 && (
+          <p className="py-8 text-center text-sm text-muted">No topics yet.</p>
         )}
       </Card>
-
-      {!list.loading && list.data?.items && list.data.items.length > 0 && (
-        <nav aria-label="Topics pagination" className="mt-6 flex items-center justify-between">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!canPrev}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            ← Prev
-          </Button>
-          <span className="text-sm text-muted">
-            Page {page} of {totalPages}
-          </span>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!canNext}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Next →
-          </Button>
-        </nav>
       )}
+
+      <Pagination meta={list.data?.meta} onPage={setPage} />
 
       <Modal
         open={creating}
@@ -405,12 +363,11 @@ export function AdminTopicsPage() {
             );
           }}
         >
-          <select
+          <Select
             required
+            label="Subject"
             value={subjectId}
             onChange={(event) => setSubjectId(event.target.value)}
-            aria-label="Subject"
-            className="touch-target w-full rounded-sm2 border border-line bg-surface px-3 py-2 text-sm"
           >
             <option value="">Select subject…</option>
             {(subjects.data?.items ?? []).map((subject) => (
@@ -418,7 +375,7 @@ export function AdminTopicsPage() {
                 {subject.name}
               </option>
             ))}
-          </select>
+          </Select>
           <Input
             label="Topic name"
             required
@@ -487,33 +444,6 @@ export function AdminTopicsPage() {
           </Button>
         </div>
       </Modal>
-    </div>
-  );
-}
-
-function ErrorInline({
-  error,
-  retry,
-}: {
-  error: { code: string; message: string };
-  retry: () => void;
-}) {
-  return (
-    <div
-      role="alert"
-      className="flex items-center justify-between gap-2 rounded-md2 bg-danger-soft px-3 py-2 text-sm text-danger"
-    >
-      <span>{error.message}</span>
-      <Link
-        href="#"
-        onClick={(event: React.MouseEvent<HTMLAnchorElement>) => {
-          event.preventDefault();
-          retry();
-        }}
-        className="font-semibold underline"
-      >
-        Retry
-      </Link>
     </div>
   );
 }

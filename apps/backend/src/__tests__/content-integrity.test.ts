@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient, type PrismaClient } from "../core/repositories/prisma-client";
+import { getTestDatabaseUrl } from "./helpers/test-db";
 import { randomBytes, pbkdf2Sync } from "node:crypto";
 import {
   createQuestionValidated,
@@ -8,7 +9,10 @@ import {
   updateQuestionValidated,
 } from "../core/services/content.service";
 
-const prisma = new PrismaClient();
+const _testUrlEarly = getTestDatabaseUrl();
+const _originalDatabaseUrl = process.env.DATABASE_URL;
+process.env.DATABASE_URL = _testUrlEarly;
+let prisma: PrismaClient;
 
 const DEV_USER_ID = "00000000-0000-4000-8000-0000000000aa";
 const DEV_USER_EMAIL = "dev-seed@gate-pyq.local";
@@ -79,12 +83,25 @@ async function cleanup() {
   // PHASE 12F.2-S: audit rows reference users with onDelete: Restrict — remove
   // service-written audit entries for both test actors BEFORE user deletion.
   await prisma.auditLog.deleteMany({ where: { actorId: { in: [DEV_USER_ID, DEV_PUBLISHER_ID] } } });
-  await prisma.attempt.deleteMany({});
-  await prisma.bookmark.deleteMany({});
-  await prisma.practiceSession.deleteMany({});
-  await prisma.questionVersion.deleteMany({});
-  await prisma.questionNumericAnswer.deleteMany({});
-  await prisma.questionOption.deleteMany({});
+  const actorIds = [DEV_USER_ID, DEV_PUBLISHER_ID];
+  await prisma.attempt.deleteMany({ where: { userId: { in: actorIds } } });
+  await prisma.bookmark.deleteMany({ where: { userId: { in: actorIds } } });
+  await prisma.practiceSession.deleteMany({ where: { userId: { in: actorIds } } });
+  const fixtureQuestions = await prisma.question.findMany({
+    where: {
+      OR: [
+        { body: { startsWith: "[TEST] " } },
+        { id: { in: keylessTestQuestionIds } },
+        { gateYear: { gte: 2090 } },
+        { createdById: { in: actorIds } },
+      ],
+    },
+    select: { id: true },
+  });
+  const fixtureQuestionIds = fixtureQuestions.map((q) => q.id);
+  await prisma.questionVersion.deleteMany({ where: { questionId: { in: fixtureQuestionIds } } });
+  await prisma.questionNumericAnswer.deleteMany({ where: { questionId: { in: fixtureQuestionIds } } });
+  await prisma.questionOption.deleteMany({ where: { questionId: { in: fixtureQuestionIds } } });
   // PHASE 12F.2-S: the keyless-policy questions live at gate_year 2026 (below
   // the 2090 fixture line) and may reference sources at exam_year >= 2090, so
   // questions MUST be swept BEFORE sources or the FK RESTRICT blocks the source
@@ -93,7 +110,7 @@ async function cleanup() {
   await prisma.question.deleteMany({
     where: { OR: [{ body: { startsWith: "[TEST] " } }, { id: { in: keylessTestQuestionIds } }] },
   });
-  await prisma.$queryRaw`DELETE FROM "questions" WHERE "gate_year" >= 2090`;
+  await prisma.question.deleteMany({ where: { id: { in: fixtureQuestionIds } } });
   await prisma.$queryRaw`DELETE FROM "question_sources" WHERE "exam_year" >= 2090`;
   await prisma.topic.deleteMany({ where: { subjectId: SUBJECT_ID } });
   await prisma.subject.deleteMany({ where: { id: SUBJECT_ID } });
@@ -105,6 +122,19 @@ async function cleanup() {
   }
 }
 
+beforeAll(async () => {
+  prisma = createPrismaClient(_testUrlEarly);
+}, 120_000);
+
+afterAll(async () => {
+  if (prisma) {
+    await cleanup();
+    await prisma.$disconnect();
+  }
+  if (_originalDatabaseUrl !== undefined) process.env.DATABASE_URL = _originalDatabaseUrl;
+  else delete (process.env as Record<string, string | undefined>).DATABASE_URL;
+}, 120_000);
+
 describe("Question Number and GATE Source Identity", () => {
   beforeAll(async () => {
     await ensureDevUser();
@@ -113,8 +143,7 @@ describe("Question Number and GATE Source Identity", () => {
 
   afterAll(async () => {
     await cleanup();
-    await prisma.$disconnect();
-  });
+  }, 120_000);
 
   it("Question number persists on QuestionSource", async () => {
     const source = await prisma.questionSource.create({
@@ -163,8 +192,7 @@ describe("Duplicate Prevention", () => {
 
   afterAll(async () => {
     await cleanup();
-    await prisma.$disconnect();
-  });
+  }, 120_000);
 
   it("Same GATE source identity is rejected", async () => {
     await prisma.questionSource.create({
@@ -196,8 +224,7 @@ describe("Historical Marks", () => {
 
   afterAll(async () => {
     await cleanup();
-    await prisma.$disconnect();
-  });
+  }, 120_000);
 
   it("Version 1 marks are preserved after Version 2 is published", async () => {
     const question = await prisma.question.create({
@@ -293,7 +320,6 @@ describe("Keyless PYQ Draft Policy (Phase 12F.2-S)", () => {
 
   afterAll(async () => {
     await cleanup();
-    await prisma.$disconnect();
   }, 120_000);
 
   async function expectValidationError(promise: Promise<unknown>, code: string): Promise<void> {
@@ -459,4 +485,40 @@ describe("Keyless PYQ Draft Policy (Phase 12F.2-S)", () => {
     keylessTestQuestionIds.push(keyedImported.id);
     expect(keyedImported.status).toBe("draft");
   }, 120_000);
+  it("H. create_revision on published question → draft; re-publish appends vN+1 and preserves v1 snapshot", async () => {
+    const q = await createQuestionValidated(DEV_USER_ID, {
+      type_code: "mcq",
+      subject_id: SUBJECT_ID,
+      body: "[TEST] Revision v1 body",
+      gate_year: 2026,
+      options: [{ body: "A1", is_correct: true }, { body: "B1", is_correct: false }],
+    });
+    keylessTestQuestionIds.push(q.id);
+    const pub1 = await publishQuestionValidated(DEV_PUBLISHER_ID, q.id);
+    const firstVersion = pub1.version;
+
+    await updateQuestionValidated(
+      DEV_USER_ID,
+      q.id,
+      { body: "[TEST] Revision v2 body", options: [{ body: "A2", is_correct: false }, { body: "B2", is_correct: true }], create_revision: true },
+    );
+    const revised = await prisma.question.findUniqueOrThrow({ where: { id: q.id } });
+    expect(revised.status).toBe("draft");
+    expect(revised.version).toBe(firstVersion);
+
+    const pub2 = await publishQuestionValidated(DEV_PUBLISHER_ID, q.id);
+    expect(pub2.version).toBe(firstVersion + 1);
+    const versions = await prisma.questionVersion.findMany({
+      where: { questionId: q.id },
+      orderBy: { version: "asc" },
+    });
+    expect(versions.map((v) => v.version)).toEqual([firstVersion, firstVersion + 1]);
+    expect((versions[0].snapshot as { body: string }).body).toBe("[TEST] Revision v1 body");
+    expect((versions[1].snapshot as { body: string }).body).toBe("[TEST] Revision v2 body");
+  }, 120_000);
+
+  it("I. importQuestions rejects >500 items before validating items", async () => {
+    const oversized = Array.from({ length: 501 }, () => ({}));
+    await expectValidationError(importQuestions(DEV_USER_ID, oversized), "VALIDATION_OUT_OF_RANGE");
+  });
 });

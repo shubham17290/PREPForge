@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../core/repositories/prisma-client";
 
 vi.mock("../core/repositories/practice.repo", () => ({
   createSession: vi.fn(),
@@ -50,6 +50,13 @@ vi.mock("../core/repositories/student.repo", () => ({
   incorrectAttemptsForUser: vi.fn().mockResolvedValue([]),
 }));
 
+vi.mock("../core/repositories/taxonomy.repo", () => ({
+  findActiveSubject: vi.fn().mockResolvedValue({ id: "subj-1" }),
+  findTopicById: vi.fn().mockResolvedValue({ id: "topic-1", subjectId: "subj-1", name: "Topic 1", isActive: true }),
+  subjectNamesByIds: vi.fn().mockResolvedValue(new Map([["subj-1", { id: "subj-1", code: "cs", name: "CS" }]])),
+  topicInfoMap: vi.fn().mockResolvedValue(new Map([["topic-1", { id: "topic-1", name: "Topic 1", subjectId: "subj-1", subjectName: "CS" }]])),
+}));
+
 import {
   activatePracticeSession,
   createPracticeSession,
@@ -58,6 +65,7 @@ import {
   savePracticeAnswer,
   createSessionRoute,
   recordAttemptRoute,
+  saveDraftAttempt,
   completeSession,
   finalizeExpiredSession,
   getDeadlineForSession,
@@ -89,7 +97,7 @@ import {
   type SessionConfig,
 } from "../core/repositories/practice.repo";
 import { incorrectAttemptsForUser } from "../core/repositories/student.repo";
-import type { QuestionVersion } from "@prisma/client";
+import type { QuestionVersion } from "../core/repositories/prisma-client";
 
 type SessionRow = NonNullable<Awaited<ReturnType<typeof findSessionByIdAndOwner>>>;
 
@@ -482,19 +490,35 @@ describe("Practice service", () => {
     }));
   });
 
-  it("createSessionRoute rejects when not enough published questions match filters", async () => {
+  it("createSessionRoute caps pool at min(available, requested) instead of failing when some match", async () => {
     findPracticeModeMock.mockResolvedValue({ id: "mode-1", code: "topic", name: "Topic" });
     // @ts-expect-error - test mock with partial data
     findEligiblePublishedQuestionsMock.mockResolvedValue([
       { id: "q-1", versions: [{ id: "qv-1", questionId: "q-1", version: 1, snapshot: {}, reason: null, createdById: "user-1", createdAt: new Date() }], questionType: { id: "qt-1", code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false } },
     ] as unknown);
+    createSessionMock.mockResolvedValue(makeSession({ totalQuestions: 1 }));
 
+    const result = await createSessionRoute("user-1", {
+      mode: "topic",
+      filters: { topic_id: "topic-1" },
+      questionCount: 2,
+    });
+
+    expect(result.total_questions).toBe(1);
+    expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({
+      totalQuestions: 1,
+      frozenPoolSnapshot: [{ questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 }],
+    }));
+  });
+
+  it("createSessionRoute rejects when zero published questions match filters", async () => {
+    findPracticeModeMock.mockResolvedValue({ id: "mode-1", code: "topic", name: "Topic" });
+    findEligiblePublishedQuestionsMock.mockResolvedValue([]);
     await expect(createSessionRoute("user-1", {
       mode: "topic",
       filters: { topic_id: "topic-1" },
       questionCount: 2,
     })).rejects.toMatchObject({ code: "NO_MATCHING_QUESTIONS" });
-
     expect(createSessionMock).not.toHaveBeenCalled();
   });
 
@@ -523,7 +547,7 @@ describe("Practice service", () => {
 
     const result = await recordAttemptRoute("session-1", "user-1", {
       question_id: "q-1",
-      answer: { option_id: "A" },
+      answer: { option_id: "opt-1" },
       time_taken_seconds: 30,
     });
 
@@ -535,9 +559,9 @@ describe("Practice service", () => {
     expect(result.payload.attempt_id).toBe("attempt-real-1");
     expect(result.payload.question_id).toBe("q-1");
     expect(result.payload.time_taken_seconds).toBe(30);
-    // Since option A is incorrect (option B is correct), expect incorrect result
+    // opt-1 is incorrect (opt-2 is correct): wrong 1-mark MCQ nets -0.33
     expect(result.payload.is_correct).toBe(false);
-    expect(result.payload.marks).toBe(0);
+    expect(result.payload.marks).toBe(-0.33);
   });
 
   it("recordAttemptRoute rejects question not in frozen pool", async () => {
@@ -589,14 +613,14 @@ describe("Practice service", () => {
 
     const result = await recordAttemptRoute("session-1", "user-1", {
       question_id: "q-1",
-      answer: { option_ids: ["A", "C"] },
+      answer: { option_ids: ["opt-1", "opt-3"] },
       time_taken_seconds: 45,
     });
 
     expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
       questionVersionId: "qv-1",
-      selectedAnswers: ["A", "C"],
-      numericAnswer: undefined,
+      selectedAnswers: ["opt-1", "opt-3"],
+      numericAnswer: null,
     }));
     expect(result.payload.attempt_id).toBe("attempt-real-1");
     expect(result.payload.question_id).toBe("q-1");
@@ -731,11 +755,12 @@ describe("Practice service", () => {
     });
 
     expect(result.payload.is_correct).toBe(false);
-    expect(result.payload.marks).toBe(0);
+    expect(result.payload.marks).toBe(-0.33);
     expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
       isCorrect: false,
-      marks: 0,
+      marks: -0.33,
       negativeMarksApplied: 0.33,
+      isDraft: false,
     }));
   });
 
@@ -754,7 +779,7 @@ describe("Practice service", () => {
 
     expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
       questionVersionId: "qv-1",
-      selectedAnswers: undefined,
+      selectedAnswers: [],
       numericAnswer: 42,
     }));
     expect(result.payload.attempt_id).toBe("attempt-real-1");
@@ -838,7 +863,7 @@ describe("Practice service", () => {
     // First submission
     const result1 = await recordAttemptRoute("session-1", "user-1", {
       question_id: "q-1",
-      answer: { option_id: "A" },
+      answer: { option_id: "opt-1" },
       time_taken_seconds: 30,
     });
     expect(result1.payload.attempt_id).toBe("attempt-real-1");
@@ -847,7 +872,7 @@ describe("Practice service", () => {
     // Second submission for same question - should update, not create duplicate
     const result2 = await recordAttemptRoute("session-1", "user-1", {
       question_id: "q-1",
-      answer: { option_id: "B" },
+      answer: { option_id: "opt-2" },
       time_taken_seconds: 40,
     });
     expect(result2.payload.attempt_id).toBe("attempt-real-1");
@@ -856,8 +881,70 @@ describe("Practice service", () => {
     // Verify the second call had the updated answer - check the mock calls directly
     const secondCall = upsertAnswerMock.mock.calls[1][0];
     expect(secondCall.questionVersionId).toBe("qv-1");
-    expect(secondCall.selectedAnswers).toEqual(["B"]);
+    expect(secondCall.selectedAnswers).toEqual(["opt-2"]);
     expect(secondCall.timeTakenSeconds).toBe(40);
+  });
+
+  it("recordAttemptRoute rejects option IDs that do not belong to the snapshot", async () => {
+    findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
+    getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
+      makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot()),
+    ]);
+    await expect(recordAttemptRoute("session-1", "user-1", {
+      question_id: "q-1",
+      answer: { option_id: "foreign-option-id" },
+      time_taken_seconds: 10,
+    })).rejects.toMatchObject({ code: "VALIDATION_ERROR", details: [expect.objectContaining({ code: "VALIDATION_INVALID_OPTION" })] });
+    expect(upsertAnswerMock).not.toHaveBeenCalled();
+  });
+
+  it("recordAttemptRoute defaults null MCQ negative_marks to marks/3 (3 decimals)", async () => {
+    findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
+    getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
+      makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot({ marks: 2, negativeMarks: null })),
+    ]);
+    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: false, marks: new Prisma.Decimal(-0.667), timeTakenSeconds: 10, answeredAt: new Date(), responseVersion: 1 });
+
+    const result = await recordAttemptRoute("session-1", "user-1", {
+      question_id: "q-1",
+      answer: { option_id: "opt-1" },
+      time_taken_seconds: 10,
+    });
+    expect(result.payload.marks).toBe(-0.667);
+    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
+      marks: -0.667,
+      negativeMarksApplied: 0.667,
+    }));
+  });
+
+  it("saveDraftAttempt persists ungraded draft state without grading or verdict leak", async () => {
+    findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
+    getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
+      makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot()),
+    ]);
+    upsertAnswerMock.mockResolvedValue({
+      id: "attempt-draft-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1,
+      selectedAnswers: { values: ["opt-2"], numericAnswer: null, __answerState: "answered", __markedForReview: true, __draft: true },
+      isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 12, answeredAt: new Date(), responseVersion: 1,
+    });
+
+    const draft = await saveDraftAttempt("session-1", "user-1", {
+      question_id: "q-1",
+      answer: { option_id: "opt-2" },
+      time_taken_seconds: 12,
+      marked_for_review: true,
+    });
+
+    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
+      isDraft: true,
+      isCorrect: false,
+      marks: 0,
+      markedForReview: true,
+    }));
+    expect(draft.isCorrect).toBeNull();
+    expect(draft.marks).toBeNull();
+    expect(draft.markedForReview).toBe(true);
+    expect(draft.selectedAnswers).toEqual(["opt-2"]);
   });
 
   it("recordAttemptRoute rejects non-owner access", async () => {
@@ -990,6 +1077,7 @@ describe("Practice service", () => {
       expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith(
         expect.arrayContaining(["q-mistake-1", "q-mistake-2"]),
         2,
+        expect.any(Number),
       );
       // Never falls back to generic pool for mistake mode
       expect(findEligiblePublishedQuestionsMock).not.toHaveBeenCalled();
@@ -1084,7 +1172,7 @@ describe("Practice service", () => {
 
       const result = await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2 });
 
-      expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith(expect.any(Array), 2);
+      expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith(expect.any(Array), 2, expect.any(Number));
       expect(findPublishedQuestionsByIdsMock.mock.calls[0][1]).toBe(2);
       expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({ totalQuestions: 2 }));
       expect(result.total_questions).toBe(2);
@@ -1141,42 +1229,40 @@ describe("Practice service", () => {
         code: "NO_MATCHING_QUESTIONS",
       });
       expect(createSessionMock).not.toHaveBeenCalled();
-      expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith([], 1);
+      expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith([], 1, expect.any(Number));
     });
 
-    it("6b. Insufficient-mistake case follows existing insufficient-question behavior", async () => {
+    it("6b. Fewer mistakes than requested caps pool at min(available, requested)", async () => {
       findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
-      // Only 1 mistake but request 2
       incorrectAttemptsForUserMock.mockResolvedValue([
         { questionId: "q-only-one", answeredAt: new Date(), topicId: null, subjectId: "s1" },
       ]);
       findPublishedQuestionsByIdsMock.mockResolvedValue(makeMistakeEligible(["q-only-one"]));
+      createSessionMock.mockResolvedValue(makeSession({ totalQuestions: 1 }));
 
-      await expect(createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2 })).rejects.toMatchObject({
-        code: "NO_MATCHING_QUESTIONS",
-      });
-      expect(createSessionMock).not.toHaveBeenCalled();
+      const result = await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2 });
+      expect(result.total_questions).toBe(1);
+      expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({ totalQuestions: 1 }));
     });
 
-    it("6c. Draft/unpublished mistake excluded and triggers insufficient behavior", async () => {
+    it("6c. Draft/unpublished mistakes are excluded; remaining published mistake still starts", async () => {
       findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
-      // User has 2 mistakes, but one is draft (so findPublished returns only 1)
       incorrectAttemptsForUserMock.mockResolvedValue([
         { questionId: "q-published-mistake", answeredAt: new Date(), topicId: null, subjectId: "s1" },
         { questionId: "q-draft-mistake", answeredAt: new Date(), topicId: null, subjectId: "s1" },
       ]);
-      // Simulate repository filtering out draft: only published returned
       findPublishedQuestionsByIdsMock.mockResolvedValue(makeMistakeEligible(["q-published-mistake"]));
+      createSessionMock.mockResolvedValue(makeSession({ totalQuestions: 1 }));
 
-      await expect(createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2 })).rejects.toMatchObject({
-        code: "NO_MATCHING_QUESTIONS",
-      });
-      expect(createSessionMock).not.toHaveBeenCalled();
-      // Verify we queried with both IDs but DB filtered draft out via status=published
+      const result = await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2 });
+      expect(result.total_questions).toBe(1);
       expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith(
         expect.arrayContaining(["q-published-mistake", "q-draft-mistake"]),
         2,
+        expect.any(Number),
       );
+      const frozen = createSessionMock.mock.calls[0][0].frozenPoolSnapshot as Array<{ questionId: string }>;
+      expect(frozen.map((f) => f.questionId)).toEqual(["q-published-mistake"]);
     });
 
     it("6d. Mistake question without valid published QuestionVersion triggers insufficient behavior", async () => {
@@ -1953,8 +2039,8 @@ describe("Practice service", () => {
       listSessionsForUserMock.mockResolvedValue({ rows: rows as unknown as Awaited<ReturnType<typeof listSessionsForUser>>["rows"], total: 2 });
       listAttemptsForSessionsMock.mockResolvedValue([]);
       getQuestionVersionSnapshotsBulkMock.mockResolvedValue([
-        { id: "qv-1", snapshot: { marks: 2 } as unknown as import("@prisma/client").Prisma.JsonValue },
-        { id: "qv-2", snapshot: { marks: 2 } as unknown as import("@prisma/client").Prisma.JsonValue },
+        { id: "qv-1", snapshot: { marks: 2 } as unknown as import("../core/repositories/prisma-client").Prisma.JsonValue },
+        { id: "qv-2", snapshot: { marks: 2 } as unknown as import("../core/repositories/prisma-client").Prisma.JsonValue },
       ]);
       const result = await listPracticeSessions("user-1", { page: 1, pageSize: 20 });
       expect(listSessionsForUserMock).toHaveBeenCalledWith("user-1", expect.objectContaining({ page: 1, pageSize: 20 }));
@@ -2011,7 +2097,7 @@ describe("Practice service", () => {
       listSessionsForUserMock.mockResolvedValue({ rows: [comp] as any, total: 1 });
       listAttemptsForSessionsMock.mockResolvedValue([
         { sessionId: "sess-comp", isCorrect: true, marks: new Prisma.Decimal(2), selectedAnswers: { __negativeMarksApplied: 0 } } as any,
-        { sessionId: "sess-comp", isCorrect: false, marks: new Prisma.Decimal(0), selectedAnswers: { __negativeMarksApplied: 0.33 } } as any,
+        { sessionId: "sess-comp", isCorrect: false, marks: new Prisma.Decimal(-0.33), selectedAnswers: { __negativeMarksApplied: 0.33 } } as any,
       ]);
       getQuestionVersionSnapshotsBulkMock.mockResolvedValue([
         { id: "qv-1", snapshot: { marks: 2 } as any },
@@ -2020,7 +2106,8 @@ describe("Practice service", () => {
       const result = await listPracticeSessions("user-1", { page: 1, pageSize: 20 });
       const item = result.items[0];
       expect(item.score).not.toBeNull();
-      expect(item.score!.total_marks).toBe(2);
+      expect(item.score!.total_marks).toBe(1.67);
+      expect(item.score!.gross_marks).toBe(2);
       expect(item.score!.max_marks).toBe(4);
       expect(item.score!.negative_marks).toBe(0.33);
       expect(item.summary).toEqual({ attempted: 2, correct: 1, incorrect: 1, skipped: 1 });

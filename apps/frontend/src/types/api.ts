@@ -162,6 +162,12 @@ export interface QuestionAnswers {
   readonly numeric_answers: readonly NumericAnswer[];
 }
 
+export interface SafeOption {
+  readonly id: string;
+  readonly body: string;
+  readonly sort_order: number;
+}
+
 export interface PublicQuestion {
   readonly id: string;
   readonly body: string;
@@ -172,9 +178,13 @@ export interface PublicQuestion {
   readonly negative_marks: number | null;
   readonly subject: SubjectRef;
   readonly topic: TopicRef | null;
-  // NOTE: `explanation` and `answers` (incl. is_correct / tolerances) are
-  // privileged — only disclosed to admin/moderator or via the authorized
-  // grading result. They are intentionally absent from the student DTO.
+  /** Safe option text (NO `is_correct` flag ever sent to students). */
+  readonly options?: readonly SafeOption[];
+  /** Optional unit label for NAT questions (never reveals tolerance/value). */
+  readonly unit?: string | null;
+  // NOTE: `explanation` and correct answers/tolerances are privileged — only
+  // disclosed to admin/moderator or via authorized post-session results.
+  readonly explanation?: string | null;
 }
 
 // =============================================================================
@@ -200,7 +210,11 @@ export interface SessionQuestion {
   readonly type_code: QuestionTypeCode;
   readonly gate_year: number;
   readonly marks: number;
+  readonly negative_marks?: number | null;
   readonly difficulty: Difficulty;
+  readonly subject?: { readonly id: string; readonly code: string; readonly name: string };
+  readonly topic?: { readonly id: string; readonly name: string } | null;
+  readonly unit?: string | null;
   readonly options: ReadonlyArray<{
     readonly id: string;
     readonly body: string;
@@ -245,12 +259,20 @@ export interface SessionResultQuestion {
   readonly questionNumber: number;
   readonly sequence: number;
   readonly questionType: string;
+  readonly body?: string;
+  readonly gateYear?: number | null;
+  readonly subjectName?: string | null;
+  readonly topicId?: string | null;
+  readonly topicName?: string | null;
   readonly marks: number;
   readonly difficulty: Difficulty;
   readonly attempted: boolean;
   readonly correct: boolean;
   readonly marksAwarded: number;
   readonly negativeMarksApplied: number;
+  readonly markedForReview?: boolean;
+  readonly explanation?: string | null;
+  readonly timeTakenSeconds?: number;
   readonly studentAnswer: {
     readonly selectedAnswers?: readonly string[];
     readonly numericAnswer?: number | null;
@@ -263,6 +285,7 @@ export interface SessionResultQuestion {
     readonly isCorrect?: boolean;
   }>;
   readonly correctValue?: number;
+  readonly correctRange?: { readonly min: number; readonly max: number } | null;
 }
 
 export interface SessionResult {
@@ -276,6 +299,7 @@ export interface SessionResult {
     readonly total_marks: number;
     readonly max_marks: number;
     readonly negative_marks: number;
+    readonly gross_marks?: number;
   };
   readonly summary: {
     readonly attempted: number;
@@ -285,8 +309,11 @@ export interface SessionResult {
   };
   readonly per_topic: ReadonlyArray<{
     readonly topic_id: string | null;
+    readonly topic_name?: string | null;
+    readonly subject_name?: string | null;
     readonly attempted: number;
     readonly correct: number;
+    readonly incorrect?: number;
   }>;
   readonly mistakes: readonly string[];
   readonly explanations: ReadonlyArray<{
@@ -404,6 +431,8 @@ export interface QuestionPreview {
   readonly body: string;
   readonly difficulty: Difficulty | null;
   readonly gate_year: number | null;
+  readonly type_code?: QuestionTypeCode;
+  readonly marks?: number;
   readonly subject?: SubjectRef;
   readonly topic?: TopicRef | null;
 }
@@ -433,6 +462,8 @@ export interface BookmarkItem {
 export interface MistakeItem {
   readonly question_id: string;
   readonly last_incorrect_at: string;
+  readonly incorrect_count?: number;
+  readonly question?: QuestionPreview;
 }
 
 // =============================================================================
@@ -476,6 +507,7 @@ export interface AdminQuestion {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly subject: {
+    readonly id: string;
     readonly code: string;
     readonly name: string;
   };
@@ -514,4 +546,32 @@ export interface AuditEntry {
   readonly before: unknown;
   readonly after: unknown;
   readonly created_at: string;
+}
+
+export type QuestionReportReason =
+  | "wrong_answer"
+  | "ambiguous"
+  | "typo"
+  | "broken_content"
+  | "duplicate"
+  | "other";
+
+export type QuestionReportStatus = "open" | "reviewed" | "resolved" | "dismissed";
+
+export interface QuestionReportItem {
+  readonly id: string;
+  readonly question_id: string;
+  readonly reason: QuestionReportReason | string;
+  readonly detail: string | null;
+  readonly status: QuestionReportStatus;
+  readonly resolution: string | null;
+  readonly created_at: string;
+  readonly question: {
+    readonly id: string;
+    readonly body: string;
+    readonly status: string;
+    readonly gate_year: number;
+    readonly subject: { readonly id: string; readonly code: string; readonly name: string };
+    readonly topic: { readonly id: string; readonly name: string } | null;
+  };
 }

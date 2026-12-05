@@ -1,7 +1,7 @@
 // G1 — Gamification / XP foundation (grant only; no grading, streaks, missions, levels, HTTP).
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../../core/repositories/prisma-client";
 import { errors } from "../errors";
-import type { XpEvent } from "@prisma/client";
+import type { XpEvent } from "../../core/repositories/prisma-client";
 import * as gamificationRepo from "../repositories/gamification.repo";
 import type { XpDbClient } from "../repositories/gamification.repo";
 import { LEVEL_THRESHOLDS } from "../config/levels";
@@ -62,6 +62,26 @@ export async function grantXp(
     throw errors.validation([
       { field: "idempotencyKey", code: "XP_INVALID_IDEMPOTENCY_KEY", message: "idempotencyKey is required." },
     ]);
+  }
+
+  if (tx) {
+    // Inside $transaction a caught P2002 would still abort Postgres; use
+    // ON CONFLICT DO NOTHING so answer re-submits commit cleanly.
+    const inserted = await gamificationRepo.createXpEventSkipDuplicates(
+      {
+        userId: input.userId,
+        eventType: input.eventType,
+        points: input.points,
+        idempotencyKey: input.idempotencyKey,
+        ...(input.referenceId !== undefined ? { referenceId: input.referenceId } : {}),
+      },
+      tx,
+    );
+    if (!inserted) {
+      return { granted: false, event: null, reason: "DUPLICATE_IDEMPOTENCY_KEY" };
+    }
+    const event = await gamificationRepo.findByKey(input.idempotencyKey, tx);
+    return { granted: true, event };
   }
 
   try {

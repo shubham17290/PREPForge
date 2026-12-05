@@ -2,273 +2,370 @@
 @tailwind components;
 @tailwind utilities;
 
-/* PHASE 5 §5 — design tokens (UI-04: CSS variables) — premium near-black / emerald-teal identity */
-:root {
-  --bg: #050908; /* app background (near-black, cool green cast) */
-  --surface: #0b1110; /* cards, panels */
-  --surface-2: #111a18; /* elevated surfaces, selected panels */
-  --primary: #2dd4bf; /* emerald-teal interactive accent */
-  --primary-strong: #14b8a6;
-  --primary-soft: rgba(45, 212, 191, 0.12);
-  --fill-ink: #04110f; /* label color on saturated fills (primary/danger) */
-  --text: #e6f4f0; /* cool silver main text */
-  --muted: #8fa8a2; /* secondary text */
-  --success: #34d399;
-  --success-soft: rgba(52, 211, 153, 0.12);
-  --warning: #fbbf24;
-  --warning-soft: rgba(251, 191, 36, 0.12);
-  --danger: #f87171;
-  --danger-soft: rgba(248, 113, 113, 0.12);
-  --info: #2dd4bf;
-  --info-soft: rgba(45, 212, 191, 0.12);
-  --border: #1e2b28; /* borders and structural accents */
-  --border-strong: #2f423e;
-  --forge: #d4a853; /* rare warm brand accent (hero CTA / streak) */
-  --forge-soft: rgba(212, 168, 83, 0.12);
+/* ==========================================================================
+   PREPForge — "Obsidian Forge" design system
+   Deep obsidian surfaces, luminous emerald primary, champagne forge gold,
+   and soft iris analytics accents. RGB triplets power Tailwind alpha
+   modifiers (bg-surface/80, border-primary/40, …).
+   ========================================================================== */
 
-  /* PREPForge accent (aliases primary — emerald-teal brand role) */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-rgb: 6 9 15;
+  --bg-elevated-rgb: 10 14 22;
+  --surface-rgb: 14 19 29;
+  --surface-2-rgb: 20 27 40;
+  --surface-3-rgb: 28 37 54;
+
+  --primary-rgb: 45 226 176;
+  --primary-strong-rgb: 24 196 148;
+  --accent-rgb: var(--primary-rgb);
+  --accent-strong-rgb: var(--primary-strong-rgb);
+
+  --iris-rgb: 139 146 255;
+  --forge-rgb: 240 185 90;
+
+  --text-rgb: 237 242 249;
+  --muted-rgb: 148 163 184;
+  --fill-ink-rgb: 3 16 12;
+
+  --success-rgb: 52 211 153;
+  --warning-rgb: 251 191 36;
+  --danger-rgb: 251 113 133;
+  --info-rgb: 139 146 255;
+
+  --border-rgb: 255 255 255;
+  --border-alpha: 0.075;
+  --border-strong-alpha: 0.14;
+
+  /* Direct CSS colors (for arbitrary [color:var(--…)] usage & plain CSS) */
+  --bg: rgb(var(--bg-rgb));
+  --bg-elevated: rgb(var(--bg-elevated-rgb));
+  --surface: rgb(var(--surface-rgb));
+  --surface-2: rgb(var(--surface-2-rgb));
+  --surface-3: rgb(var(--surface-3-rgb));
+  --primary: rgb(var(--primary-rgb));
+  --primary-strong: rgb(var(--primary-strong-rgb));
+  --primary-soft: rgb(var(--primary-rgb) / 0.12);
   --accent: var(--primary);
   --accent-strong: var(--primary-strong);
   --accent-soft: var(--primary-soft);
-  --accent-ink: #99f6e4;
+  --accent-ink: #8ef5d8;
+  --iris: rgb(var(--iris-rgb));
+  --iris-soft: rgb(var(--iris-rgb) / 0.13);
+  --forge: rgb(var(--forge-rgb));
+  --forge-soft: rgb(var(--forge-rgb) / 0.12);
+  --text: rgb(var(--text-rgb));
+  --muted: rgb(var(--muted-rgb));
+  --fill-ink: rgb(var(--fill-ink-rgb));
+  --success: rgb(var(--success-rgb));
+  --success-soft: rgb(var(--success-rgb) / 0.12);
+  --warning: rgb(var(--warning-rgb));
+  --warning-soft: rgb(var(--warning-rgb) / 0.12);
+  --danger: rgb(var(--danger-rgb));
+  --danger-soft: rgb(var(--danger-rgb) / 0.12);
+  --info: rgb(var(--info-rgb));
+  --info-soft: rgb(var(--info-rgb) / 0.13);
+  --border: rgb(var(--border-rgb) / var(--border-alpha));
+  --border-strong: rgb(var(--border-rgb) / var(--border-strong-alpha));
 
-  --radius-sm: 5px;
-  --radius-md: 8px;
-  --radius-lg: 16px;
+  --surface-glass: rgb(var(--surface-rgb) / 0.72);
+  --surface-glass-strong: rgb(var(--surface-rgb) / 0.88);
+  --input-bg: rgb(var(--bg-rgb) / 0.55);
+  --overlay-bg: rgb(2 4 9 / 0.72);
 
-  --shadow-low: 0 1px 2px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
-  --shadow-med: 0 4px 12px rgb(0 0 0 / 0.6);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
 
-  /* PD-2a D5 — glow tokens (static only, no animation) */
+  --shadow-low:
+    0 1px 2px rgb(0 0 0 / 0.35),
+    0 4px 16px -4px rgb(0 0 0 / 0.3);
+  --shadow-med:
+    0 8px 30px -6px rgb(0 0 0 / 0.55),
+    0 2px 8px rgb(0 0 0 / 0.35);
+  --shadow-high: 0 24px 64px -12px rgb(0 0 0 / 0.7);
+
   --glow-primary:
-    0 0 0 2px rgba(45, 212, 191, 0.2), 0 0 18px rgba(45, 212, 191, 0.22);
-  --glow-card: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --gradient-hero: radial-gradient(
-    120% 120% at 50% 0%,
-    rgba(45, 212, 191, 0.14),
-    rgba(45, 212, 191, 0) 62%
-  );
-  /* Flowing emerald wave field — layered soft radial bands on near-black. */
-  --gradient-wave:
-    radial-gradient(
-      70% 95% at 12% 78%,
-      rgba(45, 212, 191, 0.32) 0%,
-      rgba(16, 185, 129, 0.14) 34%,
-      transparent 66%
-    ),
-    radial-gradient(
-      58% 82% at 74% 92%,
-      rgba(94, 234, 212, 0.22) 0%,
-      rgba(20, 184, 166, 0.1) 38%,
-      transparent 70%
-    ),
-    radial-gradient(
-      46% 70% at 48% 42%,
-      rgba(45, 212, 191, 0.1) 0%,
-      transparent 72%
-    ),
-    linear-gradient(180deg, #050908 0%, #07110f 55%, #050908 100%);
+    0 0 0 1px rgb(var(--primary-rgb) / 0.25),
+    0 8px 28px -6px rgb(var(--primary-rgb) / 0.35);
+  --glow-forge:
+    0 0 0 1px rgb(var(--forge-rgb) / 0.3),
+    0 8px 28px -6px rgb(var(--forge-rgb) / 0.35);
+  --glow-card: inset 0 1px 0 rgb(255 255 255 / 0.055);
+  --sheen: linear-gradient(180deg, rgb(255 255 255 / 0.045), transparent 40%);
+
+  --gradient-primary: linear-gradient(180deg, #4aefc2 0%, #22d3a2 100%);
+  --gradient-forge: linear-gradient(180deg, #f7cb7c 0%, #e5a94a 100%);
+  --gradient-danger: linear-gradient(180deg, #fd8a9e 0%, #f4516c 100%);
+  --gradient-hero:
+    radial-gradient(90% 80% at 18% 0%, rgb(var(--primary-rgb) / 0.16), transparent 60%),
+    radial-gradient(70% 70% at 92% 18%, rgb(var(--iris-rgb) / 0.14), transparent 62%),
+    radial-gradient(50% 60% at 60% 100%, rgb(var(--forge-rgb) / 0.07), transparent 70%);
+  --gradient-wave: var(--gradient-hero);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-rgb: 246 248 252;
+  --bg-elevated-rgb: 255 255 255;
+  --surface-rgb: 255 255 255;
+  --surface-2-rgb: 241 244 249;
+  --surface-3-rgb: 231 236 244;
+
+  --primary-rgb: 5 158 117;
+  --primary-strong-rgb: 4 132 98;
+  --iris-rgb: 99 102 241;
+  --forge-rgb: 180 120 22;
+
+  --text-rgb: 15 23 42;
+  --muted-rgb: 90 104 128;
+  --fill-ink-rgb: 255 255 255;
+
+  --success-rgb: 5 150 105;
+  --warning-rgb: 180 122 10;
+  --danger-rgb: 225 29 72;
+  --info-rgb: 99 102 241;
+
+  --border-rgb: 15 23 42;
+  --border-alpha: 0.09;
+  --border-strong-alpha: 0.16;
+
+  --accent-ink: #047857;
+  --primary-soft: rgb(var(--primary-rgb) / 0.1);
+  --success-soft: rgb(var(--success-rgb) / 0.1);
+  --warning-soft: rgb(var(--warning-rgb) / 0.12);
+  --danger-soft: rgb(var(--danger-rgb) / 0.08);
+  --info-soft: rgb(var(--info-rgb) / 0.09);
+  --forge-soft: rgb(var(--forge-rgb) / 0.1);
+  --iris-soft: rgb(var(--iris-rgb) / 0.09);
+
+  --surface-glass: rgb(255 255 255 / 0.82);
+  --surface-glass-strong: rgb(255 255 255 / 0.94);
+  --input-bg: rgb(255 255 255 / 0.9);
+  --overlay-bg: rgb(15 23 42 / 0.4);
+
+  --shadow-low: 0 1px 2px rgb(15 23 42 / 0.05), 0 4px 14px -4px rgb(15 23 42 / 0.07);
+  --shadow-med: 0 10px 32px -8px rgb(15 23 42 / 0.14);
+  --shadow-high: 0 24px 60px -12px rgb(15 23 42 / 0.2);
+  --glow-card: inset 0 1px 0 rgb(255 255 255 / 0.8);
+  --sheen: none;
+  --gradient-primary: linear-gradient(180deg, #10b981 0%, #059669 100%);
+  --gradient-forge: linear-gradient(180deg, #f1b95b 0%, #d99930 100%);
+  --gradient-danger: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%);
+  --gradient-hero:
+    radial-gradient(90% 80% at 18% 0%, rgb(16 185 129 / 0.12), transparent 60%),
+    radial-gradient(70% 70% at 92% 18%, rgb(99 102 241 / 0.1), transparent 62%);
 }
 
 @layer base {
+  * {
+    border-color: var(--border);
+  }
   html {
-    @apply bg-[color:var(--bg)] text-[color:var(--text)];
+    @apply bg-bg text-ink;
     font-family:
-      system-ui,
+      "Inter",
       -apple-system,
+      BlinkMacSystemFont,
       "Segoe UI",
       Roboto,
+      "Helvetica Neue",
+      Arial,
       sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    scroll-behavior: smooth;
   }
   body {
     @apply leading-relaxed antialiased;
-    font-size: 15.5px;
+    font-size: 15px;
+    background-color: var(--bg);
     background-image:
-      radial-gradient(
-        80% 55% at 50% -10%,
-        rgba(45, 212, 191, 0.08) 0%,
-        transparent 60%
-      ),
-      radial-gradient(
-        45% 40% at 100% 100%,
-        rgba(20, 184, 166, 0.05) 0%,
-        transparent 70%
-      );
+      radial-gradient(70% 45% at 12% -8%, rgb(var(--primary-rgb) / 0.07) 0%, transparent 60%),
+      radial-gradient(50% 40% at 96% 4%, rgb(var(--iris-rgb) / 0.06) 0%, transparent 65%);
     background-attachment: fixed;
+    min-height: 100dvh;
   }
-  /* visible focus ring everywhere (Phase 5 §12) */
+  h1, h2, h3, h4 {
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+  }
+  ::selection {
+    background: rgb(var(--primary-rgb) / 0.28);
+    color: var(--text);
+  }
   :focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
-    border-radius: var(--radius-sm);
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--muted-rgb) / 0.22);
+    border-radius: 999px;
+    border: 3px solid var(--bg);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--muted-rgb) / 0.38);
   }
   @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
     *,
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
   }
 }
 
 @layer components {
-  .skeleton {
-    @apply animate-pulse rounded-md bg-surface-2;
+  .glass-panel {
+    background: var(--surface-glass);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    box-shadow: var(--shadow-low), var(--glow-card);
   }
-  /* minimum touch target (Phase 5 §11/§12) */
+  .surface-sheen {
+    background-image: var(--sheen);
+  }
+  .skeleton {
+    @apply animate-pulse rounded-md2;
+    background: linear-gradient(
+      90deg,
+      rgb(var(--surface-2-rgb) / 0.8) 25%,
+      rgb(var(--surface-3-rgb) / 0.9) 50%,
+      rgb(var(--surface-2-rgb) / 0.8) 75%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  }
   .touch-target {
     min-height: 44px;
     min-width: 44px;
   }
-  /* PD-2c pilot — dashboard-only hex lattice (static emerald ≈5%, no animation) */
-  .bg-hex-grid {
+  .text-gradient-brand {
+    background: linear-gradient(100deg, #6ff5cf 0%, #2de2b0 42%, #a5b0ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  [data-theme="light"] .text-gradient-brand {
+    background: linear-gradient(100deg, #059669 0%, #0d9488 45%, #6366f1 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .text-gradient-forge {
+    background: linear-gradient(100deg, #fde2a8, #f0b95a 60%, #e09a35);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .bg-grid-fine {
     background-image:
-      repeating-linear-gradient(
-        30deg,
-        rgba(45, 212, 191, 0.05) 0 1px,
-        transparent 1px 14px
-      ),
-      repeating-linear-gradient(
-        150deg,
-        rgba(45, 212, 191, 0.05) 0 1px,
-        transparent 1px 14px
-      ),
-      repeating-linear-gradient(
-        90deg,
-        rgba(45, 212, 191, 0.05) 0 1px,
-        transparent 1px 14px
-      );
+      linear-gradient(rgb(var(--border-rgb) / 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--border-rgb) / 0.045) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+  .bg-hex-grid,
+  .bg-hex-grid-landing {
+    background-image:
+      radial-gradient(rgb(var(--primary-rgb) / 0.12) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+  .kbd {
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded border border-line bg-surface-2 px-1 font-mono text-[10px] font-medium text-muted;
   }
 }
 
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 @keyframes hero-ambient-drift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(0, -1.5%, 0) scale(1.04);
-  }
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.9; }
+  50% { transform: translate3d(0, -1.5%, 0) scale(1.04); opacity: 1; }
 }
 
 .bg-hero-ambient {
   background-image: var(--gradient-hero);
 }
-
-/* Flowing emerald wave field used by the landing hero and premium surfaces. */
 .bg-wave-hero {
   background-image: var(--gradient-wave);
 }
 
-.bg-hex-grid-landing {
-  background-image:
-    repeating-linear-gradient(
-      30deg,
-      rgba(45, 212, 191, 0.05) 0 1px,
-      transparent 1px 14px
-    ),
-    repeating-linear-gradient(
-      150deg,
-      rgba(45, 212, 191, 0.05) 0 1px,
-      transparent 1px 14px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      rgba(45, 212, 191, 0.05) 0 1px,
-      transparent 1px 14px
-    );
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .bg-hero-ambient {
-    animation: hero-ambient-drift 16s ease-in-out infinite;
+    animation: hero-ambient-drift 18s ease-in-out infinite;
   }
 }
 
-/* ===== PYQ practice micro-interactions (Phase 5) ===== */
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-overlay-in { animation: overlay-in 160ms ease-out both; }
+.animate-pop-in { animation: pop-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-toast-in { animation: toast-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* ===== PYQ practice micro-interactions ===== */
 @keyframes anm5-pulse {
-  0% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.15);
-  }
-  100% {
-    transform: scale(1);
-  }
+  0% { transform: scale(1); }
+  50% { transform: scale(1.14); }
+  100% { transform: scale(1); }
 }
-.anm5-pulse {
-  display: inline-block;
-  animation: anm5-pulse 180ms ease-out;
-}
-.anm5-press:active {
-  transform: scale(0.98);
-  transition: transform 150ms ease;
-}
+.anm5-pulse { display: inline-flex; animation: anm5-pulse 180ms ease-out; }
+.anm5-press:active { transform: scale(0.98); transition: transform 150ms ease; }
 @keyframes anm5-correct {
-  0% {
-    transform: scale(1);
-  }
-  40% {
-    transform: scale(1.015);
-  }
-  100% {
-    transform: scale(1);
-  }
+  0% { transform: scale(1); }
+  40% { transform: scale(1.012); }
+  100% { transform: scale(1); }
 }
-.anm5-correct {
-  animation: anm5-correct 220ms ease-out;
-}
+.anm5-correct { animation: anm5-correct 220ms ease-out; }
 @keyframes anm5-wrong {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  30% {
-    transform: translateX(-3px);
-  }
-  65% {
-    transform: translateX(2px);
-  }
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-3px); }
+  65% { transform: translateX(2px); }
 }
-.anm5-wrong {
-  animation: anm5-wrong 200ms ease-out;
-}
+.anm5-wrong { animation: anm5-wrong 200ms ease-out; }
 @keyframes anm5-qenter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
-.anm5-qenter {
-  animation: anm5-qenter 200ms ease-out;
-}
-.anm5-progress {
-  transition: width 300ms ease-out;
-}
+.anm5-qenter { animation: anm5-qenter 240ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.anm5-progress { transition: width 300ms ease-out; }
+
 @media (prefers-reduced-motion: reduce) {
-  .anm5-pulse {
+  .animate-overlay-in,
+  .animate-pop-in,
+  .animate-toast-in,
+  .anm5-pulse,
+  .anm5-correct,
+  .anm5-wrong,
+  .anm5-qenter,
+  .skeleton {
     animation: none;
   }
-  .anm5-press:active {
-    transform: none;
-    transition: none;
-  }
-  .anm5-correct {
-    animation: none;
-  }
-  .anm5-wrong {
-    animation: none;
-  }
-  .anm5-qenter {
-    animation: none;
-  }
-  .anm5-progress {
-    transition: none;
-  }
+  .anm5-press:active { transform: none; }
+  .anm5-progress { transition: none; }
 }

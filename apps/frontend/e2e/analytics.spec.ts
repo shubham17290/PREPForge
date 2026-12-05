@@ -37,7 +37,7 @@ test.beforeAll(async () => {
   const creator = await prisma.user.create({
     data: {
       email: `t24-ana-creator-${RUN}@test.local`,
-      passwordHash: hashPassword("T24Creator123"),
+      passwordHash: await hashPassword("T24Creator123"),
       fullName: `T24 Creator ${RUN}`,
       roleId: role.id,
       status: "active",
@@ -185,13 +185,13 @@ test("18. Analytics: login → complete 1 session → /analytics all sections re
   await page.goto("/analytics");
   await expect(page.getByRole("heading", { name: "Performance" })).toBeVisible({ timeout: 10000 });
   // 4 stat cards
-  await expect(page.getByText("Overall accuracy")).toBeVisible();
+  await expect(page.getByText("Overall accuracy").first()).toBeVisible();
   await expect(page.getByText("Total attempts")).toBeVisible();
   await expect(page.getByText("Avg time / Q")).toBeVisible();
   await expect(page.getByText("Streak")).toBeVisible();
   // Subject and topic
   await expect(page.getByText("Subject-wise accuracy")).toBeVisible();
-  await expect(page.getByText("Topic-wise accuracy")).toBeVisible();
+  await expect(page.getByText(/Topic-wise accuracy/)).toBeVisible();
   // New T24.3 sections
   await expect(page.getByText("Accuracy by difficulty")).toBeVisible({ timeout: 10000 });
   await expect(page.getByText("Accuracy by question type")).toBeVisible();
@@ -212,7 +212,7 @@ test("19. Analytics empty state: fresh user shows placeholders, no crash", async
   // Trend empty
   await expect(page.getByText("No trend data yet.")).toBeVisible();
   // No crash — page still has stat cards
-  await expect(page.getByText("Overall accuracy")).toBeVisible();
+  await expect(page.getByText("Overall accuracy").first()).toBeVisible();
 });
 
 test("20. NAV: Analytics link visible, click navigates to /analytics", async ({ page }) => {

@@ -39,7 +39,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
 
       - name: Install dependencies
@@ -56,13 +56,13 @@ jobs:
         working-directory: apps/backend
 
       - name: Migrate DATABASE_URL (gate_pyq_ci)
-        run: npx prisma migrate deploy
+        run: node --no-warnings scripts/migrate-wasm.mjs deploy
         working-directory: apps/backend
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/gate_pyq_ci
 
       - name: Migrate TEST_DATABASE_URL (gate_pyq_ci_test)
-        run: npx prisma migrate deploy
+        run: node --no-warnings scripts/migrate-wasm.mjs deploy
         working-directory: apps/backend
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/gate_pyq_ci_test
@@ -83,12 +83,10 @@ jobs:
       - name: Test (gate, serial Vitest)
         run: npm run test --workspace backend
 
-      - name: Typecheck (informational — ~12 pre-existing ingestion/TS errors)
-        continue-on-error: true
+      - name: Typecheck (gate)
         run: npm run typecheck --workspace backend
 
-      - name: Build (informational — fails on same pre-existing TS errors)
-        continue-on-error: true
+      - name: Build (gate)
         run: npm run build --workspace backend
 
   frontend:
@@ -101,7 +99,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
 
       - name: Install dependencies
@@ -116,4 +114,5 @@ jobs:
       - name: Build (gate)
         run: npm run build --workspace frontend
         env:
-          NEXT_PUBLIC_API_BASE_URL: http://localhost:4000/api/v1
+          NEXT_PUBLIC_API_BASE_URL: /api/v1
+          BACKEND_INTERNAL_URL: http://127.0.0.1:4000

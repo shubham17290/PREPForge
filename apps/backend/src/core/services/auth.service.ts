@@ -1,5 +1,5 @@
 // PHASE 8 — Auth domain service (Phase 4 §3.2.1–3.2.5, §5, §6)
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../../core/repositories/prisma-client";
 import { config } from "../config/env";
 import { AppError, errors } from "../errors";
 import { hashPassword, newSessionToken, sha256Hex, verifyPassword } from "../utils/crypto";
@@ -8,10 +8,29 @@ import * as usersRepo from "../repositories/users.repo";
 import * as sessionsRepo from "../repositories/sessions.repo";
 
 // ─── Brute-force protection (Phase 4 §6 login row) ───────────────────────────
+const MAX_LOCKOUT_ENTRIES = 10_000;
 const failCounts = new Map<string, { count: number; windowStart: number }>();
+let lastLockoutSweep = 0;
+
+// Valid-format PBKDF2 parameters evaluated for unknown emails so login timing
+// does not reveal whether an account exists.
+const DUMMY_PASSWORD_HASH = `pbkdf2$${config.password.iterations}$${"0".repeat(32)}$${"0".repeat(128)}`;
+
+function sweepLockouts(now: number): void {
+  if (now - lastLockoutSweep < config.lockout.windowMs) return;
+  for (const [k, entry] of failCounts) {
+    if (now - entry.windowStart > config.lockout.windowMs) failCounts.delete(k);
+  }
+  lastLockoutSweep = now;
+}
 
 function recordFailure(key: string): void {
   const now = Date.now();
+  sweepLockouts(now);
+  if (!failCounts.has(key) && failCounts.size >= MAX_LOCKOUT_ENTRIES) {
+    const oldest = failCounts.keys().next().value;
+    if (oldest !== undefined) failCounts.delete(oldest);
+  }
   const entry = failCounts.get(key);
   if (!entry || now - entry.windowStart > config.lockout.windowMs) {
     failCounts.set(key, { count: 1, windowStart: now });
@@ -72,7 +91,7 @@ export async function register(input: RegisterInput): Promise<{
   try {
     const user = await usersRepo.createUser({
       email: input.email,
-      passwordHash: hashPassword(input.password),
+      passwordHash: await hashPassword(input.password),
       fullName: input.fullName,
       roleId: role.id,
       targetSubjectId: input.targetSubjectId,
@@ -95,7 +114,7 @@ export async function login(input: {
   assertNotLockedOut(key);
 
   const user = await usersRepo.findUserByEmail(input.email);
-  const passwordOk = user ? verifyPassword(input.password, user.passwordHash) : false;
+  const passwordOk = await verifyPassword(input.password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
 
   if (!user || !passwordOk) {
     recordFailure(key);
@@ -169,10 +188,13 @@ export async function confirmPasswordReset(input: { token: string; newPassword: 
     throw invalidToken();
   }
   assertStrongPassword(input.newPassword);
-  // Mark used first: a raced second use (or any failure after this point)
-  // must not leave a live token behind. 0 rows ⇒ consumed concurrently.
-  const marked = await sessionsRepo.markPasswordResetTokenUsed(record.id);
-  if (marked === 0) throw invalidToken();
-  await usersRepo.updateUserPassword(record.userId, hashPassword(input.newPassword));
-  await usersRepo.revokeAllSessions(record.userId);
+  // Hash before opening the transaction (PBKDF2 runs off-thread), then consume
+  // the token, update the password, and revoke all sessions atomically.
+  const passwordHash = await hashPassword(input.newPassword);
+  const consumed = await sessionsRepo.consumePasswordReset({
+    tokenId: record.id,
+    userId: record.userId,
+    passwordHash,
+  });
+  if (!consumed) throw invalidToken();
 }

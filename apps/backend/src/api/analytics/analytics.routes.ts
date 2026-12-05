@@ -3,7 +3,7 @@ import { Router } from "express";
 import { requireAuth } from "../../core/middleware/auth";
 import { config } from "../../core/config/env";
 import * as analyticsService from "../../core/services/analytics.service";
-import { incorrectAttemptsForUser } from "../../core/repositories/student.repo";
+import { incorrectAttemptsForUser, questionPreviewsByIds } from "../../core/repositories/student.repo";
 import { asyncHandler, ok, pageParams, paginationMeta } from "../../core/utils/http";
 import { Validator } from "../../core/validation/schema";
 
@@ -29,10 +29,31 @@ analyticsRouter.get(
     const query = pageParams(req.query["page"], req.query["page_size"]);
 
     const all = await incorrectAttemptsForUser(req.principal?.id as string, filters);
+    const slice = all.slice((query.page - 1) * query.pageSize, query.page * query.pageSize);
+    const previews = await questionPreviewsByIds(slice.map((row) => row.questionId));
     ok(res, 200, {
-      items: all
-        .slice((query.page - 1) * query.pageSize, query.page * query.pageSize)
-        .map((row) => ({ question_id: row.questionId, last_incorrect_at: row.answeredAt.toISOString() })),
+      items: slice.map((row) => {
+        const q = previews.get(row.questionId);
+        return {
+          question_id: row.questionId,
+          last_incorrect_at: row.answeredAt.toISOString(),
+          incorrect_count: row.incorrectCount,
+          ...(q
+            ? {
+                question: {
+                  id: q.id,
+                  body: q.body,
+                  difficulty: q.difficulty,
+                  gate_year: q.gateYear,
+                  type_code: q.type_code,
+                  marks: Number(q.marks),
+                  subject: q.subject,
+                  topic: q.topic,
+                },
+              }
+            : {}),
+        };
+      }),
       meta: paginationMeta(query, all.length),
     });
   }),
@@ -68,9 +89,9 @@ analyticsRouter.get(
   asyncHandler(async (req, res) => {
     const v = new Validator(req.query);
     v.strictKeys(["topic_id", "subject_id", "page", "page_size"]);
-    void commonFilters(v);
+    const filters = commonFilters(v);
     const query = pageParams(req.query["page"], req.query["page_size"]);
-    const result = await analyticsService.performanceTopics(req.principal?.id as string, query.page, query.pageSize);
+    const result = await analyticsService.performanceTopics(req.principal?.id as string, query.page, query.pageSize, filters);
     ok(res, 200, { items: result.items, meta: paginationMeta(query, result.meta.total) });
   }),
 );

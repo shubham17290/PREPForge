@@ -18,6 +18,20 @@ const loginLimiter = rateLimiter({
   keyFn: (req) => `${req.ip ?? "ip"}:${typeof req.body?.email === "string" ? req.body.email.toLowerCase() : "-"}`,
 });
 
+// Per-IP ceiling across distinct emails so one client cannot spray guesses
+// across many accounts (or lock out arbitrary victims' emails).
+const loginIpLimiter = rateLimiter({
+  windowMs: config.rateLimit.windowMs,
+  max: Math.max(config.rateLimit.loginPerMinute * 6, 20),
+  keyFn: (req) => `ip:${req.ip ?? "unknown"}`,
+});
+
+const registerLimiter = rateLimiter({
+  windowMs: config.rateLimit.windowMs,
+  max: config.rateLimit.registerPerMinute,
+  keyFn: (req) => `register:${req.ip ?? "unknown"}`,
+});
+
 const resetLimiter = rateLimiter({ windowMs: 60_000, max: 3 });
 
 // Separate instance from resetLimiter so confirm attempts do not consume the
@@ -26,11 +40,12 @@ const resetConfirmLimiter = rateLimiter({ windowMs: 60_000, max: 3 });
 
 authRouter.post(
   "/register",
+  registerLimiter,
   asyncHandler(async (req, res) => {
     const v = new Validator(req.body);
     v.strictKeys(["email", "password", "full_name", "target_subject_id"]);
     const email = v.string("email", { required: true, max: 254, email: true, lowercase: true });
-    const password = v.string("password", { required: true, min: 8, max: 72 });
+    const password = v.string("password", { required: true, min: 8, max: 72, trim: false });
     const fullName = v.string("full_name", { required: true, min: 2, max: 80 });
     const targetSubjectId = v.uuid("target_subject_id");
     v.finish();
@@ -51,12 +66,13 @@ authRouter.post(
 
 authRouter.post(
   "/login",
+  loginIpLimiter,
   loginLimiter,
   asyncHandler(async (req, res) => {
     const v = new Validator(req.body);
     v.strictKeys(["email", "password"]);
     const email = v.string("email", { required: true, max: 254, lowercase: true });
-    const password = v.string("password", { required: true, max: 72 });
+    const password = v.string("password", { required: true, max: 72, trim: false });
     v.finish();
 
     const result = await authService.login({ email: email as string, password: password as string, ip: clientIp(req) });
@@ -124,7 +140,7 @@ authRouter.post(
     const v = new Validator(req.body);
     v.strictKeys(["token", "new_password"]);
     const token = v.string("token", { required: true, min: 10, max: 128 });
-    const newPassword = v.string("new_password", { required: true, min: 8, max: 72 });
+    const newPassword = v.string("new_password", { required: true, min: 8, max: 72, trim: false });
     v.finish();
     await authService.confirmPasswordReset({ token: token as string, newPassword: newPassword as string });
     ok(res, 200, null);

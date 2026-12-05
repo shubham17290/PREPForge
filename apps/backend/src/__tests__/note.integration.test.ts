@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
 import { getTestDatabaseUrl } from "./helpers/test-db";
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient, type PrismaClient } from "../core/repositories/prisma-client";
 
 const _testUrlEarly = getTestDatabaseUrl();
 const _originalDatabaseUrl = process.env.DATABASE_URL;
@@ -44,7 +44,7 @@ describe("Notes API HTTP integration — CRUD + IDOR + pagination + validation",
   beforeAll(async () => {
     const mod = await import("../index");
     app = (mod as unknown as { default: import("express").Express }).default;
-    testPrisma = new PrismaClient({ datasources: { db: { url: _testUrlEarly } } } as unknown as ConstructorParameters<typeof PrismaClient>[0]);
+    testPrisma = createPrismaClient(_testUrlEarly);
     await testPrisma.$connect();
 
     const qtype = await testPrisma.questionType.upsert({
@@ -139,7 +139,7 @@ describe("Notes API HTTP integration — CRUD + IDOR + pagination + validation",
       data: {
         questionId: testQuestionIdPublished,
         version: 1,
-        snapshot: { body: "snapshot" } as unknown as import("@prisma/client").Prisma.InputJsonValue,
+        snapshot: { body: "snapshot" } as unknown as import("../core/repositories/prisma-client").Prisma.InputJsonValue,
         createdById: testUserIdA,
       },
     });
@@ -147,7 +147,7 @@ describe("Notes API HTTP integration — CRUD + IDOR + pagination + validation",
       data: {
         questionId: testQuestionIdPublished2,
         version: 1,
-        snapshot: { body: "snapshot" } as unknown as import("@prisma/client").Prisma.InputJsonValue,
+        snapshot: { body: "snapshot" } as unknown as import("../core/repositories/prisma-client").Prisma.InputJsonValue,
         createdById: testUserIdA,
       },
     });
@@ -157,9 +157,7 @@ describe("Notes API HTTP integration — CRUD + IDOR + pagination + validation",
     let prisma: PrismaClient;
     if (testPrisma) prisma = testPrisma;
     else {
-      const { PrismaClient: PC } = await import("@prisma/client");
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      prisma = new (PC as any)({ datasources: { db: { url: _testUrlEarly } } });
+      prisma = createPrismaClient(_testUrlEarly);
     }
     try {
       if (testUserIdA) {
@@ -462,5 +460,23 @@ describe("Notes API HTTP integration — CRUD + IDOR + pagination + validation",
     // Verify no admin route exposes notes
     const res = await request(app).get("/api/v1/admin/notes").set("Cookie", authCookieA);
     expect(res.status).toBe(404);
+  });
+  it("GET /notes?question_id= filters by question and validates UUID", async () => {
+    const all = await request(app).get("/api/v1/notes").set("Cookie", authCookieA);
+    expect(all.status).toBe(200);
+    expect(all.body.data.meta.total).toBeGreaterThanOrEqual(2);
+
+    const filtered = await request(app)
+      .get(`/api/v1/notes?question_id=${testQuestionIdPublished2}`)
+      .set("Cookie", authCookieA);
+    expect(filtered.status).toBe(200);
+    expect(filtered.body.data.meta.total).toBe(1);
+    expect(filtered.body.data.items[0].question_id).toBe(testQuestionIdPublished2);
+    expect(filtered.body.data.items[0].body).toBe(`${PREFIX} second note`);
+
+    const bad = await request(app)
+      .get("/api/v1/notes?question_id=not-a-uuid")
+      .set("Cookie", authCookieA);
+    expect(bad.status).toBe(422);
   });
 });

@@ -66,8 +66,9 @@ questionsRouter.get(
 
     const base = items.map(publicQuestionView);
     if (includeAnswer === true) {
+      const details = await Promise.all(items.map((item) => findQuestionById(item.id)));
       for (let index = 0; index < base.length; index += 1) {
-        base[index]["answers"] = await answerViewFor(items[index].id);
+        base[index]["answers"] = answerViewFromDetail(details[index]);
       }
     }
     ok(res, 200, { items: base, meta: paginationMeta(query, total) });
@@ -94,14 +95,13 @@ questionsRouter.get(
     view["status"] = question.status;
     if (privileged) {
       view["explanation"] = question.explanation;
-      view["answers"] = await answerViewFor(question.id);
+      view["answers"] = answerViewFromDetail(question);
     }
     ok(res, 200, view);
   }),
 );
 
-async function answerViewFor(questionId: string): Promise<Record<string, unknown>> {
-  const question = await findQuestionById(questionId);
+function answerViewFromDetail(question: Awaited<ReturnType<typeof findQuestionById>>): Record<string, unknown> {
   return {
     options: question?.options.map((option) => ({ id: option.id, body: option.body, is_correct: option.isCorrect })) ?? [],
     numeric_answers:

@@ -53,14 +53,15 @@ export async function performanceOverview(userId: string) {
   // Streak = consecutive distinct active days ending today or yesterday (MA-STRK).
   const dayKeys = new Set(facts.map((row) => row.answeredAt.toISOString().slice(0, 10)));
   let streakDays = 0;
-  const cursor = new Date();
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const cursor = new Date(`${todayKey}T00:00:00.000Z`);
   for (;;) {
     const key = cursor.toISOString().slice(0, 10);
     if (dayKeys.has(key)) {
       streakDays += 1;
-      cursor.setDate(cursor.getDate() - 1);
-    } else if (streakDays === 0 && key === new Date().toISOString().slice(0, 10)) {
-      cursor.setDate(cursor.getDate() - 1); // allow streak anchored on yesterday
+      cursor.setUTCDate(cursor.getUTCDate() - 1);
+    } else if (streakDays === 0 && key === todayKey) {
+      cursor.setUTCDate(cursor.getUTCDate() - 1); // allow streak anchored on yesterday
     } else {
       break;
     }
@@ -99,8 +100,14 @@ export async function performanceTopics(
   userId: string,
   page: number,
   pageSize: number,
+  filters: { subjectId?: string; topicId?: string } = {},
 ): Promise<{ items: TopicPerformanceItem[]; meta: { page: number; page_size: number; total: number } }> {
-  const facts = await analyticsRepo.attemptFactsForUser(userId);
+  const allFacts = await analyticsRepo.attemptFactsForUser(userId);
+  const facts = allFacts.filter(
+    (row) =>
+      (!filters.subjectId || row.subjectId === filters.subjectId) &&
+      (!filters.topicId || row.topicId === filters.topicId),
+  );
   const stats = new Map<string | null, GroupStats>();
   fold(stats, facts, (row) => row.topicId);
 
@@ -149,9 +156,10 @@ export async function performanceSubjects(
   const stats = new Map<string | null, GroupStats>();
   fold(stats, facts, (row) => row.subjectId);
 
-  const { prisma } = await import("../repositories/prisma");
-  const subjects = await prisma.subject.findMany({ select: { id: true, name: true } });
-  const nameMap = new Map(subjects.map((subject) => [subject.id, subject.name]));
+  const { subjectNamesByIds } = await import("../repositories/taxonomy.repo");
+  const subjectIds = [...stats.keys()].filter((id): id is string => id !== null);
+  const subjects = await subjectNamesByIds(subjectIds);
+  const nameMap = new Map([...subjects.entries()].map(([id, s]) => [id, s.name]));
 
   const all: SubjectPerformanceItem[] = [...stats.entries()].map(([subjectId, entry]) => ({
     subject_id: subjectId as string,

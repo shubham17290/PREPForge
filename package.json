@@ -1,8 +1,8 @@
 {
-  "name": "gate-pyq-platform",
-  "version": "0.1.0",
+  "name": "prepforge",
+  "version": "0.9.0",
   "private": true,
-  "description": "GATE CS & IT PYQ Practice Platform — monorepo (Express backend + Next.js frontend). Foundation only (Phase 6); no application features yet.",
+  "description": "PREPForge — GATE CS & IT PYQ practice platform (Express + Prisma backend, Next.js frontend).",
   "workspaces": [
     "apps/*"
   ],
@@ -13,19 +13,12 @@
     "build": "npm run build --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspace backend",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
     "concurrently": "^8.2.2",
     "prettier": "^3.3.3"
-  },
-  "dependencies": {
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "framer-motion": "^13.4.4",
-    "motion": "^13.4.3",
-    "pdfjs-dist": "^6.3.289",
-    "tailwind-merge": "^3.7.0"
   }
 }

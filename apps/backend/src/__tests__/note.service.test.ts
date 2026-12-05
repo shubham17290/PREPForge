@@ -7,18 +7,10 @@ vi.mock("../core/repositories/note.repo", () => ({
   createNote: vi.fn(),
   updateNoteOwned: vi.fn(),
   deleteNoteOwned: vi.fn(),
-}));
-
-vi.mock("../core/repositories/prisma", () => ({
-  prisma: {
-    question: {
-      findUnique: vi.fn(),
-    },
-  },
+  findQuestionStatusForNote: vi.fn(),
 }));
 
 import * as noteRepo from "../core/repositories/note.repo";
-import { prisma } from "../core/repositories/prisma";
 import * as noteService from "../core/services/note.service";
 
 const listNotesMock = vi.mocked(noteRepo.listNotes);
@@ -27,7 +19,7 @@ const findNoteByUserAndQuestionMock = vi.mocked(noteRepo.findNoteByUserAndQuesti
 const createNoteMock = vi.mocked(noteRepo.createNote);
 const updateNoteOwnedMock = vi.mocked(noteRepo.updateNoteOwned);
 const deleteNoteOwnedMock = vi.mocked(noteRepo.deleteNoteOwned);
-const questionFindUniqueMock = vi.mocked(prisma.question.findUnique);
+const questionFindUniqueMock = vi.mocked(noteRepo.findQuestionStatusForNote);
 
 function makeNote(overrides: Record<string, unknown> = {}) {
   return {
@@ -96,7 +88,7 @@ describe("Note service", () => {
 
     const result = await noteService.listNotes("user-A", 1, 20);
 
-    expect(listNotesMock).toHaveBeenCalledWith("user-A", 1, 20);
+    expect(listNotesMock).toHaveBeenCalledWith("user-A", 1, 20, {});
     expect(result.items).toHaveLength(1);
     expect(result.total).toBe(1);
     expect(listNotesMock).not.toHaveBeenCalledWith("user-B", expect.anything(), expect.anything());
@@ -105,7 +97,7 @@ describe("Note service", () => {
   it("6. listNotes: pagination meta correct", async () => {
     listNotesMock.mockResolvedValue({ items: [], total: 42 } as never);
     const result = await noteService.listNotes("user-1", 2, 20);
-    expect(listNotesMock).toHaveBeenCalledWith("user-1", 2, 20);
+    expect(listNotesMock).toHaveBeenCalledWith("user-1", 2, 20, {});
     expect(result.total).toBe(42);
   });
 

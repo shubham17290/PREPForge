@@ -21,12 +21,11 @@ test.beforeAll(async () => {
   const qtype = await prisma.questionType.upsert({ where: { code: "mcq" }, update: {}, create: { code: "mcq", name: "Multiple Choice", hasOptions: true, hasNumeric: false, supportsMultiple: false } });
   const { hashPassword } = await import("../../backend/src/core/utils/crypto");
   const role = await prisma.role.upsert({ where: { code: "student" }, update: {}, create: { code: "student", name: "Student" } });
-  const creator = await prisma.user.create({ data: { email: `t24_1-creator-${RUN}@test.local`, passwordHash: hashPassword("T24.1Creator123"), fullName: `T24.1 Creator ${RUN}`, roleId: role.id, status: "active" } });
+  const creator = await prisma.user.create({ data: { email: `t24_1-creator-${RUN}@test.local`, passwordHash: await hashPassword("T24.1Creator123"), fullName: `T24.1 Creator ${RUN}`, roleId: role.id, status: "active" } });
   ids.creator = creator.id;
   const subj = await prisma.subject.create({ data: { code: `t24_1_${RUN}`.toLowerCase(), name: `T24.1 ${RUN}`, sortOrder: 999 } });
   const top = await prisma.topic.create({ data: { subjectId: subj.id, name: `Topic T24.1 ${RUN}`, sortOrder: 999 } });
   ids.subject = subj.id; ids.topic = top.id;
-  console.log("T24.1 seeded", JSON.stringify({ subjectId: subj.id, topicId: top.id, RUN }));
   const q = await prisma.question.create({ data: { questionTypeId: qtype.id, subjectId: ids.subject, topicId: ids.topic, body: `${PREFIX} MCQ timed gating`, explanation: `${PREFIX} In-order`, marks: 2, negativeMarks: 0, difficulty: "easy", status: "published", version: 1, gateYear: 2099, createdById: ids.creator, reviewedById: ids.creator } });
   ids.qMcq = q.id;
   const opt1 = await prisma.questionOption.create({ data: { questionId: q.id, body: `${PREFIX} In-order`, isCorrect: true, sortOrder: 0 } });
@@ -118,7 +117,6 @@ async function withSingleQuestionIntercept(page, fn) {
 
 test("Timed session: answer → no Correct badge → complete → Correct visible on result", async ({ page }) => {
   test.setTimeout(90_000);
-  page.on("console", (msg) => console.log("BROWSER console:", msg.text()));
   await withSingleQuestionIntercept(page, async () => {
     await registerAndLogin(page, RUN + "timed1");
     await startSession(page, ids.subject, `Topic T24.1 ${RUN}`, true);
@@ -141,20 +139,14 @@ test("Timed session: answer → no Correct badge → complete → Correct visibl
     // Complete
     await page.getByRole("button", { name: /Finish/ }).click();
     await expect(page.getByRole("heading", { name: "Submit session?" })).toBeVisible();
-    const completePromise = page.waitForResponse(async (r) => {
-      if (r.url().includes("/complete") && r.request().method() === "POST") {
-        const json = await r.json().catch(() => null);
-        console.log("COMPLETE response", JSON.stringify(json));
-        return true;
-      }
-      return false;
-    }, { timeout: 10000 });
+    const completePromise = page.waitForResponse(
+      (r) => r.url().includes("/complete") && r.request().method() === "POST",
+      { timeout: 10000 },
+    );
     await page.getByRole("button", { name: /Submit & view result/ }).click();
     await completePromise;
     await expect(page).toHaveURL(/\/results\//, { timeout: 15000 });
     await page.waitForTimeout(200);
-    const resultBody = await page.textContent("body");
-    console.log("RESULT page body snippet", resultBody?.slice(0, 1000));
     await expect(page.getByText(/correct/i).first()).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(/of 2 max/)).toBeVisible();
   });

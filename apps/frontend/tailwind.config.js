@@ -1,4 +1,6 @@
 /** @type {import('tailwindcss').Config} */
+const rgb = (name) => `rgb(var(${name}) / <alpha-value>)`;
+
 const config = {
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -9,35 +11,68 @@ const config = {
   theme: {
     extend: {
       colors: {
-        // Phase 5 §5.2 semantic tokens (values defined as CSS variables in globals.css)
-        bg: "var(--bg)",
+        bg: {
+          DEFAULT: rgb("--bg-rgb"),
+          elevated: rgb("--bg-elevated-rgb"),
+        },
         surface: {
-          DEFAULT: "var(--surface)",
-          2: "var(--surface-2)",
+          DEFAULT: rgb("--surface-rgb"),
+          2: rgb("--surface-2-rgb"),
+          3: rgb("--surface-3-rgb"),
         },
         primary: {
-          DEFAULT: "var(--primary)",
-          strong: "var(--primary-strong)",
+          DEFAULT: rgb("--primary-rgb"),
+          strong: rgb("--primary-strong-rgb"),
           soft: "var(--primary-soft)",
         },
-        // PREPForge accent (emerald teal — aliases primary)
         accent: {
-          DEFAULT: "var(--accent)",
-          strong: "var(--accent-strong)",
+          DEFAULT: rgb("--accent-rgb"),
+          strong: rgb("--accent-strong-rgb"),
           soft: "var(--accent-soft)",
           ink: "var(--accent-ink)",
         },
-        // Rare warm brand accent (hero CTA / streak highlights only)
-        forge: { DEFAULT: "var(--forge)", soft: "var(--forge-soft)" },
-        // Label color on saturated fills (primary/danger buttons, toasts)
-        "fill-ink": "var(--fill-ink)",
-        ink: "var(--text)",
-        muted: "var(--muted)",
-        success: { DEFAULT: "var(--success)", soft: "var(--success-soft)" },
-        warning: { DEFAULT: "var(--warning)", soft: "var(--warning-soft)" },
-        danger: { DEFAULT: "var(--danger)", soft: "var(--danger-soft)" },
-        info: { DEFAULT: "var(--info)", soft: "var(--info-soft)" },
-        line: "var(--border)",
+        iris: {
+          DEFAULT: rgb("--iris-rgb"),
+          soft: "var(--iris-soft)",
+        },
+        forge: {
+          DEFAULT: rgb("--forge-rgb"),
+          soft: "var(--forge-soft)",
+        },
+        "fill-ink": rgb("--fill-ink-rgb"),
+        ink: rgb("--text-rgb"),
+        muted: {
+          DEFAULT: rgb("--muted-rgb"),
+          foreground: rgb("--muted-rgb"),
+        },
+        success: { DEFAULT: rgb("--success-rgb"), soft: "var(--success-soft)" },
+        warning: { DEFAULT: rgb("--warning-rgb"), soft: "var(--warning-soft)" },
+        danger: { DEFAULT: rgb("--danger-rgb"), soft: "var(--danger-soft)" },
+        info: { DEFAULT: rgb("--info-rgb"), soft: "var(--info-soft)" },
+        line: {
+          DEFAULT: "var(--border)",
+          strong: "var(--border-strong)",
+        },
+      },
+      fontFamily: {
+        sans: [
+          "Inter",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          "Segoe UI",
+          "Roboto",
+          "Helvetica Neue",
+          "Arial",
+          "sans-serif",
+        ],
+        mono: [
+          "JetBrains Mono",
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "Consolas",
+          "monospace",
+        ],
       },
       borderRadius: {
         sm2: "var(--radius-sm)",
@@ -45,13 +80,17 @@ const config = {
         lg2: "var(--radius-lg)",
       },
       boxShadow: {
-        // panel elevation + PD-2a D5 inset sheen (--glow-card) folded in
         low: "var(--shadow-low), var(--glow-card)",
         med: "var(--shadow-med), var(--glow-card)",
+        high: "var(--shadow-high), var(--glow-card)",
         glow: "var(--glow-primary)",
+        "glow-forge": "var(--glow-forge)",
       },
       maxWidth: {
-        content: "72rem",
+        content: "76rem",
+      },
+      transitionTimingFunction: {
+        spring: "cubic-bezier(0.16, 1, 0.3, 1)",
       },
     },
   },
