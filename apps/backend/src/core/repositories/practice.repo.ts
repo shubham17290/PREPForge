@@ -157,7 +157,10 @@ export function findEligiblePublishedQuestions(filters: {
   year?: number;
   difficulty?: string;
   question_types?: string[];
-  limit: number;
+  /** When omitted, the full eligible set is returned (no `take`) — the
+   * caller is responsible for selecting from it (e.g. a seeded shuffle
+   * at session creation, Backlog Item 6). */
+  limit?: number;
 }) {
   return prisma.question.findMany({
     where: {
@@ -179,11 +182,11 @@ export function findEligiblePublishedQuestions(filters: {
       questionType: true,
     },
     orderBy: { id: "asc" },
-    take: filters.limit,
+    ...(filters.limit !== undefined ? { take: filters.limit } : {}),
   });
 }
 
-export function findPublishedQuestionsByIds(questionIds: string[], limit: number) {
+export function findPublishedQuestionsByIds(questionIds: string[], limit?: number) {
   if (questionIds.length === 0) return Promise.resolve([] as Awaited<ReturnType<typeof findEligiblePublishedQuestions>>);
   return prisma.question.findMany({
     where: {
@@ -199,7 +202,7 @@ export function findPublishedQuestionsByIds(questionIds: string[], limit: number
       questionType: true,
     },
     orderBy: { id: "asc" },
-    take: limit,
+    ...(limit !== undefined ? { take: limit } : {}),
   });
 }
 

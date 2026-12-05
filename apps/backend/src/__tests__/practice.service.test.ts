@@ -263,6 +263,9 @@ const ANSWER_INPUT = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Restore any Math.random spy a previous test pinned (see pinRandom below);
+  // module mocks (vi.mock factories) are unaffected — they are not spies.
+  vi.restoreAllMocks();
   findPracticeModeMock.mockResolvedValue({ id: "mode-1", code: "topic", name: "Topic" });
   findPublishedQuestionVersionMock.mockResolvedValue(makeQuestionVersion());
   getQuestionVersionsByIdsMock.mockResolvedValue([]);
@@ -276,6 +279,15 @@ beforeEach(() => {
   listAttemptsForSessionsMock.mockResolvedValue([]);
   getQuestionVersionSnapshotsBulkMock.mockResolvedValue([]);
 });
+
+/**
+ * Item 6: pool selection is a seeded shuffle driven by Math.random() inside
+ * createSessionRoute. Pin it so a test's frozen pool is deterministic
+ * (value 0.5 → seed 500000). The next test's beforeEach restores Math.random.
+ */
+function pinRandom(value: number): void {
+  vi.spyOn(Math, "random").mockReturnValue(value);
+}
 
 describe("Practice service", () => {
   it("creates a session through the repository with in_progress status", async () => {
@@ -421,6 +433,9 @@ describe("Practice service", () => {
   });
 
   it("createSessionRoute builds frozen pool from eligible published questions and returns public snake_case DTO", async () => {
+    // Item 6: pin the seed so the shuffled pool is deterministic
+    // (Math.random 0.5 → seed 500000; the two-item shuffle is identity).
+    pinRandom(0.5);
     findPracticeModeMock.mockResolvedValue({ id: "mode-1", code: "topic", name: "Topic" });
     // @ts-expect-error - test mock with partial data
     findEligiblePublishedQuestionsMock.mockResolvedValue([
@@ -459,10 +474,12 @@ describe("Practice service", () => {
       questionCount: 2,
     });
 
+    // Item 6: the repo is asked for the FULL eligible set — no DB-side limit;
+    // selection (seeded shuffle + slice) happens in the service.
     expect(findEligiblePublishedQuestionsMock).toHaveBeenCalledWith(expect.objectContaining({
       topic_id: "topic-1",
-      limit: 2,
     }));
+    expect(findEligiblePublishedQuestionsMock.mock.calls[0][0]).not.toHaveProperty("limit");
     // Public DTO is snake_case, no internals
     expect(result.id).toBe("session-new");
     expect(result.mode).toBe("topic");
@@ -479,6 +496,8 @@ describe("Practice service", () => {
         { questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 },
         { questionId: "q-2", questionVersionId: "qv-2", questionNumber: 2, sequence: 2 },
       ],
+      // Item 6: the seed that produced this pool is stored in selectionMetadata.
+      selectionMetadata: expect.objectContaining({ shuffleSeed: 500000 }),
     }));
   });
 
@@ -951,6 +970,9 @@ describe("Practice service", () => {
     }
 
     it("1. User with mistakes receives only their mistake questions (owner-scoped, frozen, deterministic)", async () => {
+      // Item 6: pin the seed (Math.random 0.5 → 500000); the two-item
+      // shuffle is identity, so the frozen pool stays [q-mistake-1, q-mistake-2].
+      pinRandom(0.5);
       findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
       incorrectAttemptsForUserMock.mockResolvedValue([
         { questionId: "q-mistake-1", answeredAt: new Date("2026-01-02"), topicId: "t1", subjectId: "s1" },
@@ -986,14 +1008,14 @@ describe("Practice service", () => {
       const result = await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2 });
 
       expect(incorrectAttemptsForUserMock).toHaveBeenCalledWith("user-1", {});
-      // Must use ONLY mistake IDs — deterministic orderBy id asc via repository
+      // Must use ONLY mistake IDs — no DB-side limit (Item 6: the service
+      // fetches the full mistake list, then seeded-shuffles and slices).
       expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith(
         expect.arrayContaining(["q-mistake-1", "q-mistake-2"]),
-        2,
       );
       // Never falls back to generic pool for mistake mode
       expect(findEligiblePublishedQuestionsMock).not.toHaveBeenCalled();
-      // Frozen pool contains exactly those mistakes in deterministic order
+      // Frozen pool contains exactly those mistakes in seeded-shuffle order
       expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({
         userId: "user-1",
         modeId: "mode-mistake",
@@ -1064,6 +1086,9 @@ describe("Practice service", () => {
     });
 
     it("4. question_count is respected (deterministic slicing)", async () => {
+      // Item 6: pin the seed (Math.random 0.5 → 500000); the two-item
+      // shuffle is identity, so the frozen pool stays [q-m1, q-m2].
+      pinRandom(0.5);
       findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
       // User has 5 distinct mistakes
       incorrectAttemptsForUserMock.mockResolvedValue([
@@ -1073,7 +1098,8 @@ describe("Practice service", () => {
         { questionId: "q-m4", answeredAt: new Date("2026-01-02"), topicId: null, subjectId: "s1" },
         { questionId: "q-m5", answeredAt: new Date("2026-01-01"), topicId: null, subjectId: "s1" },
       ]);
-      // Repository deterministic orderBy id asc then take 2 => q-m1, q-m2 (lexicographically)
+      // The mock stands in for the full mistake list (the repo returns the
+      // two published rows); the service seeded-shuffles and slices to 2.
       findPublishedQuestionsByIdsMock.mockResolvedValue(makeMistakeEligible(["q-m1", "q-m2"]));
       createSessionMock.mockResolvedValue(makeSession({
         id: "session-mistake-limited",
@@ -1084,17 +1110,23 @@ describe("Practice service", () => {
 
       const result = await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2 });
 
-      expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith(expect.any(Array), 2);
-      expect(findPublishedQuestionsByIdsMock.mock.calls[0][1]).toBe(2);
+      // Item 6: no DB-side limit — the service fetches the full mistake list
+      // and slices after the seeded shuffle.
+      expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith(expect.any(Array));
+      expect(findPublishedQuestionsByIdsMock.mock.calls[0]).toHaveLength(1);
       expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({ totalQuestions: 2 }));
       expect(result.total_questions).toBe(2);
       const frozen = createSessionMock.mock.calls[0][0].frozenPoolSnapshot as Array<{ questionId: string }>;
       expect(frozen.length).toBe(2);
-      // Deterministic: repository already sorts by id asc
+      // Seeded shuffle with the pinned seed (500000) keeps q-m1 before q-m2
+      // for this two-item pool.
       expect(frozen[0].questionId < frozen[1].questionId).toBe(true);
     });
 
     it("5. Selected pool is frozen (frozenPoolSnapshot + selectionMetadata preserved, never regenerated)", async () => {
+      // Item 6: pin the seed (Math.random 0.5 → 500000); the two-item
+      // shuffle is identity, so the frozen pool stays in mock order.
+      pinRandom(0.5);
       findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
       incorrectAttemptsForUserMock.mockResolvedValue([
         { questionId: "q-mistake-1", answeredAt: new Date(), topicId: null, subjectId: "s1" },
@@ -1141,7 +1173,7 @@ describe("Practice service", () => {
         code: "NO_MATCHING_QUESTIONS",
       });
       expect(createSessionMock).not.toHaveBeenCalled();
-      expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith([], 1);
+      expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith([]);
     });
 
     it("6b. Insufficient-mistake case follows existing insufficient-question behavior", async () => {
@@ -1173,9 +1205,9 @@ describe("Practice service", () => {
       });
       expect(createSessionMock).not.toHaveBeenCalled();
       // Verify we queried with both IDs but DB filtered draft out via status=published
+      // (Item 6: no DB-side limit — the service fetches the full mistake list).
       expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith(
         expect.arrayContaining(["q-published-mistake", "q-draft-mistake"]),
-        2,
       );
     });
 
@@ -1193,6 +1225,120 @@ describe("Practice service", () => {
         code: "NO_MATCHING_QUESTIONS",
       });
       expect(createSessionMock).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── Item 6 — Seeded pool shuffle (H4) ────────────────────────────────────
+  // The pool is shuffled with the stored shuffleSeed at creation time
+  // (seededShuffle, mulberry32 Fisher-Yates) and then frozen for the session.
+  // Pinned orders below were computed from src/core/utils/random.ts:
+  //   Math.random 0.5 → seed 500000: [q-1..q-5] → [q-5, q-1, q-4, q-2, q-3]
+  //   Math.random 0.75 → seed 750000: [q-1..q-5] → [q-5, q-3, q-4, q-2, q-1]
+  describe("Item 6 — seeded pool shuffle", () => {
+    function makeEligible(ids: string[]) {
+      return ids.map((id) => ({
+        id,
+        versions: [{ id: `qv-${id}`, questionId: id, version: 1, snapshot: {}, reason: null, createdById: "user-1", createdAt: new Date() }],
+        questionType: { id: "qt-1", code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false },
+      })) as unknown as Awaited<ReturnType<typeof findEligiblePublishedQuestions>>;
+    }
+
+    function createdPool(callIndex: number): { ids: string[]; seed: number } {
+      const call = createSessionMock.mock.calls[callIndex][0] as unknown as {
+        frozenPoolSnapshot: Array<{ questionId: string }>;
+        selectionMetadata: { shuffleSeed: number };
+      };
+      return { ids: call.frozenPoolSnapshot.map((f) => f.questionId), seed: call.selectionMetadata.shuffleSeed };
+    }
+
+    async function createTopicSession(questionCount: number) {
+      findPracticeModeMock.mockResolvedValue({ id: "mode-1", code: "topic", name: "Topic" });
+      createSessionMock.mockResolvedValue(makeSession());
+      await createSessionRoute("user-1", {
+        mode: "topic",
+        filters: { topic_id: "topic-1" },
+        questionCount,
+      });
+    }
+
+    it("same eligible set + same seed → identical frozen pool", async () => {
+      pinRandom(0.5);
+      findEligiblePublishedQuestionsMock.mockResolvedValue(makeEligible(["q-1", "q-2", "q-3", "q-4", "q-5"]));
+      await createTopicSession(2);
+      await createTopicSession(2);
+
+      expect(createdPool(0)).toEqual({ ids: ["q-5", "q-1"], seed: 500000 });
+      expect(createdPool(1)).toEqual({ ids: ["q-5", "q-1"], seed: 500000 });
+    });
+
+    it("different seeds → different pool order and different set", async () => {
+      findEligiblePublishedQuestionsMock.mockResolvedValue(makeEligible(["q-1", "q-2", "q-3", "q-4", "q-5"]));
+      pinRandom(0.5);
+      await createTopicSession(2);
+      pinRandom(0.75);
+      await createTopicSession(2);
+
+      expect(createdPool(0)).toEqual({ ids: ["q-5", "q-1"], seed: 500000 });
+      expect(createdPool(1)).toEqual({ ids: ["q-5", "q-3"], seed: 750000 });
+      expect(new Set(createdPool(0).ids)).not.toEqual(new Set(createdPool(1).ids));
+    });
+
+    it("pool can include questions beyond the lowest IDs (id-asc take-2 could never select q-5)", async () => {
+      pinRandom(0.5);
+      findEligiblePublishedQuestionsMock.mockResolvedValue(makeEligible(["q-1", "q-2", "q-3", "q-4", "q-5"]));
+      await createTopicSession(2);
+
+      expect(createdPool(0).ids).toContain("q-5");
+      expect(createdPool(0).ids).not.toContain("q-2");
+    });
+
+    it("version-less rows are filtered before slicing, not after", async () => {
+      pinRandom(0.5);
+      const rows = makeEligible(["q-1", "q-2", "q-3"]) as unknown as Array<{ versions: unknown[] }>;
+      rows[2].versions = [];
+      findEligiblePublishedQuestionsMock.mockResolvedValue(rows as unknown as Awaited<ReturnType<typeof findEligiblePublishedQuestions>>);
+
+      // Only 2 valid rows, but 3 requested → still insufficient
+      await expect(createSessionRoute("user-1", {
+        mode: "topic",
+        filters: { topic_id: "topic-1" },
+        questionCount: 3,
+      })).rejects.toMatchObject({ code: "NO_MATCHING_QUESTIONS" });
+      expect(createSessionMock).not.toHaveBeenCalled();
+
+      // 2 requested → succeeds with exactly the 2 valid rows
+      await createTopicSession(2);
+      expect(createdPool(0).ids).toEqual(["q-1", "q-2"]);
+    });
+
+    it("NO_MATCHING_QUESTIONS when the full eligible set is short", async () => {
+      pinRandom(0.5);
+      findEligiblePublishedQuestionsMock.mockResolvedValue(makeEligible(["q-1", "q-2", "q-3"]));
+
+      await expect(createSessionRoute("user-1", {
+        mode: "topic",
+        filters: { topic_id: "topic-1" },
+        questionCount: 5,
+      })).rejects.toMatchObject({ code: "NO_MATCHING_QUESTIONS" });
+      expect(createSessionMock).not.toHaveBeenCalled();
+    });
+
+    it("mistake mode shuffles with the stored seed too", async () => {
+      pinRandom(0.5);
+      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      incorrectAttemptsForUserMock.mockResolvedValue([
+        { questionId: "q-m1", answeredAt: new Date("2026-01-05"), topicId: null, subjectId: "s1" },
+        { questionId: "q-m2", answeredAt: new Date("2026-01-04"), topicId: null, subjectId: "s1" },
+        { questionId: "q-m3", answeredAt: new Date("2026-01-03"), topicId: null, subjectId: "s1" },
+        { questionId: "q-m4", answeredAt: new Date("2026-01-02"), topicId: null, subjectId: "s1" },
+        { questionId: "q-m5", answeredAt: new Date("2026-01-01"), topicId: null, subjectId: "s1" },
+      ]);
+      findPublishedQuestionsByIdsMock.mockResolvedValue(makeEligible(["q-m1", "q-m2", "q-m3", "q-m4", "q-m5"]) as unknown as Awaited<ReturnType<typeof findPublishedQuestionsByIds>>);
+      createSessionMock.mockResolvedValue(makeSession());
+
+      await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2 });
+
+      expect(createdPool(0)).toEqual({ ids: ["q-m5", "q-m1"], seed: 500000 });
     });
   });
 

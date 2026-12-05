@@ -27,6 +27,7 @@ import { incorrectAttemptsForUser } from "../repositories/student.repo";
 import type { PracticeSession, Prisma } from "@prisma/client";
 import { getCorrectOptionIds, getNumericAnswers, gradePracticeAnswer } from "../grading/grading.service";
 import { grantXp, computeAttemptXp } from "./gamification.service";
+import { seededShuffle } from "../utils/random";
 
 
 const STATUS = {
@@ -268,35 +269,50 @@ export async function createSessionRoute(userId: string, input: RouteCreateSessi
 
   const questionCount = input.questionCount ?? 20;
 
+  // The shuffle seed is generated FIRST: it drives pool selection below
+  // and is stored in selectionMetadata, so a session's pool is
+  // reproducible from its frozen pool + seed (Backlog Item 6, H4).
+  const shuffleSeed = Math.floor(Math.random() * 1_000_000);
+
   let eligibleQuestions: Awaited<ReturnType<typeof findEligiblePublishedQuestions>>;
   if (input.mode === "mistake") {
     // Use existing owner-scoped mistake logic — only that user's incorrect attempts
     const mistakeRows = await incorrectAttemptsForUser(userId, {});
     const uniqueMistakeIds = [...new Set(mistakeRows.map((row) => row.questionId))];
-    // Deterministic selection via existing ordering (orderBy id asc) and limit
-    // Resolve only published questions with valid published QuestionVersions
-    eligibleQuestions = await findPublishedQuestionsByIds(uniqueMistakeIds, questionCount);
-    if (eligibleQuestions.length < questionCount) {
-      throw errors.noMatchingQuestions();
-    }
+    // Fetch the full mistake set (no limit): selection is a seeded
+    // shuffle below, not the lowest IDs.
+    eligibleQuestions = await findPublishedQuestionsByIds(uniqueMistakeIds);
   } else {
-    // Select eligible published questions based on filters
+    // Select eligible published questions based on filters — the full
+    // eligible set, not the first `questionCount` rows by id.
     eligibleQuestions = await findEligiblePublishedQuestions({
       subject_id: input.filters.subject_id as string | undefined,
       topic_id: input.filters.topic_id as string | undefined,
       year: input.filters.year as number | undefined,
       difficulty: input.filters.difficulty as string | undefined,
       question_types: input.filters.question_types as string[] | undefined,
-      limit: questionCount,
     });
-
-    if (eligibleQuestions.length < questionCount) {
-      throw errors.noMatchingQuestions();
-    }
   }
 
+  // Drop questions without a published version BEFORE selecting: a
+  // version-less row must not consume one of the questionCount slots
+  // (previously the version filter ran after the DB `take`, so a
+  // version-less row inside the limited page could spuriously throw
+  // NO_MATCHING_QUESTIONS even when more eligible questions existed).
+  const validQuestions = eligibleQuestions.filter((q) => q.versions[0]);
+
+  if (validQuestions.length < questionCount) {
+    throw errors.noMatchingQuestions();
+  }
+
+  // Seeded shuffle of the full eligible set: repeat sessions with the
+  // same filters no longer return the same lowest-UUID questions.
+  // Deterministic for a given seed — same seed + same eligible set
+  // reproduces the same pool.
+  const selectedQuestions = seededShuffle(validQuestions, shuffleSeed).slice(0, questionCount);
+
   // Build frozen pool snapshot
-  const frozenPool = eligibleQuestions.map((q, index) => ({
+  const frozenPool = selectedQuestions.map((q, index) => ({
     questionId: q.id,
     questionVersionId: q.versions[0]?.id ?? null,
     questionNumber: index + 1,
@@ -319,7 +335,7 @@ export async function createSessionRoute(userId: string, input: RouteCreateSessi
 
   const selectionMetadata = {
     poolSnapshot: validPool,
-    shuffleSeed: Math.floor(Math.random() * 1_000_000),
+    shuffleSeed,
     createdAt: new Date().toISOString(),
   };
 
