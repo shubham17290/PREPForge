@@ -1,7 +1,7 @@
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src/core/repositories/prisma-client";
 import { pbkdf2Sync, randomBytes } from "node:crypto";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 const SUBJECT_ID = "00000000-0000-4000-8000-000000000001";
 const TOPIC_ALGO_ID = "00000000-0000-4000-8000-000000000011";
 const TOPIC_DS_ID = "00000000-0000-4000-8000-000000000012";

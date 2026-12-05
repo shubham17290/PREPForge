@@ -1,10 +1,15 @@
-// When API_PROXY_TARGET is set (e.g. https://gate-pyq-backend.onrender.com),
-// requests to /api/v1/* on the frontend origin are proxied to the backend.
-// Pair it with NEXT_PUBLIC_API_BASE_URL=/api/v1 so the browser only ever talks
-// to the frontend origin: the HttpOnly SameSite=Lax session cookie is then
-// first-party and survives hosting the frontend and backend on different sites
-// (Vercel + Render, …), which cross-site fetches with Lax cookies cannot do.
-const apiProxyTarget = process.env.API_PROXY_TARGET?.trim().replace(/\/+$/, "");
+// Server-only upstream for same-origin `/api/*` requests from the browser.
+// Never exposed to the client bundle; safe to point at an internal/private host.
+// Pair with NEXT_PUBLIC_API_BASE_URL=/api/v1 so the HttpOnly SameSite=Lax
+// session cookie stays first-party across Vercel + Render split deployments.
+const apiProxyTarget = (
+  process.env.API_PROXY_TARGET ||
+  process.env.BACKEND_INTERNAL_URL ||
+  process.env.API_INTERNAL_URL ||
+  "http://127.0.0.1:4000"
+)
+  .trim()
+  .replace(/\/+$/, "");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -13,8 +18,8 @@ const nextConfig = {
     if (!apiProxyTarget) return [];
     return [
       {
-        source: "/api/v1/:path*",
-        destination: `${apiProxyTarget}/api/v1/:path*`,
+        source: "/api/:path*",
+        destination: `${apiProxyTarget}/api/:path*`,
       },
     ];
   },

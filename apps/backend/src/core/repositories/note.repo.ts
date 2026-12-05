@@ -1,14 +1,18 @@
 // T24.4 — Notes repository (Phase 3 §6.19; D1-D5 ownership).
 // Owner-scoped; single $transaction for list; no N+1.
-import { Prisma } from "@prisma/client";
+import { Prisma } from "./prisma-client";
 import { prisma } from "./prisma";
 
 export async function listNotes(
   userId: string,
   page: number,
   pageSize: number,
+  filters: { questionId?: string } = {},
 ) {
-  const where: Prisma.NoteWhereInput = { userId };
+  const where: Prisma.NoteWhereInput = {
+    userId,
+    ...(filters.questionId ? { questionId: filters.questionId } : {}),
+  };
   const [items, total] = await prisma.$transaction([
     prisma.note.findMany({
       where,
@@ -90,4 +94,11 @@ export async function updateNoteOwned(
 export async function deleteNoteOwned(id: string, userId: string) {
   const result = await prisma.note.deleteMany({ where: { id, userId } });
   return result.count;
+}
+
+export async function findQuestionStatusForNote(questionId: string) {
+  return prisma.question.findUnique({
+    where: { id: questionId },
+    select: { id: true, status: true },
+  });
 }

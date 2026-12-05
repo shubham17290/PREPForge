@@ -20,6 +20,8 @@ type PrimitiveOptions = {
   max?: number;
   email?: boolean;
   lowercase?: boolean;
+  /** Trim surrounding whitespace (default true). Must be false for passwords. */
+  trim?: boolean;
 };
 
 type IntOptions = {
@@ -33,7 +35,7 @@ export class Validator {
 
   constructor(private readonly body: unknown) {}
 
-  private raw(key: string, required: boolean): { value: unknown; skip: boolean } {
+  private raw(key: string, required: boolean, trim = true): { value: unknown; skip: boolean } {
     const body = this.body;
     if (typeof body !== "object" || body === null || Array.isArray(body)) {
       this.details.push({ field: "body", code: "VALIDATION_INVALID_BODY", message: "A JSON object is required." });
@@ -41,7 +43,8 @@ export class Validator {
     }
     const record = body as Record<string, unknown>;
     const value = record[key];
-    if (value === undefined || value === null || (typeof value === "string" && value.trim() === "")) {
+    const emptyString = typeof value === "string" && (trim ? value.trim() === "" : value === "");
+    if (value === undefined || value === null || emptyString) {
       if (required) this.details.push({ field: key, code: "VALIDATION_REQUIRED", message: `"${key}" is required.` });
       return { value: undefined, skip: true };
     }
@@ -51,14 +54,15 @@ export class Validator {
   string(key: string, options: PrimitiveOptions & { required: true }): string;
   string(key: string, options?: PrimitiveOptions): string | undefined;
   string(key: string, options: PrimitiveOptions = {}): string | undefined {
-    const { value, skip } = this.raw(key, options.required === true);
+    const shouldTrim = options.trim !== false;
+    const { value, skip } = this.raw(key, options.required === true, shouldTrim);
     if (skip) return undefined;
     let str = typeof value === "string" ? value : undefined;
     if (str === undefined) {
       this.details.push({ field: key, code: "VALIDATION_INVALID_STRING", message: `"${key}" must be a string.` });
       return undefined;
     }
-    str = str.trim();
+    if (shouldTrim) str = str.trim();
     if (options.lowercase) str = str.toLowerCase();
     if (options.min !== undefined && str.length < options.min) {
       this.details.push({ field: key, code: "VALIDATION_TOO_SHORT", message: `"${key}" must be at least ${options.min} characters.` });

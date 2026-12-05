@@ -1,6 +1,9 @@
 "use client";
-// PHASE 5 §7.3/§7.4 — per-type inputs with visual states.
+// Per-type answer inputs (MCQ single, MSQ multi, NAT numeric) with graded feedback states.
 import type { AttemptResponse, PublicQuestion, SessionQuestion } from "@/types/api";
+import { CONTROL_BASE } from "@/components/ui/field";
+import { Icon } from "@/components/ui/icon";
+import { cn } from "@/lib/utils";
 
 interface Props {
   question: SessionQuestion;
@@ -10,15 +13,19 @@ interface Props {
   gradedResult: AttemptResponse | null;
 }
 
+const LETTERS = ["A", "B", "C", "D", "E", "F"];
+
 export function QuestionOptions({ question, selected, onSelect, disabled, gradedResult }: Props) {
   if (question.type_code === "mcq" || question.type_code === "msq") {
     const multi = question.type_code === "msq";
+    const revealed =
+      gradedResult !== null &&
+      gradedResult.is_correct !== null &&
+      gradedResult.is_correct !== undefined;
 
-    // Data guard: if the session payload has no options for this question,
-    // show a clear notice instead of an empty answer surface.
     if (question.options.length === 0) {
       return (
-        <p className="rounded-md2 border border-dashed border-line bg-bg px-4 py-6 text-center text-sm text-muted">
+        <p className="rounded-md2 border border-dashed border-line-strong bg-bg/50 px-4 py-6 text-center text-sm text-muted">
           Options for this question have not been published yet. Use the palette to
           move to the next question.
         </p>
@@ -41,50 +48,42 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
         onSelect(next.size > 0 ? { option_ids: [...next] } : null);
       } else {
         const isSelected = currentIds.has(optionId);
-        // MCQ: tap toggles; clear allowed (Phase 5 §7.3).
         onSelect(isSelected ? null : { option_id: optionId });
       }
     }
 
     return (
       <fieldset disabled={disabled}>
-        <legend className="mb-2 text-sm font-medium text-muted">
-          {multi ? `Select one or more${currentIds.size > 0 ? ` · ${currentIds.size} selected` : ""}` : "Pick one answer"}
-        </legend>
-        <div role="group" className="flex flex-col gap-2">
-          {question.options.map((option) => {
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <legend className="float-left text-xs font-semibold uppercase tracking-wider text-muted">
+            {multi ? "Select one or more correct options" : "Select one correct option"}
+          </legend>
+          {multi && currentIds.size > 0 && (
+            <span className="text-xs font-semibold text-primary">{currentIds.size} selected</span>
+          )}
+        </div>
+        <div role="group" className="flex flex-col gap-2.5">
+          {question.options.map((option, index) => {
             const isSelected = currentIds.has(option.id);
-            let stateClass = "border-line bg-surface hover:border-primary";
-            if (isSelected && !gradedResult) stateClass = "border-primary bg-[color:var(--primary-soft)]";
-            if (gradedResult && gradedResult.is_correct !== null && gradedResult.is_correct !== undefined) {
-              // Reveal limited to what grading returned for THIS submission (no correct-id leak). For timed in_progress, is_correct is null → no reveal.
-              stateClass = isSelected
-                ? gradedResult.is_correct
-                  ? "border-success bg-success-soft"
-                  : "border-danger bg-danger-soft"
-                : "border-line bg-surface opacity-70";
+            let stateClass =
+              "border-line-strong bg-bg/40 hover:border-primary/50 hover:bg-surface-2/50";
+            if (isSelected && !revealed) {
+              stateClass = "border-primary/70 bg-primary-soft shadow-[0_0_0_1px_rgb(var(--primary-rgb)/0.25)]";
             }
-            const glyph = gradedResult && gradedResult.is_correct !== null && gradedResult.is_correct !== undefined
-              ? isSelected
-                ? gradedResult.is_correct
-                  ? "✓"
-                  : "✗"
-                : ""
-              : isSelected
-                ? "●"
-                : "";
-            // 20% intensity: one-shot feedback keyed by grading — correct: subtle
-            // scale; wrong: tiny x-shift. CSS-only, reduced-motion disables.
-            const gradedCorrect =
-              gradedResult && gradedResult.is_correct !== null && gradedResult.is_correct !== undefined
-                ? gradedResult.is_correct
-                : null;
+            if (revealed) {
+              stateClass = isSelected
+                ? gradedResult!.is_correct
+                  ? "border-success/60 bg-success-soft"
+                  : "border-danger/60 bg-danger-soft"
+                : "border-line bg-bg/30 opacity-65";
+            }
             const feedbackClass =
-              gradedCorrect === true && isSelected
-                ? "anm5-correct"
-                : gradedCorrect === false && isSelected
-                  ? "anm5-wrong"
-                  : undefined;
+              revealed && isSelected
+                ? gradedResult!.is_correct
+                  ? "anm5-correct"
+                  : "anm5-wrong"
+                : undefined;
+
             return (
               <button
                 key={`${option.id}-${gradedResult?.attempt_id ?? "draft"}`}
@@ -94,17 +93,33 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
                 aria-checked={isSelected}
                 disabled={disabled}
                 onClick={() => toggle(option.id)}
-                className={`touch-target flex w-full items-center gap-3 rounded-md2 border px-4 py-3 text-left text-[15px] transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${stateClass} ${feedbackClass ?? ""}`}
+                className={cn(
+                  "group flex w-full items-start gap-3.5 rounded-md2 border px-4 py-3.5 text-left text-[15px] leading-relaxed transition-all duration-200 disabled:cursor-not-allowed",
+                  stateClass,
+                  feedbackClass,
+                )}
               >
                 <span
                   aria-hidden="true"
-                  className={`grid size-5 shrink-0 place-items-center border ${
-                    multi ? "rounded-sm2" : "rounded-full"
-                  } ${isSelected ? "border-primary bg-primary text-xs text-fill-ink" : "border-muted"}`}
+                  className={cn(
+                    "mt-0.5 grid h-6 w-6 shrink-0 place-items-center border font-mono text-xs font-bold transition-colors",
+                    multi ? "rounded-[6px]" : "rounded-full",
+                    revealed && isSelected
+                      ? gradedResult!.is_correct
+                        ? "border-success bg-success text-fill-ink"
+                        : "border-danger bg-danger text-white"
+                      : isSelected
+                        ? "border-primary bg-primary text-fill-ink"
+                        : "border-line-strong bg-surface-2/70 text-muted group-hover:border-primary/50 group-hover:text-ink",
+                  )}
                 >
-                  {glyph}
+                  {revealed && isSelected ? (
+                    <Icon name={gradedResult!.is_correct ? "check" : "x"} size={13} />
+                  ) : (
+                    LETTERS[index] ?? String(index + 1)
+                  )}
                 </span>
-                <span>{option.body}</span>
+                <span className="flex-1 text-ink">{option.body}</span>
               </button>
             );
           })}
@@ -113,8 +128,11 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
     );
   }
 
-  // NAT — numeric input + optional unit (mono, Phase 5 §7.3).
-  const value = typeof selected?.["value"] === "string" || typeof selected?.["value"] === "number" ? String(selected["value"]) : "";
+  // NAT — numeric input + optional unit.
+  const value =
+    typeof selected?.["value"] === "string" || typeof selected?.["value"] === "number"
+      ? String(selected["value"])
+      : "";
   const unit = typeof selected?.["unit"] === "string" ? (selected["unit"] as string) : "";
   const natCorrect =
     gradedResult && gradedResult.is_correct !== null && gradedResult.is_correct !== undefined
@@ -122,52 +140,55 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
       : null;
 
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <label className="min-w-48 flex-1 text-sm font-medium">
-        Your answer
-        <input
-          key={gradedResult?.attempt_id ?? "draft"}
-          type="text"
-          data-testid="nat-input"
-          inputMode="decimal"
-          autoComplete="off"
-          disabled={disabled}
-          value={value}
-          onChange={(event) => {
-            const raw = event.target.value;
-            if (raw.trim() === "") onSelect(null);
-            else onSelect({ ...selected, value: raw });
-          }}
-          placeholder="e.g. 10 or 1.5e-3"
-          className={`mt-1 touch-target w-full rounded-sm2 border px-3 py-2 font-mono text-base ${
-            natCorrect === true
-              ? "anm5-correct border-success bg-success-soft"
-              : natCorrect === false
-                ? "anm5-wrong border-danger bg-danger-soft"
-                : "border-line"
-          }`}
-        />
-      </label>
-      <label className="w-28 text-sm font-medium">
-        Unit (optional)
-        <input
-          type="text"
-          data-testid="nat-unit-input"
-          disabled={disabled}
-          value={unit}
-          onChange={(event) => {
-            const rawUnit = event.target.value;
-            const base: Record<string, unknown> = { ...(selected ?? {}) };
-            if (rawUnit.trim() === "") delete base["unit"];
-            else base["unit"] = rawUnit;
-            onSelect(Object.keys(base).length > 0 ? base : null);
-          }}
-          placeholder="—"
-          className="mt-1 touch-target w-full rounded-sm2 border border-line px-3 py-2 font-mono text-sm"
-        />
-      </label>
-      <p className="w-full text-xs text-muted">
-        Decimals and scientific notation accepted (e.g. 0.25, 1.5e3). Grading uses tolerance.
+    <div className="rounded-md2 border border-line bg-bg/40 p-4 sm:p-5">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="min-w-48 flex-1 text-xs font-semibold uppercase tracking-wider text-muted">
+          Numerical answer
+          <input
+            key={gradedResult?.attempt_id ?? "draft"}
+            type="text"
+            data-testid="nat-input"
+            inputMode="decimal"
+            autoComplete="off"
+            disabled={disabled}
+            value={value}
+            onChange={(event) => {
+              const raw = event.target.value;
+              const base: Record<string, unknown> = { ...(selected ?? {}) };
+              if (raw.trim() === "") delete base["value"];
+              else base["value"] = raw;
+              onSelect(Object.keys(base).length > 0 ? base : null);
+            }}
+            placeholder="e.g. 42 or 1.5e-3"
+            className={cn(
+              CONTROL_BASE,
+              "mt-2 h-12 font-mono text-base normal-case tracking-normal",
+              natCorrect === true && "anm5-correct border-success/70 bg-success-soft",
+              natCorrect === false && "anm5-wrong border-danger/70 bg-danger-soft",
+            )}
+          />
+        </label>
+        <label className="w-28 text-xs font-semibold uppercase tracking-wider text-muted">
+          Unit (optional)
+          <input
+            type="text"
+            data-testid="nat-unit-input"
+            disabled={disabled}
+            value={unit}
+            onChange={(event) => {
+              const rawUnit = event.target.value;
+              const base: Record<string, unknown> = { ...(selected ?? {}) };
+              if (rawUnit.trim() === "") delete base["unit"];
+              else base["unit"] = rawUnit;
+              onSelect(Object.keys(base).length > 0 ? base : null);
+            }}
+            placeholder={question.unit ?? "—"}
+            className={cn(CONTROL_BASE, "mt-2 h-12 font-mono text-sm normal-case tracking-normal")}
+          />
+        </label>
+      </div>
+      <p className="mt-2.5 text-xs font-normal normal-case tracking-normal text-muted">
+        Decimals and scientific notation accepted (e.g. 0.25, 1.5e3). Graded within official answer-key tolerance — no negative marking on NAT.
       </p>
     </div>
   );

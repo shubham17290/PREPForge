@@ -89,11 +89,22 @@ function isAbortError(err: unknown): boolean {
  * // Fetcher that ignores the signal still works:
  * const { data } = useApi(() => api.getMe(), []);
  */
-export function useApi<T>(fetcher: ApiFetcher<T>, deps: readonly unknown[] = []): UseApiResult<T> {
+export interface UseApiOptions {
+  /** When false, the request is paused until enabled becomes true. */
+  readonly enabled?: boolean;
+}
+
+export function useApi<T>(
+  fetcher: ApiFetcher<T>,
+  deps: readonly unknown[] = [],
+  options: UseApiOptions = {},
+): UseApiResult<T> {
+  const enabled = options.enabled ?? true;
   const [state, setState] = useState<ApiState<T>>({
-    status: "loading",
-    data: null,
+    status: enabled ? "loading" : "success",
+    data: null as T,
   });
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [tick, setTick] = useState(0);
 
   // Keep the latest fetcher without restarting the request on every render.
@@ -103,6 +114,7 @@ export function useApi<T>(fetcher: ApiFetcher<T>, deps: readonly unknown[] = [])
   });
 
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     const controller = new AbortController();
 
@@ -118,6 +130,7 @@ export function useApi<T>(fetcher: ApiFetcher<T>, deps: readonly unknown[] = [])
         .current(controller.signal)
         .then((data) => {
           if (cancelled) return;
+          setHasLoaded(true);
           setState({ status: "success", data });
         })
         .catch((err: unknown) => {
@@ -137,17 +150,17 @@ export function useApi<T>(fetcher: ApiFetcher<T>, deps: readonly unknown[] = [])
     };
     // `deps` is caller-supplied; `tick` forces a re-run on retry().
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, tick]);
+  }, [...deps, tick, enabled]);
 
   const retry = useCallback(() => setTick((value) => value + 1), []);
 
-  const loading = state.status === "loading";
+  const loading = enabled && state.status === "loading";
 
   return {
     data: state.data,
     loading,
-    initialLoading: loading && state.data === null,
-    fetching: loading && state.data !== null,
+    initialLoading: enabled && !hasLoaded && state.status !== "error",
+    fetching: loading && hasLoaded,
     error: state.status === "error" ? state.error : null,
     status: state.status,
     retry,

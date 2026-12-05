@@ -1,6 +1,6 @@
 // G2 — Attempt & session XP integration (isolated TEST_DATABASE_URL only).
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient, type PrismaClient } from "../core/repositories/prisma-client";
 import { getTestDatabaseUrl } from "./helpers/test-db";
 
 const testUrl = getTestDatabaseUrl();
@@ -192,7 +192,7 @@ async function submitAttempt(
 }
 
 beforeAll(async () => {
-  db = new PrismaClient({ datasources: { db: { url: testUrl } } });
+  db = createPrismaClient(testUrl);
   await db.$connect();
 
   const role = await db.role.upsert({
@@ -273,6 +273,7 @@ afterEach(() => {
 });
 
 afterAll(async () => {
+  if (!db) return;
   for (const id of createdQuestionIds) {
     await db.questionVersion.deleteMany({ where: { questionId: id } }).catch(() => {});
     await db.questionOption.deleteMany({ where: { questionId: id } }).catch(() => {});
@@ -718,5 +719,24 @@ describe("G2 gamification integration — attempt & session XP", () => {
     );
     expect(granted).toHaveLength(1);
     expect(await db.xpEvent.count({ where: { idempotencyKey: raceKey } })).toBe(1);
+  });
+
+  it("20. Duplicate XP grant inside $transaction commits without 25P02 abort", async () => {
+    const key = `session_complete:${USER_B}:${RUN}-tx-dup`;
+    const outcome = await db.$transaction(async (tx) => {
+      const first = await gamificationService.grantXp(
+        { userId: USER_B, eventType: "session_complete", points: 5, idempotencyKey: key },
+        tx,
+      );
+      const second = await gamificationService.grantXp(
+        { userId: USER_B, eventType: "session_complete", points: 5, idempotencyKey: key },
+        tx,
+      );
+      return { first, second };
+    });
+    expect(outcome.first.granted).toBe(true);
+    expect(outcome.second.granted).toBe(false);
+    expect(outcome.second.reason).toBe("DUPLICATE_IDEMPOTENCY_KEY");
+    expect(await db.xpEvent.count({ where: { idempotencyKey: key } })).toBe(1);
   });
 });

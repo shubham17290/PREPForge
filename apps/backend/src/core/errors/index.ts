@@ -15,6 +15,7 @@ const ErrorCodes = {
   FORBIDDEN_NOT_OWNER: "FORBIDDEN_NOT_OWNER",
   FORBIDDEN_AUTHOR_CANNOT_PUBLISH: "FORBIDDEN_AUTHOR_CANNOT_PUBLISH",
   FORBIDDEN_ORIGIN: "FORBIDDEN_ORIGIN",
+  PAYLOAD_TOO_LARGE: "PAYLOAD_TOO_LARGE",
   RESOURCE_NOT_FOUND: "RESOURCE_NOT_FOUND",
   SESSION_NOT_FOUND: "SESSION_NOT_FOUND",
   QUESTION_NOT_FOUND: "QUESTION_NOT_FOUND",
@@ -69,6 +70,9 @@ export const errors = {
   },
   notOwner(msg = "You do not own this resource."): AppError {
     return new AppError(403, ErrorCodes.FORBIDDEN_NOT_OWNER, msg);
+  },
+  payloadTooLarge(): AppError {
+    return new AppError(413, ErrorCodes.PAYLOAD_TOO_LARGE, "Request body exceeds the allowed size limit.");
   },
   authorCannotPublish(): AppError {
     return new AppError(

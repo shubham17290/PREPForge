@@ -1,5 +1,5 @@
 "use client";
-// PG-STD-BKM / PG-STD-MIST / PG-STD-PRF(profile) — student lists + profile view.
+// Bookmarks, Mistake notebook (subject-filterable, embedded previews), and Profile.
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -7,22 +7,31 @@ import { useApi } from "@/hooks/use-api";
 import { useAuth } from "@/hooks/use-auth";
 import { ApiError } from "@/lib/api";
 import { questionsService, studentService, subjectsService } from "@/services";
-import type { PaginationMeta, PublicQuestion } from "@/types/api";
-import { Card } from "@/components/ui/card";
-import { Badge, difficultyTone } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import type { PublicQuestion } from "@/types/api";
+import { Card, Badge, difficultyTone } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Select } from "@/components/ui/field";
+import { Icon } from "@/components/ui/icon";
+import { PageHeader } from "@/components/layout/page-header";
+import { Pagination } from "@/components/layout/navigation";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
-import { Breadcrumb } from "@/components/layout/navigation";
 import { useToast } from "@/components/ui/overlay";
 import { formatDate } from "@/utils/format";
+import { cn } from "@/lib/utils";
 
 export function BookmarksPage() {
   const [page, setPage] = useState(1);
+  const [removingId, setRemovingId] = useState<string | null>(null);
   const router = useRouter();
   const { notify } = useToast();
-  const { data, loading, error, retry } = useApi(() => studentService.bookmarks(page), [page]);
+  const { data, initialLoading, fetching, error, retry } = useApi(
+    () => studentService.bookmarks(page),
+    [page],
+  );
 
   async function onRemove(bookmarkId: string) {
+    setRemovingId(bookmarkId);
     try {
       await studentService.removeBookmark(bookmarkId);
       notify("Bookmark removed", "info");
@@ -30,23 +39,36 @@ export function BookmarksPage() {
     } catch (removeError) {
       notify(
         removeError instanceof ApiError ? removeError.message : "Could not remove bookmark.",
-        "error"
+        "error",
       );
+    } finally {
+      setRemovingId(null);
     }
   }
 
   return (
-    <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
-      <Breadcrumb items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Bookmarks" }]} />
-      <h1 className="mb-6 mt-3 text-2xl font-bold">Bookmarks</h1>
+    <div className="mx-auto max-w-content px-4 py-6 sm:px-8 sm:py-8">
+      <PageHeader
+        breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Bookmarks" }]}
+        eyebrow="Saved for revision"
+        title="Bookmarks"
+        description="Questions you pinned during practice — revisit them before your next mock."
+        badge={fetching ? <Badge tone="primary" dot>Refreshing…</Badge> : undefined}
+        actions={
+          <Link href="/practice" className={buttonVariants({ variant: "primary" })}>
+            <Icon name="sparkles" size={16} />
+            Start practice
+          </Link>
+        }
+      />
 
-      {loading ? (
+      {initialLoading ? (
         <SkeletonList rows={4} />
       ) : error ? (
         <ErrorState error={error} retry={retry} />
       ) : (data?.items ?? []).length === 0 ? (
         <EmptyState
-          icon="⭐"
+          icon="bookmark"
           message="No bookmarks yet — star questions while practicing."
           cta="Start practice"
           onCta={() => router.push("/practice")}
@@ -56,32 +78,32 @@ export function BookmarksPage() {
           <ul className="flex flex-col gap-3">
             {(data?.items ?? []).map((bookmark) => (
               <li key={bookmark.id}>
-                <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="line-clamp-2 font-medium">{bookmark.question.body}</p>
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={`/questions/${bookmark.question.id}`}
+                      className="line-clamp-2 text-[15px] font-medium leading-relaxed text-ink transition-colors hover:text-primary"
+                    >
+                      {bookmark.question.body}
+                    </Link>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                       <Badge tone="info">{bookmark.question.subject.name}</Badge>
-                      {bookmark.question.topic && (
-                        <Badge tone="neutral">{bookmark.question.topic.name}</Badge>
-                      )}
-                      <Badge tone={difficultyTone(bookmark.question.difficulty)}>
+                      {bookmark.question.topic && <Badge tone="neutral">{bookmark.question.topic.name}</Badge>}
+                      <Badge tone={difficultyTone(bookmark.question.difficulty)} className="capitalize">
                         {bookmark.question.difficulty}
                       </Badge>
-                      <span className="text-xs text-muted">
-                        Saved {formatDate(bookmark.created_at)}
-                      </span>
+                      <span className="text-xs text-muted">Saved {formatDate(bookmark.created_at)}</span>
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <Link
-                      href={`/questions/${bookmark.question.id}`}
-                      className="touch-target inline-flex items-center rounded-md2 border border-line px-3 text-sm font-medium hover:border-primary"
-                    >
+                    <Link href={`/questions/${bookmark.question.id}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
                       Open
                     </Link>
                     <Button
-                      variant="secondary"
+                      variant="ghost"
                       size="sm"
+                      className="text-danger hover:bg-danger-soft"
+                      loading={removingId === bookmark.id}
                       onClick={() => void onRemove(bookmark.id)}
                     >
                       Remove
@@ -91,7 +113,7 @@ export function BookmarksPage() {
               </li>
             ))}
           </ul>
-          <Pager meta={data?.meta} onPage={setPage} />
+          <Pagination meta={data?.meta} onPage={setPage} />
         </>
       )}
     </div>
@@ -101,91 +123,102 @@ export function BookmarksPage() {
 export function MistakesPage() {
   const router = useRouter();
   const [page, setPage] = useState(1);
-  const details = useApi(async (signal) => {
-    const list = await studentService.mistakes(page);
-    const ids = (list.items ?? []).slice(0, 12).map((item) => item.question_id);
-    const settled = await Promise.allSettled(ids.map((id) => questionsService.get(id)));
-    const questions = settled
-      .filter(
-        (entry): entry is PromiseFulfilledResult<PublicQuestion> => entry.status === "fulfilled"
-      )
-      .map((entry) => entry.value);
-    return { questions, meta: list.meta };
-  }, [page]);
+  const [subjectId, setSubjectId] = useState("");
+  const subjects = useApi(() => subjectsService.list(), []);
 
-  const questions = details.data?.questions ?? [];
-  const meta = details.data?.meta;
-  const totalPages = meta && meta.page_size > 0 ? Math.ceil(meta.total / meta.page_size) : 1;
-  const canPrev = page > 1;
-  const canNext = page < totalPages;
+  // Backend embeds question previews in /mistakes. Fallback batch fetch only if absent.
+  const details = useApi(async () => {
+    const list = await studentService.mistakes(page, subjectId ? { subject_id: subjectId } : {});
+    const rows = await Promise.all(
+      (list.items ?? []).map(async (item) => {
+        if (item.question?.subject) {
+          return { id: item.question_id, question: item.question as unknown as PublicQuestion, lastIncorrectAt: item.last_incorrect_at };
+        }
+        try {
+          const q = await questionsService.get(item.question_id);
+          return { id: item.question_id, question: q, lastIncorrectAt: item.last_incorrect_at };
+        } catch {
+          return null;
+        }
+      }),
+    );
+    return { rows: rows.filter((r): r is NonNullable<typeof r> => r !== null), meta: list.meta };
+  }, [page, subjectId]);
 
   return (
-    <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
-      <Breadcrumb items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Mistakes" }]} />
-      <div className="mt-3 mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Mistake review</h1>
-        <Link
-          href="/practice?mode=mistake"
-          className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 text-sm font-medium text-fill-ink"
+    <div className="mx-auto max-w-content px-4 py-6 sm:px-8 sm:py-8">
+      <PageHeader
+        breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Mistakes" }]}
+        eyebrow="Recovery loop"
+        title="Mistake review"
+        description="Unresolved misses from completed sessions. Answer correctly in practice to clear them."
+        badge={details.fetching ? <Badge tone="primary" dot>Updating…</Badge> : undefined}
+        actions={
+          <Link href="/practice?mode=mistake" className={buttonVariants({ variant: "primary" })}>
+            <Icon name="refresh" size={16} />
+            Practice mistakes →
+          </Link>
+        }
+      />
+
+      <div className="mb-5 max-w-xs">
+        <Select
+          aria-label="Filter mistakes by subject"
+          value={subjectId}
+          onChange={(e) => {
+            setSubjectId(e.target.value);
+            setPage(1);
+          }}
         >
-          Practice mistakes →
-        </Link>
+          <option value="">All subjects</option>
+          {(subjects.data?.items ?? []).map((s) => (
+            <option key={s.id} value={s.id}>{s.name}</option>
+          ))}
+        </Select>
       </div>
 
-      {details.loading ? (
+      {details.initialLoading ? (
         <SkeletonList rows={4} />
       ) : details.error ? (
         <ErrorState error={details.error} retry={details.retry} />
-      ) : questions.length === 0 ? (
+      ) : (details.data?.rows ?? []).length === 0 ? (
         <EmptyState
-          icon="✨"
-          message="No mistakes — keep it up!"
+          icon="check-circle"
+          message={subjectId ? "No unresolved mistakes in this subject." : "No mistakes — keep it up!"}
           cta="Practice more"
           onCta={() => router.push("/practice")}
         />
       ) : (
         <>
-          <ul className="grid gap-3 lg:grid-cols-2">
-            {questions.map((question) => (
-              <li key={question.id}>
-                <Link href={`/questions/${question.id}`} className="group block h-full">
-                  <Card className="h-full transition-shadow group-hover:shadow-med">
-                    <p className="line-clamp-3">{question.body}</p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      <Badge tone="info">{question.type_code.toUpperCase()}</Badge>
-                      <Badge tone="neutral">GATE {question.gate_year}</Badge>
-                      <Badge tone={difficultyTone(question.difficulty)}>{question.difficulty}</Badge>
-                      {question.topic && <Badge tone="neutral">{question.topic.name}</Badge>}
+          <ul className="grid gap-4 lg:grid-cols-2">
+            {(details.data?.rows ?? []).map(({ id, question, lastIncorrectAt }) => (
+              <li key={id}>
+                <Link href={`/questions/${id}`} className="group block h-full rounded-lg2">
+                  <Card interactive className="flex h-full flex-col justify-between">
+                    <p className="line-clamp-3 text-[15px] font-medium leading-relaxed text-ink">{question.body}</p>
+                    <div className="mt-4">
+                      <div className="flex flex-wrap gap-1.5">
+                        {question.type_code && <Badge tone="primary">{question.type_code.toUpperCase()}</Badge>}
+                        {question.gate_year && <Badge tone="neutral">GATE {question.gate_year}</Badge>}
+                        {question.difficulty && (
+                          <Badge tone={difficultyTone(question.difficulty)} className="capitalize">{question.difficulty}</Badge>
+                        )}
+                        {question.topic && <Badge tone="neutral">{question.topic.name}</Badge>}
+                      </div>
+                      <div className="mt-3.5 flex items-center justify-between border-t border-line pt-3 text-xs">
+                        <span className="text-muted">Last missed {formatDate(lastIncorrectAt)}</span>
+                        <span className="inline-flex items-center gap-1 font-semibold text-primary">
+                          Open question
+                          <Icon name="arrow-right" size={13} className="transition-transform group-hover:translate-x-1" />
+                        </span>
+                      </div>
                     </div>
-                    <span className="mt-3 inline-flex touch-target items-center gap-1 text-sm font-medium text-[color:var(--accent)]">
-                      Open question →
-                    </span>
                   </Card>
                 </Link>
               </li>
             ))}
           </ul>
-          <nav aria-label="Mistakes pagination" className="mt-6 flex items-center justify-between">
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={!canPrev}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              ← Prev
-            </Button>
-            <span className="text-sm text-muted">
-              Page {page} of {totalPages}
-            </span>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={!canNext}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Next →
-            </Button>
-          </nav>
+          <Pagination meta={details.data?.meta} onPage={setPage} />
         </>
       )}
     </div>
@@ -193,77 +226,90 @@ export function MistakesPage() {
 }
 
 export function ProfilePage() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const router = useRouter();
   const subjects = useApi(() => subjectsService.list(), []);
   const targetSubject = user?.target_subject_id
     ? (subjects.data?.items ?? []).find((subject) => subject.id === user.target_subject_id)
     : null;
+  const initial = (user?.full_name || user?.email || "U").slice(0, 1).toUpperCase();
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-8 sm:px-8">
-      <Breadcrumb items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Profile" }]} />
-      <h1 className="mb-6 mt-3 text-2xl font-bold">Your profile</h1>
-      <Card>
-        <dl className="divide-y divide-line">
-          <Row label="Full name" value={user?.full_name ?? "—"} />
-          <Row label="Email" value={user?.email ?? "—"} />
-          <Row label="Role" value={user?.role ?? "—"} capitalize />
-          <Row
-            label="Target subject"
-            value={targetSubject?.name ?? (user?.target_subject_id ? "—" : "Not set")}
-          />
-          <Row label="Member since" value={formatDate(user?.created_at)} />
-        </dl>
-        <p className="mt-4 rounded-md2 bg-warning-soft px-3 py-2 text-xs text-warning" role="note">
-          Profile editing is not available in this release — the backend does not expose a
-          profile-update endpoint yet.
-        </p>
-      </Card>
+    <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-8">
+      <PageHeader
+        breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Profile" }]}
+        eyebrow="Account"
+        title="Your profile"
+        description="Account details, appearance preferences, and session security."
+      />
+
+      <div className="space-y-5">
+        <Card glow="primary">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <span className="grid h-16 w-16 shrink-0 place-items-center rounded-lg2 border border-primary/30 bg-gradient-to-br from-primary/30 to-iris/25 text-2xl font-bold text-accent-ink">
+              {initial}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-bold text-ink">{user?.full_name ?? "—"}</h2>
+                <Badge tone={user?.role === "admin" ? "forge" : user?.role === "moderator" ? "warning" : "primary"} className="capitalize">
+                  {user?.role ?? "student"}
+                </Badge>
+              </div>
+              <p className="mt-0.5 truncate text-sm text-muted">{user?.email ?? "—"}</p>
+            </div>
+          </div>
+
+          <dl className="mt-5 divide-y divide-line border-t border-line">
+            <Row label="Target subject" value={targetSubject?.name ?? (user?.target_subject_id ? "—" : "All GATE CS & IT subjects")} />
+            <Row label="Member since" value={formatDate(user?.created_at)} />
+          </dl>
+        </Card>
+
+        <Card>
+          <h2 className="text-[15px] font-semibold text-ink">Preferences</h2>
+          <div className="mt-3 flex items-center justify-between gap-4 rounded-md2 border border-line bg-bg/40 px-4 py-3">
+            <div>
+              <p className="text-sm font-medium text-ink">Color theme</p>
+              <p className="text-xs text-muted">Obsidian dark or daylight light — saved on this device.</p>
+            </div>
+            <ThemeToggle />
+          </div>
+        </Card>
+
+        <Card>
+          <h2 className="text-[15px] font-semibold text-ink">Security</h2>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted">Need to rotate your password? Use a secure email reset link.</p>
+            <div className="flex gap-2">
+              <Button variant="secondary" size="sm" onClick={() => router.push("/reset-password")}>
+                <Icon name="lock" size={14} />
+                Reset password
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-danger hover:bg-danger-soft"
+                onClick={() => {
+                  void logout().then(() => router.push("/login"));
+                }}
+              >
+                <Icon name="logout" size={14} />
+                Log out
+              </Button>
+            </div>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }
 
-function Row({
-  label,
-  value,
-  capitalize = false,
-}: {
-  label: string;
-  value: string;
-  capitalize?: boolean;
-}) {
+function Row({ label, value, className }: { label: string; value: string; className?: string }) {
   return (
     <div className="flex justify-between gap-4 py-3">
       <dt className="text-sm font-medium text-muted">{label}</dt>
-      <dd className={`text-sm font-semibold${capitalize ? " capitalize" : ""}`}>{value}</dd>
+      <dd className={cn("text-right text-sm font-semibold text-ink", className)}>{value}</dd>
     </div>
-  );
-}
-
-function Pager({ meta, onPage }: { meta?: PaginationMeta; onPage: (page: number) => void }) {
-  if (!meta || meta.total <= meta.page_size) return null;
-  const pages = Math.ceil(meta.total / meta.page_size);
-  return (
-    <nav aria-label="Pagination" className="mt-4 flex items-center justify-between">
-      <Button
-        size="sm"
-        variant="secondary"
-        disabled={meta.page <= 1}
-        onClick={() => onPage(meta.page - 1)}
-      >
-        ← Prev
-      </Button>
-      <span className="text-sm text-muted">
-        Page {meta.page} of {pages}
-      </span>
-      <Button
-        size="sm"
-        variant="secondary"
-        disabled={meta.page >= pages}
-        onClick={() => onPage(meta.page + 1)}
-      >
-        Next →
-      </Button>
-    </nav>
   );
 }

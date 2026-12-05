@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../core/repositories/prisma-client";
 
 vi.mock("../core/repositories/gamification.repo", () => ({
   createXpEvent: vi.fn(),

@@ -114,7 +114,7 @@ subjectsRouter.get(
   }),
 );
 
-/** Student view: never exposes correct answers or explanations (FR-EVAL-04). */
+/** Student view: never exposes correct answers, tolerances, or explanations (FR-EVAL-04). */
 export function publicQuestionView(question: {
   id: string;
   body: string;
@@ -124,19 +124,45 @@ export function publicQuestionView(question: {
   gateYear: number;
   subject: { id: string; code: string; name: string };
   topic: { id: string; name: string } | null;
-  questionType: { code: string; name: string };
+  questionType: { code: string; name: string; hasOptions?: boolean };
+  options?: Array<{ id: string; body: string; sortOrder?: number }>;
+  numericAnswers?: Array<{ unit?: string | null }>;
 }): Record<string, unknown> {
+  const typeCode = question.questionType.code;
+  const marks = Number(question.marks);
+  const rawNeg = question.negativeMarks;
+  const negativeMarks =
+    typeCode === "mcq"
+      ? rawNeg === null || rawNeg === undefined
+        ? Math.round((marks / 3) * 1000) / 1000
+        : Number(rawNeg)
+      : 0;
+
+  const safeOptions =
+    typeCode === "mcq" || typeCode === "msq"
+      ? (question.options ?? []).map((opt, idx) => ({
+          id: opt.id,
+          body: opt.body,
+          sort_order: opt.sortOrder ?? idx,
+        }))
+      : undefined;
+  const unit =
+    typeCode === "nat"
+      ? question.numericAnswers?.find((na) => na.unit && na.unit.trim().length > 0)?.unit ?? null
+      : null;
+
   return {
     id: question.id,
     body: question.body,
-    type_code: question.questionType.code,
+    type_code: typeCode,
     type_name: question.questionType.name,
     difficulty: question.difficulty,
     gate_year: question.gateYear,
-    marks: Number(question.marks),
-    negative_marks:
-      question.negativeMarks === null || question.negativeMarks === undefined ? null : Number(question.negativeMarks),
+    marks,
+    negative_marks: negativeMarks,
     subject: { id: question.subject.id, code: question.subject.code, name: question.subject.name },
     topic: question.topic ? { id: question.topic.id, name: question.topic.name } : null,
+    ...(safeOptions ? { options: safeOptions } : {}),
+    ...(typeCode === "nat" ? { unit } : {}),
   };
 }

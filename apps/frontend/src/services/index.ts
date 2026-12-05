@@ -18,6 +18,9 @@ import type {
   PersistedAttempt,
   PerformanceOverview,
   PublicQuestion,
+  QuestionReportItem,
+  QuestionReportReason,
+  QuestionReportStatus,
   SessionQuestion,
   SessionResult,
   SessionState,
@@ -81,7 +84,8 @@ export const subjectsService = {
 
 export const questionsService = {
   get: (id: string) => api.get<PublicQuestion>(`/questions/${id}`),
-  list: (params: Record<string, string | number | undefined>) => api.get<Paginated<PublicQuestion>>(`/questions${qs(params)}`),
+  list: (params: Record<string, string | number | string[] | undefined>) =>
+    api.get<Paginated<PublicQuestion>>(`/questions${qs(params)}`),
 };
 
 // ─── Practice ────────────────────────────────────────────────────────────────
@@ -101,8 +105,22 @@ export const practiceService = {
   questions: (sessionId: string) => api.get<SessionQuestion[]>(`/practice-sessions/${sessionId}/questions`),
   attempt: (
     sessionId: string,
-    body: { question_id: string; answer: Record<string, unknown>; time_taken_seconds: number },
+    body: {
+      question_id: string;
+      answer: Record<string, unknown>;
+      time_taken_seconds: number;
+      marked_for_review?: boolean;
+    },
   ) => api.post<AttemptResponse>(`/practice-sessions/${sessionId}/attempts`, body),
+  saveDraft: (
+    sessionId: string,
+    body: {
+      question_id: string;
+      answer: Record<string, unknown> | null;
+      time_taken_seconds: number;
+      marked_for_review?: boolean;
+    },
+  ) => api.post<PersistedAttempt>(`/practice-sessions/${sessionId}/draft`, body),
   attempts: (sessionId: string) => api.get<PersistedAttempt[]>(`/practice-sessions/${sessionId}/attempts`),
   complete: (sessionId: string) =>
     api.post<SessionResult>(`/practice-sessions/${sessionId}/complete`, { unanswered_policy: "skipped" }),
@@ -113,16 +131,39 @@ export const practiceService = {
 
 // ─── Bookmarks / mistakes / notes / analytics / dashboard ──────────────────
 export const studentService = {
-  bookmarks: (page = 1) => api.get<Paginated<BookmarkItem>>(`/bookmarks${qs({ page })}`),
+  bookmarks: (page = 1, pageSize = 20) =>
+    api.get<Paginated<BookmarkItem>>(`/bookmarks${qs({ page, page_size: pageSize })}`),
+  /** Fetches every bookmark across pages so toggles stay accurate beyond page 1. */
+  allBookmarks: async (): Promise<Record<string, string>> => {
+    const map: Record<string, string> = {};
+    let page = 1;
+    const pageSize = 100;
+    // Hard cap at 20 pages (2000 bookmarks) to bound client work.
+    while (page <= 20) {
+      const res = await studentService.bookmarks(page, pageSize);
+      for (const item of res.items ?? []) map[item.question.id] = item.id;
+      const total = res.meta?.total ?? res.items.length;
+      if (res.items.length < pageSize || page * pageSize >= total) break;
+      page += 1;
+    }
+    return map;
+  },
   addBookmark: (questionId: string) => api.post<{ id: string; question_id: string }>("/bookmarks", { question_id: questionId }),
+  reportQuestion: (body: { question_id: string; reason: QuestionReportReason; detail?: string }) =>
+    api.post<{ id: string; question_id: string; status: QuestionReportStatus }>("/question-reports", body),
   removeBookmark: (id: string) => api.del<void>(`/bookmarks/${id}`),
   mistakes: (page = 1, filters: { topic_id?: string; subject_id?: string } = {}) =>
-    api.get<Paginated<MistakeItem>>(`/mistakes${qs({ page, ...filters })}`),
+    api.get<Paginated<MistakeItem>>(`/mistakes${qs({ page, page_size: 20, ...filters })}`),
 };
 
 export const notesService = {
-  list: (params: { page?: number; page_size?: number } = {}) =>
-    api.get<Paginated<NoteItem>>(`/notes${qs(params as Record<string, string | number | undefined>)}`),
+  list: (params: { page?: number; page_size?: number; question_id?: string } = {}) =>
+    api.get<Paginated<NoteItem>>(`/notes${qs(params)}`),
+  /** Finds the current user's note for a specific question without scanning pages. */
+  forQuestion: async (questionId: string): Promise<NoteItem | null> => {
+    const res = await notesService.list({ question_id: questionId, page: 1, page_size: 1 });
+    return res.items[0] ?? null;
+  },
   get: (id: string) => api.get<NoteItem>(`/notes/${id}`),
   create: (body: { question_id: string; body: string }) =>
     api.post<NoteItem>("/notes", body),
@@ -134,7 +175,8 @@ export const notesService = {
 export const analyticsService = {
   overview: () => api.get<PerformanceOverview>("/performance/overview"),
   subjects: (page = 1) => api.get<Paginated<SubjectPerformance>>(`/performance/subjects${qs({ page })}`),
-  topics: (page = 1) => api.get<Paginated<TopicPerformance>>(`/performance/topics${qs({ page })}`),
+  topics: (page = 1, filters: { subject_id?: string; topic_id?: string } = {}) =>
+    api.get<Paginated<TopicPerformance>>(`/performance/topics${qs({ page, ...filters })}`),
   dashboardSummary: () => api.get<PerformanceOverview>("/dashboard/summary"),
   dashboardWeak: (limit = 5) => api.get<WeakTopic[]>(`/dashboard/weak${qs({ limit })}`),
   difficulty: () => api.get<Paginated<DifficultyItem>>("/performance/difficulty"),
@@ -182,4 +224,11 @@ export const adminService = {
 
   audit: (params: { entity_type?: string; actor_id?: string; page?: number } = {}) =>
     api.get<Paginated<AuditEntry>>(`/admin/audit${qs(params)}`),
+
+  questionReports: (params: { status?: QuestionReportStatus; page?: number } = {}) =>
+    api.get<Paginated<QuestionReportItem>>(`/admin/question-reports${qs(params)}`),
+  resolveQuestionReport: (
+    id: string,
+    body: { status: "reviewed" | "resolved" | "dismissed"; resolution?: string },
+  ) => api.patch<{ id: string; status: QuestionReportStatus; resolution: string | null }>(`/admin/question-reports/${id}`, body),
 };

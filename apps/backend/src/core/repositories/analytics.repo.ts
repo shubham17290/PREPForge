@@ -1,6 +1,7 @@
 // PHASE 8 — Analytics derivation data access (Phase 3 §11; Phase 4 §3.2.11–12)
-import { Prisma } from "@prisma/client";
+import { Prisma } from "./prisma-client";
 import { prisma } from "./prisma";
+import { isDraftSelectedAnswers } from "./practice.repo";
 
 export interface AttemptFactRow {
   isCorrect: boolean;
@@ -13,14 +14,25 @@ export interface AttemptFactRow {
   questionTypeCode: string;
 }
 
-/** Per-user attempt facts for on-the-fly analytics (no pre-aggregation, Phase 4 §11). */
+/**
+ * Per-user graded attempt facts for on-the-fly analytics (Phase 4 §11).
+ * Excludes ungraded draft autosaves and timed in_progress attempts whose
+ * verdicts are withheld until session completion. No arbitrary row cap.
+ */
+export const GRADED_ATTEMPT_WHERE = {
+  OR: [
+    { session: { timed: false } },
+    { session: { status: { in: ["completed", "submitted"] } } },
+  ],
+} satisfies Prisma.AttemptWhereInput;
+
 export async function attemptFactsForUser(userId: string): Promise<AttemptFactRow[]> {
   const rows = await prisma.attempt.findMany({
-    where: { userId },
+    where: { userId, ...GRADED_ATTEMPT_WHERE },
     orderBy: { answeredAt: "asc" },
-    take: 20000,
     select: {
       isCorrect: true,
+      selectedAnswers: true,
       timeTakenSeconds: true,
       answeredAt: true,
       questionVersion: {
@@ -38,7 +50,7 @@ export async function attemptFactsForUser(userId: string): Promise<AttemptFactRo
       },
     },
   });
-  return rows.map((row) => ({
+  return rows.filter((row) => !isDraftSelectedAnswers(row.selectedAnswers)).map((row) => ({
     isCorrect: row.isCorrect,
     timeTakenSeconds: row.timeTakenSeconds,
     answeredAt: row.answeredAt,

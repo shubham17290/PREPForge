@@ -101,7 +101,8 @@ notesRouter.get(
   requireAuth,
   asyncHandler(async (req, res) => {
     const v = new Validator(req.query);
-    v.strictKeys(["page", "page_size"]);
+    v.strictKeys(["page", "page_size", "question_id"]);
+    const questionId = v.uuid("question_id");
     v.finish();
     const query = pageParams(req.query["page"], req.query["page_size"]);
 
@@ -109,6 +110,7 @@ notesRouter.get(
       req.principal?.id as string,
       query.page,
       query.pageSize,
+      questionId ? { questionId } : {},
     );
     ok(res, 200, {
       items: items.map((n) => toListDto(n as unknown as Parameters<typeof toListDto>[0])),

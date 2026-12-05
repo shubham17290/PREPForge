@@ -1,14 +1,18 @@
 // Persistence compatibility for the current PracticeSession / Attempt schema.
-import { Prisma, type PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "./prisma-client";
 import { prisma } from "./prisma";
 import { errors } from "../errors";
+export { seededShuffle } from "../utils/random";
 
 /** Prisma "transaction failed due to a write conflict or a deadlock" (Serializable retry signal). */
-function isSerializationConflict(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034";
+function isRetryableWriteRace(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    (error.code === "P2034" || error.code === "P2002")
+  );
 }
 
-const SERIALIZABLE_MAX_ATTEMPTS = 3;
+const MAX_WRITE_ATTEMPTS = 3;
 
 export interface SessionConfig {
   mode: string;
@@ -111,30 +115,33 @@ export function updateSessionForStart(sessionId: string, userId: string, started
   });
 }
 
+/**
+ * Atomic completion: only transitions `in_progress` → `completed`. Concurrent
+ * completions get count=0 → 409 SESSION_ALREADY_COMPLETED, and the post-persist
+ * hook (session XP) runs inside the SAME transaction so XP can never be granted
+ * for a session whose completion rolled back (or vice versa).
+ */
 export function completeSession(
   sessionId: string,
   userId: string,
   score?: Prisma.Decimal,
-  afterPersist?: () => Promise<void>,
+  inTransaction?: (tx: Prisma.TransactionClient) => Promise<void>,
 ) {
-  // The status guard makes completion a compare-and-set: a concurrent
-  // completion (or a session that left in_progress meanwhile) matches no row
-  // instead of overwriting the earlier final state and score.
-  return prisma.practiceSession
-    .update({
+  return prisma.$transaction(async (tx) => {
+    const result = await tx.practiceSession.updateMany({
       where: { id: sessionId, userId, status: "in_progress" },
-      data: { status: "completed", endedAt: new Date(), score },
-    })
-    .catch((error: unknown) => {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
-        throw errors.conflict("SESSION_ALREADY_COMPLETED", "Session is already completed");
-      }
-      throw error;
-    })
-    .then(async (session) => {
-      if (afterPersist) await afterPersist();
-      return session;
+      data: {
+        status: "completed",
+        endedAt: new Date(),
+        ...(score !== undefined ? { score } : {}),
+      },
     });
+    if (result.count === 0) {
+      throw errors.conflict("SESSION_ALREADY_COMPLETED", "Session is already completed");
+    }
+    if (inTransaction) await inTransaction(tx);
+    return tx.practiceSession.findUniqueOrThrow({ where: { id: sessionId } });
+  });
 }
 
 export function findPracticeModeByCode(code: string) {
@@ -151,15 +158,29 @@ export function findPublishedQuestionVersion(questionId: string) {
   });
 }
 
+function publishedQuestionInclude() {
+  return {
+    versions: {
+      where: { question: { status: "published" } },
+      orderBy: { version: "desc" as const },
+      take: 1,
+    },
+    questionType: true,
+  };
+}
+
+/**
+ * Fetch the full eligible published set ordered canonically by id (so a given
+ * seed always reproduces the same pool). When `limit` is provided, applies a
+ * DB-side `take`; otherwise the caller shuffles and slices (Backlog Item 6).
+ */
 export function findEligiblePublishedQuestions(filters: {
   subject_id?: string;
   topic_id?: string;
   year?: number;
   difficulty?: string;
   question_types?: string[];
-  /** When omitted, the full eligible set is returned (no `take`) — the
-   * caller is responsible for selecting from it (e.g. a seeded shuffle
-   * at session creation, Backlog Item 6). */
+  /** When omitted, the full eligible set is returned (no `take`). */
   limit?: number;
 }) {
   return prisma.question.findMany({
@@ -173,34 +194,22 @@ export function findEligiblePublishedQuestions(filters: {
         ? { questionType: { code: { in: filters.question_types } } }
         : {}),
     },
-    include: {
-      versions: {
-        where: { question: { status: "published" } },
-        orderBy: { version: "desc" },
-        take: 1,
-      },
-      questionType: true,
-    },
+    include: publishedQuestionInclude(),
     orderBy: { id: "asc" },
     ...(filters.limit !== undefined ? { take: filters.limit } : {}),
   });
 }
 
 export function findPublishedQuestionsByIds(questionIds: string[], limit?: number) {
-  if (questionIds.length === 0) return Promise.resolve([] as Awaited<ReturnType<typeof findEligiblePublishedQuestions>>);
+  if (questionIds.length === 0) {
+    return Promise.resolve([] as Awaited<ReturnType<typeof findEligiblePublishedQuestions>>);
+  }
   return prisma.question.findMany({
     where: {
       id: { in: questionIds },
       status: "published",
     },
-    include: {
-      versions: {
-        where: { question: { status: "published" } },
-        orderBy: { version: "desc" },
-        take: 1,
-      },
-      questionType: true,
-    },
+    include: publishedQuestionInclude(),
     orderBy: { id: "asc" },
     ...(limit !== undefined ? { take: limit } : {}),
   });
@@ -222,38 +231,59 @@ export interface AnswerUpsertInput {
   answerState?: string;
   markedForReview?: boolean;
   negativeMarksApplied?: number;
+  /** True for ungraded in-progress draft saves (POST /:id/draft). */
+  isDraft?: boolean;
   /** Optional post-persist hook inside the attempt transaction (not part of the DB write). */
   onPersisted?: (tx: Prisma.TransactionClient, attempt: { id: string; isCorrect: boolean }) => Promise<void>;
 }
 
 export async function upsertAnswer(input: AnswerUpsertInput) {
-  // Attempt has no composite unique constraint, so read/write runs in a
-  // Serializable transaction. Concurrent saves for the same question (e.g. a
-  // double click) surface as P2034 serialization conflicts — retry those a
-  // few times; any other error propagates unchanged.
+  // Compound unique uq_attempts_session_question_version guarantees at most one
+  // attempt row per (session, questionVersion). Under concurrent saves a write
+  // conflict (P2034) or racing first insert (P2002 on that unique key) is retried
+  // a few times; any other error propagates unchanged.
   for (let attemptNo = 1; ; attemptNo += 1) {
     try {
       return await upsertAnswerOnce(input);
     } catch (error) {
-      if (!isSerializationConflict(error) || attemptNo >= SERIALIZABLE_MAX_ATTEMPTS) throw error;
+      if (!isRetryableWriteRace(error) || attemptNo >= MAX_WRITE_ATTEMPTS) throw error;
     }
   }
 }
 
 function upsertAnswerOnce(input: AnswerUpsertInput) {
   return prisma.$transaction(async (tx) => {
-    const existing = await tx.attempt.findFirst({
-      where: { sessionId: input.sessionId, questionVersionId: input.questionVersionId },
+    const live = await tx.practiceSession.findFirst({
+      where: { id: input.sessionId, userId: input.userId },
+      select: { status: true },
+    });
+    if (!live || live.status !== "in_progress") {
+      throw errors.conflict("SUBMITTED_SESSION_IMMUTABLE", "Cannot modify answers for a submitted, completed, or abandoned session");
+    }
+
+    const existing = await tx.attempt.findUnique({
+      where: {
+        sessionId_questionVersionId: {
+          sessionId: input.sessionId,
+          questionVersionId: input.questionVersionId,
+        },
+      },
+      select: { id: true, selectedAnswers: true },
     });
     const previous = existing?.selectedAnswers;
+    const prevObj =
+      previous !== null && typeof previous === "object" && !Array.isArray(previous)
+        ? (previous as Record<string, unknown>)
+        : {};
     const selectedAnswers: Prisma.InputJsonObject = {
-      ...(Array.isArray(previous) ? { values: previous } :
-        previous !== null && typeof previous === "object" ? previous : {}),
+      ...(Array.isArray(previous) ? { values: previous } : {}),
+      ...prevObj,
       ...(input.selectedAnswers !== undefined ? { values: input.selectedAnswers } : {}),
       ...(input.numericAnswer !== undefined ? { numericAnswer: input.numericAnswer } : {}),
       ...(input.answerState !== undefined ? { __answerState: input.answerState } : {}),
       ...(input.markedForReview !== undefined ? { __markedForReview: input.markedForReview } : {}),
       ...(input.negativeMarksApplied !== undefined ? { __negativeMarksApplied: input.negativeMarksApplied } : {}),
+      __draft: input.isDraft ?? prevObj.__draft === true,
     };
     const data = {
       sequence: input.sequence,
@@ -262,25 +292,29 @@ function upsertAnswerOnce(input: AnswerUpsertInput) {
       ...(input.marks !== undefined ? { marks: input.marks } : {}),
       ...(input.timeTakenSeconds !== undefined ? { timeTakenSeconds: input.timeTakenSeconds } : {}),
     };
-    const attempt = existing
-      ? await tx.attempt.update({ where: { id: existing.id }, data })
-      : await tx.attempt.create({
-          data: {
-            ...data,
-            sessionId: input.sessionId,
-            userId: input.userId,
-            questionVersionId: input.questionVersionId,
-            // Required legacy columns, not a grading decision; never exposed by the service.
-            isCorrect: input.isCorrect ?? false,
-            marks: input.marks ?? 0,
-            timeTakenSeconds: input.timeTakenSeconds ?? 0,
-          },
-        });
+    const attempt = await tx.attempt.upsert({
+      where: {
+        sessionId_questionVersionId: {
+          sessionId: input.sessionId,
+          questionVersionId: input.questionVersionId,
+        },
+      },
+      update: data,
+      create: {
+        ...data,
+        sessionId: input.sessionId,
+        userId: input.userId,
+        questionVersionId: input.questionVersionId,
+        isCorrect: input.isCorrect ?? false,
+        marks: input.marks ?? 0,
+        timeTakenSeconds: input.timeTakenSeconds ?? 0,
+      },
+    });
     if (input.onPersisted) {
       await input.onPersisted(tx, { id: attempt.id, isCorrect: attempt.isCorrect });
     }
     return attempt;
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  });
 }
 
 export interface PriorAttemptFactRow {
@@ -367,31 +401,25 @@ export function getQuestionVersionsWithSnapshotByIds(questionVersionIds: string[
   });
 }
 
-export function calculateSessionScore(sessionId: string, frozenQuestionVersionIds: string[]) {
+export async function calculateSessionScore(sessionId: string, frozenQuestionVersionIds: string[]) {
   if (frozenQuestionVersionIds.length === 0) return new Prisma.Decimal(0);
-  return prisma.$transaction(async (tx) => {
-    // Get all attempts for this session that belong to the frozen pool
-    const attempts = await tx.attempt.findMany({
-      where: {
-        sessionId,
-        questionVersionId: { in: frozenQuestionVersionIds },
-      },
-      select: { marks: true, selectedAnswers: true },
-    });
-
-    // Net score = awarded marks − negative marks. The grader stores awarded
-    // marks in `marks` (0 for a wrong answer) and the MCQ penalty separately in
-    // selectedAnswers.__negativeMarksApplied, so both must be combined here.
-    const total = attempts.reduce((sum, attempt) => {
-      const state = attempt.selectedAnswers;
-      const negative =
-        state !== null && typeof state === "object" && !Array.isArray(state)
-          ? Number((state as Record<string, unknown>).__negativeMarksApplied ?? 0)
-          : 0;
-      return sum + Number(attempt.marks) - (Number.isFinite(negative) ? negative : 0);
-    }, 0);
-    return new Prisma.Decimal(total.toFixed(2));
+  const attempts = await prisma.attempt.findMany({
+    where: {
+      sessionId,
+      questionVersionId: { in: frozenQuestionVersionIds },
+    },
+    select: { marks: true, selectedAnswers: true },
   });
+  // Exact Decimal sum (no float drift); ungraded drafts contribute 0.
+  let total = new Prisma.Decimal(0);
+  for (const attempt of attempts) {
+    const raw = attempt.selectedAnswers;
+    if (raw !== null && typeof raw === "object" && !Array.isArray(raw) && (raw as Record<string, unknown>).__draft === true) {
+      continue;
+    }
+    total = total.plus(attempt.marks);
+  }
+  return total.toDecimalPlaces(3);
 }
 
 export function getMaxPossibleMarks(frozenQuestionVersionIds: string[]) {
@@ -423,4 +451,14 @@ export function getQuestionVersionSnapshotsBulk(questionVersionIds: string[]) {
     where: { id: { in: questionVersionIds } },
     select: { id: true, snapshot: true },
   });
+}
+
+/** True when an attempt row is an ungraded draft autosave (`selectedAnswers.__draft === true`). */
+export function isDraftSelectedAnswers(raw: unknown): boolean {
+  return (
+    raw !== null &&
+    typeof raw === "object" &&
+    !Array.isArray(raw) &&
+    (raw as Record<string, unknown>).__draft === true
+  );
 }

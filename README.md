@@ -12,7 +12,7 @@ Full-stack GATE CS practice platform. Every attempt is graded server-side agains
 |---|---|
 | Frontend | Next.js 16 (App Router), React, TypeScript, Tailwind, Framer Motion |
 | Backend | Node 22 LTS, Express 4, TypeScript |
-| Data | PostgreSQL 16 / Neon, Prisma (22 models, 4 migrations) |
+| Data | PostgreSQL 16 / Neon, Prisma 7 (23 models, 5 migrations, `@prisma/adapter-pg` + WASM schema engine) |
 | Testing | Vitest (backend), Playwright (E2E) |
 | CI/CD | GitHub Actions; Render (API) + Vercel (web) |
 
@@ -66,10 +66,8 @@ npm workspaces: run everything from the repository root with **npm** (`package-l
 npm ci                                   # install all workspaces
 cp .env.example .env                     # then edit DATABASE_URL etc.
 
-cd apps/backend
-npx prisma migrate deploy                # create the schema
+npm run prisma:migrate                   # apply migrations (WASM schema engine)
 npm run prisma:seed                      # roles, a dev student, 1 subject, 2 topics, 3 sample questions
-cd ../..
 
 npm run dev                              # API on :4000, web on :3000
 ```
@@ -86,6 +84,7 @@ The seed creates the student login `dev-seed@gate-pyq.local` / `dev-passw0rd-1`.
 | `npm run lint` / `npm run typecheck` | all workspaces |
 | `npm run build` | compile backend to `apps/backend/dist`, build Next.js |
 | `npm test --workspace backend` | Vitest (serial; see below) |
+| `npm run prisma:migrate` / `npm run prisma:seed` | apply migrations / seed via `apps/backend` |
 | `npm run test:e2e --workspace frontend` | Playwright (needs the API and web app running) |
 
 ---
@@ -98,7 +97,7 @@ Integration tests need an **isolated** Postgres database:
 
 ```bash
 export TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/gate_pyq_test
-DATABASE_URL=$TEST_DATABASE_URL npx --workspace backend prisma migrate deploy
+DATABASE_URL=$TEST_DATABASE_URL npm run prisma:migrate
 DATABASE_URL=$TEST_DATABASE_URL npm run prisma:seed --workspace backend
 npm test --workspace backend
 ```
@@ -114,7 +113,7 @@ CI (`.github/workflows/ci.yml`) runs lint, tests, typecheck and build for the ba
 
 ## Deployment
 
-**Backend → Render.** `render.yaml` installs with dev dependencies, generates the Prisma client, compiles, and runs `prisma migrate deploy`. In the Render dashboard, set `DATABASE_URL`, `FRONTEND_ORIGIN` and the `SMTP_*` variables. Without SMTP, password-reset emails are not sent. Health checks: `/api/v1/health` (liveness) and `/api/v1/health/db` (database).
+**Backend → Render.** `render.yaml` installs with dev dependencies, generates the Prisma 7 client, compiles, and applies migrations via `scripts/migrate-wasm.mjs deploy` (`@prisma/schema-engine-wasm`). In the Render dashboard, set `DATABASE_URL`, `FRONTEND_ORIGIN` and the `SMTP_*` variables. Without SMTP, password-reset emails are not sent. Health checks: `/api/v1/health` (liveness) and `/api/v1/health/db` (database).
 
 **Frontend → Vercel** (root directory `apps/frontend`). Recommended settings:
 

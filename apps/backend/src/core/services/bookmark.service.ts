@@ -1,13 +1,10 @@
 // PHASE 8 — Bookmark service (Phase 4 §3.2.9; FR-BMARK-01/02)
+import { Prisma } from "../repositories/prisma-client";
 import { errors } from "../errors";
 import * as studentRepo from "../repositories/student.repo";
 
 export async function addBookmark(userId: string, questionId: string) {
-  const { prisma } = await import("../repositories/prisma");
-  const question = await prisma.question.findUnique({
-    where: { id: questionId },
-    select: { id: true, status: true },
-  });
+  const question = await studentRepo.findQuestionStatusById(questionId);
   if (!question) throw errors.notFound("QUESTION_NOT_FOUND", "Question not found.");
   if (question.status !== "published") {
     throw errors.validation([
@@ -17,8 +14,15 @@ export async function addBookmark(userId: string, questionId: string) {
   if (await studentRepo.bookmarkExists(userId, questionId)) {
     throw errors.conflict("ALREADY_BOOKMARKED", "This question is already bookmarked.");
   }
-  const bookmark = await studentRepo.createBookmark(userId, questionId);
-  return { id: bookmark.id, question_id: bookmark.questionId };
+  try {
+    const bookmark = await studentRepo.createBookmark(userId, questionId);
+    return { id: bookmark.id, question_id: bookmark.questionId };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw errors.conflict("ALREADY_BOOKMARKED", "This question is already bookmarked.");
+    }
+    throw error;
+  }
 }
 
 export async function removeBookmark(bookmarkId: string, userId: string): Promise<boolean> {

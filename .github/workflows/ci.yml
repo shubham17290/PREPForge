@@ -31,6 +31,8 @@ jobs:
       # Ephemeral CI service only — never production Neon.
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/gate_pyq_ci
       TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/gate_pyq_ci_test
+      # Migrations run via @prisma/schema-engine-wasm; skip native schema-engine download.
+      PRISMA_SCHEMA_ENGINE_BINARY: /bin/true
 
     steps:
       - name: Checkout
@@ -56,13 +58,13 @@ jobs:
         working-directory: apps/backend
 
       - name: Migrate DATABASE_URL (gate_pyq_ci)
-        run: npx prisma migrate deploy
+        run: node --no-warnings scripts/migrate-wasm.mjs deploy
         working-directory: apps/backend
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/gate_pyq_ci
 
       - name: Migrate TEST_DATABASE_URL (gate_pyq_ci_test)
-        run: npx prisma migrate deploy
+        run: node --no-warnings scripts/migrate-wasm.mjs deploy
         working-directory: apps/backend
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/gate_pyq_ci_test
@@ -114,4 +116,5 @@ jobs:
       - name: Build (gate)
         run: npm run build --workspace frontend
         env:
-          NEXT_PUBLIC_API_BASE_URL: http://localhost:4000/api/v1
+          NEXT_PUBLIC_API_BASE_URL: /api/v1
+          BACKEND_INTERNAL_URL: http://127.0.0.1:4000

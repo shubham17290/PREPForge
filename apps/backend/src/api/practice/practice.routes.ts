@@ -58,7 +58,7 @@ practiceRouter.post(
         ...(questionTypes ? { question_types: questionTypes } : {}),
       },
       timed,
-      questionCount: questionCount ?? 20,
+      ...(questionCount !== undefined ? { questionCount } : {}),
     });
     ok(res, 201, data);
   }),
@@ -105,9 +105,10 @@ practiceRouter.post(
     const sessionId = sessionIdOr404(req.params["id"]);
 
     const v = new Validator(req.body);
-    v.strictKeys(["question_id", "answer", "time_taken_seconds"]);
+    v.strictKeys(["question_id", "answer", "time_taken_seconds", "marked_for_review"]);
     const questionId = v.uuid("question_id", { required: true });
     const timeTaken = v.int("time_taken_seconds", { required: true, min: 0, max: 3600 });
+    const markedForReview = v.boolean("marked_for_review");
     v.finish();
 
     const body = req.body as Record<string, unknown>;
@@ -120,8 +121,36 @@ practiceRouter.post(
       question_id: questionId as string,
       answer: answer as Record<string, unknown>,
       time_taken_seconds: timeTaken as number,
+      ...(markedForReview !== undefined ? { marked_for_review: markedForReview } : {}),
     });
     ok(res, result.created ? 201 : 200, result.payload);
+  }),
+);
+
+practiceRouter.post(
+  "/:id/draft",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const sessionId = sessionIdOr404(req.params["id"]);
+    const v = new Validator(req.body);
+    v.strictKeys(["question_id", "answer", "time_taken_seconds", "marked_for_review"]);
+    const questionId = v.uuid("question_id", { required: true });
+    const timeTaken = v.int("time_taken_seconds", { min: 0, max: 3600 });
+    const markedForReview = v.boolean("marked_for_review");
+    v.finish();
+
+    const rawAnswer = (req.body as Record<string, unknown>)["answer"];
+    if (rawAnswer !== null && (typeof rawAnswer !== "object" || Array.isArray(rawAnswer))) {
+      throw errors.validation([{ field: "answer", code: "VALIDATION_INVALID_ANSWER", message: '"answer" must be an object or null.' }]);
+    }
+
+    const payload = await practiceService.saveDraftAttempt(sessionId, req.principal?.id as string, {
+      question_id: questionId as string,
+      answer: rawAnswer as Record<string, unknown> | null,
+      ...(timeTaken !== undefined ? { time_taken_seconds: timeTaken } : {}),
+      ...(markedForReview !== undefined ? { marked_for_review: markedForReview } : {}),
+    });
+    ok(res, 200, payload);
   }),
 );
 

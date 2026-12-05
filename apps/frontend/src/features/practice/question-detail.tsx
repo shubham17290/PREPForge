@@ -1,51 +1,61 @@
-// PG-STD-QD — Standalone question view (student-safe: answers/explanations are never exposed by the API).
-// Deep-linked from Bookmarks and Mistakes; keeps those screens free of 404s during the demo.
 "use client";
-import { useEffect, useState } from "react";
+// Standalone question view: safe option preview (no answer leak) + personal note CRUD.
+import { useState } from "react";
 import Link from "next/link";
 import { useApi } from "@/hooks/use-api";
-import { notesService, questionsService } from "@/services";
+import { notesService, questionsService, studentService } from "@/services";
 import type { NoteItem } from "@/types/api";
 import { Badge, Card, CardTitle, difficultyTone } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Breadcrumb } from "@/components/layout/navigation";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { CONTROL_BASE } from "@/components/ui/field";
+import { Icon } from "@/components/ui/icon";
+import { PageHeader } from "@/components/layout/page-header";
 import { ErrorState, SkeletonList } from "@/components/ui/states";
 import { useToast } from "@/components/ui/overlay";
 import { ApiError } from "@/lib/api";
+import { cn } from "@/lib/utils";
+import { formatMarks } from "@/utils/format";
 
 export function QuestionDetailPage({ questionId }: { questionId: string }) {
-  const { data, loading, error, retry } = useApi(
+  const { data, initialLoading, error, retry } = useApi(
     () => questionsService.get(questionId),
     [questionId],
   );
   const { notify } = useToast();
-  const [note, setNote] = useState<NoteItem | null>(null);
-  const [noteLoading, setNoteLoading] = useState(true);
+  const noteQuery = useApi(() => notesService.forQuestion(questionId), [questionId]);
+  const bookmarksQuery = useApi(
+    () => studentService.allBookmarks().catch(() => ({}) as Record<string, string>),
+    [questionId],
+  );
+  const [noteOverride, setNoteOverride] = useState<NoteItem | null | undefined>(undefined);
+  const note = noteOverride !== undefined ? noteOverride : noteQuery.data;
+  const noteLoading = noteQuery.initialLoading;
   const [noteDraft, setNoteDraft] = useState("");
   const [noteEditing, setNoteEditing] = useState(false);
   const [noteSaving, setNoteSaving] = useState(false);
+  const [bookmarkOverride, setBookmarkOverride] = useState<string | null | undefined>(undefined);
+  const bookmarkId =
+    bookmarkOverride !== undefined ? bookmarkOverride : (bookmarksQuery.data?.[questionId] ?? null);
+  const [bookmarkBusy, setBookmarkBusy] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    notesService
-      .list({ page: 1, page_size: 100 })
-      .then((page) => {
-        if (cancelled) return;
-        const found =
-          (page.items ?? []).find((n) => n.question_id === questionId) ?? null;
-        setNote(found);
-        if (found) setNoteDraft(found.body);
-      })
-      .catch(() => {
-        if (!cancelled) setNote(null);
-      })
-      .finally(() => {
-        if (!cancelled) setNoteLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [questionId]);
+  async function toggleBookmark() {
+    setBookmarkBusy(true);
+    try {
+      if (bookmarkId) {
+        await studentService.removeBookmark(bookmarkId);
+        setBookmarkOverride(null);
+        notify("Bookmark removed", "info");
+      } else {
+        const created = await studentService.addBookmark(questionId);
+        setBookmarkOverride(created.id);
+        notify("Bookmarked", "success");
+      }
+    } catch (e) {
+      notify(e instanceof ApiError ? e.message : "Bookmark failed", "error");
+    } finally {
+      setBookmarkBusy(false);
+    }
+  }
 
   async function saveNote() {
     const trimmed = noteDraft.trim();
@@ -55,24 +65,14 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
     }
     setNoteSaving(true);
     try {
-      if (note) {
-        const updated = await notesService.update(note.id, { body: trimmed });
-        setNote(updated);
-        notify("Note updated", "success");
-      } else {
-        const created = await notesService.create({
-          question_id: questionId,
-          body: trimmed,
-        });
-        setNote(created);
-        notify("Note saved", "success");
-      }
+      const saved = note
+        ? await notesService.update(note.id, { body: trimmed })
+        : await notesService.create({ question_id: questionId, body: trimmed });
+      setNoteOverride(saved);
+      notify(note ? "Note updated" : "Note saved", "success");
       setNoteEditing(false);
     } catch (e) {
-      notify(
-        e instanceof ApiError ? e.message : "Could not save note.",
-        "error",
-      );
+      notify(e instanceof ApiError ? e.message : "Could not save note.", "error");
     } finally {
       setNoteSaving(false);
     }
@@ -83,21 +83,18 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
     setNoteSaving(true);
     try {
       await notesService.remove(note.id);
-      setNote(null);
+      setNoteOverride(null);
       setNoteDraft("");
       setNoteEditing(false);
       notify("Note deleted", "info");
     } catch (e) {
-      notify(
-        e instanceof ApiError ? e.message : "Could not delete note.",
-        "error",
-      );
+      notify(e instanceof ApiError ? e.message : "Could not delete note.", "error");
     } finally {
       setNoteSaving(false);
     }
   }
 
-  if (loading) {
+  if (initialLoading) {
     return (
       <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
         <SkeletonList rows={4} />
@@ -108,106 +105,136 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
   if (error || !data) {
     return (
       <div className="mx-auto max-w-xl px-4 py-8 sm:px-8">
-        <ErrorState
-          error={error ?? { code: "UNKNOWN", message: "Question unavailable." }}
-          retry={retry}
-        />
+        <ErrorState error={error ?? { code: "UNKNOWN", message: "Question unavailable." }} retry={retry} />
       </div>
     );
   }
 
-  const subject = data.subject;
-  const topic = data.topic;
+  const { subject, topic } = data;
 
   return (
-    <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
-      <Breadcrumb
-        items={[
+    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
+      <PageHeader
+        breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
+          { label: subject.name, href: `/subjects/${subject.id}/topics` },
           { label: "Question" },
         ]}
+        eyebrow={`GATE ${data.gate_year} · ${formatMarks(data.marks)} mark${data.marks === 1 ? "" : "s"}`}
+        title="Question preview"
+        description="Review the prompt and options, keep a personal note, then jump into a focused set."
+        badge={<Badge tone="primary">{data.type_code.toUpperCase()}</Badge>}
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void toggleBookmark()}
+            loading={bookmarkBusy}
+            aria-pressed={Boolean(bookmarkId)}
+          >
+            <Icon name="bookmark" size={15} fill={bookmarkId ? "currentColor" : "none"} className={bookmarkId ? "text-forge" : undefined} />
+            {bookmarkId ? "Bookmarked" : "Bookmark"}
+          </Button>
+        }
       />
 
-      <header className="mt-3 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Question preview</h1>
-          <p className="mt-1 text-sm text-muted">
-            Saved from a practice session — review it, then jump straight into a
-            focused set.
-          </p>
-        </div>
-        <span
-          aria-hidden="true"
-          className="rounded-full bg-[color:var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[color:var(--accent-ink)]"
-        >
-          {data.type_code.toUpperCase()}
-        </span>
-      </header>
-
-      {/* Question body + metadata */}
-      <Card className="mt-6">
+      {/* Question body + safe options */}
+      <Card>
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge tone="info">{subject.name}</Badge>
           {topic && <Badge tone="neutral">{topic.name}</Badge>}
           <Badge tone="neutral">GATE {data.gate_year}</Badge>
-          <Badge tone={difficultyTone(data.difficulty)}>
-            {data.difficulty}
-          </Badge>
-          <Badge tone="neutral">
-            {data.marks} mark{data.marks === 1 ? "" : "s"}
+          <Badge tone={difficultyTone(data.difficulty)} className="capitalize">{data.difficulty}</Badge>
+          <Badge tone="forge">+{formatMarks(data.marks)}</Badge>
+          <Badge tone={data.type_code === "mcq" ? "danger" : "success"}>
+            {data.type_code === "mcq"
+              ? `−${formatMarks(data.negative_marks ?? data.marks / 3)} if wrong`
+              : "No negative"}
           </Badge>
         </div>
-        <p className="mt-4 whitespace-pre-wrap text-base leading-relaxed">
+
+        <p className="mt-5 whitespace-pre-wrap text-[16px] font-medium leading-[1.75] text-ink">
           {data.body}
         </p>
+
+        {data.type_code !== "nat" && (
+          <div className="mt-6">
+            <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted">
+              {data.type_code === "msq" ? "Options (one or more correct)" : "Options"}
+            </p>
+            {(data.options ?? []).length > 0 ? (
+              <ul className="flex flex-col gap-2.5">
+                {(data.options ?? []).map((opt, idx) => (
+                  <li
+                    key={opt.id}
+                    className="flex items-start gap-3 rounded-md2 border border-line bg-bg/40 px-4 py-3 text-[15px] leading-relaxed"
+                  >
+                    <span
+                      className={cn(
+                        "mt-0.5 grid h-6 w-6 shrink-0 place-items-center border border-line-strong bg-surface-2 font-mono text-xs font-bold text-muted",
+                        data.type_code === "msq" ? "rounded-[6px]" : "rounded-full",
+                      )}
+                    >
+                      {String.fromCharCode(65 + idx)}
+                    </span>
+                    <span>{opt.body}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="rounded-md2 border border-dashed border-line-strong bg-bg/40 px-4 py-5 text-center text-sm text-muted">
+                Option preview isn&apos;t cached here — open this topic in practice to attempt it.
+              </p>
+            )}
+          </div>
+        )}
+
+        {data.type_code === "nat" && (
+          <div className="mt-6 flex items-center gap-3 rounded-md2 border border-line bg-bg/40 px-4 py-3.5 text-sm text-muted">
+            <Icon name="info" size={17} className="shrink-0 text-primary" />
+            Numerical answer type — enter a decimal value during practice; graded within official key tolerance.
+          </div>
+        )}
+
+        {data.explanation && (
+          <div className="mt-6 rounded-md2 border border-primary/25 bg-primary-soft/50 p-4">
+            <p className="mb-1 text-xs font-bold uppercase tracking-wider text-primary">Explanation</p>
+            <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink/90">{data.explanation}</p>
+          </div>
+        )}
       </Card>
 
-      {/* Your note — plain text, owner-scoped, D4 whitespace-pre-wrap */}
-      <Card className="mt-4">
-        <CardTitle>Your note</CardTitle>
+      {/* Your note */}
+      <Card className="mt-5">
+        <CardTitle icon="notes">Your note</CardTitle>
         {noteLoading ? (
           <p className="text-sm text-muted">Loading note…</p>
         ) : noteEditing || !note ? (
           <>
-            <label htmlFor="question-note-body" className="text-sm font-medium">
-              {note
-                ? "Edit your note (plain text, 1–1000 chars)"
-                : "Add a personal note for this question"}
+            <label htmlFor="question-note-body" className="text-[13px] font-semibold text-ink">
+              {note ? "Edit your note (plain text, 1–1000 chars)" : "Add a personal note for this question"}
             </label>
             <textarea
               id="question-note-body"
               data-testid="note-editor"
-              className="mt-2 min-h-[100px] w-full rounded-md2 border border-line bg-surface p-3 text-sm leading-relaxed focus:border-primary focus:outline-none"
+              className={cn(CONTROL_BASE, "mt-2 min-h-[110px] leading-relaxed")}
               value={noteDraft}
               onChange={(e) => setNoteDraft(e.target.value)}
               maxLength={1000}
               placeholder="Write your note..."
             />
-            <p className="mt-1 text-xs text-muted">{noteDraft.length} / 1000</p>
-            <div className="mt-3 flex gap-2">
-              <Button
-                data-testid="note-save-button"
-                onClick={() => void saveNote()}
-                loading={noteSaving}
-                disabled={noteDraft.trim().length === 0}
-              >
+            <p className="mt-1 text-right text-xs text-muted">{noteDraft.length} / 1000</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button data-testid="note-save-button" onClick={() => void saveNote()} loading={noteSaving} disabled={noteDraft.trim().length === 0}>
                 {note ? "Update note" : "Save note"}
               </Button>
               {noteEditing && (
-                <Button
-                  variant="secondary"
-                  onClick={() => setNoteEditing(false)}
-                  disabled={noteSaving}
-                >
+                <Button variant="secondary" onClick={() => { setNoteDraft(note?.body ?? ""); setNoteEditing(false); }} disabled={noteSaving}>
                   Cancel
                 </Button>
               )}
               {note && (
-                <Button
-                  variant="secondary"
-                  onClick={() => void deleteNote()}
-                  disabled={noteSaving}
-                >
+                <Button variant="ghost" className="text-danger hover:bg-danger-soft" onClick={() => void deleteNote()} disabled={noteSaving}>
                   Delete
                 </Button>
               )}
@@ -215,10 +242,7 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
           </>
         ) : (
           <>
-            <p
-              data-testid="note-body"
-              className="whitespace-pre-wrap text-sm leading-relaxed"
-            >
+            <p data-testid="note-body" className="whitespace-pre-wrap rounded-md2 border border-line bg-bg/40 p-4 text-sm leading-relaxed">
               {note.body}
             </p>
             <div className="mt-3 flex gap-2">
@@ -233,12 +257,7 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
               >
                 Edit
               </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void deleteNote()}
-                disabled={noteSaving}
-              >
+              <Button variant="ghost" size="sm" className="text-danger hover:bg-danger-soft" onClick={() => void deleteNote()} disabled={noteSaving}>
                 Delete
               </Button>
             </div>
@@ -246,27 +265,26 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
         )}
       </Card>
 
-      {/* Encouragement + next step */}
-      <Card className="mt-4 border-dashed">
-        <CardTitle>How would you answer it?</CardTitle>
+      {/* Next step */}
+      <Card className="mt-5 border-dashed">
+        <CardTitle icon="shield">How would you answer it?</CardTitle>
         <p className="text-sm text-muted">
-          Correct answers and explanations are revealed the moment you submit
-          during a practice session — attempt this question to see instant
-          grading.
+          Correct answers are revealed only after you submit during practice — attempt this topic to test yourself under real marking rules.
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {topic && (
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          {topic ? (
             <Link
               href={`/practice?mode=topic&topic_id=${topic.id}&subject_id=${subject.id}`}
-              className="touch-target inline-flex items-center rounded-md2 bg-primary px-4 text-sm font-medium text-fill-ink hover:bg-[color:var(--primary-strong)]"
+              className={buttonVariants({ variant: "primary" })}
             >
               Practice this topic →
             </Link>
+          ) : (
+            <Link href={`/practice?mode=subject&subject_id=${subject.id}`} className={buttonVariants({ variant: "primary" })}>
+              Practice this subject →
+            </Link>
           )}
-          <Link
-            href="/subjects"
-            className="touch-target inline-flex items-center rounded-md2 border border-line bg-surface px-4 text-sm font-medium text-ink hover:border-primary"
-          >
+          <Link href="/subjects" className={buttonVariants({ variant: "secondary" })}>
             Browse subjects
           </Link>
         </div>

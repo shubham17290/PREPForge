@@ -93,7 +93,9 @@ export function paginationMeta(query: PageQuery, total: number): {
  * client cannot spoof its address by sending the header itself.
  */
 export function clientIp(req: Request): string | null {
-  return req.ip ?? null;
+  // Express only honors X-Forwarded-For when `trust proxy` is configured;
+  // reading the raw header directly let clients spoof their IP when unproxied.
+  return req.ip ?? req.socket.remoteAddress ?? null;
 }
 
 export function assertFound<T>(value: T, code?: string, message?: string): NonNullable<T> {

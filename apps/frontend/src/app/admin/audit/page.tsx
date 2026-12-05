@@ -1,4 +1,4 @@
 import { AdminAuditPage } from "@/features/admin/admin-dashboard-pages";
 import { RequireAdmin } from "@/components/layout/guards";
 
-export default function Page() { return <RequireAdmin><AdminAuditPage /></RequireAdmin>; }
+export default function Page() { return <RequireAdmin allowModerator={false}><AdminAuditPage /></RequireAdmin>; }

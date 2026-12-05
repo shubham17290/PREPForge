@@ -11,6 +11,7 @@ import { prisma } from "./core/repositories/prisma";
 import { authRouter } from "./api/auth/auth.routes";
 import { subjectsRouter } from "./api/subjects/subjects.routes";
 import { questionsRouter } from "./api/questions/questions.routes";
+import { questionReportsRouter } from "./api/questions/question-reports.routes";
 import { practiceRouter } from "./api/practice/practice.routes";
 import { bookmarksRouter } from "./api/bookmarks/bookmarks.routes";
 import { notesRouter } from "./api/notes/notes.routes";
@@ -20,11 +21,20 @@ import { adminRouter } from "./api/admin/admin.routes";
 
 const app = express();
 app.disable("x-powered-by");
-// Resolve req.ip through trusted proxy hops only (see config.trustProxy).
 app.set("trust proxy", config.trustProxy);
 
-const allowedOrigins = new Set<string>([config.corsOrigin, ...config.extraAllowedOrigins]);
-const STATE_CHANGING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const allowedOrigins = new Set([config.corsOrigin, ...config.extraAllowedOrigins]);
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+function isSameHostOrigin(req: Request, origin: string): boolean {
+  try {
+    const originHost = new URL(origin).host;
+    const forwardedHost = req.header("x-forwarded-host")?.split(",")[0].trim();
+    return originHost === forwardedHost || originHost === req.headers.host;
+  } catch {
+    return false;
+  }
+}
 
 // Request correlation (Phase 4 §9: request-id echoed in header).
 app.use((req: Request, res: Response, next: NextFunction) => {
@@ -36,47 +46,57 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 app.use((_req: Request, res: Response, next: NextFunction) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   next();
 });
 
-// CORS for the approved frontend origin(s); cookie credentials required (API-01).
+// CORS + CSRF origin enforcement for credentialed cookie requests (API-01).
+// Browsers always send `Origin` on cross-site POST/PUT/PATCH/DELETE (and
+// `Sec-Fetch-Site: cross-site` on modern engines); non-browser clients such as
+// curl/supertest omit both. Same-origin Next.js rewrites match Host.
 app.use((req: Request, res: Response, next: NextFunction) => {
   const origin = req.header("origin");
+  const fetchSite = req.header("sec-fetch-site");
+  const originAllowed = origin
+    ? allowedOrigins.has(origin) || isSameHostOrigin(req, origin)
+    : true;
+
   res.setHeader("Access-Control-Allow-Origin", origin && allowedOrigins.has(origin) ? origin : config.corsOrigin);
   res.setHeader("Access-Control-Allow-Credentials", "true");
   res.setHeader("Vary", "Origin");
-  res.setHeader(
-    "Access-Control-Allow-Methods",
-    "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-  );
-  res.setHeader(
-    "Access-Control-Allow-Headers",
-    "Content-Type, X-Request-Id",
-  );
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Request-Id");
+
   if (req.method === "OPTIONS") {
+    if (!originAllowed) {
+      next(errors.forbiddenOrigin());
+      return;
+    }
     res.status(204).send();
     return;
+  }
+
+  if (MUTATING_METHODS.has(req.method)) {
+    if (!originAllowed || fetchSite === "cross-site") {
+      next(errors.forbiddenOrigin());
+      return;
+    }
   }
   next();
 });
 
-// CSRF defence in depth (Phase 4 §5): browsers always send Origin on
-// cross-origin state-changing requests. Reject those from origins that are not
-// approved. Requests without Origin (server-to-server, curl, tests) pass —
-// they cannot carry a victim's cookies from another site.
-app.use((req: Request, _res: Response, next: NextFunction) => {
-  if (!STATE_CHANGING.has(req.method)) return next();
-  const origin = req.header("origin");
-  if (origin === undefined || allowedOrigins.has(origin)) return next();
-  next(errors.forbiddenOrigin());
-});
+// JSON body parsing; malformed JSON and oversized bodies are normalized below.
+app.use(express.json({ limit: "256kb" }));
+
+// Versioned API root (Phase 4 §12).
+const api = express.Router();
 
 // Global per-client throttle (RATE_LIMIT_GLOBAL_PER_MIN). Keyed by session
 // cookie when present (so many students behind one campus NAT do not share a
 // bucket), otherwise by IP. Disabled under NODE_ENV=test so integration suites
 // that issue many requests from one address are not throttled.
 if (config.env !== "test") {
-  app.use(
+  api.use(
     rateLimiter({
       windowMs: config.rateLimit.windowMs,
       max: config.rateLimit.globalPerMinute,
@@ -84,19 +104,14 @@ if (config.env !== "test") {
         const token = parseCookies(req.headers.cookie)[config.session.cookieName];
         return token ? `s:${sha256Hex(token)}` : `ip:${req.ip ?? "unknown"}`;
       },
+      maxKeys: 20_000,
     }),
   );
 }
 
-// JSON body parsing; malformed JSON is normalized by the global error handler.
-app.use(express.json({ limit: "256kb" }));
-
-// Versioned API root (Phase 4 §12).
-const api = express.Router();
-
 // Liveness: the process is up (cheap; used by the platform health check).
 api.get("/health", (_req: Request, res: Response) => {
-  res.json({ success: true, data: { status: "ok", service: "gate-pyq-backend" } });
+  res.json({ success: true, data: { status: "ok", service: "prepforge-backend" } });
 });
 
 // Readiness: the database answers. Kept separate from /health so a brief DB
@@ -117,6 +132,7 @@ api.get("/health/db", (_req: Request, res: Response) => {
 api.use("/auth", authRouter);
 api.use("/subjects", subjectsRouter);
 api.use("/questions", questionsRouter);
+api.use("/question-reports", questionReportsRouter);
 api.use("/practice-sessions", practiceRouter);
 api.use("/bookmarks", bookmarksRouter);
 api.use("/notes", notesRouter);
@@ -137,17 +153,27 @@ app.use((_req: Request, res: Response) => {
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
+  if (res.headersSent) return;
   const id = res.getHeader("X-Request-Id");
+  const errType =
+    typeof error === "object" && error !== null && "type" in error
+      ? (error as { type?: string }).type
+      : undefined;
 
   // Malformed JSON body → 400 (Phase 4 §9).
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "type" in error &&
-    (error as { type?: string }).type === "entity.parse.failed"
-  ) {
+  if (errType === "entity.parse.failed") {
     const bad = errors.malformed();
     res.status(bad.status).json({ success: false, error: { code: bad.code, message: bad.message, details: [] } });
+    return;
+  }
+
+  // Oversized JSON body → 413.
+  if (errType === "entity.too.large") {
+    const tooLarge = errors.payloadTooLarge();
+    res.status(tooLarge.status).json({
+      success: false,
+      error: { code: tooLarge.code, message: tooLarge.message, details: [] },
+    });
     return;
   }
 
@@ -173,8 +199,8 @@ export default app;
 
 // Entry point when run directly (`npm run dev` / `npm start`).
 if (require.main === module) {
-  const server = app.listen(config.port, () => {
-    console.log(`[backend] API listening on http://localhost:${config.port}${config.apiPrefix}`);
+  const server = app.listen(config.port, "0.0.0.0", () => {
+    console.log(`[backend] API listening on 0.0.0.0:${config.port}${config.apiPrefix}`);
   });
 
   // Graceful shutdown: stop accepting connections, let in-flight requests

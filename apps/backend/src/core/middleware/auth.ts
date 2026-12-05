@@ -3,7 +3,7 @@
 import { NextFunction, Request, RequestHandler, Response } from "express";
 import { config, RoleCode } from "../config/env";
 import { AppError, errors } from "../errors";
-import { prisma } from "../repositories/prisma";
+import { findSessionWithUserByTokenHash } from "../repositories/sessions.repo";
 import { parseCookies } from "../utils/http";
 import { sha256Hex } from "../utils/crypto";
 
@@ -28,23 +28,7 @@ async function resolvePrincipal(req: Request): Promise<{ principal: Principal; s
   const raw = cookies[config.session.cookieName];
   if (!raw) return null;
 
-  const session = await prisma.session.findUnique({
-    where: { tokenHash: sha256Hex(raw) },
-    select: {
-      id: true,
-      expiresAt: true,
-      revokedAt: true,
-      user: {
-        select: {
-          id: true,
-          email: true,
-          status: true,
-          deletedAt: true,
-          role: { select: { code: true } },
-        },
-      },
-    },
-  });
+  const session = await findSessionWithUserByTokenHash(sha256Hex(raw));
   if (!session || session.revokedAt !== null || session.expiresAt.getTime() <= Date.now()) return null;
   if (session.user.deletedAt !== null || session.user.status !== "active") return null;
 

@@ -1,5 +1,5 @@
 "use client";
-// T24.4 — Notes list + CRUD (plain text, owner-scoped, paginated).
+// Notes list + inline edit/delete modal (plain text, owner-scoped, paginated).
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -7,19 +7,21 @@ import { useApi } from "@/hooks/use-api";
 import { ApiError } from "@/lib/api";
 import { notesService } from "@/services";
 import type { NoteItem } from "@/types/api";
-import { Card } from "@/components/ui/card";
-import { Badge, difficultyTone } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Badge, Card, difficultyTone } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { CONTROL_BASE } from "@/components/ui/field";
+import { PageHeader } from "@/components/layout/page-header";
+import { Pagination } from "@/components/layout/navigation";
 import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
-import { Breadcrumb, Pagination } from "@/components/layout/navigation";
 import { Modal, useToast } from "@/components/ui/overlay";
 import { formatDate } from "@/utils/format";
+import { cn } from "@/lib/utils";
 
 export function NotesPage() {
   const [page, setPage] = useState(1);
   const { notify } = useToast();
   const router = useRouter();
-  const { data, loading, error, retry } = useApi(
+  const { data, initialLoading, fetching, error, retry } = useApi(
     () => notesService.list({ page, page_size: 20 }),
     [page],
   );
@@ -74,62 +76,59 @@ export function NotesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
-      <Breadcrumb items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Notes" }]} />
-      <h1 className="mb-6 mt-3 text-2xl font-bold">Notes</h1>
+    <div className="mx-auto max-w-content px-4 py-6 sm:px-8 sm:py-8">
+      <PageHeader
+        breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Notes" }]}
+        eyebrow="Personal annotations"
+        title="Notes"
+        description="Concise reminders attached to questions you've practiced."
+        badge={fetching ? <Badge tone="primary" dot>Refreshing…</Badge> : undefined}
+      />
 
-      {loading ? (
+      {initialLoading ? (
         <SkeletonList rows={4} />
       ) : error ? (
         <ErrorState error={error} retry={retry} />
       ) : (data?.items ?? []).length === 0 ? (
         <EmptyState
-          icon="📝"
+          icon="notes"
           message="No notes yet — add one while practicing."
           cta="Start practice"
           onCta={() => router.push("/practice")}
         />
       ) : (
         <>
-          <ul className="flex flex-col gap-3">
+          <ul className="grid gap-3.5 md:grid-cols-2">
             {(data?.items ?? []).map((note) => (
               <li key={note.id}>
-                <Card
-                  className="cursor-pointer transition-shadow hover:shadow-med"
-                  // click card to edit
-                >
-                  <div onClick={() => openEdit(note)} role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && openEdit(note)}>
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed">{note.body}</p>
+                <Card className="flex h-full flex-col justify-between">
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink">{note.body}</p>
+                  <div className="mt-4">
                     {note.question && (
-                      <p className="mt-2 line-clamp-2 text-xs text-muted">{note.question.body}</p>
+                      <p className="line-clamp-2 rounded-md2 border border-line bg-bg/40 px-3 py-2 text-xs text-muted">
+                        {note.question.body}
+                      </p>
                     )}
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      {note.question?.subject && (
-                        <Badge tone="info">{note.question.subject.name}</Badge>
-                      )}
-                      {note.question?.topic && (
-                        <Badge tone="neutral">{note.question.topic.name}</Badge>
-                      )}
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      {note.question?.subject && <Badge tone="info">{note.question.subject.name}</Badge>}
+                      {note.question?.topic && <Badge tone="neutral">{note.question.topic.name}</Badge>}
                       {note.question?.difficulty && (
-                        <Badge tone={difficultyTone(note.question.difficulty)}>
+                        <Badge tone={difficultyTone(note.question.difficulty)} className="capitalize">
                           {note.question.difficulty}
                         </Badge>
                       )}
-                      <span className="text-xs text-muted">Updated {formatDate(note.updated_at)}</span>
+                      <span className="text-[11px] text-muted">Updated {formatDate(note.updated_at)}</span>
                     </div>
-                  </div>
-                  <div className="mt-3 flex items-center gap-2">
-                    {note.question && (
-                      <Link
-                        href={`/questions/${note.question.id}`}
-                        className="touch-target inline-flex items-center rounded-md2 border border-line px-3 text-sm font-medium hover:border-primary"
-                      >
-                        Open question
-                      </Link>
-                    )}
-                    <Button variant="secondary" size="sm" onClick={() => openEdit(note)}>
-                      Edit
-                    </Button>
+                    <div className="mt-3.5 flex items-center gap-2 border-t border-line pt-3">
+                      {note.question && (
+                        <Link href={`/questions/${note.question.id}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                          Open question
+                        </Link>
+                      )}
+                      <Button variant="ghost" size="sm" onClick={() => openEdit(note)}>
+                        Edit
+                      </Button>
+                    </div>
                   </div>
                 </Card>
               </li>
@@ -139,34 +138,29 @@ export function NotesPage() {
         </>
       )}
 
-      <Modal open={!!editing} title="Edit note" onClose={closeEdit}>
-        <label htmlFor="note-body" className="text-sm font-medium">
+      <Modal open={Boolean(editing)} title="Edit note" onClose={closeEdit}>
+        <label htmlFor="note-body" className="text-[13px] font-semibold text-ink">
           Your note (plain text, 1–1000 chars)
         </label>
         <textarea
           id="note-body"
           data-testid="note-editor"
-          className="mt-2 min-h-[120px] w-full rounded-md2 border border-line bg-surface p-3 text-sm leading-relaxed focus:border-primary focus:outline-none"
+          className={cn(CONTROL_BASE, "mt-2 min-h-[130px] leading-relaxed")}
           value={draftBody}
           onChange={(e) => setDraftBody(e.target.value)}
           maxLength={1000}
           placeholder="Write your note..."
         />
-        <p className="mt-1 text-xs text-muted">{draftBody.length} / 1000</p>
+        <p className="mt-1 text-right text-xs text-muted">{draftBody.length} / 1000</p>
         <div className="mt-4 flex justify-between gap-2">
-          <Button variant="secondary" onClick={onDelete} disabled={saving}>
+          <Button variant="ghost" className="text-danger hover:bg-danger-soft" onClick={() => void onDelete()} disabled={saving}>
             Delete
           </Button>
           <div className="flex gap-2">
             <Button variant="secondary" onClick={closeEdit} disabled={saving}>
               Cancel
             </Button>
-            <Button
-              data-testid="note-save-button"
-              onClick={() => void onUpdate()}
-              loading={saving}
-              disabled={draftBody.trim().length === 0}
-            >
+            <Button data-testid="note-save-button" onClick={() => void onUpdate()} loading={saving} disabled={draftBody.trim().length === 0}>
               Save
             </Button>
           </div>

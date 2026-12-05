@@ -1,49 +1,60 @@
 "use client";
-// PG-STD-PRAC-SETUP — Configure and launch a practice session using the existing practice API.
-// Deep links supported: /practice?mode=topic&topic_id=…&subject_id=… (topics page, dashboard weak topics).
+// Configure & launch a practice session (topic / subject / mistake) with optional filters.
+// Deep links: /practice?mode=topic&topic_id=…&subject_id=…
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useApi } from "@/hooks/use-api";
 import { ApiError } from "@/lib/api";
-import { practiceService, subjectsService } from "@/services";
-import type { Paginated, TopicSummary } from "@/types/api";
+import { practiceService, subjectsService, type PracticeFilters } from "@/services";
+import type { Difficulty, Paginated, QuestionTypeCode, TopicSummary } from "@/types/api";
 import { Button } from "@/components/ui/button";
-import { Card, CardTitle } from "@/components/ui/card";
+import { Badge, Card } from "@/components/ui/card";
+import { Input, Select } from "@/components/ui/field";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
-import { Breadcrumb } from "@/components/layout/navigation";
 import { useToast } from "@/components/ui/overlay";
+import { cn } from "@/lib/utils";
 
 type Mode = "topic" | "subject" | "mistake";
 
-const MODES: Array<{ value: Mode; title: string; desc: string; icon: string }> = [
-  { value: "topic", title: "Topic focus", desc: "Drill one topic across all its questions.", icon: "🎯" },
-  { value: "subject", title: "Subject drill", desc: "Mixed-topic session for a whole subject.", icon: "📚" },
-  { value: "mistake", title: "Mistake review", desc: "Re-attempt questions from earlier misses.", icon: "🛠️" },
+const MODES: Array<{ value: Mode; title: string; desc: string; icon: IconName }> = [
+  { value: "topic", title: "Topic focus", desc: "Laser-target a single syllabus topic.", icon: "target" },
+  { value: "subject", title: "Subject drill", desc: "Mixed questions across a whole subject.", icon: "subjects" },
+  { value: "mistake", title: "Mistake review", desc: "Re-attempt questions you previously missed.", icon: "refresh" },
 ];
 
 const COUNT_PRESETS = [5, 10, 15, 20];
+const CURRENT_GATE_YEAR = new Date().getFullYear();
+const YEAR_OPTIONS = Array.from({ length: CURRENT_GATE_YEAR - 1989 }, (_, i) => CURRENT_GATE_YEAR - i);
 
 export function PracticeSetupPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { notify } = useToast();
 
-  const [mode, setMode] = useState<Mode>(() =>
-    searchParams.get("mode") === "mistake" ? "mistake" : "topic",
-  );
+  const [mode, setMode] = useState<Mode>(() => {
+    const m = searchParams.get("mode");
+    return m === "mistake" ? "mistake" : m === "subject" ? "subject" : "topic";
+  });
   const [subjectId, setSubjectId] = useState<string>(searchParams.get("subject_id") ?? "");
   const [topicId, setTopicId] = useState<string>(searchParams.get("topic_id") ?? "");
   const [questionCount, setQuestionCount] = useState(5);
   const [timed, setTimed] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [difficulty, setDifficulty] = useState<Difficulty | "">("");
+  const [year, setYear] = useState<string>("");
+  const [typeFilter, setTypeFilter] = useState<QuestionTypeCode | "">("");
+  const [topicQuery, setTopicQuery] = useState("");
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<ApiError | null>(null);
 
-  // Subject + (dependent) topic resources — same public APIs used by the subject pages.
   const subjects = useApi(() => subjectsService.list(), []);
   const topics = useApi<Paginated<TopicSummary> | null>(
     () => (subjectId ? subjectsService.topics(subjectId) : Promise.resolve(null)),
     [subjectId],
+    { enabled: Boolean(subjectId) },
   );
 
   // Resolve a topic-only deep link (e.g. dashboard weak-topics) to its owning subject.
@@ -51,6 +62,7 @@ export function PracticeSetupPage() {
   useEffect(() => {
     const subjectsData = subjects.data;
     if (!topicId || subjectId || !subjectsData || resolvedRef.current) return;
+    resolvedRef.current = true;
     void (async () => {
       for (const subject of subjectsData.items ?? []) {
         try {
@@ -63,7 +75,6 @@ export function PracticeSetupPage() {
           // Best-effort prefill: keep scanning unreadable subjects.
         }
       }
-      resolvedRef.current = true;
     })();
   }, [topicId, subjectId, subjects.data]);
 
@@ -72,29 +83,49 @@ export function PracticeSetupPage() {
     [subjects.data, subjectId],
   );
 
-  const topicOptions = topics.data?.items ?? [];
-  // A topic is only "active" if it belongs to the currently selected subject.
-  const activeTopicId = (topicOptions ?? []).some((topic) => topic.id === topicId) ? topicId : "";
-  const selectedTopic = topicOptions.find((topic) => topic.id === activeTopicId) ?? null;
+  const topicOptions = useMemo(() => {
+    const all = topics.data?.items ?? [];
+    const q = topicQuery.trim().toLowerCase();
+    if (!q) return all;
+    return all.filter((t) => t.name.toLowerCase().includes(q));
+  }, [topics.data, topicQuery]);
+
+  const activeTopicId = (topics.data?.items ?? []).some((topic) => topic.id === topicId) ? topicId : "";
+  const selectedTopic = (topics.data?.items ?? []).find((topic) => topic.id === activeTopicId) ?? null;
   const needsTopic = mode === "topic";
+  const availablePool =
+    mode === "topic"
+      ? selectedTopic?.questions_count ?? null
+      : mode === "subject"
+        ? selectedSubject?.questions_count ?? null
+        : null;
+  const effectiveCount =
+    availablePool !== null && !difficulty && !year && !typeFilter
+      ? Math.min(questionCount, availablePool)
+      : questionCount;
+  const estimatedMinutes = Math.max(1, Math.round(effectiveCount * 1.8));
+  const activeFilterCount = [difficulty, year, typeFilter].filter(Boolean).length;
 
   const validationMessage = useMemo(() => {
     if (creating) return null;
-    // Mistake review is owner-scoped on the server and ignores subject filters.
-    if (mode === "mistake") return null;
-    if (!subjectId) return "Pick a subject to continue.";
+    if (mode !== "mistake" && !subjectId) return "Pick a subject to continue.";
     if (needsTopic && !activeTopicId) return "Pick a topic to focus this session.";
+    if (availablePool === 0) return "No published questions match this selection yet.";
     return null;
-  }, [creating, mode, needsTopic, subjectId, activeTopicId]);
+  }, [creating, mode, needsTopic, subjectId, activeTopicId, availablePool]);
 
   async function handleStart() {
-    if (creating) return;
+    if (creating || validationMessage) return;
     setCreateError(null);
     setCreating(true);
     try {
-      const filters: { subject_id?: string; topic_id?: string } = {};
-      if (subjectId) filters.subject_id = subjectId;
+      const filters: PracticeFilters = {};
+      if (mode !== "mistake" && subjectId) filters.subject_id = subjectId;
       if (mode === "topic" && activeTopicId) filters.topic_id = activeTopicId;
+      if (difficulty) filters.difficulty = difficulty;
+      if (year) filters.year = Number(year);
+      if (typeFilter) filters.question_types = [typeFilter];
+
       const session = await practiceService.create({
         mode,
         filters,
@@ -115,39 +146,32 @@ export function PracticeSetupPage() {
   const subjectsEmpty = (subjects.data?.items ?? []).length === 0;
 
   return (
-    <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
-      <Breadcrumb items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Practice" }]} />
+    <div className="mx-auto max-w-content px-4 py-6 sm:px-8 sm:py-8">
+      <PageHeader
+        breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Practice" }]}
+        eyebrow="Session builder"
+        title="Start a practice session"
+        description="Configure a focused set and get graded against official GATE marking rules."
+        badge={<Badge tone="primary">MCQ · MSQ · NAT</Badge>}
+      />
 
-      <header className="mt-3 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Start a practice session</h1>
-          <p className="mt-1 text-sm text-muted">
-            Configure a focused session and get graded instantly against the GATE answer key.
-          </p>
-        </div>
-        <span aria-hidden="true" className="rounded-full bg-[color:var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[color:var(--accent-ink)]">
-          MCQ · MSQ · NAT
-        </span>
-      </header>
-{subjects.loading ? (
-        <div className="mt-6"><SkeletonList rows={5} /></div>
+      {subjects.initialLoading ? (
+        <SkeletonList rows={5} />
       ) : subjects.error ? (
-        <div className="mt-6"><ErrorState error={subjects.error} retry={subjects.retry} /></div>
+        <ErrorState error={subjects.error} retry={subjects.retry} />
       ) : subjectsEmpty ? (
-        <div className="mt-6">
-          <EmptyState
-            icon="📚"
-            message="No subjects are published yet. Check back soon to start practicing."
-            cta="Back to dashboard"
-            onCta={() => router.push("/dashboard")}
-          />
-        </div>
+        <EmptyState
+          icon="subjects"
+          message="No subjects are published yet. Check back soon to start practicing."
+          cta="Back to dashboard"
+          onCta={() => router.push("/dashboard")}
+        />
       ) : (
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_22rem]">
-          <div className="flex flex-col gap-6">
-            {/* Step 1 — session mode */}
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+          <div className="flex flex-col gap-5">
+            {/* Step 1 — format */}
             <Card>
-              <StepTitle step="1" title="Choose your format" />
+              <StepTitle step={1} title="Choose your format" />
               <div className="grid gap-3 sm:grid-cols-3">
                 {MODES.map((choice) => {
                   const active = mode === choice.value;
@@ -157,95 +181,137 @@ export function PracticeSetupPage() {
                       type="button"
                       onClick={() => setMode(choice.value)}
                       aria-pressed={active}
-                      className={`touch-target rounded-md2 border p-4 text-left transition-colors ${
+                      className={cn(
+                        "group rounded-md2 border p-4 text-left transition-all duration-200",
                         active
-                          ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)]"
-                          : "border-line bg-surface hover:border-primary"
-                      }`}
+                          ? "border-primary/60 bg-primary-soft shadow-[0_0_0_1px_rgb(var(--primary-rgb)/0.2)]"
+                          : "border-line-strong bg-bg/40 hover:border-primary/40 hover:bg-surface-2/50",
+                      )}
                     >
-                      <span className="text-xl" aria-hidden="true">{choice.icon}</span>
-                      <span className={`mt-2 block text-sm font-semibold ${active ? "text-[color:var(--accent-ink)]" : "text-ink"}`}>
+                      <span
+                        className={cn(
+                          "flex h-9 w-9 items-center justify-center rounded-md2 border transition-colors",
+                          active
+                            ? "border-primary/40 bg-primary/15 text-primary"
+                            : "border-line bg-surface-2 text-muted group-hover:text-ink",
+                        )}
+                      >
+                        <Icon name={choice.icon} size={17} />
+                      </span>
+                      <span className={cn("mt-3 block text-sm font-semibold", active ? "text-accent-ink" : "text-ink")}>
                         {choice.title}
                       </span>
-                      <span className="mt-0.5 block text-xs text-muted">{choice.desc}</span>
+                      <span className="mt-1 block text-xs leading-relaxed text-muted">{choice.desc}</span>
                     </button>
                   );
                 })}
               </div>
             </Card>
 
-            {/* Step 2 — subject + topic (irrelevant for mistake review) */}
-            {mode !== "mistake" && (
-            <Card>
-              <StepTitle step="2" title={needsTopic ? "Pick subject & topic" : "Pick subject"} />
-              <p className="-mt-1 mb-3 text-xs text-muted">
-                {needsTopic
-                  ? "Select a subject, then a topic for a focused session."
-                  : "Choose the subject you want to drill."}
-              </p>
-              <label className="block text-sm font-medium">
-                Subject
-                <select
-                  value={subjectId}
-                  onChange={(event) => {
-                    setSubjectId(event.target.value);
-                    setTopicId("");
-                  }}
-                  className="mt-1 h-11 w-full rounded-md2 border border-line bg-surface px-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-primary"
-                >
-                  <option value="">— Select a subject —</option>
-                  {(subjects.data?.items ?? []).map((subject) => (
-                    <option key={subject.id} value={subject.id}>
-                      {subject.name} · {subject.questions_count} questions
-                    </option>
-                  ))}
-                </select>
-              </label>
-{subjectId && (
-                <div className="mt-4">
-                  {topics.loading ? (
-                    <SkeletonList rows={3} />
-                  ) : topics.error ? (
-                    <ErrorState error={topics.error} retry={topics.retry} />
-                  ) : (topicOptions ?? []).length === 0 ? (
-                    <p className="rounded-md2 border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
-                      No published questions in this subject yet.
+            {/* Step 2 — scope */}
+            {mode === "mistake" ? (
+              <Card glow="forge">
+                <StepTitle step={2} title="Mistake recovery" />
+                <div className="flex items-start gap-3.5 rounded-md2 border border-forge/25 bg-forge-soft/60 p-4">
+                  <Icon name="info" size={18} className="mt-0.5 shrink-0 text-forge" />
+                  <div className="text-sm">
+                    <p className="font-semibold text-ink">Only unresolved mistakes are queued.</p>
+                    <p className="mt-1 text-xs leading-relaxed text-muted">
+                      Questions you answered incorrectly in a completed session and haven&apos;t corrected since.
+                      Once you answer a question correctly in practice, it leaves your mistake notebook.
                     </p>
-                  ) : (
-                    <ul className="mt-2 flex flex-col gap-2">
-                      {topicOptions.map((topic) => {
-                        const active = topic.id === activeTopicId;
-                        return (
-                          <li key={topic.id}>
-                            <button
-                              type="button"
-                              onClick={() => setTopicId(active ? "" : topic.id)}
-                              aria-pressed={active}
-                              className={`touch-target flex w-full items-center justify-between gap-3 rounded-md2 border px-4 py-2.5 text-left ${
-                                active
-                                  ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)]"
-                                  : "border-line bg-surface hover:border-primary"
-                              }`}
-                            >
-                              <span className="text-sm font-medium">{topic.name}</span>
-                              <span className="shrink-0 text-xs text-muted">{topic.questions_count} questions</span>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
+                  </div>
                 </div>
-              )}
-            </Card>
+              </Card>
+            ) : (
+              <Card>
+                <StepTitle step={2} title={needsTopic ? "Pick subject & topic" : "Pick subject"} />
+                <div className="max-w-md">
+                  <Select
+                    label="Subject"
+                    value={subjectId}
+                    onChange={(event) => {
+                      setSubjectId(event.target.value);
+                      setTopicId("");
+                      setTopicQuery("");
+                    }}
+                  >
+                    <option value="">— Select a subject —</option>
+                    {(subjects.data?.items ?? []).map((subject) => (
+                      <option key={subject.id} value={subject.id}>
+                        {subject.name} · {subject.questions_count} questions
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
+                {subjectId && needsTopic && (
+                  <div className="mt-5">
+                    <div className="mb-2.5 flex items-center justify-between gap-3">
+                      <p className="text-[13px] font-semibold text-ink">Topic</p>
+                      {(topics.data?.items.length ?? 0) > 6 && (
+                        <div className="w-48">
+                          <Input
+                            leadingIcon="search"
+                            placeholder="Filter topics…"
+                            value={topicQuery}
+                            onChange={(e) => setTopicQuery(e.target.value)}
+                            aria-label="Filter topics"
+                            className="h-8 min-h-0 py-1 text-xs"
+                          />
+                        </div>
+                      )}
+                    </div>
+                    {topics.initialLoading ? (
+                      <SkeletonList rows={3} />
+                    ) : topics.error ? (
+                      <ErrorState error={topics.error} retry={topics.retry} />
+                    ) : (topics.data?.items ?? []).length === 0 ? (
+                      <p className="rounded-md2 border border-dashed border-line-strong px-4 py-6 text-center text-sm text-muted">
+                        No published questions in this subject yet.
+                      </p>
+                    ) : topicOptions.length === 0 ? (
+                      <p className="rounded-md2 border border-dashed border-line px-4 py-4 text-center text-xs text-muted">
+                        No topics match “{topicQuery}”.
+                      </p>
+                    ) : (
+                      <ul className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                        {topicOptions.map((topic) => {
+                          const active = topic.id === activeTopicId;
+                          return (
+                            <li key={topic.id}>
+                              <button
+                                type="button"
+                                onClick={() => setTopicId(active ? "" : topic.id)}
+                                aria-pressed={active}
+                                className={cn(
+                                  "flex min-h-[44px] w-full items-center justify-between gap-3 rounded-md2 border px-3.5 py-2.5 text-left transition-colors",
+                                  active
+                                    ? "border-primary/60 bg-primary-soft text-accent-ink"
+                                    : "border-line bg-bg/40 text-ink hover:border-primary/40",
+                                )}
+                              >
+                                <span className="truncate text-[13px] font-medium">{topic.name}</span>
+                                <span className="shrink-0 text-[11px] tabular-nums text-muted">
+                                  {topic.questions_count} Qs
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </Card>
             )}
 
-            {/* Step 3 — session settings */}
+            {/* Step 3 — settings */}
             <Card>
-              <StepTitle step="3" title="Session settings" />
-              <div className="grid gap-4 sm:grid-cols-2">
+              <StepTitle step={3} title="Session settings" />
+              <div className="grid gap-6 sm:grid-cols-2">
                 <fieldset>
-                  <legend className="mb-2 text-sm font-medium">Question count</legend>
+                  <legend className="mb-2.5 text-[13px] font-semibold text-ink">Question count</legend>
                   <div className="flex flex-wrap gap-2">
                     {COUNT_PRESETS.map((count) => (
                       <button
@@ -253,93 +319,170 @@ export function PracticeSetupPage() {
                         type="button"
                         onClick={() => setQuestionCount(count)}
                         aria-pressed={questionCount === count}
-                        className={`touch-target rounded-md2 border px-3 text-sm font-medium ${
+                        title={`${count} questions`}
+                        className={cn(
+                          "h-10 min-w-[52px] rounded-md2 border px-3 font-mono text-sm font-semibold transition-colors",
                           questionCount === count
-                            ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--accent-ink)]"
-                            : "border-line bg-surface text-muted hover:border-primary"
-                        }`}
+                            ? "border-primary/60 bg-primary-soft text-accent-ink"
+                            : "border-line-strong bg-bg/40 text-muted hover:border-primary/40 hover:text-ink",
+                        )}
                       >
                         {count}
                       </button>
                     ))}
                   </div>
-                  <p className="mt-2 text-xs text-muted">
-                    Includes the latest available questions, up to this count.
+                  <p className="mt-2.5 text-xs text-muted">
+                    {availablePool !== null && availablePool < questionCount && activeFilterCount === 0
+                      ? `Pool has ${availablePool} question${availablePool === 1 ? "" : "s"} — all ${availablePool} will be queued.`
+                      : "Randomly sampled without repeats; smaller pools queue every match."}
                   </p>
                 </fieldset>
 
-                <label className="flex items-start gap-3 text-sm font-medium">
+                <div>
+                  <p className="mb-2.5 text-[13px] font-semibold text-ink">Exam mode</p>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={timed}
-                    onClick={() => setTimed((value) => !value)}
-                    className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-                      timed ? "bg-[color:var(--accent)]" : "bg-line"
-                    }`}
+                    aria-label="Timed session"
+                    onClick={() => setTimed((v) => !v)}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-md2 border p-3 text-left transition-colors",
+                      timed ? "border-forge/45 bg-forge-soft/60" : "border-line bg-bg/40 hover:border-line-strong",
+                    )}
                   >
                     <span
-                      aria-hidden="true"
-                      className={`size-4 rounded-full bg-white shadow transition-transform ${timed ? "translate-x-6" : "translate-x-1"}`}
-                    />
-                  </button>
-                  <span>
-                    Timed session
-                    <span className="block text-xs font-normal text-muted">
-                      Marks the session as timed, like the real exam.
+                      className={cn(
+                        "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors",
+                        timed ? "bg-forge" : "bg-surface-3",
+                      )}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "h-4 w-4 rounded-full bg-white shadow transition-transform",
+                          timed ? "translate-x-6" : "translate-x-1",
+                        )}
+                      />
                     </span>
-                  </span>
-                </label>
+                    <span>
+                      <span className="block text-sm font-semibold text-ink">Timed session</span>
+                      <span className="block text-xs text-muted">
+                        {timed ? "Verdicts sealed until auto-submit" : "Instant feedback after each save"}
+                      </span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Advanced filters */}
+              <div className="mt-5 border-t border-line pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowFilters((v) => !v)}
+                  aria-expanded={showFilters}
+                  className="flex items-center gap-2 text-xs font-semibold text-muted transition-colors hover:text-ink"
+                >
+                  <Icon name="filter" size={14} />
+                  Advanced filters
+                  {activeFilterCount > 0 && <Badge tone="primary">{activeFilterCount}</Badge>}
+                  <Icon name={showFilters ? "chevron-down" : "chevron-right"} size={13} />
+                </button>
+                {showFilters && (
+                  <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                    <Select
+                      label="Difficulty"
+                      value={difficulty}
+                      onChange={(e) => setDifficulty(e.target.value as Difficulty | "")}
+                    >
+                      <option value="">Any difficulty</option>
+                      <option value="easy">Easy</option>
+                      <option value="medium">Medium</option>
+                      <option value="hard">Hard</option>
+                    </Select>
+                    <Select label="GATE year" value={year} onChange={(e) => setYear(e.target.value)}>
+                      <option value="">All years</option>
+                      {YEAR_OPTIONS.map((y) => (
+                        <option key={y} value={y}>{y}</option>
+                      ))}
+                    </Select>
+                    <Select
+                      label="Question type"
+                      value={typeFilter}
+                      onChange={(e) => setTypeFilter(e.target.value as QuestionTypeCode | "")}
+                    >
+                      <option value="">All types</option>
+                      <option value="mcq">MCQ (single)</option>
+                      <option value="msq">MSQ (multiple)</option>
+                      <option value="nat">NAT (numeric)</option>
+                    </Select>
+                  </div>
+                )}
               </div>
             </Card>
           </div>
-{/* Launch / summary column */}
-          <aside className="lg:sticky lg:top-20 lg:self-start">
-            <Card className="border-[color:var(--accent)]/40 bg-gradient-to-br from-surface to-[color:var(--accent-soft)]/60">
-              <CardTitle>Session summary</CardTitle>
-              <dl className="space-y-3 text-sm">
-                <SummaryRow label="Format" value={modeTitle(mode)} />
+
+          {/* Sticky launch summary */}
+          <aside className="lg:sticky lg:top-24">
+            <Card glow="primary" className="border-primary/30">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-primary">Session summary</h2>
+              <dl className="mt-4 space-y-3 text-sm">
+                <SummaryRow label="Format" value={MODES.find((m) => m.value === mode)?.title ?? mode} />
+                <SummaryRow label="Subject" value={mode === "mistake" ? "Unresolved mistakes" : (selectedSubject?.name ?? "—")} />
+                {mode === "topic" && <SummaryRow label="Topic" value={selectedTopic?.name ?? "—"} />}
                 <SummaryRow
-                  label="Subject"
-                  value={mode === "mistake" ? "Your mistakes" : (selectedSubject?.name ?? "—")}
+                  label="Questions"
+                  value={
+                    availablePool !== null && availablePool < questionCount && activeFilterCount === 0
+                      ? `${availablePool} available`
+                      : `Up to ${questionCount}`
+                  }
                 />
-                {mode !== "mistake" && (
-                  <SummaryRow
-                    label="Topic"
-                    value={mode === "topic" ? (selectedTopic?.name ?? "—") : "Whole subject"}
-                  />
-                )}
-                <SummaryRow label="Questions" value={`Up to ${questionCount}`} />
-                <SummaryRow label="Timing" value={timed ? "Timed" : "Untimed"} />
-                <SummaryRow label="Grading" value="Instant · official key" />
+                <SummaryRow label="Est. time" value={`~${estimatedMinutes} min`} />
+                <SummaryRow label="Feedback" value={timed ? "After submit" : "Instant"} />
+                <SummaryRow
+                  label="Filters"
+                  value={
+                    activeFilterCount === 0
+                      ? "None"
+                      : [difficulty, year ? `GATE ${year}` : "", typeFilter.toUpperCase()].filter(Boolean).join(" · ")
+                  }
+                />
               </dl>
 
-              <div className="mt-5">
-                <Button size="lg" loading={creating} disabled={!!validationMessage} onClick={() => void handleStart()}>
+              <div className="mt-5 border-t border-line pt-5">
+                <Button
+                  size="lg"
+                  className="w-full"
+                  loading={creating}
+                  disabled={Boolean(validationMessage)}
+                  onClick={() => void handleStart()}
+                >
                   {creating ? "Creating session…" : "Start practice →"}
                 </Button>
                 {validationMessage && (
-                  <p role="note" className="mt-2 text-xs font-medium text-warning">
+                  <p role="note" className="mt-2.5 flex items-start gap-1.5 text-xs font-medium text-warning">
+                    <Icon name="info" size={13} className="mt-0.5 shrink-0" />
                     {validationMessage}
                   </p>
                 )}
                 {createError && (
-                  <p role="alert" className="mt-2 rounded-md2 bg-danger-soft px-3 py-2 text-xs font-medium text-danger">
+                  <p role="alert" className="mt-2.5 rounded-md2 border border-danger/30 bg-danger-soft px-3 py-2 text-xs font-medium text-danger">
                     {createError.message}
                   </p>
                 )}
               </div>
 
-              <ul className="mt-5 space-y-1.5 border-t border-line pt-4 text-xs text-muted">
-                <li>· Bookmark questions during the session</li>
-                <li>· Wrong answers feed your mistake review</li>
-                <li>· Unanswered questions are skipped, never penalised</li>
+              <ul className="mt-5 space-y-2 text-xs text-muted">
+                <li className="flex items-center gap-2"><Icon name="check" size={13} className="text-primary" /> Answers auto-save on navigation</li>
+                <li className="flex items-center gap-2"><Icon name="check" size={13} className="text-primary" /> Wrong answers feed mistake review</li>
+                <li className="flex items-center gap-2"><Icon name="check" size={13} className="text-primary" /> Skipped questions never penalised</li>
               </ul>
             </Card>
 
             <Link
               href="/subjects"
-              className="touch-target mt-3 flex items-center justify-center rounded-md2 border border-line bg-surface text-sm font-medium text-muted hover:border-primary"
+              className="mt-3 flex min-h-[44px] items-center justify-center gap-1.5 rounded-md2 border border-line bg-surface/70 text-xs font-semibold text-muted transition-colors hover:border-primary/40 hover:text-ink"
             >
               Browse subjects instead →
             </Link>
@@ -350,29 +493,25 @@ export function PracticeSetupPage() {
   );
 }
 
-function StepTitle({ step, title }: { step: string; title: string }) {
+function StepTitle({ step, title }: { step: number; title: string }) {
   return (
     <div className="mb-4 flex items-center gap-2.5">
       <span
         aria-hidden="true"
-        className="grid size-7 place-items-center rounded-full bg-[color:var(--accent)] text-xs font-bold text-fill-ink"
+        className="grid h-6 w-6 place-items-center rounded-full border border-primary/35 bg-primary-soft font-mono text-[11px] font-bold text-primary"
       >
         {step}
       </span>
-      <h2 className="text-base font-semibold">{title}</h2>
+      <h2 className="text-[15px] font-semibold tracking-tight text-ink">{title}</h2>
     </div>
   );
 }
 
-function modeTitle(mode: Mode): string {
-  return MODES.find((choice) => choice.value === mode)?.title ?? mode;
-}
-
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <dt className="text-muted">{label}</dt>
-      <dd className="truncate font-semibold text-ink">{value}</dd>
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="shrink-0 text-muted">{label}</dt>
+      <dd className="truncate text-right font-semibold text-ink" title={value}>{value}</dd>
     </div>
   );
 }

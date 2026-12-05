@@ -19,6 +19,7 @@ next-env.d.ts
 # ─── Prisma ───
 .prisma/
 apps/backend/prisma/backups/
+apps/backend/src/generated/
 
 # ─── Logs ───
 *.log

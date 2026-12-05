@@ -21,6 +21,7 @@ vi.mock("../core/repositories/sessions.repo", () => ({
   createPasswordResetToken: vi.fn(),
   findPasswordResetTokenByHash: vi.fn(),
   markPasswordResetTokenUsed: vi.fn(),
+  consumePasswordReset: vi.fn(),
 }));
 vi.mock("../core/mail/mailer", () => ({
   sendPasswordResetEmail: vi.fn(),
@@ -33,6 +34,7 @@ import {
   createPasswordResetToken,
   findPasswordResetTokenByHash,
   markPasswordResetTokenUsed,
+  consumePasswordReset,
 } from "../core/repositories/sessions.repo";
 import { sendPasswordResetEmail } from "../core/mail/mailer";
 
@@ -43,6 +45,7 @@ const mockedRevokeAllSessions = vi.mocked(revokeAllSessions);
 const mockedCreateToken = vi.mocked(createPasswordResetToken);
 const mockedFindToken = vi.mocked(findPasswordResetTokenByHash);
 const mockedMarkUsed = vi.mocked(markPasswordResetTokenUsed);
+const mockedConsume = vi.mocked(consumePasswordReset);
 const mockedSendMail = vi.mocked(sendPasswordResetEmail);
 
 const ACTIVE_USER = {
@@ -127,6 +130,7 @@ describe("confirmPasswordReset (Backlog Item 3)", () => {
     );
     mockedFindUserById.mockResolvedValue(ACTIVE_USER as never);
     mockedMarkUsed.mockResolvedValue(1);
+    mockedConsume.mockResolvedValue(true);
     mockedUpdateUserPassword.mockResolvedValue({} as never);
     mockedRevokeAllSessions.mockResolvedValue(1);
   });
@@ -134,15 +138,15 @@ describe("confirmPasswordReset (Backlog Item 3)", () => {
   it("resets the password with a valid token, marks it used, and revokes all sessions", async () => {
     await confirmPasswordReset({ token: RAW, newPassword: "NewPass123" });
 
-    expect(mockedMarkUsed).toHaveBeenCalledWith("token-1");
-    expect(mockedUpdateUserPassword).toHaveBeenCalledTimes(1);
-    const [userId, passwordHash] = mockedUpdateUserPassword.mock.calls[0];
+    expect(mockedConsume).toHaveBeenCalledTimes(1);
+    const { tokenId, userId, passwordHash } = mockedConsume.mock.calls[0][0];
+    expect(tokenId).toBe("token-1");
     expect(userId).toBe("user-1");
     // The stored hash is a real PBKDF2 hash of the new password.
     expect(verifyPassword("NewPass123", passwordHash)).toBe(true);
     expect(verifyPassword("WrongPass123", passwordHash)).toBe(false);
-    // Session revocation (and voiding other reset links) happens atomically
-    // inside usersRepo.updateUserPassword — see users.repo.ts.
+    // Token consumption, password rotation, session revocation (and voiding
+    // other reset links) happen atomically inside sessionsRepo.consumePasswordReset.
   });
 
   it("rejects an unknown token and changes nothing", async () => {
@@ -204,8 +208,8 @@ describe("confirmPasswordReset (Backlog Item 3)", () => {
     expect(mockedUpdateUserPassword).not.toHaveBeenCalled();
   });
 
-  it("rejects when the token was consumed concurrently (mark returns 0 rows)", async () => {
-    mockedMarkUsed.mockResolvedValue(0);
+  it("rejects when the token was consumed concurrently (atomic consume returns false)", async () => {
+    mockedConsume.mockResolvedValue(false);
     let caught: unknown;
     try {
       await confirmPasswordReset({ token: RAW, newPassword: "NewPass123" });

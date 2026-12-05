@@ -78,10 +78,20 @@ export function getNumericAnswers(snapshot: Record<string, unknown>): Array<{
   })).filter((na) => Number.isFinite(na.value));
 }
 
-export function gradePracticeAnswer(input: GradingInput): GradingResult {
-  const { questionTypeCode, studentAnswer, snapshot, marks, negativeMarks } = input;
+export function roundMarks(value: number): number {
+  return Math.round((value + Number.EPSILON) * 1000) / 1000;
+}
 
-  const negativeMarksValue = negativeMarks !== undefined && negativeMarks !== null ? Number(negativeMarks) : 0;
+export function gradePracticeAnswer(input: GradingInput): GradingResult {
+  const { questionTypeCode, studentAnswer, snapshot, marks } = input;
+  const fullMarks = roundMarks(Number(marks));
+
+  // GATE OD-01: MCQ penalty defaults to 1/3 of question marks when unset (null).
+  const negativeMarksValue = roundMarks(
+    input.negativeMarks !== undefined && input.negativeMarks !== null
+      ? Math.max(0, Number(input.negativeMarks))
+      : fullMarks / 3,
+  );
 
   // Determine question type from code
   const isMCQ = questionTypeCode === "mcq";
@@ -110,7 +120,8 @@ export function gradePracticeAnswer(input: GradingInput): GradingResult {
       correctOptionIds.length === 1 &&
       studentSelected[0] === correctOptionIds[0];
 
-    const marksAwarded = isCorrect ? marks : 0;
+    // Net marks are persisted on Attempt.marks: wrong MCQ = -penalty (3 dp).
+    const marksAwarded = isCorrect ? fullMarks : -negativeMarksValue;
     const negativeMarksApplied = isCorrect ? 0 : negativeMarksValue;
 
     return {
@@ -136,7 +147,7 @@ export function gradePracticeAnswer(input: GradingInput): GradingResult {
       correctSet.size === selectedSet.size &&
       [...correctSet].every((id) => selectedSet.has(id));
 
-    const marksAwarded = isCorrect ? marks : 0;
+    const marksAwarded = isCorrect ? fullMarks : 0;
     // OD-03 (decided): GATE awards no negative marks for MSQ — wrong answers
     // score 0 regardless of the snapshot's negative_marks value.
     const negativeMarksApplied = 0;
@@ -175,7 +186,7 @@ export function gradePracticeAnswer(input: GradingInput): GradingResult {
       }
     }
 
-    const marksAwarded = isCorrect ? marks : 0;
+    const marksAwarded = isCorrect ? fullMarks : 0;
     // OD-03 (decided): GATE awards no negative marks for NAT — wrong answers
     // score 0 regardless of the snapshot's negative_marks value.
     const negativeMarksApplied = 0;

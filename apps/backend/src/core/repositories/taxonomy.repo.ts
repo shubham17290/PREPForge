@@ -1,5 +1,5 @@
 // PHASE 8 — Taxonomy (subjects/chapters/topics/subtopics) + lookup data access (Phase 3 §6.5–6.9, §6.15)
-import { Prisma } from "@prisma/client";
+import { Prisma } from "./prisma-client";
 import { prisma } from "./prisma";
 
 const publishedCount = { where: { status: "published" as const } };
@@ -198,5 +198,40 @@ export async function ensureQuestionType(code: string): Promise<{ id: string; co
       hasNumeric: fallback.has_numeric,
       supportsMultiple: fallback.supports_multiple,
     },
+  });
+}
+
+export async function findActiveSubject(id: string) {
+  return prisma.subject.findFirst({
+    where: { id, isActive: true, deletedAt: null },
+    select: { id: true },
+  });
+}
+
+export async function findActiveChapterInSubject(id: string, subjectId: string) {
+  return prisma.chapter.findFirst({
+    where: { id, subjectId },
+    select: { id: true, subjectId: true },
+  });
+}
+
+export async function subjectNamesByIds(ids: string[]): Promise<Map<string, { id: string; code: string; name: string }>> {
+  if (ids.length === 0) return new Map();
+  const rows = await prisma.subject.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, code: true, name: true },
+  });
+  return new Map(rows.map((row) => [row.id, row]));
+}
+
+export async function subjectExistsById(id: string): Promise<boolean> {
+  const found = await prisma.subject.findUnique({ where: { id }, select: { id: true } });
+  return found !== null;
+}
+
+export async function findQuestionSourceById(id: string) {
+  return prisma.questionSource.findUnique({
+    where: { id },
+    select: { id: true, examYear: true, paperNumber: true, shift: true, questionNumber: true },
   });
 }

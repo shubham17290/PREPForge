@@ -36,7 +36,7 @@ test.beforeAll(async () => {
   const creator = await prisma.user.create({
     data: {
       email: `t24-note-creator-${RUN}@test.local`,
-      passwordHash: hashPassword("T24Creator123"),
+      passwordHash: await hashPassword("T24Creator123"),
       fullName: `T24 Creator ${RUN}`,
       roleId: role.id,
       status: "active",
@@ -112,8 +112,7 @@ test.afterAll(async () => {
       await prisma.session.deleteMany({ where: { userId: uid } }).catch(() => {});
       await prisma.auditLog.deleteMany({ where: { actorId: uid } }).catch(() => {});
     }
-    await prisma.user.deleteMany({ where: { email: { contains: e2eEmails } } }).catch(() => {});
-    await prisma.user.deleteMany({ where: { email: creatorEmail } }).catch(() => {});
+    // Delete authored questions BEFORE users (questions.created_by is ON DELETE RESTRICT).
     if (testQuestionId) {
       await prisma.questionVersion.deleteMany({ where: { questionId: testQuestionId } }).catch(() => {});
       await prisma.questionOption.deleteMany({ where: { questionId: testQuestionId } }).catch(() => {});
@@ -121,6 +120,8 @@ test.afterAll(async () => {
     }
     if (testTopicId) await prisma.topic.deleteMany({ where: { id: testTopicId } }).catch(() => {});
     if (testSubjectId) await prisma.subject.deleteMany({ where: { id: testSubjectId } }).catch(() => {});
+    await prisma.user.deleteMany({ where: { email: { contains: e2eEmails } } }).catch(() => {});
+    await prisma.user.deleteMany({ where: { email: creatorEmail } }).catch(() => {});
   } finally {
     await prisma.$disconnect().catch(() => {});
   }
@@ -253,9 +254,10 @@ test("Practice inline note affordance: add note during session", async ({ page }
   const savePromise = page.waitForResponse((resp) => resp.url().includes("/notes") && resp.request().method() === "POST", { timeout: 10000 });
   await page.getByTestId("note-save-button").click();
   await savePromise;
-  // modal should close, button should now show 📝 (filled)
+  // modal should close, note button switches to filled/edit state
   await expect(page.getByTestId("note-editor")).not.toBeVisible({ timeout: 10000 });
-  await expect(noteBtn).toContainText("📝");
+  await expect(noteBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(noteBtn).toHaveAttribute("aria-label", "Edit note");
 
   // Verify via /notes page
   await page.goto("/notes");

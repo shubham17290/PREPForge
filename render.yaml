@@ -4,13 +4,12 @@ services:
     runtime: node
     # NODE_ENV=production makes `npm ci` skip devDependencies, but the build
     # needs typescript and the prisma CLI, so they are included explicitly.
-    # Migrations run during the build so they work on every Render plan. (On a
-    # paid plan you can move `prisma migrate deploy` to preDeployCommand.)
+    # Migrations run during the build via @prisma/schema-engine-wasm (Prisma 7,
+    # no native schema-engine binary required) so they work on every Render plan.
     buildCommand: >-
       npm ci --include=dev &&
-      npm run prisma:generate --workspace backend &&
-      npm run build --workspace backend &&
-      npm exec --workspace backend -- prisma migrate deploy
+      PRISMA_SCHEMA_ENGINE_BINARY=/bin/true npm run build --workspace backend &&
+      npm run prisma:migrate:wasm --workspace backend
     startCommand: npm run start --workspace backend
     # Liveness only. /api/v1/health/db reports database reachability.
     healthCheckPath: /api/v1/health
@@ -19,6 +18,8 @@ services:
         value: production
       - key: NODE_VERSION
         value: "22"
+      - key: PRISMA_SCHEMA_ENGINE_BINARY
+        value: "/bin/true"
       - key: DATABASE_URL
         sync: false
       # Exact frontend origin, e.g. https://prepforge.vercel.app
@@ -27,6 +28,9 @@ services:
       # Render puts one load balancer in front of the service.
       - key: TRUST_PROXY
         value: "1"
+      # Optional comma-separated preview origins for credentialed CORS.
+      - key: EXTRA_ALLOWED_ORIGINS
+        sync: false
       # Password-reset email. Without SMTP_HOST, no reset email is sent.
       - key: SMTP_HOST
         sync: false

@@ -1,6 +1,7 @@
 // PHASE 8 — Questions, versions, sources data access (Phase 3 §6.9–6.14)
-import { Prisma, Question } from "@prisma/client";
+import { Prisma, Question } from "./prisma-client";
 import { prisma } from "./prisma";
+import { errors } from "../errors";
 
 export interface QuestionFilters {
   subjectId?: string;
@@ -33,7 +34,9 @@ const LIST_SELECT = {
   gateYear: true,
   subject: { select: { id: true, code: true, name: true } },
   topic: { select: { id: true, name: true } },
-  questionType: { select: { code: true, name: true } },
+  questionType: { select: { code: true, name: true, hasOptions: true } },
+  options: { orderBy: { sortOrder: "asc" }, select: { id: true, body: true, sortOrder: true } },
+  numericAnswers: { select: { unit: true }, take: 1 },
 } satisfies Prisma.QuestionSelect;
 
 export async function listPublishedQuestions(
@@ -162,7 +165,7 @@ export async function adminListQuestions(filters: AdminQuestionFilters, page: nu
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: {
-        subject: { select: { code: true, name: true } },
+        subject: { select: { id: true, code: true, name: true } },
         topic: { select: { id: true, name: true } },
         questionType: { select: { code: true, name: true } },
         _count: { select: { options: true, numericAnswers: true } },
@@ -428,7 +431,12 @@ export async function findQuestionBySourceIdentity(
   });
 }
 
-export async function updateQuestion(id: string, patch: Partial<QuestionWriteInput>, typeId?: string): Promise<void> {
+export async function updateQuestion(
+  id: string,
+  patch: Partial<QuestionWriteInput>,
+  typeId?: string,
+  options?: { setStatus?: "draft" | "in_review" },
+): Promise<void> {
   const data: Prisma.QuestionUpdateInput = {};
   if (typeId !== undefined && patch.typeCode !== undefined) data.questionType = { connect: { id: typeId } };
   if (patch.subjectId !== undefined) data.subject = { connect: { id: patch.subjectId } };
@@ -440,12 +448,20 @@ export async function updateQuestion(id: string, patch: Partial<QuestionWriteInp
   if (patch.difficulty !== undefined) data.difficulty = patch.difficulty;
   if (patch.gateYear !== undefined) data.gateYear = patch.gateYear;
   if (patch.sourceId !== undefined) data.source = patch.sourceId === null ? { disconnect: true } : { connect: { id: patch.sourceId } };
-  if (patch.questionNumber !== undefined && patch.sourceId) {
-    data.source = patch.sourceId === null ? { disconnect: true } : { connect: { id: patch.sourceId } };
+  if (options?.setStatus !== undefined) {
+    data.status = options.setStatus;
+    data.reviewedBy = { disconnect: true };
   }
 
-  await prisma.$transaction(async (tx) => {
-    const updated = await tx.question.update({ where: { id }, data, select: { id: true } });
+  try {
+    await prisma.$transaction(async (tx) => {
+    const updated = await tx.question.update({ where: { id }, data, select: { id: true, sourceId: true } });
+    if (patch.questionNumber != null && (patch.sourceId || updated.sourceId)) {
+      await tx.questionSource.update({
+        where: { id: (patch.sourceId || updated.sourceId) as string },
+        data: { questionNumber: patch.questionNumber },
+      });
+    }
     if (patch.options !== undefined || patch.numericAnswers !== undefined) {
       if (patch.options !== undefined) {
         await tx.questionOption.deleteMany({ where: { questionId: updated.id } });
@@ -476,7 +492,14 @@ export async function updateQuestion(id: string, patch: Partial<QuestionWriteInp
         }
       }
     }
-  });
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === "P2025") throw errors.notFound("QUESTION_NOT_FOUND", "Question not found.");
+      if (error.code === "P2002") throw errors.conflict("CONFLICT_DUPLICATE_QUESTION", "A question with this GATE source identity already exists.");
+    }
+    throw error;
+  }
 }
 
 export interface PublishSnapshot {
@@ -492,7 +515,7 @@ export interface PublishSnapshot {
   topic_id: string | null;
   question_number: number | null;
   source_id: string | null;
-  options: Array<{ id: string; body: string; is_correct: boolean }>;
+  options: Array<{ id: string; body: string; is_correct: boolean; sort_order: number }>;
   numeric_answers: Array<{
     numeric_value: string;
     tolerance_abs: string | null;
@@ -514,7 +537,7 @@ export async function publishQuestion(
     const question = await tx.question.findUnique({
       where: { id: questionId },
       include: {
-        options: { orderBy: { sortOrder: "asc" }, select: { id: true, body: true, isCorrect: true } },
+        options: { orderBy: { sortOrder: "asc" }, select: { id: true, body: true, isCorrect: true, sortOrder: true } },
         numericAnswers: true,
         source: { select: { id: true, examYear: true, paperNumber: true, shift: true, questionNumber: true } },
       },
@@ -539,6 +562,7 @@ export async function publishQuestion(
         id: option.id,
         body: option.body,
         is_correct: option.isCorrect,
+        sort_order: option.sortOrder,
       })),
       numeric_answers: question.numericAnswers.map((answer) => ({
         numeric_value: String(answer.numericValue),

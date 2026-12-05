@@ -7,6 +7,10 @@ vi.mock("../core/repositories/analytics.repo", () => ({
 
 vi.mock("../core/repositories/taxonomy.repo", () => ({
   topicInfoMap: vi.fn(),
+  subjectNamesByIds: vi.fn().mockResolvedValue(new Map([
+    ["subj-1", { id: "subj-1", code: "cs", name: "Computer Science" }],
+    ["subj-2", { id: "subj-2", code: "ma", name: "Mathematics" }],
+  ])),
 }));
 
 import {

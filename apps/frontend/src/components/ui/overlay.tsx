@@ -1,14 +1,11 @@
 "use client";
 
-// PHASE 5 §6 — Toast (aria-live) + Modal (focus trap, Escape close, scroll lock).
-
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -16,220 +13,241 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
-
-// =============================================================================
-// Toast
-// =============================================================================
+import { Icon, type IconName } from "@/components/ui/icon";
 
 export type ToastTone = "success" | "error" | "info";
 
 interface ToastItem {
-  readonly id: string;
-  readonly tone: ToastTone;
-  readonly message: string;
+  id: number;
+  message: string;
+  tone: ToastTone;
 }
 
 interface ToastContextValue {
-  readonly notify: (message: string, tone?: ToastTone) => void;
+  notify: (message: string, tone?: ToastTone) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-const TOAST_DURATION_MS = 4000;
+const emptySubscribe = () => () => {};
+function useIsMounted(): boolean {
+  return useSyncExternalStore(emptySubscribe, () => true, () => false);
+}
 
-const TOAST_TONE_CLASS: Record<ToastTone, string> = {
-  success: "bg-success text-fill-ink",
-  error: "bg-danger text-fill-ink",
-  info: "bg-info text-fill-ink",
+const TOAST_STYLES: Record<
+  ToastTone,
+  { icon: IconName; classes: string; bar: string }
+> = {
+  success: {
+    icon: "check-circle",
+    classes: "border-success/35 text-[color:var(--success)]",
+    bar: "bg-success",
+  },
+  error: {
+    icon: "x-circle",
+    classes: "border-danger/35 text-[color:var(--danger)]",
+    bar: "bg-danger",
+  },
+  info: {
+    icon: "info",
+    classes: "border-info/35 text-[color:var(--info)]",
+    bar: "bg-info",
+  },
 };
 
-export function ToastProvider({ children }: { readonly children: ReactNode }) {
-  const [items, setItems] = useState<readonly ToastItem[]>([]);
-  const timeoutsRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const mounted = useIsMounted();
+  const counter = useRef(0);
 
-  const dismiss = useCallback((id: string) => {
-    setItems((current) => current.filter((item) => item.id !== id));
+  const dismiss = useCallback((id: number) => {
+    setToasts((list) => list.filter((t) => t.id !== id));
   }, []);
 
   const notify = useCallback(
-    (message: string, tone: ToastTone = "success") => {
-      const id = crypto.randomUUID();
-      setItems((current) => [...current, { id, tone, message }]);
-
-      const timeout = setTimeout(() => {
-        timeoutsRef.current.delete(timeout);
-        dismiss(id);
-      }, TOAST_DURATION_MS);
-      timeoutsRef.current.add(timeout);
+    (message: string, tone: ToastTone = "info") => {
+      const id = ++counter.current;
+      setToasts((list) => [...list.slice(-3), { id, message, tone }]);
+      window.setTimeout(() => dismiss(id), 4000);
     },
-    [dismiss]
+    [dismiss],
   );
 
-  // Clear pending timeouts on unmount so we never touch a dead tree.
-  useEffect(() => {
-    const timeouts = timeoutsRef.current;
-    return () => {
-      for (const t of timeouts) clearTimeout(t);
-      timeouts.clear();
-    };
-  }, []);
-
-  const contextValue = useMemo<ToastContextValue>(() => ({ notify }), [notify]);
-
   return (
-    <ToastContext.Provider value={contextValue}>
+    <ToastContext.Provider value={{ notify }}>
       {children}
-      <div
-        aria-live="polite"
-        aria-atomic="false"
-        className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4"
-      >
-        {items.map((item) => (
+      {mounted &&
+        createPortal(
           <div
-            key={item.id}
-            role={item.tone === "error" ? "alert" : "status"}
-            className={cn(
-              "pointer-events-auto w-full max-w-md rounded-md2 px-4 py-3 text-sm font-medium shadow-med",
-              TOAST_TONE_CLASS[item.tone]
-            )}
+            aria-live="polite"
+            aria-atomic="false"
+            className="pointer-events-none fixed inset-x-4 bottom-20 z-[60] flex flex-col items-center gap-2.5 sm:bottom-6 sm:left-auto sm:right-6 sm:items-end md:bottom-6"
           >
-            {item.message}
-          </div>
-        ))}
-      </div>
+            {toasts.map((toast) => {
+              const style = TOAST_STYLES[toast.tone];
+              return (
+                <div
+                  key={toast.id}
+                  role={toast.tone === "error" ? "alert" : "status"}
+                  className={cn(
+                    "animate-toast-in pointer-events-auto relative flex w-full max-w-sm items-start gap-3 overflow-hidden rounded-md2 border bg-[color:var(--surface-glass-strong)] px-4 py-3.5 text-sm shadow-high backdrop-blur-xl",
+                    style.classes,
+                  )}
+                >
+                  <span
+                    className={cn("absolute inset-y-0 left-0 w-1", style.bar)}
+                    aria-hidden="true"
+                  />
+                  <Icon name={style.icon} size={18} className="mt-0.5" />
+                  <p className="flex-1 font-medium text-ink">{toast.message}</p>
+                  <button
+                    type="button"
+                    onClick={() => dismiss(toast.id)}
+                    aria-label="Dismiss notification"
+                    className="-mr-1 -mt-1 flex h-7 w-7 items-center justify-center rounded-sm2 text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+                  >
+                    <Icon name="x" size={14} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>,
+          document.body,
+        )}
     </ToastContext.Provider>
   );
 }
 
 export function useToast(): ToastContextValue {
-  const context = useContext(ToastContext);
-  if (!context) {
-    throw new Error("useToast must be used inside <ToastProvider>");
-  }
-  return context;
+  const ctx = useContext(ToastContext);
+  if (!ctx) throw new Error("useToast must be used within ToastProvider");
+  return ctx;
 }
-
-// =============================================================================
-// Modal
-// =============================================================================
-
-const FOCUSABLE_SELECTOR = [
-  "a[href]",
-  "button:not([disabled])",
-  "input:not([disabled])",
-  "select:not([disabled])",
-  "textarea:not([disabled])",
-  '[tabindex]:not([tabindex="-1"])',
-].join(",");
 
 export interface ModalProps {
-  readonly open: boolean;
-  readonly title: string;
-  readonly onClose: () => void;
-  readonly children: ReactNode;
+  open: boolean;
+  title: string;
+  description?: string;
+  onClose: () => void;
+  children: ReactNode;
+  wide?: boolean;
+  footer?: ReactNode;
 }
 
-// Client-only flag via useSyncExternalStore — avoids hydration mismatch with
-// createPortal while staying SSR-safe and lint-clean (no setState in effect).
-const emptySubscribe = () => () => {};
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
+const FOCUSABLE =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function Modal({ open, title, onClose, children }: ModalProps) {
-  const panelRef = useRef<HTMLDivElement>(null);
-  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
-  const onCloseRef = useRef(onClose);
+export function Modal({
+  open,
+  title,
+  description,
+  onClose,
+  children,
+  wide = false,
+  footer,
+}: ModalProps) {
   const titleId = useId();
+  const descId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  const mounted = useIsMounted();
 
-  const isClient = useSyncExternalStore(emptySubscribe, getClientSnapshot, getServerSnapshot);
-
-  // Keep the latest onClose without re-running the main effect.
   useEffect(() => {
     onCloseRef.current = onClose;
-  });
+  }, [onClose]);
 
   useEffect(() => {
-    if (!open || !isClient) return;
-
-    // Remember what had focus so we can restore it on close (WCAG 2.4.3).
-
-    previouslyFocusedRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-
-    // Focus the first focusable element inside the panel (or the panel itself).
+    if (!open) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
-    if (panel) {
-      const first = panel.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-      (first ?? panel).focus();
-    }
+    const focusables = panel?.querySelectorAll<HTMLElement>(FOCUSABLE);
+    (focusables?.[0] ?? panel)?.focus();
 
-    // Lock body scroll while the modal is open.
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault();
         onCloseRef.current();
         return;
       }
-      if (event.key !== "Tab" || !panelRef.current) return;
-
-      const focusables = Array.from(
-        panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-      ).filter((el) => el.offsetParent !== null);
-
-      if (focusables.length === 0) {
-        event.preventDefault();
-        panelRef.current.focus();
+      if (e.key !== "Tab" || !panel) return;
+      const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+        (el) => el.offsetParent !== null || el === document.activeElement,
+      );
+      if (items.length === 0) {
+        e.preventDefault();
+        panel.focus();
         return;
       }
-
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      const active = document.activeElement;
-
-      if (event.shiftKey && active === first) {
-        event.preventDefault();
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
         first.focus();
       }
-    };
+    }
 
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     document.addEventListener("keydown", onKeyDown);
-
     return () => {
+      document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = originalOverflow;
-      previouslyFocusedRef.current?.focus();
+      previouslyFocused?.focus?.();
     };
-  }, [open, isClient]);
+  }, [open]);
 
-  if (!open || !isClient) return null;
+  if (!mounted || !open) return null;
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onCloseRef.current();
-      }}
-    >
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+      <div
+        className="animate-overlay-in absolute inset-0 bg-[color:var(--overlay-bg)] backdrop-blur-sm"
+        onClick={onClose}
+        aria-hidden="true"
+      />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={description ? descId : undefined}
         tabIndex={-1}
-        className="w-full max-w-md rounded-lg2 bg-surface p-6 shadow-med focus:outline-none"
+        className={cn(
+          "animate-pop-in relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-lg2 border border-line-strong bg-[color:var(--surface-glass-strong)] p-6 shadow-high surface-sheen backdrop-blur-2xl sm:rounded-lg2",
+          wide ? "sm:max-w-2xl" : "sm:max-w-md",
+        )}
       >
-        <h2 id={titleId} className="mb-3 text-lg font-semibold">
-          {title}
-        </h2>
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <div>
+            <h2 id={titleId} className="text-lg font-bold tracking-tight text-ink">
+              {title}
+            </h2>
+            {description && (
+              <p id={descId} className="mt-1 text-sm text-muted">
+                {description}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close dialog"
+            className="-mr-1.5 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-sm2 border border-line bg-surface-2/60 text-muted transition-colors hover:border-line-strong hover:text-ink"
+          >
+            <Icon name="x" size={16} />
+          </button>
+        </div>
         {children}
+        {footer && (
+          <div className="mt-6 flex justify-end gap-2 border-t border-line pt-4">
+            {footer}
+          </div>
+        )}
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }

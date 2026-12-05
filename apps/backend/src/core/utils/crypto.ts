@@ -1,4 +1,6 @@
 // PHASE 8 — Crypto helpers: PBKDF2 password hashing + session tokens (Phase 3 §14.1, Phase 4 §5)
+// Request handlers use the async variants (libuv threadpool) so 310k-iteration
+// hashes never block the Node event loop under concurrent login/register traffic.
 import { createHash, pbkdf2, pbkdf2Sync, randomBytes, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { config } from "../config/env";
@@ -7,6 +9,7 @@ const pbkdf2Async = promisify(pbkdf2);
 
 /** Hard ceiling on iterations read back from a stored hash (defence against a tampered row). */
 const MAX_STORED_ITERATIONS = 5_000_000;
+const HEX_RE = /^[0-9a-f]+$/i;
 
 export function sha256Hex(input: string): string {
   return createHash("sha256").update(input, "utf8").digest("hex");
@@ -23,9 +26,12 @@ function parseStoredHash(stored: string): ParsedHash | null {
   if (parts.length !== 4 || parts[0] !== "pbkdf2") return null;
   const iterations = Number(parts[1]);
   const salt = parts[2];
-  const expected = Buffer.from(parts[3], "hex");
+  const hex = parts[3];
   if (!Number.isInteger(iterations) || iterations < 1 || iterations > MAX_STORED_ITERATIONS) return null;
-  if (salt.length === 0 || expected.length === 0) return null;
+  if (salt.length === 0 || salt.length > 128 || !HEX_RE.test(salt) || salt.length % 2 !== 0) return null;
+  if (hex.length === 0 || hex.length > 256 || hex.length % 2 !== 0 || !HEX_RE.test(hex)) return null;
+  const expected = Buffer.from(hex, "hex");
+  if (expected.length === 0) return null;
   return { iterations, salt, expected };
 }
 

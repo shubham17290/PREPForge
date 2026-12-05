@@ -1,145 +1,80 @@
-"use client";
-
-// PHASE 5 §6 — Button primitive.
-// Variants: primary / secondary / danger / ghost / link
-// Sizes: sm / md / lg / icon
-// States: loading, disabled — full a11y + reduced-motion support.
-
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { forwardRef, type ButtonHTMLAttributes } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { Spinner } from "@/components/ui/states";
 
-// -----------------------------------------------------------------------------
-// Variants
-// -----------------------------------------------------------------------------
-
-const buttonVariants = cva(
-  "touch-target relative inline-flex items-center justify-center gap-2 rounded-md2 font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:pointer-events-none",
+export const buttonVariants = cva(
+  "relative inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold select-none transition-all duration-200 ease-spring focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-45 active:scale-[0.98]",
   {
     variants: {
       variant: {
         primary:
-          "bg-primary text-fill-ink hover:bg-[color:var(--primary-strong)] disabled:bg-primary-soft disabled:text-muted",
+          "border border-white/15 text-fill-ink shadow-[0_1px_0_rgba(255,255,255,0.25)_inset,0_8px_20px_-8px_rgb(var(--primary-rgb)/0.55)] [background:var(--gradient-primary)] hover:brightness-110 hover:shadow-[0_1px_0_rgba(255,255,255,0.3)_inset,0_10px_28px_-6px_rgb(var(--primary-rgb)/0.6)]",
+        forge:
+          "border border-white/20 text-[#1c1204] shadow-[0_1px_0_rgba(255,255,255,0.35)_inset,0_8px_22px_-8px_rgb(var(--forge-rgb)/0.5)] [background:var(--gradient-forge)] hover:brightness-105",
         secondary:
-          "bg-surface text-ink border border-line hover:border-muted disabled:text-muted disabled:opacity-60",
-        danger: "bg-danger text-fill-ink hover:brightness-90 disabled:opacity-50",
+          "border border-line-strong bg-surface-2/70 text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] hover:border-primary/45 hover:bg-surface-3/70 hover:text-ink",
+        danger:
+          "border border-white/10 text-white shadow-[0_8px_20px_-8px_rgb(var(--danger-rgb)/0.5)] [background:var(--gradient-danger)] hover:brightness-110",
         ghost:
-          "bg-transparent text-primary hover:bg-[color:var(--primary-soft)] disabled:text-muted",
-        link: "bg-transparent text-primary underline-offset-4 hover:underline disabled:text-muted disabled:no-underline",
+          "border border-transparent text-muted hover:border-line hover:bg-surface-2/70 hover:text-ink",
+        link: "h-auto min-h-0 px-0 py-0 text-primary hover:text-accent-ink hover:underline underline-offset-4",
       },
       size: {
-        sm: "h-9 px-3 text-sm",
-        md: "h-11 px-5 text-[15px]",
-        lg: "h-12 px-6 text-base",
-        icon: "size-11 p-0",
-      },
-      block: {
-        true: "w-full",
-        false: "",
+        sm: "min-h-9 rounded-sm2 px-3.5 text-xs",
+        md: "min-h-10.5 min-h-[42px] rounded-md2 px-4 text-sm",
+        lg: "min-h-12 rounded-md2 px-6 text-[15px]",
+        icon: "h-10 w-10 rounded-md2 p-0",
       },
     },
     defaultVariants: {
       variant: "primary",
       size: "md",
-      block: false,
     },
-  }
+  },
 );
 
-// -----------------------------------------------------------------------------
-// Types
-// -----------------------------------------------------------------------------
-
-type ButtonVariantProps = VariantProps<typeof buttonVariants>;
-type ButtonSize = NonNullable<ButtonVariantProps["size"]>;
-
-const spinnerSize: Record<ButtonSize, string> = {
-  sm: "size-3.5",
-  md: "size-4",
-  lg: "size-5",
-  icon: "size-4",
-};
-
 export interface ButtonProps
-  extends
-    Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">,
-    Omit<ButtonVariantProps, "size"> {
-  readonly children?: ReactNode;
-  readonly size?: ButtonSize;
-  /** Shows a spinner and disables interaction. Width is preserved. */
-  readonly loading?: boolean;
-  /** Optional label to render beside the spinner while loading. */
-  readonly loadingText?: string;
-  /** Square button with only an icon. Requires `aria-label`. */
-  readonly iconOnly?: boolean;
+  extends ButtonHTMLAttributes<HTMLButtonElement>,
+    VariantProps<typeof buttonVariants> {
+  loading?: boolean;
 }
-
-// -----------------------------------------------------------------------------
-// Component
-// -----------------------------------------------------------------------------
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
-    variant = "primary",
-    size,
-    block = false,
-    loading = false,
-    loadingText,
-    iconOnly = false,
-    type = "button",
-    disabled,
     className,
+    variant,
+    size,
+    loading = false,
+    disabled,
     children,
-    "aria-label": ariaLabel,
-    ...rest
+    type = "button",
+    ...props
   },
-  ref
+  ref,
 ) {
-  const isDisabled = disabled || loading;
-  const effectiveSize: ButtonSize = iconOnly && !size ? "icon" : (size ?? "md");
-
-  // Dev-time guard: icon-only buttons must have an accessible name.
-  if (process.env.NODE_ENV !== "production" && iconOnly && !ariaLabel) {
-    console.warn("[Button] iconOnly=true requires an aria-label for accessibility.");
-  }
-
   return (
     <button
-      {...rest}
       ref={ref}
       type={type}
-      disabled={isDisabled}
+      className={cn(buttonVariants({ variant, size }), className)}
+      disabled={disabled || loading}
       aria-busy={loading || undefined}
-      aria-label={ariaLabel}
-      data-loading={loading || undefined}
-      className={cn(buttonVariants({ variant, size: effectiveSize, block }), className)}
+      {...props}
     >
-      {/* Spinner overlays the (invisible) children to preserve width. */}
       {loading && (
-        <span aria-hidden="true" className="absolute inset-0 grid place-items-center">
-          <span
-            className={cn(
-              "animate-spin rounded-full border-2 border-line border-t-current motion-reduce:animate-none",
-              spinnerSize[effectiveSize]
-            )}
-          />
+        <span className="absolute inset-0 flex items-center justify-center">
+          <Spinner size="sm" />
         </span>
       )}
-
-      {/* Children keep the layout; hidden visually while loading. */}
       <span
-        className={cn("inline-flex items-center gap-2", loading && !loadingText && "invisible")}
+        className={cn(
+          "inline-flex items-center justify-center gap-2",
+          loading && "invisible",
+        )}
       >
         {children}
-        {loading && loadingText && <span>{loadingText}</span>}
       </span>
-
-      {/* Screen-reader announcement while loading. */}
-      {loading && <span className="sr-only">Loading</span>}
     </button>
   );
 });
-
-Button.displayName = "Button";
-
-export { buttonVariants };

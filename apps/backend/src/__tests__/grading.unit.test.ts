@@ -96,7 +96,8 @@ describe("gradePracticeAnswer — MCQ", () => {
       marks: 2,
       negativeMarks: 0.66,
     });
-    expect(result).toMatchObject({ correct: false, marksAwarded: 0, negativeMarksApplied: 0.66 });
+    // Signed net marks: wrong MCQ carries -negativeMarks in marksAwarded.
+    expect(result).toMatchObject({ correct: false, marksAwarded: -0.66, negativeMarksApplied: 0.66 });
   });
 
   it("scores unanswered as zero with no penalty", () => {

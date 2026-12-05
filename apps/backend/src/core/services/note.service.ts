@@ -3,6 +3,7 @@
 // D2 IDOR 404 for not-owned (never 403).
 // D3 draft/unpublished → 404 QUESTION_NOT_FOUND.
 // No questionVersion reference — live Question only.
+import { Prisma } from "../repositories/prisma-client";
 import { errors } from "../errors";
 import * as noteRepo from "../repositories/note.repo";
 
@@ -10,11 +11,7 @@ export async function createNote(
   userId: string,
   input: { questionId: string; body: string },
 ) {
-  const { prisma } = await import("../repositories/prisma");
-  const question = await prisma.question.findUnique({
-    where: { id: input.questionId },
-    select: { id: true, status: true },
-  });
+  const question = await noteRepo.findQuestionStatusForNote(input.questionId);
   if (!question || question.status !== "published") {
     throw errors.notFound("QUESTION_NOT_FOUND", "Question not found.");
   }
@@ -25,20 +22,27 @@ export async function createNote(
   if (existing) {
     throw errors.conflict("ALREADY_NOTE_EXISTS", "A note for this question already exists.");
   }
-  const note = await noteRepo.createNote({
-    userId,
-    questionId: input.questionId,
-    body: input.body,
-  });
-  return note;
+  try {
+    return await noteRepo.createNote({
+      userId,
+      questionId: input.questionId,
+      body: input.body,
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw errors.conflict("ALREADY_NOTE_EXISTS", "A note for this question already exists.");
+    }
+    throw error;
+  }
 }
 
 export async function listNotes(
   userId: string,
   page: number,
   pageSize: number,
+  filters: { questionId?: string } = {},
 ) {
-  return noteRepo.listNotes(userId, page, pageSize);
+  return noteRepo.listNotes(userId, page, pageSize, filters);
 }
 
 export async function getNote(id: string, userId: string) {

@@ -4,12 +4,13 @@ import { authenticate, authorize, requirePrincipal } from "../../core/middleware
 import { ROLE_CODES } from "../../core/config/env";
 import { errors } from "../../core/errors";
 import * as contentService from "../../core/services/content.service";
+import * as questionReportService from "../../core/services/question-report.service";
 import {
   adminListQuestions,
   findQuestionById,
 } from "../../core/repositories/questions.repo";
 import { adminListSubjects, adminListTopics } from "../../core/repositories/taxonomy.repo";
-import { listUsers, revokeAllSessions, updateUserAsAdmin } from "../../core/repositories/users.repo";
+import { listUsers, updateUserAsAdmin } from "../../core/repositories/users.repo";
 import { listAuditEntries, writeAuditEntry } from "../../core/repositories/analytics.repo";
 import { asyncHandler, ok, pageParams, paginationMeta } from "../../core/utils/http";
 import { isUuid, Validator } from "../../core/validation/schema";
@@ -144,15 +145,21 @@ adminRouter.put(
     const principal = requirePrincipal(req);
     const id = uuidParamOr404(req.params["id"], "Topic");
     const v = new Validator(req.body);
-    v.strictKeys(["name", "sort_order", "is_active"]);
+    v.strictKeys(["name", "sort_order", "is_active", "chapter_id"]);
     const name = v.string("name", { min: 2, max: 120 });
     const sortOrder = v.int("sort_order", { min: 0 });
     const isActive = v.boolean("is_active");
+    const chapterId = v.uuid("chapter_id");
     v.finish();
+    const rawChapter = (req.body as Record<string, unknown>)["chapter_id"];
+    if (rawChapter !== undefined && rawChapter !== null && chapterId === undefined) {
+      throw errors.validation([{ field: "chapter_id", code: "VALIDATION_INVALID_UUID", message: '"chapter_id" must be a UUID or null.' }]);
+    }
     ok(res, 200, await contentService.updateTopicValidated(principal.id, id, {
       ...(name !== undefined ? { name } : {}),
       ...(sortOrder !== undefined ? { sort_order: sortOrder } : {}),
       ...(isActive !== undefined ? { is_active: isActive } : {}),
+      ...(rawChapter !== undefined ? { chapter_id: rawChapter === null ? null : chapterId } : {}),
     }));
   }),
 );
@@ -196,7 +203,7 @@ adminRouter.get(
 
 adminRouter.post(
   "/questions",
-  modOrAdmin,
+  adminOnly,
   asyncHandler(async (req, res) => {
     const principal = requirePrincipal(req);
     const created = await contentService.createQuestionValidated(principal.id, jsonRecord(req.body));
@@ -207,7 +214,7 @@ adminRouter.post(
 
 adminRouter.put(
   "/questions/:id",
-  modOrAdmin,
+  adminOnly,
   asyncHandler(async (req, res) => {
     const principal = requirePrincipal(req);
     const id = uuidParamOr404(req.params["id"], "Question");
@@ -248,6 +255,52 @@ adminRouter.post(
     const reason = v.string("reason", { required: true, min: 10, max: 500 });
     v.finish();
     ok(res, 200, await contentService.rejectQuestionValidated(principal.id, id, reason as string));
+  }),
+);
+
+// ─── Question error reports (FR-QREP-01/02; moderators review, no student PII) ──
+
+adminRouter.get(
+  "/question-reports",
+  modOrAdmin,
+  asyncHandler(async (req, res) => {
+    const v = new Validator(req.query);
+    v.strictKeys(["status", "question_id", "page", "page_size"]);
+    const status = v.enumOf("status", ["open", "reviewed", "resolved", "dismissed"] as const);
+    const questionId = v.uuid("question_id");
+    v.finish();
+    const query = pageParams(req.query["page"], req.query["page_size"]);
+    const { items, total } = await questionReportService.listQuestionReports(
+      {
+        ...(status ? { status } : {}),
+        ...(questionId ? { questionId } : {}),
+      },
+      query.page,
+      query.pageSize,
+    );
+    ok(res, 200, { items, meta: paginationMeta(query, total) });
+  }),
+);
+
+adminRouter.patch(
+  "/question-reports/:id",
+  modOrAdmin,
+  asyncHandler(async (req, res) => {
+    const principal = requirePrincipal(req);
+    const id = uuidParamOr404(req.params["id"], "Question report");
+    const v = new Validator(jsonRecord(req.body));
+    v.strictKeys(["status", "resolution"]);
+    const status = v.enumOf("status", ["reviewed", "resolved", "dismissed"] as const, { required: true });
+    const resolution = v.string("resolution", { max: 1000 });
+    v.finish();
+    ok(
+      res,
+      200,
+      await questionReportService.resolveQuestionReport(principal.id, id, {
+        status,
+        resolution: resolution ?? null,
+      }),
+    );
   }),
 );
 
@@ -311,21 +364,23 @@ adminRouter.patch(
       ]);
     }
 
+    if (id === principal.id && (status === "disabled" || (roleCode !== undefined && roleCode !== "admin"))) {
+      throw errors.conflict("CONFLICT_SELF_LOCKOUT", "You cannot disable your own account or remove your own admin role.");
+    }
+
     const updated = await updateUserAsAdmin(id, {
       ...(status !== undefined ? { status } : {}),
       ...(roleCode !== undefined ? { roleCode } : {}),
     });
 
-    // Disabling an account revokes all active sessions (Phase 4 §5.1).
-    let revokedSessions = 0;
-    if (status === "disabled") revokedSessions = await revokeAllSessions(id);
+    // Disabling an account revokes all active sessions inside updateUserAsAdmin's transaction.
 
     await writeAuditEntry({
       actorId: principal.id,
       action: "user.update",
       entityType: "users",
       entityId: id,
-      after: { status: updated.status, role: updated.role.code, revoked_sessions: revokedSessions },
+      after: { status: updated.status, role: updated.role.code, ...(status === "disabled" ? { sessions_revoked: true } : {}) },
     });
 
     ok(res, 200, {

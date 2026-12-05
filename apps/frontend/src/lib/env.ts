@@ -4,16 +4,10 @@
 // - Validated ONCE at module load. If a required var is missing or invalid,
 //   the app throws immediately with a clear message — not a silent `undefined`
 //   deep inside a fetch call.
-// - EXCEPTION: `NEXT_PUBLIC_API_BASE_URL` must NOT throw here. Next.js
-//   prerenders pages at build time, and this module is imported during
-//   prerender (via `lib/api.ts` -> `features/auth/auth-provider.tsx`).
-//   Throwing on a missing value fails `next build` on any host where the
-//   variable is not set at build time (e.g. Vercel with no env vars
-//   configured — every deploy failed this way). A missing value is
-//   therefore `""`, and `lib/api.ts` fails fast with a clear
-//   `API_NOT_CONFIGURED` error on the first request instead. No localhost
-//   fallback is introduced: an unconfigured client never silently points
-//   at a dev server.
+// - `NEXT_PUBLIC_API_BASE_URL` defaults to the same-origin `/api/v1` path,
+//   served by Next.js `rewrites()` → `BACKEND_INTERNAL_URL`. Accepts either a
+//   root-relative same-origin path (`/`, `/api/v1`) or an absolute http(s) URL
+//   for split-origin deployments. Build-time prerender never requires env vars.
 // - Only `NEXT_PUBLIC_*` vars are inlined into the client bundle by Next.js.
 //   Server-only vars are guarded with an explicit `typeof window` check.
 // - No external deps (zod, envalid) — keeps the bundle lean.
@@ -58,17 +52,30 @@ function optionalUrl(
   return url(key, value);
 }
 
-/**
- * API base: an absolute URL (cross-origin API) or a same-origin path such as
- * "/api/v1" (served through the Next.js rewrite in next.config.mjs when
- * API_PROXY_TARGET is set — this keeps the session cookie first-party).
- */
-function apiBase(key: string, value: string | undefined): string | undefined {
-  if (value === undefined || value.trim() === "") return undefined;
-  const trimmed = value.trim();
-  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
-  return url(key, trimmed);
+const DEFAULT_API_BASE = "/api/v1";
+
+/** Accepts absolute http(s) URLs or root-relative same-origin paths (`/`, `/api/v1`). */
+function resolveApiBase(rawValue: string | undefined): { base: string; sameOrigin: boolean } {
+  const raw = optional("NEXT_PUBLIC_API_BASE_URL", rawValue);
+  if (raw === undefined) return { base: DEFAULT_API_BASE, sameOrigin: true };
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    const normalized = trimmed.replace(/\/+$/, "");
+    return {
+      base: normalized === "" ? DEFAULT_API_BASE : normalized,
+      sameOrigin: true,
+    };
+  }
+  const parsed = new URL(url("NEXT_PUBLIC_API_BASE_URL", trimmed));
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error(
+      `[env] Environment variable "NEXT_PUBLIC_API_BASE_URL" must use http(s) or a root-relative path. Got: "${trimmed}"`,
+    );
+  }
+  return { base: trimmed.replace(/\/+$/, ""), sameOrigin: false };
 }
+
+const resolvedApiBase = resolveApiBase(process.env.NEXT_PUBLIC_API_BASE_URL);
 
 // -----------------------------------------------------------------------------
 // Public env — safe to read on client and server
@@ -91,18 +98,13 @@ export const env = {
   isDevelopment: process.env.NODE_ENV === "development",
 
   /**
-   * Base URL of the backend API (without trailing slash).
-   * Empty string when `NEXT_PUBLIC_API_BASE_URL` is unset at build time —
-   * see the design note at the top of this file. `lib/api.ts` refuses
-   * requests with `API_NOT_CONFIGURED` in that case. A present-but-invalid
-   * URL still throws here, so a typo fails fast instead of shipping.
+   * Base URL or root-relative path of the backend API (no trailing slash).
+   * Defaults to `/api/v1` (same-origin Next.js rewrite proxy).
    */
-  apiBaseUrl: (
-    apiBase(
-      "NEXT_PUBLIC_API_BASE_URL",
-      process.env.NEXT_PUBLIC_API_BASE_URL,
-    ) ?? ""
-  ).replace(/\/+$/, ""),
+  apiBaseUrl: resolvedApiBase.base,
+
+  /** True when requests use the same-origin Next.js `/api` rewrite proxy. */
+  useSameOriginProxy: resolvedApiBase.sameOrigin,
 
   /** Public base URL of the app itself (used for share links, OG tags). */
   appBaseUrl: optionalUrl(

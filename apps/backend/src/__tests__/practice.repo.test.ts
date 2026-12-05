@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../core/repositories/prisma-client";
 
 const db = vi.hoisted(() => ({
   practiceSession: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
-  attempt: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), findMany: vi.fn() },
+  attempt: { findUnique: vi.fn(), upsert: vi.fn(), create: vi.fn(), update: vi.fn(), findMany: vi.fn() },
   question: { findMany: vi.fn() },
   questionVersion: { findMany: vi.fn() },
   $transaction: vi.fn(),
@@ -26,6 +26,7 @@ const input = {
 beforeEach(() => {
   vi.resetAllMocks();
   db.$transaction.mockImplementation(async (callback: (tx: typeof db) => Promise<unknown>) => callback(db));
+  db.practiceSession.findFirst.mockResolvedValue({ status: "in_progress" });
 });
 
 describe("Practice repository compatibility", () => {
@@ -56,39 +57,55 @@ describe("Practice repository compatibility", () => {
     });
   });
 
-  it("creates an answer bound to the supplied version in a serializable transaction", async () => {
-    db.attempt.findFirst.mockResolvedValue(null);
-    db.attempt.create.mockResolvedValue({ id: "answer-1" });
+  it("creates an answer bound to the supplied version inside a transaction", async () => {
+    db.attempt.findUnique.mockResolvedValue(null);
+    db.attempt.upsert.mockResolvedValue({ id: "answer-1" });
     expect(await upsertAnswer(input)).toEqual({ id: "answer-1" });
-    expect(db.$transaction).toHaveBeenCalledWith(expect.any(Function), {
-      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    expect(db.$transaction).toHaveBeenCalledWith(expect.any(Function));
+    expect(db.practiceSession.findFirst).toHaveBeenCalledWith({
+      where: { id: "session-1", userId: "user-1" },
+      select: { status: true },
     });
-    expect(db.attempt.findFirst).toHaveBeenCalledWith({ where: { sessionId: "session-1", questionVersionId: "version-1" } });
-    expect(db.attempt.create).toHaveBeenCalledWith({ data: {
-      sessionId: "session-1", userId: "user-1", questionVersionId: "version-1", sequence: 1,
-      selectedAnswers: { values: ["A"], __answerState: "answered", __markedForReview: true },
-      isCorrect: false, marks: 0, timeTakenSeconds: 0,
-    } });
-    expect(db.attempt.update).not.toHaveBeenCalled();
+    expect(db.attempt.upsert).toHaveBeenCalledWith({
+      where: { sessionId_questionVersionId: { sessionId: "session-1", questionVersionId: "version-1" } },
+      update: {
+        sequence: 1,
+        selectedAnswers: { values: ["A"], __answerState: "answered", __markedForReview: true, __draft: false },
+      },
+      create: {
+        sessionId: "session-1", userId: "user-1", questionVersionId: "version-1", sequence: 1,
+        selectedAnswers: { values: ["A"], __answerState: "answered", __markedForReview: true, __draft: false },
+        isCorrect: false, marks: 0, timeTakenSeconds: 0,
+      },
+    });
   });
 
-  it("updates an existing pair rather than creating a second answer", async () => {
-    db.attempt.findFirst.mockResolvedValue({ id: "answer-1", selectedAnswers: {
+  it("rejects attempt writes when the session is no longer in_progress inside the transaction", async () => {
+    db.practiceSession.findFirst.mockResolvedValue({ status: "completed" });
+    await expect(upsertAnswer(input)).rejects.toMatchObject({ code: "SUBMITTED_SESSION_IMMUTABLE" });
+    expect(db.attempt.upsert).not.toHaveBeenCalled();
+  });
+
+  it("updates an existing pair atomically via compound unique upsert", async () => {
+    db.attempt.findUnique.mockResolvedValue({ id: "answer-1", selectedAnswers: {
       values: ["B"], __negativeMarksApplied: 0.5,
     } });
     await upsertAnswer(input);
-    expect(db.attempt.create).not.toHaveBeenCalled();
-    expect(db.attempt.update).toHaveBeenCalledWith({ where: { id: "answer-1" }, data: {
-      sequence: 1, selectedAnswers: { values: ["A"], __negativeMarksApplied: 0.5,
-        __answerState: "answered", __markedForReview: true },
-    } });
+    expect(db.attempt.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      where: { sessionId_questionVersionId: { sessionId: "session-1", questionVersionId: "version-1" } },
+      update: {
+        sequence: 1,
+        selectedAnswers: { values: ["A"], __negativeMarksApplied: 0.5,
+          __answerState: "answered", __markedForReview: true, __draft: false },
+      },
+    }));
   });
 
   it("preserves legacy answer arrays on review-only updates", async () => {
-    db.attempt.findFirst.mockResolvedValue({ id: "answer-1", selectedAnswers: ["B"] });
+    db.attempt.findUnique.mockResolvedValue({ id: "answer-1", selectedAnswers: ["B"] });
     await upsertAnswer({ ...input, selectedAnswers: undefined, markedForReview: false });
-    expect(db.attempt.update).toHaveBeenCalledWith(expect.objectContaining({ data: {
-      sequence: 1, selectedAnswers: { values: ["B"], __answerState: "answered", __markedForReview: false },
+    expect(db.attempt.upsert).toHaveBeenCalledWith(expect.objectContaining({ update: {
+      sequence: 1, selectedAnswers: { values: ["B"], __answerState: "answered", __markedForReview: false, __draft: false },
     } }));
   });
 
@@ -145,7 +162,7 @@ describe("Practice repository compatibility", () => {
     });
   });
 
-  it("findPublishedQuestionsByIds returns only published questions ordered by id asc with valid version (T23.2)", async () => {
+  it("findPublishedQuestionsByIds hydrates only published questions in canonical id order", async () => {
     db.question.findMany.mockResolvedValue([]);
     expect(await findPublishedQuestionsByIds(["q-2", "q-1"], 2)).toEqual([]);
     expect(db.question.findMany).toHaveBeenCalledWith({

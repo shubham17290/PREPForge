@@ -1,163 +1,163 @@
 "use client";
 
-// PD-2b — left icon rail: fixed 64px icon-only nav (desktop), user menu at bottom.
-
+// Desktop workspace sidebar: collapsible (72px <-> 248px), grouped sections,
+// persistent preference, keyboard-accessible account menu.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { NAV } from "@/lib/brand";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { BrandLockup } from "@/components/layout/brand-logo";
+import {
+  ADMIN_SECTION_NAV,
+  REVIEW_NAV,
+  WORKSPACE_NAV,
+  isActiveRoute,
+  type NavEntry,
+} from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
-// ----------------------------------------------------------------------
-// Icons
-// ----------------------------------------------------------------------
+const COLLAPSE_KEY = "prepforge-sidebar-collapsed";
+const collapseListeners = new Set<() => void>();
 
-/** Hand-drawn 24px stroke icons (stroke=currentColor). Each ≤3 subpaths. */
-const ICON_DASHBOARD = "M4 11l8-7 8 7M6 9.5V20h12V9.5";
-
-const PATHS: Record<string, string> = {
-  dashboard: ICON_DASHBOARD,
-  subjects:
-    "M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5V5.5zM4 20.5A2.5 2.5 0 016.5 18H20",
-  practice: "M13 2L4 14h6l-1 8 9-12h-6l1-8z",
-  history: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2",
-  bookmarks: "M7 3h10v18l-5-4-5 4V3z",
-  mistakes: "M12 3L2 21h20L12 3zM12 10v4M12 17.5v.5",
-  analytics: "M5 14v6M12 8v12M19 4v16",
-  notes: "M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1z",
-  topics: "M4 4h7l9 9-7 7-9-9V4zM8.5 8.5h.01",
-  questions: "M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9a2.5 2.5 0 115 0c0 1.5-2.5 2-2.5 3.5M12 17v.5",
-  audit: "M4 6h.01M4 12h.01M4 18h.01M8 6h12M8 12h12M8 18h12",
-  more: "M5 12h.01M12 12h.01M19 12h.01",
-  profile: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.5-6 8-6s8 2 8 6",
-  logout: "M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9",
-  login: "M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3",
-};
-
-const FALLBACK_PATH = ICON_DASHBOARD;
-
-interface NavGlyphProps {
-  readonly icon: string;
-  readonly className?: string;
+function subscribeCollapse(cb: () => void) {
+  collapseListeners.add(cb);
+  return () => {
+    collapseListeners.delete(cb);
+  };
+}
+function getCollapseSnapshot(): boolean {
+  return document.documentElement.dataset.sidebar === "collapsed";
+}
+function getServerCollapseSnapshot(): boolean {
+  return false;
 }
 
-export const NavGlyph = memo(function NavGlyph({ icon, className = "size-6" }: NavGlyphProps) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      focusable="false"
-    >
-      <path d={PATHS[icon] ?? FALLBACK_PATH} />
-    </svg>
+export function useSidebarCollapsed(): [boolean, () => void] {
+  const collapsed = useSyncExternalStore(
+    subscribeCollapse,
+    getCollapseSnapshot,
+    getServerCollapseSnapshot,
   );
-});
+  const toggle = useCallback(() => {
+    const next = document.documentElement.dataset.sidebar !== "collapsed";
+    if (next) {
+      document.documentElement.dataset.sidebar = "collapsed";
+    } else {
+      delete document.documentElement.dataset.sidebar;
+    }
+    try {
+      localStorage.setItem(COLLAPSE_KEY, next ? "1" : "0");
+    } catch {
+      // ignore storage failures
+    }
+    collapseListeners.forEach((cb) => cb());
+  }, []);
+  return [collapsed, toggle];
+}
 
-// ----------------------------------------------------------------------
-// Route / icon helpers
-// ----------------------------------------------------------------------
+export const SIDEBAR_INIT_SCRIPT = `(function(){try{if(localStorage.getItem("${COLLAPSE_KEY}")==="1"){document.documentElement.dataset.sidebar="collapsed";}}catch(e){}})();`;
 
-const ICON_BY_HREF: Record<string, string> = {
-  "/dashboard": "dashboard",
-  "/subjects": "subjects",
-  "/admin/subjects": "subjects",
-  "/practice": "practice",
-  "/history": "history",
-  "/bookmarks": "bookmarks",
-  "/mistakes": "mistakes",
-  "/analytics": "analytics",
-  "/notes": "notes",
-  "/admin/topics": "topics",
-  "/admin/questions": "questions",
-  "/admin/audit": "audit",
-};
-
-export function iconFor(href: string): string {
+// Backward-compatible exports for existing imports.
+const ICON_BY_HREF: Record<string, IconName> = Object.fromEntries(
+  [...WORKSPACE_NAV, ...REVIEW_NAV, ...ADMIN_SECTION_NAV].map((n) => [n.href, n.icon]),
+);
+export function iconFor(href: string): IconName {
   return ICON_BY_HREF[href] ?? "dashboard";
 }
+export { isActiveRoute };
+export const ADMIN_LINKS = ADMIN_SECTION_NAV.filter((n) => !n.adminOnly).map((n) => ({
+  href: n.href,
+  label: `Admin ${n.label.toLowerCase()}`,
+}));
 
-export function isActiveRoute(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
+export const NavGlyph = memo(function NavGlyph({
+  icon,
+  className = "size-5",
+}: {
+  icon: string;
+  className?: string;
+}) {
+  return <Icon name={(icon in ICON_BY_HREF ? ICON_BY_HREF[icon] : (icon as IconName)) || "menu"} className={className} />;
+});
 
-/** Canonical admin sections — mirrors the in-page Admin sections nav. */
-export const ADMIN_LINKS = [
-  { href: "/admin/subjects", label: "Admin subjects" },
-  { href: "/admin/topics", label: "Admin topics" },
-  { href: "/admin/questions", label: "Admin questions" },
-  { href: "/admin/audit", label: "Audit log" },
-] as const;
-
-// ----------------------------------------------------------------------
-// Sub-components
-// ----------------------------------------------------------------------
-
-interface RailLinkProps {
-  readonly href: string;
-  readonly label: string;
-  readonly active: boolean;
-}
-
-function RailLink({ href, label, active }: RailLinkProps) {
+function SidebarSection({
+  title,
+  items,
+  collapsed,
+  pathname,
+}: {
+  title: string;
+  items: readonly NavEntry[];
+  collapsed: boolean;
+  pathname: string;
+}) {
   return (
-    <li>
-      <Link
-        href={href}
-        aria-label={label}
-        title={label}
-        aria-current={active ? "page" : undefined}
-        className={cn(
-          "flex size-11 items-center justify-center rounded-md2 transition-colors duration-150",
-          active ? "bg-primary-soft text-primary" : "text-muted hover:bg-surface-2 hover:text-ink"
-        )}
-      >
-        <NavGlyph icon={iconFor(href)} />
-      </Link>
-    </li>
+    <div className="mb-5">
+      {!collapsed && (
+        <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted/70">
+          {title}
+        </p>
+      )}
+      {collapsed && <div aria-hidden="true" className="mx-auto mb-2.5 h-px w-8 bg-line" />}
+      <ul className="flex flex-col gap-1">
+        {items.map((item) => {
+          const active = isActiveRoute(pathname, item.href);
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-label={item.label}
+                title={collapsed ? item.label : undefined}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "group relative flex items-center gap-3 rounded-md2 px-3 py-2.5 text-[13.5px] font-medium transition-all duration-200",
+                  collapsed && "justify-center px-0",
+                  active
+                    ? "border border-primary/25 bg-primary-soft text-accent-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+                    : "border border-transparent text-muted hover:bg-surface-2/80 hover:text-ink",
+                )}
+              >
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[9px] top-2 bottom-2 w-[3px] rounded-full bg-primary shadow-[0_0_10px_rgb(var(--primary-rgb)/0.7)]"
+                  />
+                )}
+                <Icon
+                  name={item.icon}
+                  size={18}
+                  className={cn(
+                    "shrink-0 transition-colors",
+                    active ? "text-primary" : "text-muted group-hover:text-ink",
+                  )}
+                />
+                {!collapsed && <span className="truncate">{item.label}</span>}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
-interface UserMenuProps {
-  readonly displayName: string;
-  readonly initial: string;
-  readonly onLogout: () => void;
-}
-
-function UserMenu({ displayName, initial, onLogout }: UserMenuProps) {
+function AccountBlock({ collapsed }: { collapsed: boolean }) {
+  const { user, logout } = useAuth();
   const pathname = usePathname();
   const [openedAt, setOpenedAt] = useState<string | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
-
-  // Derived state: menu is only "open" if it was opened at the current path.
-  // Route change => openedAt !== pathname => auto-closes. No effect needed.
   const open = openedAt === pathname;
-
   const close = useCallback(() => setOpenedAt(null), []);
-  const toggle = useCallback(
-    () => setOpenedAt((prev) => (prev === pathname ? null : pathname)),
-    [pathname]
-  );
 
-  // Close on outside click + Escape.
-  // setState runs inside event listeners (not during effect body),
-  // so it does NOT violate react-hooks/set-state-in-effect.
   useEffect(() => {
     if (!open) return;
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (!wrapperRef.current?.contains(event.target as Node)) close();
+    const onPointerDown = (e: PointerEvent) => {
+      if (!wrapperRef.current?.contains(e.target as Node)) close();
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
     };
-
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
     return () => {
@@ -166,126 +166,148 @@ function UserMenu({ displayName, initial, onLogout }: UserMenuProps) {
     };
   }, [open, close]);
 
+  const displayName = user?.full_name || user?.email || "Account";
+  const initial = displayName.slice(0, 1).toUpperCase();
+
   return (
     <div ref={wrapperRef} className="relative">
-      <div
-        role="menu"
-        aria-label="Account"
-        hidden={!open}
-        className="absolute bottom-0 left-full z-40 ml-2 w-44 rounded-md2 border border-line bg-surface p-1.5 shadow-med"
-      >
-        <p className="truncate px-2.5 py-1.5 text-xs text-muted" aria-hidden="true">
-          {displayName}
-        </p>
-        <Link
-          role="menuitem"
-          href="/profile"
-          onClick={close}
-          className="flex items-center gap-2 rounded-sm2 px-2.5 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-2"
+      {open && (
+        <div
+          role="menu"
+          aria-label="Account"
+          className="animate-pop-in absolute bottom-full left-0 z-40 mb-2 w-60 rounded-md2 border border-line-strong bg-[color:var(--surface-glass-strong)] p-1.5 shadow-high backdrop-blur-xl"
         >
-          <NavGlyph icon="profile" className="size-5" />
-          Profile
-        </Link>
-        <button
-          role="menuitem"
-          type="button"
-          onClick={() => {
-            close();
-            onLogout();
-          }}
-          className="flex w-full items-center gap-2 rounded-sm2 px-2.5 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-2"
-        >
-          <NavGlyph icon="logout" className="size-5" />
-          Log out
-        </button>
-      </div>
-
+          <div className="border-b border-line px-3 py-2.5">
+            <p className="truncate text-sm font-semibold text-ink">{displayName}</p>
+            <p className="truncate text-xs text-muted">{user?.email}</p>
+          </div>
+          <Link
+            role="menuitem"
+            href="/profile"
+            onClick={close}
+            className="mt-1 flex items-center gap-2.5 rounded-sm2 px-3 py-2 text-sm font-medium text-ink hover:bg-surface-2"
+          >
+            <Icon name="user" size={16} className="text-muted" />
+            Profile &amp; preferences
+          </Link>
+          <button
+            role="menuitem"
+            type="button"
+            onClick={() => {
+              close();
+              void logout();
+            }}
+            className="flex w-full items-center gap-2.5 rounded-sm2 px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft"
+          >
+            <Icon name="logout" size={16} />
+            Log out
+          </button>
+        </div>
+      )}
       <button
         type="button"
-        onClick={toggle}
+        onClick={() => setOpenedAt((prev) => (prev === pathname ? null : pathname))}
         aria-label={`Account menu for ${displayName}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        title="Account"
-        className="grid size-11 place-items-center rounded-full bg-[color:var(--accent-soft)] text-sm font-bold text-[color:var(--accent-ink)] transition-colors duration-150 hover:bg-surface-2"
+        title={collapsed ? displayName : undefined}
+        className={cn(
+          "flex w-full items-center gap-3 rounded-md2 border border-line bg-surface-2/50 p-2 text-left transition-colors hover:border-line-strong hover:bg-surface-2",
+          collapsed && "justify-center border-transparent bg-transparent p-1 hover:bg-surface-2",
+        )}
       >
-        <span aria-hidden="true">{initial}</span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md2 border border-primary/25 bg-gradient-to-br from-primary/25 to-iris/20 text-sm font-bold text-accent-ink">
+          {initial}
+        </span>
+        {!collapsed && (
+          <>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-semibold text-ink">{displayName}</span>
+              <span className="block truncate text-[11px] capitalize text-muted">{user?.role ?? "student"}</span>
+            </span>
+            <Icon name="chevron-down" size={14} className="text-muted" />
+          </>
+        )}
       </button>
     </div>
   );
 }
 
-// ----------------------------------------------------------------------
-// Rail
-// ----------------------------------------------------------------------
-
 export function Rail() {
-  const { user, status, logout } = useAuth();
+  const { user, status } = useAuth();
   const pathname = usePathname();
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed();
 
-  const authenticated = status === "authenticated";
-  const isAdmin = user?.role === "admin";
+  if (status !== "authenticated") return null;
 
-  const displayName = user?.full_name ?? user?.email ?? "Account";
-  const initial = (user?.full_name ?? user?.email ?? "U").slice(0, 1).toUpperCase();
+  const isStaff = user?.role === "admin" || user?.role === "moderator";
+  const adminItems = ADMIN_SECTION_NAV.filter(
+    (item) => !item.adminOnly || user?.role === "admin",
+  );
 
   return (
-    <nav
+    <aside
       aria-label="Primary"
-      className="fixed left-0 top-0 z-30 hidden h-screen w-16 flex-col items-center border-r border-line bg-surface py-3 md:flex"
+      className={cn(
+        "fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-[color:var(--surface-glass)] backdrop-blur-xl transition-[width] duration-300 ease-spring md:flex",
+        collapsed ? "w-[76px] px-2.5" : "w-[244px] px-3.5",
+      )}
     >
-      <Link
-        href={authenticated ? "/dashboard" : "/"}
-        aria-label="PREPForge home"
-        title="PREPForge home"
-        className="grid size-11 shrink-0 place-items-center rounded-md2 bg-[color:var(--accent)] text-lg font-bold text-fill-ink transition-colors duration-150 hover:bg-[color:var(--accent-strong)]"
+      <div
+        className={cn(
+          "flex h-16 shrink-0 items-center border-b border-line",
+          collapsed ? "justify-center" : "justify-between px-1.5",
+        )}
       >
-        <span aria-hidden="true">⚒</span>
-      </Link>
+        <Link
+          href="/dashboard"
+          aria-label="PREPForge home"
+          className="rounded-md2 focus-visible:outline-primary"
+        >
+          <BrandLockup compact={collapsed} markSize={36} />
+        </Link>
+      </div>
 
-      {authenticated && (
-        <ul className="mt-4 flex flex-col items-center gap-1">
-          {NAV.map((link) => (
-            <RailLink
-              key={link.href}
-              href={link.href}
-              label={link.label}
-              active={isActiveRoute(pathname, link.href)}
-            />
-          ))}
-        </ul>
-      )}
-
-      {authenticated && isAdmin && (
-        <>
-          <div aria-hidden="true" className="my-3 h-px w-10 bg-line" />
-          <ul className="flex flex-col items-center gap-1">
-            {ADMIN_LINKS.map((link) => (
-              <RailLink
-                key={link.href}
-                href={link.href}
-                label={link.label}
-                active={isActiveRoute(pathname, link.href)}
-              />
-            ))}
-          </ul>
-        </>
-      )}
-
-      <div className="mt-auto flex flex-col items-center gap-2">
-        {authenticated ? (
-          <UserMenu displayName={displayName} initial={initial} onLogout={() => void logout()} />
-        ) : (
+      <div className="scrollbar-none flex-1 overflow-y-auto py-4">
+        <div className={cn("mb-5", collapsed && "px-0")}>
           <Link
-            href="/login"
-            aria-label="Log in"
-            title="Log in"
-            className="flex size-11 items-center justify-center rounded-md2 text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
+            href="/practice"
+            className={cn(
+              "flex items-center justify-center gap-2 rounded-md2 border border-white/15 text-fill-ink shadow-[0_8px_20px_-10px_rgb(var(--primary-rgb)/0.6)] [background:var(--gradient-primary)] transition-all hover:brightness-110",
+              collapsed ? "h-11 w-11" : "h-10 w-full px-4 text-sm font-semibold",
+            )}
+            aria-label="New practice session"
+            title="New practice session"
           >
-            <NavGlyph icon="login" />
+            <Icon name="sparkles" size={16} />
+            {!collapsed && <span>New practice</span>}
           </Link>
+        </div>
+
+        <SidebarSection title="Workspace" items={WORKSPACE_NAV} collapsed={collapsed} pathname={pathname} />
+        <SidebarSection title="Review & Insights" items={REVIEW_NAV} collapsed={collapsed} pathname={pathname} />
+        {isStaff && (
+          <SidebarSection title="Admin" items={adminItems} collapsed={collapsed} pathname={pathname} />
         )}
       </div>
-    </nav>
+
+      <div className="shrink-0 space-y-2 border-t border-line py-3">
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!collapsed}
+          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className={cn(
+            "flex h-9 w-full items-center gap-2 rounded-md2 text-xs font-medium text-muted transition-colors hover:bg-surface-2 hover:text-ink",
+            collapsed ? "justify-center" : "px-3",
+          )}
+        >
+          <Icon name={collapsed ? "chevron-right" : "chevron-left"} size={16} />
+          {!collapsed && <span>Collapse</span>}
+        </button>
+        <AccountBlock collapsed={collapsed} />
+      </div>
+    </aside>
   );
 }

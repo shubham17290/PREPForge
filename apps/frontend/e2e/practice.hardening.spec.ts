@@ -53,7 +53,7 @@ test.beforeAll(async () => {
 
   const { hashPassword } = await import("../../backend/src/core/utils/crypto");
   const role = await prisma.role.upsert({ where: { code: "student" }, update: {}, create: { code: "student", name: "Student" } });
-  const creator = await prisma.user.create({ data: { email: `t23_5-creator-${RUN}@test.local`, passwordHash: hashPassword("T23.5Creator123"), fullName: `T23.5 Creator ${RUN}`, roleId: role.id, status: "active" } });
+  const creator = await prisma.user.create({ data: { email: `t23_5-creator-${RUN}@test.local`, passwordHash: await hashPassword("T23.5Creator123"), fullName: `T23.5 Creator ${RUN}`, roleId: role.id, status: "active" } });
   ids.creator = creator.id;
 
   // Helper to create subject/topic
@@ -206,6 +206,14 @@ test("Refresh Rehydration — answer + mark + palette + timer persist after relo
     const timerBefore = await page.getByTestId("timer").textContent();
     const parseTimer = (text: string | null): number => {
       if (!text) return 0;
+      const clock = text.match(/(?:(\d+):)?(\d{1,2}):(\d{2})/);
+      if (clock) {
+        return (
+          (clock[1] ? parseInt(clock[1], 10) * 3600 : 0) +
+          parseInt(clock[2], 10) * 60 +
+          parseInt(clock[3], 10)
+        );
+      }
       const m = text.match(/(\d+)m/);
       const s = text.match(/(\d+)s/);
       const minutes = m ? parseInt(m[1], 10) : 0;
@@ -278,19 +286,13 @@ test("NAT — within tolerance correct, outside incorrect", async ({ page }) => 
     const input = page.getByTestId("nat-input");
     await expect(input).toBeVisible();
     await input.fill("42");
-    const attemptPromise = page.waitForResponse(async (r) => {
-      if (r.url().includes("/attempts") && r.request().method() === "POST") {
-        const json = await r.json().catch(() => null);
-        console.log("NAT correct attempt response", JSON.stringify(json));
-        return true;
-      }
-      return false;
-    }, { timeout: 10000 });
+    const attemptPromise = page.waitForResponse(
+      (r) => r.url().includes("/attempts") && r.request().method() === "POST",
+      { timeout: 10000 },
+    );
     await page.getByTestId("save-answer-button").click();
     await attemptPromise;
     await page.waitForTimeout(200);
-    const body = await page.textContent("body");
-    console.log("NAT page body after correct", body?.slice(0, 2000));
     await expect(page.getByText(/Correct/).first()).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId("palette-cell-1")).toHaveAttribute("aria-label", /correct/);
   });

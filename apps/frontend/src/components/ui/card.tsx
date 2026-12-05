@@ -1,260 +1,293 @@
-"use client";
-
-// PHASE 5 §6 — Display primitives:
-// Card, CardTitle, Badge, StatCard, SegmentProgress, ProgressBar.
-
-import { forwardRef, type ElementType, type HTMLAttributes, type ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
+import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { Icon, type IconName } from "@/components/ui/icon";
 
-// =============================================================================
-// Card
-// =============================================================================
-
-export interface CardProps extends HTMLAttributes<HTMLElement> {
-  readonly as?: ElementType;
+export interface CardProps extends HTMLAttributes<HTMLDivElement> {
+  interactive?: boolean;
+  glow?: "primary" | "forge" | "iris" | "none";
 }
 
-/**
- * Surface container with border, padding, and low shadow.
- * Polymorphic — renders `<section>` by default; pass `as` for `<article>`, `<div>`, etc.
- */
-export const Card = forwardRef<HTMLElement, CardProps>(function Card(
-  { as: Component = "section", className, children, ...rest },
-  ref
-) {
+export function Card({
+  className,
+  interactive = false,
+  glow = "none",
+  ...props
+}: CardProps) {
   return (
-    <Component
-      {...rest}
-      ref={ref}
-      className={cn("rounded-md2 border border-line bg-surface p-5 shadow-low", className)}
-    >
-      {children}
-    </Component>
-  );
-});
-
-Card.displayName = "Card";
-
-// =============================================================================
-// CardTitle
-// =============================================================================
-
-type HeadingLevel = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
-
-export interface CardTitleProps extends Omit<HTMLAttributes<HTMLHeadingElement>, "children"> {
-  readonly as?: HeadingLevel;
-  readonly children: ReactNode;
-}
-
-/** Section heading inside a Card. Defaults to `<h2>`. */
-export const CardTitle = forwardRef<HTMLHeadingElement, CardTitleProps>(function CardTitle(
-  { as: Tag = "h2", className, children, ...rest },
-  ref
-) {
-  return (
-    <Tag {...rest} ref={ref} className={cn("mb-3 text-lg font-semibold text-ink", className)}>
-      {children}
-    </Tag>
-  );
-});
-
-CardTitle.displayName = "CardTitle";
-
-// =============================================================================
-// Badge
-// =============================================================================
-
-export type BadgeTone = "neutral" | "info" | "success" | "warning" | "danger";
-
-const BADGE_TONE: Record<BadgeTone, string> = {
-  neutral: "bg-surface-2 text-muted",
-  info: "bg-info-soft text-info",
-  success: "bg-success-soft text-success",
-  warning: "bg-warning-soft text-warning",
-  danger: "bg-danger-soft text-danger",
-};
-
-export interface BadgeProps extends Omit<HTMLAttributes<HTMLSpanElement>, "children"> {
-  readonly tone?: BadgeTone;
-  readonly children: ReactNode;
-}
-
-/** Inline status pill. */
-export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
-  { tone = "neutral", className, children, ...rest },
-  ref
-) {
-  return (
-    <span
-      {...rest}
-      ref={ref}
+    <div
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
-        BADGE_TONE[tone],
-        className
+        "relative rounded-lg2 border border-line bg-surface/80 p-5 shadow-low surface-sheen backdrop-blur-sm transition-all duration-200 ease-spring",
+        interactive &&
+          "hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-med",
+        glow === "primary" &&
+          "overflow-hidden before:pointer-events-none before:absolute before:-right-20 before:-top-24 before:h-48 before:w-48 before:rounded-full before:bg-primary/15 before:blur-3xl",
+        glow === "forge" &&
+          "overflow-hidden before:pointer-events-none before:absolute before:-right-16 before:-top-20 before:h-44 before:w-44 before:rounded-full before:bg-forge/15 before:blur-3xl",
+        glow === "iris" &&
+          "overflow-hidden before:pointer-events-none before:absolute before:-right-16 before:-top-20 before:h-44 before:w-44 before:rounded-full before:bg-iris/15 before:blur-3xl",
+        className,
       )}
-    >
+      {...props}
+    />
+  );
+}
+
+export function CardTitle({
+  className,
+  icon,
+  action,
+  children,
+  ...props
+}: HTMLAttributes<HTMLHeadingElement> & {
+  icon?: IconName;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="mb-4 flex items-center justify-between gap-3">
+      <h3
+        className={cn(
+          "flex items-center gap-2 text-[15px] font-semibold tracking-tight text-ink",
+          className,
+        )}
+        {...props}
+      >
+        {icon && (
+          <span className="flex h-7 w-7 items-center justify-center rounded-sm2 border border-primary/20 bg-primary-soft text-primary">
+            <Icon name={icon} size={15} />
+          </span>
+        )}
+        {children}
+      </h3>
+      {action}
+    </div>
+  );
+}
+
+const badgeVariants = cva(
+  "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold leading-5 tracking-wide",
+  {
+    variants: {
+      tone: {
+        neutral: "border-line-strong bg-surface-2/80 text-muted",
+        info: "border-info/25 bg-info-soft text-[color:var(--info)]",
+        iris: "border-iris/25 bg-iris-soft text-[color:var(--iris)]",
+        primary: "border-primary/30 bg-primary-soft text-accent-ink",
+        forge: "border-forge/30 bg-forge-soft text-[color:var(--forge)]",
+        success: "border-success/25 bg-success-soft text-[color:var(--success)]",
+        warning: "border-warning/25 bg-warning-soft text-[color:var(--warning)]",
+        danger: "border-danger/25 bg-danger-soft text-[color:var(--danger)]",
+      },
+    },
+    defaultVariants: {
+      tone: "neutral",
+    },
+  },
+);
+
+export interface BadgeProps
+  extends HTMLAttributes<HTMLSpanElement>,
+    VariantProps<typeof badgeVariants> {
+  dot?: boolean;
+}
+
+export function Badge({ tone, dot = false, className, children, ...props }: BadgeProps) {
+  return (
+    <span className={cn(badgeVariants({ tone }), className)} {...props}>
+      {dot && <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />}
       {children}
     </span>
   );
-});
-
-Badge.displayName = "Badge";
-
-// -----------------------------------------------------------------------------
-// Difficulty → Badge tone
-// -----------------------------------------------------------------------------
-
-const DIFFICULTY_TONE: Record<string, BadgeTone> = {
-  easy: "success",
-  medium: "warning",
-  hard: "danger",
-};
-
-/** Maps a difficulty label to a Badge tone. Falls back to `"warning"`. */
-export function difficultyTone(difficulty: string): BadgeTone {
-  return DIFFICULTY_TONE[difficulty] ?? "warning";
 }
 
-// =============================================================================
-// StatCard
-// =============================================================================
-
-export interface StatCardProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
-  readonly label: string;
-  readonly value: ReactNode;
-  readonly sub?: string;
-  readonly emphasis?: boolean;
+export function difficultyTone(
+  difficulty?: string | null,
+): "neutral" | "success" | "warning" | "danger" {
+  switch (difficulty) {
+    case "easy":
+      return "success";
+    case "medium":
+      return "warning";
+    case "hard":
+      return "danger";
+    default:
+      return "neutral";
+  }
 }
 
-/** Small metric tile — label + big value + optional caption. */
-export const StatCard = forwardRef<HTMLDivElement, StatCardProps>(function StatCard(
-  { label, value, sub, emphasis = false, className, ...rest },
-  ref
-) {
+export interface StatCardProps {
+  label: string;
+  value: ReactNode;
+  sub?: ReactNode;
+  emphasis?: boolean;
+  icon?: IconName;
+  accent?: "primary" | "forge" | "iris" | "success" | "warning" | "danger";
+  className?: string;
+}
+
+const STAT_ACCENTS = {
+  primary: "border-primary/20 bg-primary-soft text-primary",
+  forge: "border-forge/25 bg-forge-soft text-forge",
+  iris: "border-iris/25 bg-iris-soft text-iris",
+  success: "border-success/25 bg-success-soft text-success",
+  warning: "border-warning/25 bg-warning-soft text-warning",
+  danger: "border-danger/25 bg-danger-soft text-danger",
+} as const;
+
+export function StatCard({
+  label,
+  value,
+  sub,
+  emphasis = false,
+  icon,
+  accent = "primary",
+  className,
+}: StatCardProps) {
   return (
-    <div
-      {...rest}
-      ref={ref}
+    <Card
       className={cn(
-        "rounded-md2 border p-4 shadow-low",
-        emphasis ? "border-primary bg-[color:var(--primary-soft)]" : "border-line bg-surface",
-        className
+        "group flex flex-col justify-between gap-3 p-4 sm:p-5",
+        emphasis && "border-primary/30",
+        className,
       )}
+      glow={emphasis ? accent === "forge" ? "forge" : accent === "iris" ? "iris" : "primary" : "none"}
     >
-      <p className="text-xs font-medium uppercase tracking-wide text-muted">{label}</p>
-      <p className={cn("mt-1 text-3xl font-bold", emphasis ? "text-primary" : "text-ink")}>
-        {value}
-      </p>
-      {sub ? <p className="mt-0.5 text-xs text-muted">{sub}</p> : null}
-    </div>
+      <div className="relative flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+          {label}
+        </span>
+        {icon && (
+          <span
+            className={cn(
+              "flex h-8 w-8 items-center justify-center rounded-md2 border transition-transform duration-200 group-hover:scale-105",
+              STAT_ACCENTS[accent],
+            )}
+          >
+            <Icon name={icon} size={16} />
+          </span>
+        )}
+      </div>
+      <div className="relative">
+        <div
+          className={cn(
+            "text-2xl font-bold tabular-nums tracking-tight sm:text-3xl",
+            emphasis ? "text-accent-ink" : "text-ink",
+          )}
+        >
+          {value}
+        </div>
+        {sub && <div className="mt-1 text-xs text-muted">{sub}</div>}
+      </div>
+    </Card>
   );
-});
-
-StatCard.displayName = "StatCard";
-
-// =============================================================================
-// SegmentProgress
-// =============================================================================
-
-export type SegmentState = "answered" | "correct" | "incorrect" | "marked" | "unanswered";
-
-const SEGMENT_COLOR: Record<SegmentState, string> = {
-  answered: "bg-primary",
-  correct: "bg-primary",
-  incorrect: "bg-danger",
-  marked: "bg-warning",
-  unanswered: "bg-line",
-};
-
-export interface SegmentProgressProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
-  readonly states: readonly SegmentState[];
 }
 
-/**
- * Per-question state bar (Phase 5 §8.2). One thin segment per question,
- * colored by state. Positional — segments are never reordered.
- */
-export const SegmentProgress = forwardRef<HTMLDivElement, SegmentProgressProps>(
-  function SegmentProgress({ states, className, ...rest }, ref) {
-    const answered = states.filter((s) => s !== "unanswered").length;
-    const ariaLabel = `${answered} of ${states.length} answered`;
+export type SegmentState =
+  | "unanswered"
+  | "answered"
+  | "correct"
+  | "incorrect"
+  | "marked";
 
+export type SegmentProgressProps = {
+  className?: string;
+} & (
+  | { states: readonly SegmentState[]; attempted?: never; total?: never; flagged?: never }
+  | { states?: never; attempted: number; total: number; flagged?: number }
+);
+
+const SEGMENT_COLORS: Record<Exclude<SegmentState, "unanswered">, string> = {
+  answered: "bg-primary",
+  correct: "bg-success",
+  incorrect: "bg-danger",
+  marked: "bg-forge",
+};
+
+export function SegmentProgress(props: SegmentProgressProps) {
+  const { className } = props;
+  if (props.states) {
+    const total = props.states.length;
+    const answered = props.states.filter((s) => s !== "unanswered").length;
     return (
       <div
-        {...rest}
-        ref={ref}
-        role="img"
-        aria-label={ariaLabel}
-        className={cn("flex gap-1", className)}
+        className={cn("flex h-1.5 w-full gap-[2px]", className)}
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={answered}
       >
-        {states.map((state, index) => (
+        {props.states.map((s, i) => (
           <span
-            // Positional list — index is a stable key here.
-
-            key={index}
+            key={i}
             className={cn(
-              "h-1.5 flex-1 rounded-full transition-colors duration-300 motion-reduce:transition-none",
-              SEGMENT_COLOR[state]
+              "h-full flex-1 rounded-full transition-colors duration-300",
+              s === "unanswered" ? "bg-surface-3" : SEGMENT_COLORS[s],
             )}
           />
         ))}
       </div>
     );
   }
-);
 
-SegmentProgress.displayName = "SegmentProgress";
-
-// =============================================================================
-// ProgressBar
-// =============================================================================
-
-export interface ProgressBarProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
-  readonly value: number;
-  readonly label?: string;
-  readonly showLabel?: boolean;
-}
-
-/**
- * Accuracy-style progress bar. Thresholds: ≥60 success, 45–59 warning, <45 danger.
- * Fully accessible via `role="progressbar"` + aria-value attributes.
- */
-export const ProgressBar = forwardRef<HTMLDivElement, ProgressBarProps>(function ProgressBar(
-  { value, label, showLabel = false, className, ...rest },
-  ref
-) {
-  const percent = Math.min(100, Math.max(0, value));
-  const tone = percent >= 60 ? "bg-success" : percent >= 45 ? "bg-warning" : "bg-danger";
-
+  const { attempted, total, flagged = 0 } = props;
+  const safeTotal = Math.max(total, 1);
+  const attemptedPct = Math.min(100, (attempted / safeTotal) * 100);
+  const flaggedPct = Math.min(100 - attemptedPct, (flagged / safeTotal) * 100);
   return (
-    <div {...rest} ref={ref} className={className}>
-      {showLabel && (
-        <div className="mb-1 flex items-baseline justify-between text-sm">
-          <span className="min-w-0 truncate font-medium">{label}</span>
-          <span aria-hidden="true" className="shrink-0 text-xs text-muted">
-            {percent}%
-          </span>
-        </div>
+    <div
+      className={cn(
+        "flex h-2 w-full gap-px overflow-hidden rounded-full bg-surface-3/70",
+        className,
       )}
-      <div
-        role="progressbar"
-        aria-label={label}
-        aria-valuenow={percent}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        className="h-2 overflow-hidden rounded-full bg-line"
-      >
-        <div
-          className={cn(
-            "h-full rounded-full transition-[width] duration-150 ease-out motion-reduce:transition-none",
-            tone
-          )}
-          style={{ width: `${percent}%` }}
-        />
-      </div>
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={attempted}
+    >
+      <span
+        className="anm5-progress h-full rounded-l-full bg-gradient-to-r from-primary-strong to-primary"
+        style={{ width: `${attemptedPct}%` }}
+      />
+      <span
+        className="anm5-progress h-full bg-forge"
+        style={{ width: `${flaggedPct}%` }}
+      />
     </div>
   );
-});
+}
 
-ProgressBar.displayName = "ProgressBar";
+export function ProgressBar({
+  value,
+  max = 100,
+  tone = "primary",
+  className,
+}: {
+  value: number;
+  max?: number;
+  tone?: "primary" | "success" | "warning" | "danger" | "forge" | "info";
+  className?: string;
+}) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+  const toneClass = {
+    primary: "from-primary-strong to-primary",
+    success: "from-emerald-500 to-emerald-400",
+    warning: "from-amber-500 to-amber-400",
+    danger: "from-rose-500 to-rose-400",
+    forge: "from-amber-500 to-forge",
+    info: "from-indigo-500 to-iris",
+  }[tone];
+  return (
+    <div
+      className={cn("h-2 w-full overflow-hidden rounded-full bg-surface-3/70", className)}
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={value}
+    >
+      <div
+        className={cn("anm5-progress h-full rounded-full bg-gradient-to-r", toneClass)}
+        style={{ width: `${pct}%` }}
+      />
+    </div>
+  );
+}

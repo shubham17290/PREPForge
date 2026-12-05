@@ -1,96 +1,63 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Spinner } from "@/components/ui/states";
+import Link from "next/link";
+import { PageLoading } from "@/components/ui/states";
+import { Icon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
 import { useRequireAuth } from "@/hooks/use-guards";
-
-// ----------------------------------------------------------------------
-// Types
-// ----------------------------------------------------------------------
 
 interface GuardProps {
   readonly children: ReactNode;
+  /** When true (default), moderators may view; when false only admins. */
+  readonly allowModerator?: boolean;
 }
 
-// ----------------------------------------------------------------------
-// Sub-components (Extracted for Single Responsibility Principle)
-// ----------------------------------------------------------------------
-
-/**
- * Standardized loading state used while checking the user's session.
- */
-function SessionLoader() {
-  return <Spinner label="Checking your session..." />;
-}
-
-/**
- * Rendered when a user is authenticated but does not have the required role.
- */
-function AccessDenied() {
+function AccessDenied({ adminOnly = false }: { adminOnly?: boolean }) {
   return (
-    <div
-      role="alert"
-      aria-live="assertive"
-      className="mx-auto flex max-w-md flex-col items-center justify-center p-10 text-center"
-    >
-      <p className="text-4xl" aria-hidden="true">
-        🔒
-      </p>
-      <h1 className="mt-4 text-xl font-bold tracking-tight">
-        You don&apos;t have access
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        This area is restricted to moderators and admins. If you believe this
-        is a mistake, please contact support.
-      </p>
+    <div className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-6 py-16 text-center">
+      <div
+        role="alert"
+        aria-live="assertive"
+        className="w-full rounded-lg2 border border-line-strong bg-surface/80 p-8 shadow-low surface-sheen"
+      >
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-lg2 border border-forge/30 bg-forge-soft text-forge">
+          <Icon name="lock" size={24} />
+        </div>
+        <h1 className="text-xl font-bold tracking-tight">You don&apos;t have access</h1>
+        <p className="mt-2 text-sm text-muted">
+          {adminOnly
+            ? "This area is restricted to administrators. Moderators can review and publish questions and resolve student reports from the question studio."
+            : "This area is restricted to moderators and admins. If you believe this is a mistake, please contact an administrator."}
+        </p>
+        <Link href="/dashboard" className="mt-6 inline-block">
+          <Button variant="secondary">Back to dashboard</Button>
+        </Link>
+      </div>
     </div>
   );
 }
 
-// ----------------------------------------------------------------------
-// Guard Components
-// ----------------------------------------------------------------------
-
-/**
- * Protects a route by ensuring the user is authenticated.
- * Redirects to login for guests, shows loader while checking, renders children if authenticated.
- */
 export function RequireAuth({ children }: GuardProps) {
   const auth = useRequireAuth();
-
-  // Unauthenticated/guests are handled by the hook (redirect to login).
   if (auth.status === "unauthenticated" || auth.status === "guest") return null;
-
-  // Show loader while session is loading.
   if (auth.status !== "authenticated") {
-    return <SessionLoader />;
+    return <PageLoading label="Checking your session…" />;
   }
-
   return <>{children}</>;
 }
 
-/**
- * Protects a route by ensuring the user has an "admin" or "moderator" role.
- * Uses a shared session loader and a dedicated AccessDenied UI for unauthorized users.
- */
-export function RequireAdmin({ children }: GuardProps) {
+export function RequireAdmin({ children, allowModerator = true }: GuardProps) {
   const auth = useRequireAuth();
-
-  // Unauthenticated/guests are handled by the hook (redirect to login).
   if (auth.status === "unauthenticated" || auth.status === "guest") return null;
-
-  // Show loader while session is loading.
   if (auth.status !== "authenticated") {
-    return <SessionLoader />;
+    return <PageLoading label="Checking your session…" />;
   }
 
-  // Clean boolean check for readability
   const isAuthorized =
-    auth.user?.role === "admin" || auth.user?.role === "moderator";
+    auth.user?.role === "admin" ||
+    (allowModerator && auth.user?.role === "moderator");
 
-  if (!isAuthorized) {
-    return <AccessDenied />;
-  }
-
+  if (!isAuthorized) return <AccessDenied adminOnly={!allowModerator} />;
   return <>{children}</>;
 }

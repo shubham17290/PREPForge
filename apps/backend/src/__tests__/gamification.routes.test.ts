@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
 import { getTestDatabaseUrl } from "./helpers/test-db";
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient, type PrismaClient } from "../core/repositories/prisma-client";
 
 const _testUrlEarly = getTestDatabaseUrl();
 const _originalDatabaseUrl = process.env.DATABASE_URL;
@@ -32,7 +32,7 @@ describe("G3 gamification summary route", () => {
   beforeAll(async () => {
     const mod = await import("../index");
     app = (mod as unknown as { default: import("express").Express }).default;
-    testPrisma = new PrismaClient({ datasources: { db: { url: _testUrlEarly } } } as unknown as ConstructorParameters<typeof PrismaClient>[0]);
+    testPrisma = createPrismaClient(_testUrlEarly);
     await testPrisma.$connect();
 
     const regA = await request(app)

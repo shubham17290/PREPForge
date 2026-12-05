@@ -1,278 +1,481 @@
 "use client";
-// PG-STD-SMMY — Session result: score band, summary, per-topic, mistakes, explanations (Phase 5 §4.7).
-import { useState } from "react";
+// Session result — net marks equation, per-topic breakdown, full per-question review & explanations.
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useApi } from "@/hooks/use-api";
-import { questionsService, practiceService } from "@/services";
-import type { PublicQuestion } from "@/types/api";
-import { Card, CardTitle, StatCard, Badge } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { ErrorState, SkeletonList } from "@/components/ui/states";
-import { Breadcrumb } from "@/components/layout/navigation";
+import { practiceService } from "@/services";
+import type { SessionResultQuestion } from "@/types/api";
+import { Badge, Card, CardTitle, StatCard, difficultyTone } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { PageHeader } from "@/components/layout/page-header";
+import { AccuracyRing, accuracyToneClass } from "@/components/ui/charts";
+import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
 import { AnimatedCounter, RevealOnScroll } from "@/components/motion";
-import { formatAccuracy } from "@/utils/format";
+import { formatAccuracy, formatDateTime, formatMarks } from "@/utils/format";
+import { cn } from "@/lib/utils";
+import { ReportQuestionDialog } from "./report-question-dialog";
 
-/** Marks are multiples of 1/3 or 1/4 — show 2 decimals only when needed. */
+type ReviewFilter = "all" | "incorrect" | "correct" | "skipped";
+
+/** Marks are multiples of 1/3 — show 2 decimals only when needed. */
 function decimalsFor(value: number): number {
-  return Number.isInteger(value) ? 0 : 2;
-}
-
-function formatMarks(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(2);
+  return Number.isInteger(Math.round(value * 100) / 100) ? 0 : 2;
 }
 
 export function ResultPage({ sessionId }: { sessionId?: string }) {
   const params = useParams<{ sessionId: string }>();
   const id = sessionId ?? params.sessionId;
-  const { data, loading, error, retry } = useApi(() => {
+  const { data, initialLoading, error, retry } = useApi(() => {
     if (!id) return Promise.reject(new Error("Missing session"));
     return practiceService.result(id);
   }, [id]);
 
-  const mistakes = useApi(async () => {
-    if (!data || data.mistakes.length === 0) return [] as PublicQuestion[];
-    const settled = await Promise.allSettled(
-      data.mistakes
-        .slice(0, 20)
-        .map((questionId) => questionsService.get(questionId)),
-    );
-    return settled
-      .filter(
-        (entry): entry is PromiseFulfilledResult<PublicQuestion> =>
-          entry.status === "fulfilled",
-      )
-      .map((entry) => entry.value);
-  }, [data]);
-
+  const [reviewFilter, setReviewFilter] = useState<ReviewFilter>("all");
   const [openExplanation, setOpenExplanation] = useState<string | null>(null);
 
-  if (loading)
+  const filteredQuestions = useMemo(() => {
+    const list = data?.questions ?? [];
+    if (reviewFilter === "all") return list;
+    if (reviewFilter === "skipped") return list.filter((q) => !q.attempted);
+    if (reviewFilter === "correct") return list.filter((q) => q.attempted && q.correct);
+    return list.filter((q) => q.attempted && !q.correct);
+  }, [data, reviewFilter]);
+
+  if (initialLoading) {
     return (
       <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
         <SkeletonList rows={6} />
       </div>
     );
+  }
   if (error || !data) {
     return (
       <div className="mx-auto max-w-xl px-4 py-8 sm:px-8">
-        <ErrorState
-          error={error ?? { code: "UNKNOWN", message: "Result unavailable." }}
-          retry={retry}
-        />
+        <ErrorState error={error ?? { code: "UNKNOWN", message: "Result unavailable." }} retry={retry} />
       </div>
     );
   }
 
-  // GATE net score: awarded marks minus MCQ negative marks (rounded to 2 dp
-  // to avoid float noise such as 1.9999999 from 2 − 0.33 − …).
-  const netScore =
-    Math.round((data.score.total_marks - data.score.negative_marks) * 100) /
-    100;
+  const { summary, score } = data;
+  const accuracy = summary.attempted > 0 ? summary.correct / summary.attempted : 0;
+  const scoreRatio = score.max_marks > 0 ? Math.max(0, score.total_marks / score.max_marks) : 0;
+  const grossMarks = score.gross_marks ?? Math.round((score.total_marks + score.negative_marks) * 1000) / 1000;
 
-  const accuracy =
-    data.summary.attempted > 0
-      ? data.summary.correct / data.summary.attempted
-      : 0;
+  const verdict: { title: string; icon: IconName; tone: string } =
+    summary.attempted === 0
+      ? { title: "Session reviewed", icon: "info", tone: "text-muted" }
+      : accuracy >= 0.8
+        ? { title: "Outstanding command!", icon: "trophy", tone: "text-forge" }
+        : accuracy >= 0.6
+          ? { title: "Well done — solid accuracy", icon: "check-circle", tone: "text-success" }
+          : accuracy >= 0.45
+            ? { title: "Good effort — closing the gaps", icon: "trend-up", tone: "text-warning" }
+            : { title: "Keep practicing — every miss is a map", icon: "target", tone: "text-primary" };
+
+  const mistakeQuestions = (data.questions ?? []).filter((q) => q.attempted && !q.correct);
 
   return (
-    <div className="mx-auto max-w-content px-4 py-8 sm:px-8">
-      <Breadcrumb
-        items={[
+    <div className="mx-auto max-w-content space-y-6 px-4 py-6 sm:px-8 sm:py-8">
+      <PageHeader
+        breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
+          { label: "History", href: "/history" },
           { label: "Session result" },
         ]}
+        eyebrow="Session report"
+        title="Result & answer review"
+        description={`Started ${formatDateTime(data.started_at)}${data.ended_at ? ` · Ended ${formatDateTime(data.ended_at)}` : ""}`}
+        badge={<Badge tone={data.timed ? "warning" : "primary"}>{data.timed ? "Timed" : "Untimed"} · {data.mode}</Badge>}
       />
 
-      <section
-        className={`mt-3 rounded-lg2 border p-6 text-center ${accuracy >= 0.6 ? "border-success/40 bg-success-soft" : accuracy >= 0.45 ? "border-warning/40 bg-warning-soft" : "border-danger/40 bg-danger-soft"}`}
-      >
-        <h1 className="text-xl font-bold">
-          {accuracy >= 0.8
-            ? "Outstanding! 🏆"
-            : accuracy >= 0.6
-              ? "Well done! 🎉"
-              : accuracy >= 0.45
-                ? "Good effort 💪"
-                : "Keep practicing 📚"}
-        </h1>
-        <p className="mt-1 text-sm text-muted">
-          Session · {new Date(data.started_at).toLocaleString()}
-        </p>
-        <p className="mt-3 text-5xl font-extrabold tracking-tight">
-          {formatAccuracy(accuracy)}
-        </p>
-        <p className="text-sm text-muted">
-          {data.summary.correct} correct of {data.summary.attempted} attempted (
-          {data.summary.skipped} skipped)
-        </p>
-      </section>
+      {/* Hero score card */}
+      <RevealOnScroll y={14}>
+        <Card glow={accuracy >= 0.6 ? "primary" : "forge"} className="p-6 sm:p-8">
+          <div className="grid items-center gap-8 lg:grid-cols-[auto_1fr_auto]">
+            <div className="flex justify-center">
+              <AccuracyRing
+                value={scoreRatio}
+                size={148}
+                stroke={12}
+                label={formatMarks(score.total_marks)}
+                sublabel={`of ${formatMarks(score.max_marks)} marks`}
+              />
+            </div>
 
-      <RevealOnScroll
-        y={20}
-        className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4"
-      >
+            <div className="text-center lg:text-left">
+              <span className={cn("inline-flex items-center gap-2 text-sm font-semibold", verdict.tone)}>
+                <Icon name={verdict.icon} size={17} />
+                {verdict.title}
+              </span>
+              <p className="mt-3 text-4xl font-extrabold tabular-nums tracking-tight text-ink sm:text-5xl">
+                {formatAccuracy(accuracy)}
+              </p>
+              <p className="mt-1.5 text-sm text-muted">
+                {summary.correct} correct of {summary.attempted} attempted ·{" "}
+                {summary.skipped} skipped ({summary.skipped} unanswered)
+              </p>
+
+              {/* Net marks equation */}
+              <div className="mt-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-md2 border border-line bg-bg/50 px-4 py-2.5 font-mono text-xs sm:text-sm">
+                <span className="text-muted">Gross <strong className="text-success">+{formatMarks(grossMarks)}</strong></span>
+                <span className="text-muted">−</span>
+                <span className="text-muted">Penalty <strong className="text-danger">{formatMarks(score.negative_marks)}</strong></span>
+                <span className="text-muted">=</span>
+                <span className="font-bold text-accent-ink">Net {formatMarks(score.total_marks)}</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 lg:w-48 lg:grid-cols-1">
+              <MiniCount label="Correct" value={summary.correct} tone="success" />
+              <MiniCount label="Incorrect" value={summary.incorrect} tone="danger" />
+              <MiniCount label="Skipped" value={summary.skipped} tone="neutral" />
+            </div>
+          </div>
+        </Card>
+      </RevealOnScroll>
+
+      {/* Stat row (retains canonical labels) */}
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <StatCard
           label="Net score"
-          value={
-            <AnimatedCounter value={netScore} decimals={decimalsFor(netScore)} />
-          }
-          sub={`of ${data.score.max_marks} max · ${formatMarks(data.score.total_marks)} awarded`}
+          icon="trophy"
           emphasis
+          value={<AnimatedCounter value={Math.round(score.total_marks * 100) / 100} decimals={decimalsFor(score.total_marks)} />}
+          sub={`of ${formatMarks(score.max_marks)} max · ${formatMarks(grossMarks)} awarded`}
         />
         <StatCard
           label="Negative marks"
-          value={
-            <AnimatedCounter
-              value={data.score.negative_marks}
-              decimals={decimalsFor(data.score.negative_marks)}
-            />
-          }
+          icon="alert"
+          accent="danger"
+          value={<AnimatedCounter value={score.negative_marks} decimals={decimalsFor(score.negative_marks)} />}
+          sub="MCQ penalties deducted"
         />
         <StatCard
           label="Attempted"
-          value={<AnimatedCounter value={data.summary.attempted} />}
-          sub={`${data.summary.incorrect} incorrect`}
+          icon="check-circle"
+          accent="iris"
+          value={<AnimatedCounter value={summary.attempted} />}
+          sub={`${summary.incorrect} incorrect`}
         />
         <StatCard
           label="Mode"
-          value={data.mode}
-          sub={data.timed ? "timed" : "untimed"}
+          icon="clock"
+          accent="forge"
+          value={<span className="capitalize">{data.mode}</span>}
+          sub={data.timed ? "Timed" : "Untimed"}
         />
-      </RevealOnScroll>
+      </div>
 
-      <RevealOnScroll y={20} className="mt-6 grid gap-6 lg:grid-cols-2">
+      {/* Per-topic + mistakes */}
+      <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardTitle>Per-topic breakdown</CardTitle>
-          <ul className="flex flex-col gap-3">
-            {data.per_topic.map((topic, index) => {
-              const percent =
-                topic.attempted > 0
-                  ? Math.round((topic.correct / topic.attempted) * 100)
-                  : 0;
-              return (
-                <li key={topic.topic_id ?? index}>
-                  <div className="mb-1 flex justify-between text-sm">
-                    <span className="font-medium">
-                      {topic.topic_id
-                        ? `Topic ${topic.topic_id.slice(0, 8)}…`
-                        : "Unassigned"}
-                    </span>
-                    <span className="text-muted">
-                      {topic.correct}/{topic.attempted}
-                    </span>
-                  </div>
-                  <div
-                    role="img"
-                    aria-label={`${percent}% correct`}
-                    className="h-2 overflow-hidden rounded-full bg-line"
-                  >
+          <CardTitle icon="target">Per-topic breakdown</CardTitle>
+          {data.per_topic.length === 0 ? (
+            <p className="py-4 text-center text-sm text-muted">No attempts recorded.</p>
+          ) : (
+            <ul className="flex flex-col gap-4">
+              {data.per_topic.map((topic, index) => {
+                const percent = topic.attempted > 0 ? Math.round((topic.correct / topic.attempted) * 100) : 0;
+                const ratio = topic.attempted > 0 ? topic.correct / topic.attempted : 0;
+                return (
+                  <li key={topic.topic_id ?? `unassigned-${index}`}>
+                    <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-ink">
+                          {topic.topic_name ?? (topic.topic_id ? "Topic" : "Unassigned")}
+                        </p>
+                        {topic.subject_name && <p className="truncate text-[11px] text-muted">{topic.subject_name}</p>}
+                      </div>
+                      <span className="shrink-0 text-xs tabular-nums text-muted">
+                        <span className={cn("font-semibold", accuracyToneClass(ratio))}>{percent}%</span>
+                        {" · "}{topic.correct}/{topic.attempted}
+                      </span>
+                    </div>
                     <div
-                      className={`h-full ${percent >= 60 ? "bg-success" : percent >= 45 ? "bg-warning" : "bg-danger"}`}
-                      style={{ width: `${percent}%` }}
-                    />
-                  </div>
-                </li>
-              );
-            })}
-            {data.per_topic.length === 0 && (
-              <li className="py-2 text-center text-sm text-muted">
-                No attempts recorded.
-              </li>
-            )}
-          </ul>
+                      role="img"
+                      aria-label={`${percent}% correct`}
+                      className="h-2 overflow-hidden rounded-full bg-surface-3/70"
+                    >
+                      <div
+                        className={cn(
+                          "anm5-progress h-full rounded-full bg-gradient-to-r",
+                          percent >= 60
+                            ? "from-emerald-500 to-success"
+                            : percent >= 45
+                              ? "from-amber-500 to-warning"
+                              : "from-rose-500 to-danger",
+                        )}
+                        style={{ width: `${Math.max(percent, topic.attempted > 0 ? 2 : 0)}%` }}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </Card>
 
         <Card>
-          <CardTitle>Review your mistakes</CardTitle>
-          {mistakes.loading ? (
-            <SkeletonList rows={2} />
-          ) : (mistakes.data ?? []).length === 0 ? (
-            <p className="rounded-md2 border border-dashed border-line py-6 text-center text-sm text-muted">
-              No mistakes — flawless session! ✨
-            </p>
+          <CardTitle icon="mistakes">Review your mistakes</CardTitle>
+          {mistakeQuestions.length === 0 ? (
+            <EmptyState
+              icon="check-circle"
+              message={summary.attempted === 0 ? "No questions were attempted in this session." : "No mistakes — flawless session!"}
+            />
           ) : (
-            <ul className="flex flex-col gap-3">
-              {(mistakes.data ?? []).slice(0, 5).map((question) => (
-                <li key={question.id}>
+            <ul className="flex flex-col gap-2.5">
+              {mistakeQuestions.slice(0, 5).map((question) => {
+                const expanded = openExplanation === question.questionId;
+                const explanation =
+                  question.explanation ??
+                  data.explanations.find((item) => item.question_id === question.questionId)?.explanation;
+                return (
+                  <li key={question.questionId}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenExplanation(expanded ? null : question.questionId)}
+                      aria-expanded={expanded}
+                      className="w-full rounded-md2 border border-line bg-bg/40 p-3.5 text-left transition-colors hover:border-primary/45"
+                    >
+                      <p className="line-clamp-2 text-sm font-medium text-ink">
+                        {question.body ?? `Question #${question.questionNumber}`}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="flex flex-wrap gap-1.5">
+                          <Badge tone="info">{question.questionType.toUpperCase()}</Badge>
+                          <Badge tone={difficultyTone(question.difficulty)}>{question.difficulty}</Badge>
+                        </div>
+                        <span className="text-xs font-semibold text-primary">
+                          {expanded ? "Hide" : "Why?"} →
+                        </span>
+                      </div>
+                    </button>
+                    {expanded && (
+                      <div className="mt-2 rounded-md2 border border-primary/25 bg-primary-soft/50 p-3.5 text-sm">
+                        <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-primary">Explanation</p>
+                        <p className="whitespace-pre-wrap leading-relaxed text-ink/90">
+                          {explanation || "Explanation will be available soon."}
+                        </p>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      {/* Per-question answer review */}
+      {data.questions.length > 0 && (
+        <Card>
+          <CardTitle
+            icon="layers"
+            action={
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter question review">
+                {(["all", "incorrect", "correct", "skipped"] as const).map((f) => (
                   <button
+                    key={f}
                     type="button"
-                    onClick={() =>
-                      setOpenExplanation(
-                        openExplanation === question.id ? null : question.id,
-                      )
-                    }
-                    aria-expanded={openExplanation === question.id}
-                    className="w-full rounded-md2 border border-line bg-bg p-3 text-left hover:border-primary"
+                    onClick={() => setReviewFilter(f)}
+                    aria-pressed={reviewFilter === f}
+                    className={cn(
+                      "rounded-full border px-3 py-1 text-xs font-semibold capitalize transition-colors",
+                      reviewFilter === f
+                        ? "border-primary/50 bg-primary-soft text-accent-ink"
+                        : "border-line bg-surface-2/50 text-muted hover:text-ink",
+                    )}
                   >
-                    <p className="line-clamp-2 text-sm font-medium">
-                      {question.body}
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      <Badge tone="info">
-                        {question.type_code.toUpperCase()}
-                      </Badge>
-                      <Badge tone="neutral">{question.difficulty}</Badge>
-                    </div>
+                    {f}
                   </button>
-                  {openExplanation === question.id && (
-                    <div className="mt-2 rounded-md2 bg-[color:var(--primary-soft)] p-3 text-sm">
-                      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">
-                        Explanation
-                      </p>
-                      <p>
-                        {data.explanations.find(
-                          (item) => item.question_id === question.id,
-                        )?.explanation ?? "Explanation will be available soon."}
-                      </p>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </RevealOnScroll>
+                ))}
+              </div>
+            }
+          >
+            Question-by-question review
+          </CardTitle>
 
-      <RevealOnScroll y={20}>
-        <Card className="mt-6">
-          <CardTitle>Explanations</CardTitle>
-          {data.explanations.length === 0 ? (
-            <p className="py-2 text-center text-sm text-muted">
-              No explanations available for this session.
-            </p>
+          {filteredQuestions.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted">No questions in this filter.</p>
           ) : (
-            <ul className="divide-y divide-line">
-              {data.explanations.map((entry, index) => (
-                <li key={entry.question_id} className="py-3">
-                  <details open={index === 0}>
-                    <summary className="touch-target cursor-pointer text-sm font-medium">
-                      Explanation #{index + 1}
-                    </summary>
-                    <p className="mt-2 whitespace-pre-wrap text-sm text-muted">
-                      {entry.explanation}
-                    </p>
-                  </details>
-                </li>
+            <ol className="flex flex-col gap-4">
+              {filteredQuestions.map((q) => (
+                <QuestionReviewCard key={q.questionVersionId} question={q} />
               ))}
-            </ul>
+            </ol>
           )}
         </Card>
-      </RevealOnScroll>
+      )}
 
-      <RevealOnScroll
-        y={20}
-        className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center"
-      >
-        <Link href="/practice?mode=mistake">
-          <Button size="lg">Practice mistakes again</Button>
+      {/* Explanations (canonical section) */}
+      <Card>
+        <CardTitle icon="sparkles">Explanations</CardTitle>
+        {data.explanations.length === 0 ? (
+          <p className="py-2 text-center text-sm text-muted">No explanations available for this session.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {data.explanations.map((entry, index) => (
+              <li key={entry.question_id} className="py-3">
+                <details open={index === 0} className="group">
+                  <summary className="flex min-h-[40px] cursor-pointer list-none items-center justify-between gap-3 rounded-sm2 text-sm font-semibold text-ink hover:text-primary">
+                    <span>Explanation #{index + 1}</span>
+                    <Icon name="chevron-down" size={16} className="text-muted transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="mt-2 whitespace-pre-wrap rounded-md2 bg-bg/40 p-3.5 text-sm leading-relaxed text-muted">
+                    {entry.explanation}
+                  </p>
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+        <Link href="/practice?mode=mistake" className={buttonVariants({ size: "lg", variant: "primary" })}>
+          <Icon name="refresh" size={16} />
+          Practice mistakes again
         </Link>
-        <Link href="/dashboard">
-          <Button size="lg" variant="secondary">
-            Back to dashboard
-          </Button>
+        <Link href="/practice" className={buttonVariants({ size: "lg", variant: "secondary" })}>
+          New session
         </Link>
-      </RevealOnScroll>
+        <Link href="/dashboard" className={buttonVariants({ size: "lg", variant: "ghost" })}>
+          Back to dashboard
+        </Link>
+      </div>
     </div>
+  );
+}
+
+function MiniCount({ label, value, tone }: { label: string; value: number; tone: "success" | "danger" | "neutral" }) {
+  const cls =
+    tone === "success"
+      ? "border-success/25 bg-success-soft text-success"
+      : tone === "danger"
+        ? "border-danger/25 bg-danger-soft text-danger"
+        : "border-line bg-bg/40 text-muted";
+  return (
+    <div className={cn("flex items-center justify-between gap-2 rounded-md2 border px-3.5 py-2.5 lg:py-2", cls)}>
+      <span className="text-xs font-medium">{label}</span>
+      <span className="text-lg font-bold tabular-nums">{value}</span>
+    </div>
+  );
+}
+
+function QuestionReviewCard({ question }: { question: SessionResultQuestion }) {
+  const [expanded, setExpanded] = useState(false);
+  const statusTone = !question.attempted ? "neutral" : question.correct ? "success" : "danger";
+  const statusLabel = !question.attempted ? "Skipped" : question.correct ? "Correct" : "Incorrect";
+  const hasBody = Boolean(question.body);
+
+  return (
+    <li
+      className={cn(
+        "rounded-md2 border bg-bg/40 p-4 sm:p-5",
+        !question.attempted
+          ? "border-line"
+          : question.correct
+            ? "border-success/25"
+            : "border-danger/25",
+      )}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-mono text-xs font-bold text-muted">Q{question.questionNumber}</span>
+          <Badge tone={statusTone}>{statusLabel}</Badge>
+          <Badge tone="info">{question.questionType.toUpperCase()}</Badge>
+          {question.topicName && <Badge tone="neutral">{question.topicName}</Badge>}
+          <Badge tone={difficultyTone(question.difficulty)}>{question.difficulty}</Badge>
+        </div>
+        <div className="text-right font-mono text-xs">
+          <span className={cn("font-bold", question.correct ? "text-success" : "text-muted")}>
+            {question.correct ? "+" : ""}{formatMarks(question.marksAwarded)}
+          </span>
+          {question.negativeMarksApplied > 0 && (
+            <span className="ml-1.5 font-bold text-danger">−{formatMarks(question.negativeMarksApplied)}</span>
+          )}
+          <span className="ml-1 text-muted">/ {formatMarks(question.marks)}</span>
+        </div>
+      </div>
+
+      {hasBody && (
+        <p className="mt-3 whitespace-pre-wrap text-[15px] font-medium leading-relaxed text-ink">
+          {question.body}
+        </p>
+      )}
+
+      {/* Options review */}
+      {question.options && question.options.length > 0 && (
+        <ul className="mt-3.5 grid gap-2 sm:grid-cols-2">
+          {question.options.map((opt, idx) => {
+            const isCorrect = Boolean(opt.isCorrect);
+            const cls = isCorrect
+              ? "border-success/50 bg-success-soft text-ink"
+              : opt.selected
+                ? "border-danger/50 bg-danger-soft text-ink"
+                : "border-line bg-surface/60 text-muted";
+            return (
+              <li key={opt.id} className={cn("flex items-start gap-2.5 rounded-md2 border px-3 py-2.5 text-sm", cls)}>
+                <span
+                  className={cn(
+                    "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border font-mono text-[10px] font-bold",
+                    isCorrect
+                      ? "border-success bg-success text-fill-ink"
+                      : opt.selected
+                        ? "border-danger bg-danger text-white"
+                        : "border-line-strong",
+                  )}
+                >
+                  {isCorrect ? <Icon name="check" size={11} /> : opt.selected ? <Icon name="x" size={11} /> : String.fromCharCode(65 + idx)}
+                </span>
+                <span className="flex-1">{opt.body}</span>
+                {opt.selected && <span className="shrink-0 text-[10px] font-semibold uppercase text-muted">You</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {/* NAT review */}
+      {question.questionType.toLowerCase() === "nat" && (
+        <div className="mt-3.5 grid gap-2.5 sm:grid-cols-2">
+          <div className={cn("rounded-md2 border px-3.5 py-2.5 text-sm", question.correct ? "border-success/35 bg-success-soft" : question.attempted ? "border-danger/35 bg-danger-soft" : "border-line bg-surface/60")}>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Your answer</p>
+            <p className="mt-0.5 font-mono font-semibold text-ink">
+              {question.studentAnswer.numericAnswer ?? "—"}
+            </p>
+          </div>
+          <div className="rounded-md2 border border-success/35 bg-success-soft px-3.5 py-2.5 text-sm">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Accepted answer</p>
+            <p className="mt-0.5 font-mono font-semibold text-ink">
+              {question.correctRange
+                ? `${formatMarks(question.correctRange.min)} to ${formatMarks(question.correctRange.max)}`
+                : question.correctValue !== undefined
+                  ? formatMarks(question.correctValue)
+                  : "—"}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          {(question.explanation || !hasBody) && (
+            <Button variant="ghost" size="sm" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded}>
+              <Icon name={expanded ? "chevron-down" : "chevron-right"} size={14} />
+              {expanded ? "Hide explanation" : "Show explanation"}
+            </Button>
+          )}
+        </div>
+        <ReportQuestionDialog questionId={question.questionId} />
+      </div>
+      {expanded && (question.explanation || !hasBody) && (
+        <p className="mt-2 whitespace-pre-wrap rounded-md2 border border-primary/20 bg-primary-soft/40 p-3.5 text-sm leading-relaxed text-ink/90">
+          {question.explanation || "Explanation will be available soon."}
+        </p>
+      )}
+    </li>
   );
 }

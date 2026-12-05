@@ -6,6 +6,8 @@
 // source names prefixed "GATE CS <year> Q", so cleanup can only ever remove rows
 // this file created.
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { createPrismaClient, type PrismaClient } from "../core/repositories/prisma-client";
+import { getTestDatabaseUrl } from "./helpers/test-db";
 import { randomBytes, pbkdf2Sync } from "node:crypto";
 import type { StagedQuestion, StagingOutput } from "../ingestion/staging.js";
 import {
@@ -19,11 +21,11 @@ import {
 } from "../ingestion/pyq-importer.js";
 import { createQuestionWithSource } from "../core/repositories/questions.repo.js";
 import { validateQuestionInput } from "../core/services/content.service.js";
-import { createTestPrismaClient } from "./helpers/test-db";
 
-// Bound to TEST_DATABASE_URL only. The importer under test uses the app
-// singleton, which src/__tests__/setup/isolate-db.ts points at the same DB.
-const prisma = createTestPrismaClient();
+const _testUrlEarly = getTestDatabaseUrl();
+const _originalDatabaseUrl = process.env.DATABASE_URL;
+process.env.DATABASE_URL = _testUrlEarly;
+let prisma: PrismaClient;
 
 // Kept clear of every other fixture year (2023/2024/2026/2031/2032/2034/209x) and
 // within the validator's gate_year window (<= current year + 1).
@@ -126,11 +128,13 @@ async function loadImported(questionNumber: number) {
 }
 
 beforeAll(async () => {
+  prisma = createPrismaClient(_testUrlEarly);
   await ensureSubject();
   await ensureUser();
 });
 
 afterAll(async () => {
+  if (!prisma) return;
   // Remove ONLY this file's rows: sources by deterministic-name prefix, questions
   // by those sources or by this file's author.
   const sources = await prisma.questionSource.findMany({
@@ -151,7 +155,9 @@ afterAll(async () => {
   await prisma.auditLog.deleteMany({ where: { actorId: TEST_USER_ID } });
   await prisma.user.deleteMany({ where: { id: TEST_USER_ID } });
   await prisma.subject.deleteMany({ where: { id: TEST_SUBJECT_ID } });
-    await prisma.$disconnect();
+  await prisma.$disconnect();
+  if (_originalDatabaseUrl !== undefined) process.env.DATABASE_URL = _originalDatabaseUrl;
+  else delete (process.env as Record<string, string | undefined>).DATABASE_URL;
 });
 
 // ─── Phase 12F.2-T1: PYQ staging → DB importer (synthetic artifacts only) ─────

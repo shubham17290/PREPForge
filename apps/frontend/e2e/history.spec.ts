@@ -38,7 +38,7 @@ test.beforeAll(async () => {
   const creator = await prisma.user.create({
     data: {
       email: `t24-creator-${RUN}@test.local`,
-      passwordHash: hashPassword("T24Creator123"),
+      passwordHash: await hashPassword("T24Creator123"),
       fullName: `T24 Creator ${RUN}`,
       roleId: role.id,
       status: "active",

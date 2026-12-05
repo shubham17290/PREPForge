@@ -32,7 +32,7 @@ function sameSiteSetting(raw: string | undefined): SameSite {
 }
 
 const isProd = process.env.NODE_ENV === "production";
-const cookieSameSite = sameSiteSetting(process.env.COOKIE_SAMESITE);
+const cookieSameSite = sameSiteSetting(process.env.COOKIE_SAMESITE ?? process.env.COOKIE_SAME_SITE);
 
 export const config = {
   env: process.env.NODE_ENV ?? "development",
@@ -55,8 +55,7 @@ export const config = {
    * requests (e.g. Vercel preview URLs). Comma-separated EXTRA_ALLOWED_ORIGINS.
    * FRONTEND_ORIGIN stays the single origin used to build emailed links.
    */
-  extraAllowedOrigins: (process.env.EXTRA_ALLOWED_ORIGINS ?? "")
-    .split(",")
+  extraAllowedOrigins: [...(process.env.EXTRA_ALLOWED_ORIGINS ?? "").split(","), ...(process.env.ALLOWED_ORIGINS ?? "").split(",")]
     .map((entry) => entry.trim())
     .filter((entry) => entry.length > 0)
     .flatMap((entry) => {

@@ -1,5 +1,5 @@
 // PHASE 8 — Admin content service: taxonomy CRUD, question lifecycle, import (Phase 4 §3.2.13)
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../../core/repositories/prisma-client";
 import { AppError, errors } from "../errors";
 import * as questionsRepo from "../repositories/questions.repo";
 import type { QuestionWriteInput, OptionWrite, NumericAnswerWrite } from "../repositories/questions.repo";
@@ -13,6 +13,9 @@ import {
   deactivateTopic,
   findTopicById,
   ensureQuestionType,
+  findActiveChapterInSubject,
+  findQuestionSourceById,
+  subjectExistsById,
 } from "../repositories/taxonomy.repo";
 import { writeAuditEntry } from "../repositories/analytics.repo";
 
@@ -89,9 +92,7 @@ export async function deactivateSubjectValidated(actorId: string, id: string): P
 }
 
 async function prismaSubjectExists(id: string): Promise<boolean> {
-  const { prisma } = await import("../repositories/prisma");
-  const found = await prisma.subject.findUnique({ where: { id }, select: { id: true } });
-  return found !== null;
+  return subjectExistsById(id);
 }
 
 // ─── Topics (admin) ──────────────────────────────────────────────────────────
@@ -107,11 +108,10 @@ export async function createTopicValidated(
     ]);
   }
   if (body.chapter_id) {
-    const { prisma } = await import("../repositories/prisma");
-    const chapter = await prisma.chapter.findUnique({ where: { id: body.chapter_id }, select: { id: true } });
+    const chapter = await findActiveChapterInSubject(body.chapter_id, body.subject_id);
     if (!chapter) {
       throw errors.validation([
-        { field: "chapter_id", code: "VALIDATION_UNKNOWN_CHAPTER", message: "Chapter does not exist." },
+        { field: "chapter_id", code: "VALIDATION_UNKNOWN_CHAPTER", message: "Chapter does not exist in this subject." },
       ]);
     }
   }
@@ -132,6 +132,14 @@ export async function updateTopicValidated(
 ) {
   const topic = await findTopicById(id);
   if (!topic) throw errors.notFound("RESOURCE_NOT_FOUND", "Topic not found.");
+  if (patch.chapter_id) {
+    const chapter = await findActiveChapterInSubject(patch.chapter_id, topic.subjectId);
+    if (!chapter) {
+      throw errors.validation([
+        { field: "chapter_id", code: "VALIDATION_UNKNOWN_CHAPTER", message: "Chapter does not exist in this topic's subject." },
+      ]);
+    }
+  }
   const updated = await updateTopic(id, {
     ...(patch.name !== undefined ? { name: patch.name } : {}),
     ...(patch.sort_order !== undefined ? { sortOrder: patch.sort_order } : {}),
@@ -152,153 +160,356 @@ export async function deactivateTopicValidated(actorId: string, id: string): Pro
 // ─── Questions (mod/admin): create / edit / publish / reject / import ────────
 
 export interface ValidationPolicy {
-  /**
-   * Internal-only (Phase 12F.2-S): PYQ keyless-draft import path.
-   * Relaxes ONLY the answer-key shape rules (MCQ/MSQ correct count, NAT keys);
-   * every other validation rule — including >=2 options with non-empty bodies —
-   * is unchanged. Normal create/update paths keep the default (key required).
-   */
   allowKeylessDraft?: boolean;
 }
 
+const QUESTION_WRITE_KEYS = new Set([
+  "type_code", "subject_id", "topic_id", "body", "explanation", "marks",
+  "negative_marks", "difficulty", "gate_year", "source_id", "question_number",
+  "options", "numeric_answers", "create_revision",
+]);
+
+export function parseNumericValueOrRange(raw: unknown): { value: number; toleranceAbs: number | null } {
+  if (typeof raw === "number") {
+    return { value: raw, toleranceAbs: null };
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    // GATE official keys often publish accepted ranges as "1.20 to 1.35" (or "1.20 - 1.35").
+    const rangeMatch = trimmed.match(
+      /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s+(?:to|[-–—])\s+([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)$/i,
+    );
+    if (rangeMatch) {
+      const lo = Number(rangeMatch[1]);
+      const hi = Number(rangeMatch[2]);
+      if (Number.isFinite(lo) && Number.isFinite(hi) && hi >= lo) {
+        return { value: (lo + hi) / 2, toleranceAbs: (hi - lo) / 2 };
+      }
+      return { value: Number.NaN, toleranceAbs: null };
+    }
+    return { value: Number(trimmed), toleranceAbs: null };
+  }
+  return { value: Number.NaN, toleranceAbs: null };
+}
+
+const ID_STRING_RE = /^\S{1,64}$/;
+
+/**
+ * Strict question payload validator.
+ * - "create": returns a full QuestionWriteInput (defaults applied).
+ * - "edit": returns ONLY the fields present in `raw` (true partial patch; never
+ *   resets omitted marks/body/gate_year).
+ * When `existing` is supplied on edit, cross-field rules (type vs options vs
+ * negative_marks) are checked against the merged result.
+ */
+export function validateQuestionInput(
+  raw: Record<string, unknown>,
+  mode: "create",
+  policy?: ValidationPolicy,
+): Promise<QuestionWriteInput & { createRevision?: boolean }>;
+export function validateQuestionInput(
+  raw: Record<string, unknown>,
+  mode: "edit",
+  policy?: ValidationPolicy & { existing?: { typeCode: string } },
+): Promise<Partial<QuestionWriteInput> & { createRevision?: boolean }>;
 export async function validateQuestionInput(
   raw: Record<string, unknown>,
   mode: "create" | "edit",
-  policy: ValidationPolicy = {},
-): Promise<QuestionWriteInput> {
+  policy: ValidationPolicy & { existing?: { typeCode: string } } = {},
+): Promise<Partial<QuestionWriteInput> & { createRevision?: boolean }> {
   const details: Array<{ field: string; code: string; message: string }> = [];
 
-  const typeCode = typeof raw["type_code"] === "string" ? raw["type_code"] : undefined;
-  if (mode === "create" && !typeCode) details.push({ field: "type_code", code: "VALIDATION_REQUIRED", message: '"type_code" is required.' });
-  if (typeCode !== undefined && !["mcq", "msq", "nat"].includes(typeCode)) {
-    details.push({ field: "type_code", code: "VALIDATION_INVALID_VALUE", message: '"type_code" must be mcq, msq or nat.' });
-  }
-
-  if (typeof raw["body"] === "string" && raw["body"].trim().length < 5) {
-    details.push({ field: "body", code: "VALIDATION_TOO_SHORT", message: '"body" must be at least 5 characters.' });
-  }
-  if (raw["marks"] !== undefined) {
-    const marks = Number(raw["marks"]);
-    if (!Number.isFinite(marks) || marks < 0 || marks > 100) {
-      details.push({ field: "marks", code: "VALIDATION_OUT_OF_RANGE", message: '"marks" must be between 0 and 100.' });
+  for (const key of Object.keys(raw)) {
+    if (!QUESTION_WRITE_KEYS.has(key)) {
+      details.push({ field: key, code: "VALIDATION_UNKNOWN_FIELD", message: `Unknown field "${key}".` });
     }
-  }
-  if (raw["negative_marks"] !== undefined && raw["negative_marks"] !== null) {
-    const negative = Number(raw["negative_marks"]);
-    if (!Number.isFinite(negative) || negative < 0 || negative > 100) {
-      details.push({ field: "negative_marks", code: "VALIDATION_OUT_OF_RANGE", message: '"negative_marks" must be between 0 and 100.' });
-    }
-    // OD-03 (decided 2026-11-25, Backlog Item 1): GATE awards no negative
-    // marks for MSQ or NAT. Reject any nonzero value at the write path
-    // (create/edit/import all funnel through here) so a bad value can never
-    // reach a published snapshot. MCQ keeps its negative marking (OD-01).
-    if ((typeCode === "msq" || typeCode === "nat") && negative !== 0) {
-      details.push({ field: "negative_marks", code: "VALIDATION_NEGATIVE_MARKS_NOT_ALLOWED", message: '"negative_marks" must be 0 for MSQ and NAT questions (GATE: no negative marking).' });
-    }
-  }
-  if (raw["gate_year"] !== undefined) {
-    const year = Number(raw["gate_year"]);
-    if (!Number.isInteger(year) || year < 1990 || year > currentYearPlusOne()) {
-      details.push({ field: "gate_year", code: "VALIDATION_OUT_OF_RANGE", message: `"gate_year" must be between 1990 and ${currentYearPlusOne()}.` });
-    }
-  }
-  if (raw["question_number"] !== undefined && raw["question_number"] !== null) {
-    const qn = Number(raw["question_number"]);
-    if (!Number.isInteger(qn) || qn < 1) {
-      details.push({ field: "question_number", code: "VALIDATION_INVALID_QUESTION_NUMBER", message: '"question_number" must be a positive integer.' });
-    }
-  }
-  if (raw["difficulty"] !== undefined && !["easy", "medium", "hard"].includes(String(raw["difficulty"]))) {
-    details.push({ field: "difficulty", code: "VALIDATION_INVALID_VALUE", message: '"difficulty" must be easy, medium or hard.' });
-  }
-  if (raw["explanation"] !== undefined && raw["explanation"] !== null && typeof raw["explanation"] !== "string") {
-    details.push({ field: "explanation", code: "VALIDATION_INVALID_STRING", message: '"explanation" must be a string.' });
   }
   if (details.length > 0) throw errors.validation(details);
 
-  // Type-specific answer shape (Phase 4 §6). Incoming JSON uses snake_case;
-  // repository write models are camelCase — normalize here.
-  const effectiveType = (typeCode ?? undefined) as "mcq" | "msq" | "nat" | undefined;
+  const has = (k: string) => Object.prototype.hasOwnProperty.call(raw, k);
+  const required = (k: string) => mode === "create" && !has(k);
 
-  let parsedOptions: OptionWrite[] | undefined;
-  if (raw["options"] !== undefined) {
-    if (!Array.isArray(raw["options"]) || raw["options"].length < 2) {
-      throw errors.validation([
-        { field: "options", code: "VALIDATION_INVALID_OPTIONS", message: "Provide at least 2 options." },
-      ]);
+  // create_revision is only valid on edit
+  let createRevision: boolean | undefined;
+  if (has("create_revision")) {
+    if (typeof raw["create_revision"] !== "boolean" || (mode === "create" && raw["create_revision"] === true)) {
+      details.push({ field: "create_revision", code: "VALIDATION_INVALID_VALUE", message: '"create_revision" must be a boolean on edit.' });
+    } else {
+      createRevision = raw["create_revision"] as boolean;
     }
-    parsedOptions = (raw["options"] as Array<Record<string, unknown>>).map((option, index) => ({
-      body: String(option?.body ?? ""),
-      isCorrect: option?.is_correct === true,
-      sortOrder: typeof option?.sort_order === "number" ? option.sort_order : index + 1,
-    }));
   }
 
-  let parsedNumericAnswers: NumericAnswerWrite[] | undefined;
-  if (raw["numeric_answers"] !== undefined) {
-    if (!Array.isArray(raw["numeric_answers"]) || raw["numeric_answers"].length < 1) {
-      throw errors.validation([
-        { field: "numeric_answers", code: "VALIDATION_NAT_KEY_REQUIRED", message: "NAT requires at least one accepted numeric value." },
-      ]);
+  let typeCode: string | undefined;
+  if (has("type_code")) {
+    if (typeof raw["type_code"] !== "string" || !["mcq", "msq", "nat"].includes(raw["type_code"])) {
+      details.push({ field: "type_code", code: "VALIDATION_INVALID_VALUE", message: '"type_code" must be mcq, msq or nat.' });
+    } else {
+      typeCode = raw["type_code"];
     }
-    parsedNumericAnswers = (raw["numeric_answers"] as Array<Record<string, unknown>>).map((key) => ({
-      numericValue: Number(key?.numeric_value),
-      toleranceAbs: key?.tolerance_abs === undefined || key?.tolerance_abs === null ? null : Number(key.tolerance_abs),
-      toleranceRel: key?.tolerance_rel === undefined || key?.tolerance_rel === null ? null : Number(key.tolerance_rel),
-      unit: typeof key?.unit === "string" ? key.unit : null,
-      precision: typeof key?.precision === "number" ? key.precision : null,
-    }));
+  } else if (required("type_code")) {
+    details.push({ field: "type_code", code: "VALIDATION_REQUIRED", message: '"type_code" is required.' });
+  }
+  const effectiveType = (typeCode ?? policy.existing?.typeCode) as "mcq" | "msq" | "nat" | undefined;
+
+  let subjectId: string | undefined;
+  if (has("subject_id")) {
+    if (typeof raw["subject_id"] !== "string" || !ID_STRING_RE.test(raw["subject_id"])) {
+      details.push({ field: "subject_id", code: "VALIDATION_INVALID_UUID", message: '"subject_id" must be a non-empty identifier.' });
+    } else {
+      subjectId = raw["subject_id"];
+    }
+  } else if (required("subject_id")) {
+    details.push({ field: "subject_id", code: "VALIDATION_REQUIRED", message: '"subject_id" is required.' });
   }
 
-  if (effectiveType === "mcq" || effectiveType === "msq") {
-    const options = parsedOptions;
-    if (!Array.isArray(options) || options.length < 2 || options.some((option) => option.body.length < 1)) {
-      throw errors.validation([
-        { field: "options", code: "VALIDATION_INVALID_OPTIONS", message: "Provide at least 2 options with text bodies." },
-      ]);
+  let topicId: string | null | undefined;
+  if (has("topic_id")) {
+    if (raw["topic_id"] === null || raw["topic_id"] === "") {
+      topicId = null;
+    } else if (typeof raw["topic_id"] === "string" && ID_STRING_RE.test(raw["topic_id"])) {
+      topicId = raw["topic_id"];
+    } else {
+      details.push({ field: "topic_id", code: "VALIDATION_INVALID_UUID", message: '"topic_id" must be a non-empty identifier or null.' });
     }
-    const correctCount = options.filter((option) => option.isCorrect === true).length;
-    if (effectiveType === "mcq" && correctCount !== 1 && !policy.allowKeylessDraft) {
-      throw errors.validation([
-        { field: "options", code: "VALIDATION_MCQ_ONE_CORRECT", message: "MCQ requires exactly one correct option." },
-      ]);
+  }
+
+  let body: string | undefined;
+  if (has("body")) {
+    if (typeof raw["body"] !== "string") {
+      details.push({ field: "body", code: "VALIDATION_INVALID_STRING", message: '"body" must be a string.' });
+    } else {
+      body = raw["body"].trim();
+      if (body.length < 5 || body.length > 10_000) {
+        details.push({ field: "body", code: "VALIDATION_LENGTH", message: '"body" must be between 5 and 10000 characters.' });
+      }
     }
-    if (effectiveType === "msq" && correctCount < 1 && !policy.allowKeylessDraft) {
-      throw errors.validation([
-        { field: "options", code: "VALIDATION_MSQ_ONE_CORRECT", message: "MSQ requires at least one correct option." },
-      ]);
+  } else if (required("body")) {
+    details.push({ field: "body", code: "VALIDATION_REQUIRED", message: '"body" is required.' });
+  }
+
+  let explanation: string | null | undefined;
+  if (has("explanation")) {
+    if (raw["explanation"] === null) explanation = null;
+    else if (typeof raw["explanation"] === "string") {
+      if (raw["explanation"].length > 10_000) {
+        details.push({ field: "explanation", code: "VALIDATION_LENGTH", message: '"explanation" must be at most 10000 characters.' });
+      } else {
+        explanation = raw["explanation"].trim() || null;
+      }
+    } else {
+      details.push({ field: "explanation", code: "VALIDATION_INVALID_STRING", message: '"explanation" must be a string or null.' });
     }
-  } else if (effectiveType === "nat" && !policy.allowKeylessDraft) {
-    const keys = parsedNumericAnswers;
-    if (!Array.isArray(keys) || keys.length < 1) {
-      throw errors.validation([
-        { field: "numeric_answers", code: "VALIDATION_NAT_KEY_REQUIRED", message: "NAT requires at least one accepted numeric value." },
-      ]);
+  }
+
+  let marks: number | undefined;
+  if (has("marks")) {
+    const num = Number(raw["marks"]);
+    if (typeof raw["marks"] === "boolean" || raw["marks"] === null || !Number.isFinite(num) || num <= 0 || num > 100) {
+      details.push({ field: "marks", code: "VALIDATION_OUT_OF_RANGE", message: '"marks" must be > 0 and <= 100.' });
+    } else {
+      marks = Math.round(num * 1000) / 1000;
     }
-    for (const key of keys) {
-      if (!Number.isFinite(key.numericValue)) {
-        throw errors.validation([
-          { field: "numeric_answers", code: "VALIDATION_NAT_VALUE", message: "Each NAT key needs a finite numeric_value." },
-        ]);
+  } else if (mode === "create") {
+    marks = 1;
+  }
+
+  let negativeMarks: number | null | undefined;
+  if (has("negative_marks")) {
+    if (raw["negative_marks"] === null || raw["negative_marks"] === "") {
+      negativeMarks = effectiveType === "mcq" ? null : 0;
+    } else {
+      const num = Number(raw["negative_marks"]);
+      if (typeof raw["negative_marks"] === "boolean" || !Number.isFinite(num) || num < 0 || num > 100) {
+        details.push({ field: "negative_marks", code: "VALIDATION_OUT_OF_RANGE", message: '"negative_marks" must be between 0 and 100.' });
+      } else if ((effectiveType === "msq" || effectiveType === "nat") && num !== 0) {
+        details.push({
+          field: "negative_marks",
+          code: "VALIDATION_NEGATIVE_MARKS_NOT_ALLOWED",
+          message: '"negative_marks" must be 0 for MSQ and NAT questions (GATE: no negative marking).',
+        });
+      } else {
+        negativeMarks = Math.round(num * 1000) / 1000;
+      }
+    }
+  } else if (mode === "create") {
+    negativeMarks = effectiveType === "mcq" ? null : 0;
+  } else if ((typeCode === "msq" || typeCode === "nat") && policy.existing?.typeCode === "mcq") {
+    // Switching MCQ -> MSQ/NAT on edit must clear any stored MCQ penalty.
+    negativeMarks = 0;
+  }
+
+  let difficulty: string | undefined;
+  if (has("difficulty")) {
+    if (typeof raw["difficulty"] !== "string" || !["easy", "medium", "hard"].includes(raw["difficulty"])) {
+      details.push({ field: "difficulty", code: "VALIDATION_INVALID_VALUE", message: '"difficulty" must be easy, medium or hard.' });
+    } else {
+      difficulty = raw["difficulty"];
+    }
+  } else if (mode === "create") {
+    difficulty = "medium";
+  }
+
+  let gateYear: number | undefined;
+  if (has("gate_year")) {
+    const year = Number(raw["gate_year"]);
+    if (typeof raw["gate_year"] === "boolean" || !Number.isInteger(year) || year < 1991 || year > currentYearPlusOne()) {
+      details.push({ field: "gate_year", code: "VALIDATION_OUT_OF_RANGE", message: `"gate_year" must be between 1991 and ${currentYearPlusOne()}.` });
+    } else {
+      gateYear = year;
+    }
+  } else if (required("gate_year")) {
+    details.push({ field: "gate_year", code: "VALIDATION_REQUIRED", message: '"gate_year" is required.' });
+  }
+
+  let sourceId: string | null | undefined;
+  if (has("source_id")) {
+    if (raw["source_id"] === null || raw["source_id"] === "") sourceId = null;
+    else if (typeof raw["source_id"] === "string" && ID_STRING_RE.test(raw["source_id"])) sourceId = raw["source_id"];
+    else details.push({ field: "source_id", code: "VALIDATION_INVALID_UUID", message: '"source_id" must be a non-empty identifier or null.' });
+  } else if (mode === "create") {
+    sourceId = null;
+  }
+
+  let questionNumber: number | null | undefined;
+  if (has("question_number")) {
+    if (raw["question_number"] === null) questionNumber = null;
+    else {
+      const qn = Number(raw["question_number"]);
+      if (!Number.isInteger(qn) || qn < 1 || qn > 100000) {
+        details.push({ field: "question_number", code: "VALIDATION_INVALID_QUESTION_NUMBER", message: '"question_number" must be a positive integer.' });
+      } else {
+        questionNumber = qn;
       }
     }
   }
 
-  return {
-    typeCode: typeCode as string,
-    subjectId: String(raw["subject_id"] ?? ""),
-    topicId: raw["topic_id"] === undefined ? undefined : ((raw["topic_id"] as string) ?? null),
-    body: String(raw["body"] ?? ""),
-    explanation: (raw["explanation"] as string | undefined | null) ?? null,
-    marks: raw["marks"] === undefined ? 1 : Number(raw["marks"]),
-    negativeMarks: raw["negative_marks"] === undefined ? undefined : Number(raw["negative_marks"]),
-    difficulty: String(raw["difficulty"] ?? "medium"),
-    gateYear: Number(raw["gate_year"]),
-    sourceId: (raw["source_id"] as string | undefined | null) ?? null,
-    questionNumber: raw["question_number"] !== undefined && raw["question_number"] !== null ? Number(raw["question_number"]) : undefined,
-    options: parsedOptions,
-    numericAnswers: parsedNumericAnswers,
-  };
+  if (details.length > 0) throw errors.validation(details);
+
+  let parsedOptions: OptionWrite[] | undefined;
+  if (has("options")) {
+    if (!Array.isArray(raw["options"])) {
+      throw errors.validation([{ field: "options", code: "VALIDATION_INVALID_OPTIONS", message: '"options" must be an array.' }]);
+    }
+    const arr = raw["options"] as unknown[];
+    if (arr.length === 0) {
+      // Empty array clears orphan options when writing a NAT question.
+      if (effectiveType !== "nat") {
+        throw errors.validation([{ field: "options", code: "VALIDATION_INVALID_OPTIONS", message: "MCQ/MSQ requires at least 2 options." }]);
+      }
+      parsedOptions = [];
+    } else {
+      if (arr.length < 2 || arr.length > 8) {
+        throw errors.validation([{ field: "options", code: "VALIDATION_INVALID_OPTIONS", message: "Provide between 2 and 8 options." }]);
+      }
+      parsedOptions = arr.map((rawOpt, index) => {
+        const option = (rawOpt ?? {}) as Record<string, unknown>;
+        const optBody = typeof option["body"] === "string" ? option["body"].trim() : "";
+        if (optBody.length < 1 || optBody.length > 2000) {
+          throw errors.validation([{ field: `options.${index}.body`, code: "VALIDATION_LENGTH", message: "Each option needs 1–2000 characters." }]);
+        }
+        if (option["is_correct"] !== undefined && option["is_correct"] !== null && typeof option["is_correct"] !== "boolean") {
+          throw errors.validation([{ field: `options.${index}.is_correct`, code: "VALIDATION_INVALID_BOOLEAN", message: '"is_correct" must be a boolean.' }]);
+        }
+        const sortOrder = option["sort_order"] === undefined ? index + 1 : Number(option["sort_order"]);
+        if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 100) {
+          throw errors.validation([{ field: `options.${index}.sort_order`, code: "VALIDATION_OUT_OF_RANGE", message: '"sort_order" must be an integer 0–100.' }]);
+        }
+        return { body: optBody, isCorrect: option["is_correct"] === true, sortOrder };
+      });
+    }
+  }
+
+  let parsedNumericAnswers: NumericAnswerWrite[] | undefined;
+  if (has("numeric_answers")) {
+    if (!Array.isArray(raw["numeric_answers"])) {
+      throw errors.validation([{ field: "numeric_answers", code: "VALIDATION_NAT_KEY_REQUIRED", message: '"numeric_answers" must be an array.' }]);
+    }
+    const arr = raw["numeric_answers"] as unknown[];
+    if (arr.length === 0) {
+      // Empty array clears orphan numeric keys when writing an MCQ/MSQ question.
+      if (effectiveType === "nat" && !policy.allowKeylessDraft) {
+        throw errors.validation([{ field: "numeric_answers", code: "VALIDATION_NAT_KEY_REQUIRED", message: "NAT requires at least one accepted numeric value." }]);
+      }
+      parsedNumericAnswers = [];
+    } else {
+      if (arr.length > 10) {
+        throw errors.validation([{ field: "numeric_answers", code: "VALIDATION_OUT_OF_RANGE", message: "At most 10 accepted numeric keys." }]);
+      }
+      parsedNumericAnswers = arr.map((rawKey, index) => {
+        const key = (rawKey ?? {}) as Record<string, unknown>;
+        const parsedVal = parseNumericValueOrRange(key["numeric_value"]);
+        const tolAbs = key["tolerance_abs"] === undefined || key["tolerance_abs"] === null || key["tolerance_abs"] === ""
+          ? parsedVal.toleranceAbs ?? 0
+          : Number(key["tolerance_abs"]);
+        const tolRel = key["tolerance_rel"] === undefined || key["tolerance_rel"] === null || key["tolerance_rel"] === ""
+          ? 0
+          : Number(key["tolerance_rel"]);
+        const precision = key["precision"] === undefined || key["precision"] === null ? null : Number(key["precision"]);
+        const unit = key["unit"] === undefined || key["unit"] === null ? null : typeof key["unit"] === "string" ? key["unit"].trim() || null : undefined;
+
+        if (!Number.isFinite(parsedVal.value) || Math.abs(parsedVal.value) > 1e12) {
+          throw errors.validation([{ field: `numeric_answers.${index}.numeric_value`, code: "VALIDATION_NAT_VALUE", message: "Each NAT key needs a finite numeric_value (or 'X to Y' range)." }]);
+        }
+        if (!Number.isFinite(tolAbs) || tolAbs < 0 || tolAbs > 1e9) {
+          throw errors.validation([{ field: `numeric_answers.${index}.tolerance_abs`, code: "VALIDATION_NAT_TOLERANCE", message: '"tolerance_abs" must be a finite number >= 0.' }]);
+        }
+        if (!Number.isFinite(tolRel) || tolRel < 0 || tolRel > 1) {
+          throw errors.validation([{ field: `numeric_answers.${index}.tolerance_rel`, code: "VALIDATION_NAT_TOLERANCE", message: '"tolerance_rel" must be between 0 and 1.' }]);
+        }
+        if (precision !== null && (!Number.isInteger(precision) || precision < 0 || precision > 8)) {
+          throw errors.validation([{ field: `numeric_answers.${index}.precision`, code: "VALIDATION_OUT_OF_RANGE", message: '"precision" must be an integer 0–8.' }]);
+        }
+        if (unit === undefined || (unit !== null && unit.length > 32)) {
+          throw errors.validation([{ field: `numeric_answers.${index}.unit`, code: "VALIDATION_INVALID_STRING", message: '"unit" must be null or a string up to 32 chars.' }]);
+        }
+        return {
+          numericValue: parsedVal.value,
+          toleranceAbs: tolAbs,
+          toleranceRel: tolRel,
+          unit,
+          precision,
+        };
+      });
+    }
+  }
+
+  if ((effectiveType === "mcq" || effectiveType === "msq") && parsedOptions && parsedOptions.length > 0) {
+    const correctCount = parsedOptions.filter((option) => option.isCorrect).length;
+    if (effectiveType === "mcq" && correctCount !== 1 && !policy.allowKeylessDraft) {
+      throw errors.validation([{ field: "options", code: "VALIDATION_MCQ_ONE_CORRECT", message: "MCQ requires exactly one correct option." }]);
+    }
+    if (effectiveType === "msq" && correctCount < 1 && !policy.allowKeylessDraft) {
+      throw errors.validation([{ field: "options", code: "VALIDATION_MSQ_ONE_CORRECT", message: "MSQ requires at least one correct option." }]);
+    }
+  }
+  if (mode === "create" && !policy.allowKeylessDraft) {
+    if ((effectiveType === "mcq" || effectiveType === "msq") && (!parsedOptions || parsedOptions.length < 2)) {
+      throw errors.validation([{ field: "options", code: "VALIDATION_INVALID_OPTIONS", message: "Provide at least 2 options." }]);
+    }
+    if (effectiveType === "nat" && (!parsedNumericAnswers || parsedNumericAnswers.length < 1)) {
+      throw errors.validation([{ field: "numeric_answers", code: "VALIDATION_NAT_KEY_REQUIRED", message: "NAT requires at least one accepted numeric value." }]);
+    }
+  }
+  if (effectiveType === "nat" && !policy.allowKeylessDraft && parsedNumericAnswers?.length === 0) {
+    throw errors.validation([{ field: "numeric_answers", code: "VALIDATION_NAT_KEY_REQUIRED", message: "NAT requires at least one accepted numeric value." }]);
+  }
+
+  const patch: Partial<QuestionWriteInput> & { createRevision?: boolean } = {};
+  if (typeCode !== undefined) patch.typeCode = typeCode;
+  if (subjectId !== undefined) patch.subjectId = subjectId;
+  if (topicId !== undefined) patch.topicId = topicId;
+  if (body !== undefined) patch.body = body;
+  if (explanation !== undefined) patch.explanation = explanation;
+  if (marks !== undefined) patch.marks = marks;
+  if (negativeMarks !== undefined) patch.negativeMarks = negativeMarks;
+  if (difficulty !== undefined) patch.difficulty = difficulty;
+  if (gateYear !== undefined) patch.gateYear = gateYear;
+  if (sourceId !== undefined) patch.sourceId = sourceId;
+  if (questionNumber !== undefined) patch.questionNumber = questionNumber ?? undefined;
+  if (parsedOptions !== undefined) patch.options = parsedOptions;
+  if (parsedNumericAnswers !== undefined) patch.numericAnswers = parsedNumericAnswers;
+  if (createRevision !== undefined) patch.createRevision = createRevision;
+  return patch;
 }
 
 async function assertActiveTaxonomy(subjectId: string, topicId?: string | null): Promise<void> {
@@ -318,26 +529,32 @@ async function assertActiveTaxonomy(subjectId: string, topicId?: string | null):
   }
 }
 
+async function assertNoDuplicateSource(
+  gateYear: number | undefined,
+  sourceId: string | null | undefined,
+  questionNumber: number | null | undefined,
+  excludeQuestionId?: string,
+): Promise<void> {
+  if (!sourceId || !questionNumber || !gateYear) return;
+  const source = await findQuestionSourceById(sourceId);
+  if (!source) {
+    throw errors.validation([{ field: "source_id", code: "VALIDATION_UNKNOWN_SOURCE", message: "Question source does not exist." }]);
+  }
+  const existing = await questionsRepo.findQuestionBySourceIdentity(
+    gateYear,
+    source.paperNumber,
+    source.shift,
+    questionNumber,
+  );
+  if (existing && existing.id !== excludeQuestionId) {
+    throw errors.conflict("CONFLICT_DUPLICATE_QUESTION", "A question with this GATE source identity already exists.");
+  }
+}
+
 export async function createQuestionValidated(actorId: string, rawBody: Record<string, unknown>) {
   const input = await validateQuestionInput(rawBody, "create");
   await assertActiveTaxonomy(input.subjectId, input.topicId);
-
-  if (input.sourceId && input.questionNumber !== undefined) {
-    const { prisma } = await import("../repositories/prisma");
-    const source = await prisma.questionSource.findUnique({
-      where: { id: input.sourceId },
-      select: { paperNumber: true, shift: true },
-    });
-    const existing = await questionsRepo.findQuestionBySourceIdentity(
-      input.gateYear,
-      source?.paperNumber ?? null,
-      source?.shift ?? null,
-      input.questionNumber,
-    );
-    if (existing) {
-      throw errors.conflict("CONFLICT_DUPLICATE_QUESTION", "A question with this GATE source identity already exists.");
-    }
-  }
+  await assertNoDuplicateSource(input.gateYear, input.sourceId, input.questionNumber);
 
   const type = await ensureQuestionType(input.typeCode);
   const created = await questionsRepo.createQuestion(input, type.id, actorId);
@@ -346,18 +563,83 @@ export async function createQuestionValidated(actorId: string, rawBody: Record<s
 }
 
 export async function updateQuestionValidated(actorId: string, id: string, rawBody: Record<string, unknown>) {
-  const { prisma } = await import("../repositories/prisma");
-  const existing = await prisma.question.findUnique({ where: { id }, select: { id: true, status: true, subjectId: true } });
+  const existing = await questionsRepo.findQuestionById(id);
   if (!existing) throw errors.notFound("QUESTION_NOT_FOUND", "Question not found.");
-  if (existing.status === "published" || existing.status === "archived") {
-    throw errors.conflict("CONFLICT_STATE_INVALID", "Published/archived questions cannot be edited directly.");
+  if (existing.status === "archived") {
+    throw errors.conflict("CONFLICT_STATE_INVALID", "Archived questions cannot be edited.");
   }
-  const patch = await validateQuestionInput(rawBody, "edit");
-  const subjectId = patch.subjectId || existing.subjectId;
-  await assertActiveTaxonomy(subjectId, patch.topicId ?? undefined);
+
+  const createRevision = rawBody["create_revision"] === true;
+  if (existing.status === "published" && !createRevision) {
+    throw errors.conflict(
+      "CONFLICT_STATE_INVALID",
+      "Published questions are immutable; pass create_revision: true to open a new draft revision.",
+    );
+  }
+  if (createRevision && existing.status !== "published") {
+    throw errors.validation([
+      { field: "create_revision", code: "VALIDATION_STATE_INVALID", message: '"create_revision" applies only to published questions.' },
+    ]);
+  }
+
+  const patch = await validateQuestionInput(rawBody, "edit", {
+    existing: { typeCode: existing.questionType.code },
+  });
+  const subjectId = patch.subjectId ?? existing.subject.id;
+  const topicId = patch.topicId !== undefined ? patch.topicId : existing.topic?.id ?? null;
+  await assertActiveTaxonomy(subjectId, topicId);
+  await assertNoDuplicateSource(
+    patch.gateYear ?? existing.gateYear,
+    patch.sourceId !== undefined ? patch.sourceId : existing.sourceId ?? null,
+    patch.questionNumber ?? null,
+    id,
+  );
+
+  const effectiveType = (patch.typeCode ?? existing.questionType.code) as string;
+  // On type switch without an explicit collection, clear the orphaned collection
+  // and validate the resulting answer shape so a published revision can never be unkeyed.
+  if (patch.typeCode && patch.typeCode !== existing.questionType.code) {
+    if (effectiveType === "nat" && patch.options === undefined) patch.options = [];
+    if ((effectiveType === "mcq" || effectiveType === "msq") && patch.numericAnswers === undefined) patch.numericAnswers = [];
+  }
+  if (effectiveType === "mcq" || effectiveType === "msq") {
+    const opts = patch.options ?? existing.options.map((o, i) => ({ body: o.body, isCorrect: o.isCorrect, sortOrder: o.sortOrder ?? i + 1 }));
+    const correctCount = opts.filter((o) => o.isCorrect).length;
+    if (opts.length < 2 || (effectiveType === "mcq" ? correctCount !== 1 : correctCount < 1)) {
+      throw errors.validation([
+        { field: "options", code: "VALIDATION_INVALID_OPTIONS", message: `Resulting ${effectiveType.toUpperCase()} question must have >=2 options and ${effectiveType === "mcq" ? "exactly one" : "at least one"} correct option.` },
+      ]);
+    }
+  } else if (effectiveType === "nat") {
+    const keys = patch.numericAnswers ?? existing.numericAnswers.map((k) => ({
+      numericValue: Number(k.numericValue),
+      toleranceAbs: k.toleranceAbs === null ? 0 : Number(k.toleranceAbs),
+      toleranceRel: k.toleranceRel === null ? 0 : Number(k.toleranceRel),
+      unit: k.unit,
+      precision: k.precision,
+    }));
+    if (keys.length < 1) {
+      throw errors.validation([{ field: "numeric_answers", code: "VALIDATION_NAT_KEY_REQUIRED", message: "NAT requires at least one accepted numeric value." }]);
+    }
+  }
+
   const typeId = patch.typeCode ? (await ensureQuestionType(patch.typeCode)).id : undefined;
-  await questionsRepo.updateQuestion(id, patch, typeId);
-  await writeAuditEntry({ actorId, action: "question.update", entityType: "questions", entityId: id });
+  await questionsRepo.updateQuestion(
+    id,
+    patch,
+    typeId,
+    createRevision ? { setStatus: "draft" } : undefined,
+  );
+  await writeAuditEntry({
+    actorId,
+    action: createRevision ? "question.create_revision" : "question.update",
+    entityType: "questions",
+    entityId: id,
+    after: {
+      ...(createRevision ? { status: "draft", basePublishedVersion: existing.version } : {}),
+      fields: Object.keys(patch).filter((k) => k !== "createRevision"),
+    },
+  });
 }
 
 export async function publishQuestionValidated(actorId: string, id: string) {
@@ -446,46 +728,38 @@ export interface ImportReport {
 
 /** Bulk import (Should scope, Phase 4 §4 partial-success contract): always 200 + report. */
 export async function importQuestions(actorId: string, items: Array<Record<string, unknown>>): Promise<ImportReport> {
+  if (items.length > 500) {
+    throw errors.validation([{ field: "items", code: "VALIDATION_OUT_OF_RANGE", message: "At most 500 items per import batch." }]);
+  }
   const report: ImportReport = { imported: 0, failed: 0, errors: [] };
   const valid: Array<{ input: QuestionWriteInput; typeId: string }> = [];
-  const { prisma } = await import("../repositories/prisma");
+  const seenIdentities = new Set<string>();
+
   for (let index = 0; index < items.length; index += 1) {
     try {
       const input = await validateQuestionInput(items[index], "create", { allowKeylessDraft: true });
       await assertActiveTaxonomy(input.subjectId, input.topicId);
-
-      if (input.sourceId && input.questionNumber !== undefined) {
-        const source = await prisma.questionSource.findUnique({
-          where: { id: input.sourceId },
-          select: { paperNumber: true, shift: true },
-        });
-        const existing = await questionsRepo.findQuestionBySourceIdentity(
-          input.gateYear,
-          source?.paperNumber ?? null,
-          source?.shift ?? null,
-          input.questionNumber,
-        );
-        if (existing) {
-          report.failed += 1;
-          report.errors.push({
-            index,
-            code: "CONFLICT_DUPLICATE_QUESTION",
-            message: `A question with GATE source identity (exam_year: ${input.gateYear}, paper_number: ${source?.paperNumber ?? "null"}, shift: ${source?.shift ?? "null"}, question_number: ${input.questionNumber}) already exists.`,
-          });
-          continue;
+      if (input.sourceId && input.questionNumber !== undefined && input.questionNumber !== null) {
+        await assertNoDuplicateSource(input.gateYear, input.sourceId, input.questionNumber);
+        const identityKey = `${input.gateYear}:${input.sourceId}:${input.questionNumber}`;
+        if (seenIdentities.has(identityKey)) {
+          throw errors.conflict("CONFLICT_DUPLICATE_QUESTION", "Duplicate GATE source identity within the same import batch.");
         }
+        seenIdentities.add(identityKey);
       }
-
       valid.push({ input, typeId: (await ensureQuestionType(input.typeCode)).id });
     } catch (error) {
       report.failed += 1;
       report.errors.push({
         index,
-        code: "VALIDATION_ERROR",
-        message: error instanceof Error ? error.message : "Invalid item.",
+        code: error instanceof AppError ? error.code : "VALIDATION_ERROR",
+        message: error instanceof AppError && error.details.length > 0
+          ? error.details.map((d) => `${d.field}: ${d.message}`).join("; ")
+          : error instanceof Error ? error.message : "Invalid item.",
       });
     }
   }
+
   const created = await questionsRepo.bulkCreateQuestions(valid.map((item) => ({ ...item, createdById: actorId })));
   report.imported = created.length;
   await writeAuditEntry({
