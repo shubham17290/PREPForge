@@ -11,7 +11,7 @@ Full-stack GATE CS practice platform. Every attempt is graded server-side agains
 | Layer | Tech |
 |---|---|
 | Frontend | Next.js 16 (App Router), React, TypeScript, Tailwind, Framer Motion |
-| Backend | Node 20+, Express 4, TypeScript |
+| Backend | Node 22 LTS, Express 4, TypeScript |
 | Data | PostgreSQL 16 / Neon, Prisma (22 models, 4 migrations) |
 | Testing | Vitest (backend), Playwright (E2E) |
 | CI/CD | GitHub Actions; Render (API) + Vercel (web) |
@@ -60,7 +60,7 @@ npm workspaces: run everything from the repository root with **npm** (`package-l
 
 ## Getting started
 
-**Prerequisites:** Node.js ≥ 20.12, npm 10, PostgreSQL 16 (local, Docker, or a Neon branch).
+**Prerequisites:** Node.js 22 LTS (≥ 20.12 works; see `.nvmrc`), npm 10, PostgreSQL 16 (local, Docker, or a Neon branch).
 
 ```bash
 npm ci                                   # install all workspaces
