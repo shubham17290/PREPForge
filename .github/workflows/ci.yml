@@ -91,6 +91,27 @@ jobs:
       - name: Build (gate)
         run: npm run build --workspace backend
 
+      - name: Smoke compiled server (gate)
+        working-directory: apps/backend
+        env:
+          NODE_ENV: production
+          PORT: "4100"
+          FRONTEND_ORIGIN: http://localhost:3000
+          TRUST_PROXY: "false"
+        run: |
+          node dist/index.js &
+          SERVER_PID=$!
+          trap 'kill -TERM "$SERVER_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4100/api/v1/health/db | grep -q '"database":"reachable"'; then
+              echo "Compiled dist server passed /health and /health/db"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Compiled dist server failed readiness check"
+          exit 1
+
   frontend:
     name: Frontend
     runs-on: ubuntu-latest

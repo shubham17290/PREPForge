@@ -8,13 +8,13 @@ Full-stack GATE CS practice platform. Every attempt is graded server-side agains
 
 ## Stack
 
-| Layer | Tech |
-|---|---|
-| Frontend | Next.js 16 (App Router), React, TypeScript, Tailwind, Framer Motion |
-| Backend | Node 22 LTS, Express 4, TypeScript |
-| Data | PostgreSQL 16 / Neon, Prisma 7 (23 models, 5 migrations, `@prisma/adapter-pg` + WASM schema engine) |
-| Testing | Vitest (backend), Playwright (E2E) |
-| CI/CD | GitHub Actions; Render (API) + Vercel (web) |
+| Layer    | Tech                                                                                                |
+| -------- | --------------------------------------------------------------------------------------------------- |
+| Frontend | Next.js 16 (App Router), React, TypeScript, Tailwind, Framer Motion                                 |
+| Backend  | Node 22 LTS, Express 4, TypeScript                                                                  |
+| Data     | PostgreSQL 16 / Neon, Prisma 7 (23 models, 5 migrations, `@prisma/adapter-pg` + WASM schema engine) |
+| Testing  | Vitest (backend), Playwright (E2E)                                                                  |
+| CI/CD    | GitHub Actions; Render (API) + Vercel (web)                                                         |
 
 ---
 
@@ -78,14 +78,14 @@ The seed creates the student login `dev-seed@gate-pyq.local` / `dev-passw0rd-1`.
 
 ### Useful scripts
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | backend (tsx watch) + frontend (next dev) together |
-| `npm run lint` / `npm run typecheck` | all workspaces |
-| `npm run build` | compile backend to `apps/backend/dist`, build Next.js |
-| `npm test --workspace backend` | Vitest (serial; see below) |
-| `npm run prisma:migrate` / `npm run prisma:seed` | apply migrations / seed via `apps/backend` |
-| `npm run test:e2e --workspace frontend` | Playwright (needs the API and web app running) |
+| Command                                          | What it does                                          |
+| ------------------------------------------------ | ----------------------------------------------------- |
+| `npm run dev`                                    | backend (tsx watch) + frontend (next dev) together    |
+| `npm run lint` / `npm run typecheck`             | all workspaces                                        |
+| `npm run build`                                  | compile backend to `apps/backend/dist`, build Next.js |
+| `npm test --workspace backend`                   | Vitest (serial; see below)                            |
+| `npm run prisma:migrate` / `npm run prisma:seed` | apply migrations / seed via `apps/backend`            |
+| `npm run test:e2e --workspace frontend`          | Playwright (needs the API and web app running)        |
 
 ---
 
@@ -103,6 +103,7 @@ npm test --workspace backend
 ```
 
 Safety rails:
+
 - The test run never reads `.env`. Vitest points `DATABASE_URL` at `TEST_DATABASE_URL`. If that is unset, DB-backed tests fail fast against an unreachable placeholder host and cannot touch your dev or production database.
 - The test DB helper refuses a `TEST_DATABASE_URL` that equals the original `DATABASE_URL`.
 - Test cleanup only deletes rows that the tests themselves created.
@@ -125,6 +126,28 @@ NEXT_PUBLIC_API_BASE_URL=/api/v1
 With these settings, the browser only calls the frontend origin and Next.js proxies `/api/v1/*` to the API. This keeps the `HttpOnly; SameSite=Lax` session cookie first-party. Calling a different site directly (e.g. `*.vercel.app` → `*.onrender.com`) would silently drop the cookie. Set the backend's `FRONTEND_ORIGIN` to the Vercel URL. Add preview URLs to `EXTRA_ALLOWED_ORIGINS` if needed.
 
 When traffic goes through the proxy, the API sees two hops (Vercel, then Render's load balancer). Set `TRUST_PROXY=2` only after checking that Vercel passes the real client address in `X-Forwarded-For`. Otherwise, anonymous per-IP limits are shared across Vercel's egress addresses.
+
+### Production deploy checklist
+
+1. **Database (Neon / managed Postgres):** use the pooled connection string with `?sslmode=require`. Confirm all migrations apply with `ALLOW_REMOTE_MIGRATE=1 DATABASE_URL=<url> npm run prisma:migrate` (Render's `buildCommand` does this automatically via `render.yaml`). Do **not** run `prisma:seed` against production.
+2. **Render (`gate-pyq-backend`, Node 22):** set `DATABASE_URL`, `FRONTEND_ORIGIN=https://<your-app>.vercel.app` (exact origin, no trailing slash — also used for password-reset links), `ALLOW_REMOTE_MIGRATE=1` (already in `render.yaml` for Neon), `TRUST_PROXY=2` when fronted by Vercel rewrites, `COOKIE_SAMESITE=lax`, and `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` for password-reset email. Add Vercel preview origins to `EXTRA_ALLOWED_ORIGINS` if needed. Deploy `main` and wait for the deploy to go live.
+3. **Vercel (root directory `apps/frontend`):** set for Production (and Preview if desired):
+   - `NEXT_PUBLIC_API_BASE_URL=/api/v1`
+   - `API_PROXY_TARGET=https://<your-api>.onrender.com` (no trailing slash)
+   - `NEXT_PUBLIC_APP_URL=https://<your-app>.vercel.app`
+   - `NEXT_PUBLIC_SHOW_DEMO_LOGIN=false`
+
+   `NEXT_PUBLIC_*` values are inlined at build time — **Redeploy** Vercel after changing them.
+
+4. **Post-deploy smoke check** (read-only):
+
+   ```bash
+   curl -fsS https://<your-api>.onrender.com/api/v1/health
+   curl -fsS https://<your-api>.onrender.com/api/v1/health/db
+   curl -fsS https://<your-app>.vercel.app/api/v1/subjects   # verifies Vercel → Render proxy + DB
+   ```
+
+   Then in the browser: register/login on `https://<your-app>.vercel.app` (session cookie must persist across `/dashboard` refresh) and complete a 1-question practice session.
 
 ---
 
