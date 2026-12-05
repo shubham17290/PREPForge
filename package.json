@@ -2,7 +2,7 @@
   "name": "gate-pyq-platform",
   "version": "0.1.0",
   "private": true,
-  "description": "GATE CS & IT PYQ Practice Platform — monorepo (Express backend + Next.js frontend). Foundation only (Phase 6); no application features yet.",
+  "description": "PREPForge — GATE CS & IT previous-year-question practice platform (npm workspaces: Express + Prisma backend, Next.js frontend).",
   "workspaces": [
     "apps/*"
   ],
@@ -20,12 +20,7 @@
     "concurrently": "^8.2.2",
     "prettier": "^3.3.3"
   },
-  "dependencies": {
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "framer-motion": "^13.4.4",
-    "motion": "^13.4.3",
-    "pdfjs-dist": "^6.3.289",
-    "tailwind-merge": "^3.7.0"
+  "engines": {
+    "node": ">=20.12"
   }
 }

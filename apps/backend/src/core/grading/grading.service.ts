@@ -27,11 +27,30 @@ export interface GradingResult {
   details: Record<string, unknown>;
 }
 
+/**
+ * Floating-point slack for tolerance comparisons. Binary doubles cannot
+ * represent most decimal keys exactly, so a boundary answer can land a few ULPs
+ * outside its window (e.g. |2.3 − 2.35| = 0.0500000000000003 > 0.05). The slack
+ * is relative to the magnitudes involved and far below any meaningful GATE
+ * precision (answers are given to at most a few decimal places).
+ */
+const FLOAT_SLACK = 1e-9;
+
+export function withinTolerance(student: number, expected: number, toleranceAbs: number, toleranceRel: number): boolean {
+  if (!Number.isFinite(student) || !Number.isFinite(expected)) return false;
+  const absDiff = Math.abs(student - expected);
+  const slack = FLOAT_SLACK * Math.max(1, Math.abs(student), Math.abs(expected));
+  const abs = Number.isFinite(toleranceAbs) ? Math.abs(toleranceAbs) : 0;
+  const rel = Number.isFinite(toleranceRel) ? Math.abs(toleranceRel) : 0;
+  if (absDiff <= abs + slack) return true;
+  return expected !== 0 && absDiff <= Math.abs(expected * rel) + slack;
+}
+
 function getSnapshotValue<T>(snapshot: Record<string, unknown>, key: string): T | undefined {
   return snapshot[key] as T | undefined;
 }
 
-function getCorrectOptionIds(snapshot: Record<string, unknown>): string[] {
+export function getCorrectOptionIds(snapshot: Record<string, unknown>): string[] {
   const options = getSnapshotValue<Record<string, unknown>[]>(snapshot, "options");
   if (!options) return [];
   return options
@@ -39,7 +58,7 @@ function getCorrectOptionIds(snapshot: Record<string, unknown>): string[] {
     .map((opt) => String(opt.id));
 }
 
-function getNumericAnswers(snapshot: Record<string, unknown>): Array<{
+export function getNumericAnswers(snapshot: Record<string, unknown>): Array<{
   value: number;
   toleranceAbs: number;
   toleranceRel: number;
@@ -55,8 +74,8 @@ function getNumericAnswers(snapshot: Record<string, unknown>): Array<{
     toleranceAbs: Number((na.toleranceAbs ?? (na as Record<string, unknown>).tolerance_abs ?? 0) as unknown),
     toleranceRel: Number((na.toleranceRel ?? (na as Record<string, unknown>).tolerance_rel ?? 0) as unknown),
     unit: na.unit ? String(na.unit) : undefined,
-    precision: na.precision ? Number(na.precision) : undefined,
-  }));
+    precision: na.precision !== undefined && na.precision !== null ? Number(na.precision) : undefined,
+  })).filter((na) => Number.isFinite(na.value));
 }
 
 export function gradePracticeAnswer(input: GradingInput): GradingResult {
@@ -110,9 +129,12 @@ export function gradePracticeAnswer(input: GradingInput): GradingResult {
     const correctOptionIds = getCorrectOptionIds(snapshot);
     const studentSelected = studentAnswer.selectedAnswers || [];
 
-    // Exact set equality
-    const isCorrect = correctOptionIds.length === studentSelected.length &&
-      correctOptionIds.every((id) => studentSelected.includes(id));
+    // Exact set equality (duplicates in the submission are ignored).
+    const correctSet = new Set(correctOptionIds);
+    const selectedSet = new Set(studentSelected);
+    const isCorrect = correctSet.size > 0 &&
+      correctSet.size === selectedSet.size &&
+      [...correctSet].every((id) => selectedSet.has(id));
 
     const marksAwarded = isCorrect ? marks : 0;
     // OD-03 (decided): GATE awards no negative marks for MSQ — wrong answers
@@ -147,11 +169,7 @@ export function gradePracticeAnswer(input: GradingInput): GradingResult {
     let isCorrect = false;
 
     for (const na of numericAnswers) {
-      const absDiff = Math.abs(studentValue - na.value);
-      const withinAbs = absDiff <= na.toleranceAbs;
-      const withinRel = na.value !== 0 && absDiff <= Math.abs(na.value * na.toleranceRel);
-
-      if (withinAbs || withinRel) {
+      if (withinTolerance(studentValue, na.value, na.toleranceAbs, na.toleranceRel)) {
         isCorrect = true;
         break;
       }

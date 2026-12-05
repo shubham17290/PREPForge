@@ -247,8 +247,8 @@ test("REGISTER → PRACTICE SETUP → START → QUESTION → ANSWER → COMPLETE
   await expect(page.getByText(/1 correct of 1 attempted/)).toBeVisible({ timeout: 10000 });
   // unanswered is rendered as skipped per UI
   await expect(page.getByText(/0 skipped|0 unanswered/)).toBeVisible({ timeout: 10000 });
-  // Score card: total 2 with max 2
-  await expect(page.getByText("Score")).toBeVisible();
+  // Net score card: total 2 with max 2 (no negative marks)
+  await expect(page.getByText("Net score")).toBeVisible();
   await expect(page.getByText(/of 2 max/)).toBeVisible();
   // The big 2 value should be visible twice (score + max) — check at least one 2
   await expect(page.getByText("Per-topic breakdown")).toBeVisible();

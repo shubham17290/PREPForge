@@ -83,12 +83,10 @@ jobs:
       - name: Test (gate, serial Vitest)
         run: npm run test --workspace backend
 
-      - name: Typecheck (informational — ~12 pre-existing ingestion/TS errors)
-        continue-on-error: true
+      - name: Typecheck (gate)
         run: npm run typecheck --workspace backend
 
-      - name: Build (informational — fails on same pre-existing TS errors)
-        continue-on-error: true
+      - name: Build (gate)
         run: npm run build --workspace backend
 
   frontend:

@@ -14,7 +14,7 @@ Full-stack GATE CS practice platform. Every attempt is graded server-side agains
 | Backend | Node 20+, Express 4, TypeScript |
 | Data | PostgreSQL 16 / Neon, Prisma (22 models, 4 migrations) |
 | Testing | Vitest (backend), Playwright (E2E) |
-| CI/CD | GitHub Actions, Docker |
+| CI/CD | GitHub Actions; Render (API) + Vercel (web) |
 
 ---
 
@@ -32,3 +32,106 @@ Full-stack GATE CS practice platform. Every attempt is graded server-side agains
 ## Architecture
 
 Strictly layered backend:
+
+```
+api/<area>/*.routes.ts      HTTP: parse + validate input, shape responses
+core/services/*.service.ts  business rules (practice, grading, auth, content, analytics)
+core/repositories/*.repo.ts Prisma data access; transactions live here
+core/grading/               pure grader: MCQ / MSQ / NAT against a frozen snapshot
+ingestion/                  offline PYQ pipeline: PDF → staging JSON → importer
+```
+
+Design docs live in [`docs/`](docs/): PRD, UX/IA, DB model, API contract, frontend UX, architecture overview.
+
+---
+
+## Repository layout
+
+```
+apps/backend    Express API + Prisma schema/migrations/seed + ingestion scripts
+apps/frontend   Next.js app (App Router) + Playwright E2E
+docs/           phase design documents
+render.yaml     Render blueprint for the API
+```
+
+npm workspaces: run everything from the repository root with **npm** (`package-lock.json` is the source of truth that CI and Render install from).
+
+---
+
+## Getting started
+
+**Prerequisites:** Node.js ≥ 20.12, npm 10, PostgreSQL 16 (local, Docker, or a Neon branch).
+
+```bash
+npm ci                                   # install all workspaces
+cp .env.example .env                     # then edit DATABASE_URL etc.
+
+cd apps/backend
+npx prisma migrate deploy                # create the schema
+npm run prisma:seed                      # roles, a dev student, 1 subject, 2 topics, 3 sample questions
+cd ../..
+
+npm run dev                              # API on :4000, web on :3000
+```
+
+The backend reads `.env` from the repository root (or `apps/backend/.env`). Real environment variables always take precedence. The frontend reads `NEXT_PUBLIC_*` variables at build time. Every variable is documented in [`.env.example`](.env.example).
+
+The seed creates the student login `dev-seed@gate-pyq.local` / `dev-passw0rd-1`. To show these credentials on the login page in a demo build, set `NEXT_PUBLIC_SHOW_DEMO_LOGIN=true`. They are hidden by default.
+
+### Useful scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | backend (tsx watch) + frontend (next dev) together |
+| `npm run lint` / `npm run typecheck` | all workspaces |
+| `npm run build` | compile backend to `apps/backend/dist`, build Next.js |
+| `npm test --workspace backend` | Vitest (serial; see below) |
+| `npm run test:e2e --workspace frontend` | Playwright (needs the API and web app running) |
+
+---
+
+## Testing
+
+Backend tests run with Vitest. Unit tests (grader, importer, crypto, routes with mocked repositories) need no database.
+
+Integration tests need an **isolated** Postgres database:
+
+```bash
+export TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/gate_pyq_test
+DATABASE_URL=$TEST_DATABASE_URL npx --workspace backend prisma migrate deploy
+DATABASE_URL=$TEST_DATABASE_URL npm run prisma:seed --workspace backend
+npm test --workspace backend
+```
+
+Safety rails:
+- The test run never reads `.env`. Vitest points `DATABASE_URL` at `TEST_DATABASE_URL`. If that is unset, DB-backed tests fail fast against an unreachable placeholder host and cannot touch your dev or production database.
+- The test DB helper refuses a `TEST_DATABASE_URL` that equals the original `DATABASE_URL`.
+- Test cleanup only deletes rows that the tests themselves created.
+
+CI (`.github/workflows/ci.yml`) runs lint, tests, typecheck and build for the backend against a throwaway Postgres service. It also runs lint, typecheck and build for the frontend.
+
+---
+
+## Deployment
+
+**Backend → Render.** `render.yaml` installs with dev dependencies, generates the Prisma client, compiles, and runs `prisma migrate deploy`. In the Render dashboard, set `DATABASE_URL`, `FRONTEND_ORIGIN` and the `SMTP_*` variables. Without SMTP, password-reset emails are not sent. Health checks: `/api/v1/health` (liveness) and `/api/v1/health/db` (database).
+
+**Frontend → Vercel** (root directory `apps/frontend`). Recommended settings:
+
+```
+API_PROXY_TARGET=https://<your-api>.onrender.com
+NEXT_PUBLIC_API_BASE_URL=/api/v1
+```
+
+With these settings, the browser only calls the frontend origin and Next.js proxies `/api/v1/*` to the API. This keeps the `HttpOnly; SameSite=Lax` session cookie first-party. Calling a different site directly (e.g. `*.vercel.app` → `*.onrender.com`) would silently drop the cookie. Set the backend's `FRONTEND_ORIGIN` to the Vercel URL. Add preview URLs to `EXTRA_ALLOWED_ORIGINS` if needed.
+
+When traffic goes through the proxy, the API sees two hops (Vercel, then Render's load balancer). Set `TRUST_PROXY=2` only after checking that Vercel passes the real client address in `X-Forwarded-For`. Otherwise, anonymous per-IP limits are shared across Vercel's egress addresses.
+
+---
+
+## Security notes
+
+- Passwords: PBKDF2-SHA512, 310k iterations, computed off the event loop. Logins for unknown emails pay the same hashing cost, so response timing does not reveal which emails are registered.
+- Sessions: random 256-bit tokens. Only their SHA-256 is stored. A password reset revokes all sessions and any outstanding reset links in one transaction.
+- Rate limits: login, register, password reset, plus a global per-client limit. `TRUST_PROXY` must match your hosting (Render: `1`), so per-IP limits see real client addresses.
+- CSRF: SameSite=Lax cookies plus an `Origin` allow-list check on every state-changing request.

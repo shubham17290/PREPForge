@@ -18,6 +18,13 @@ const loginLimiter = rateLimiter({
   keyFn: (req) => `${req.ip ?? "ip"}:${typeof req.body?.email === "string" ? req.body.email.toLowerCase() : "-"}`,
 });
 
+// Registration hashes a password (PBKDF2, ~200 ms of CPU) — throttle per IP.
+const registerLimiter = rateLimiter({
+  windowMs: config.rateLimit.windowMs,
+  max: config.rateLimit.registerPerMinute,
+  keyFn: (req) => `register:${req.ip ?? "ip"}`,
+});
+
 const resetLimiter = rateLimiter({ windowMs: 60_000, max: 3 });
 
 // Separate instance from resetLimiter so confirm attempts do not consume the
@@ -26,6 +33,7 @@ const resetConfirmLimiter = rateLimiter({ windowMs: 60_000, max: 3 });
 
 authRouter.post(
   "/register",
+  registerLimiter,
   asyncHandler(async (req, res) => {
     const v = new Validator(req.body);
     v.strictKeys(["email", "password", "full_name", "target_subject_id"]);

@@ -13,6 +13,15 @@ import { Breadcrumb } from "@/components/layout/navigation";
 import { AnimatedCounter, RevealOnScroll } from "@/components/motion";
 import { formatAccuracy } from "@/utils/format";
 
+/** Marks are multiples of 1/3 or 1/4 — show 2 decimals only when needed. */
+function decimalsFor(value: number): number {
+  return Number.isInteger(value) ? 0 : 2;
+}
+
+function formatMarks(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(2);
+}
+
 export function ResultPage({ sessionId }: { sessionId?: string }) {
   const params = useParams<{ sessionId: string }>();
   const id = sessionId ?? params.sessionId;
@@ -54,6 +63,12 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
       </div>
     );
   }
+
+  // GATE net score: awarded marks minus MCQ negative marks (rounded to 2 dp
+  // to avoid float noise such as 1.9999999 from 2 − 0.33 − …).
+  const netScore =
+    Math.round((data.score.total_marks - data.score.negative_marks) * 100) /
+    100;
 
   const accuracy =
     data.summary.attempted > 0
@@ -98,14 +113,21 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
         className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4"
       >
         <StatCard
-          label="Score"
-          value={<AnimatedCounter value={data.score.total_marks} />}
-          sub={`of ${data.score.max_marks} max`}
+          label="Net score"
+          value={
+            <AnimatedCounter value={netScore} decimals={decimalsFor(netScore)} />
+          }
+          sub={`of ${data.score.max_marks} max · ${formatMarks(data.score.total_marks)} awarded`}
           emphasis
         />
         <StatCard
           label="Negative marks"
-          value={<AnimatedCounter value={data.score.negative_marks} />}
+          value={
+            <AnimatedCounter
+              value={data.score.negative_marks}
+              decimals={decimalsFor(data.score.negative_marks)}
+            />
+          }
         />
         <StatCard
           label="Attempted"

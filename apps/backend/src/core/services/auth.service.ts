@@ -2,7 +2,7 @@
 import { Prisma } from "@prisma/client";
 import { config } from "../config/env";
 import { AppError, errors } from "../errors";
-import { hashPassword, newSessionToken, sha256Hex, verifyPassword } from "../utils/crypto";
+import { hashPasswordAsync, newSessionToken, sha256Hex, verifyAgainstDummyHash, verifyPasswordAsync } from "../utils/crypto";
 import { sendPasswordResetEmail } from "../mail/mailer";
 import * as usersRepo from "../repositories/users.repo";
 import * as sessionsRepo from "../repositories/sessions.repo";
@@ -72,7 +72,7 @@ export async function register(input: RegisterInput): Promise<{
   try {
     const user = await usersRepo.createUser({
       email: input.email,
-      passwordHash: hashPassword(input.password),
+      passwordHash: await hashPasswordAsync(input.password),
       fullName: input.fullName,
       roleId: role.id,
       targetSubjectId: input.targetSubjectId,
@@ -95,7 +95,11 @@ export async function login(input: {
   assertNotLockedOut(key);
 
   const user = await usersRepo.findUserByEmail(input.email);
-  const passwordOk = user ? verifyPassword(input.password, user.passwordHash) : false;
+  // Unknown emails still pay the full PBKDF2 cost so response time does not
+  // reveal which accounts exist (account enumeration via timing).
+  const passwordOk = user
+    ? await verifyPasswordAsync(input.password, user.passwordHash)
+    : await verifyAgainstDummyHash(input.password);
 
   if (!user || !passwordOk) {
     recordFailure(key);
@@ -138,13 +142,20 @@ export async function requestPasswordReset(email: string): Promise<void> {
   const user = await usersRepo.findUserByEmail(email);
   if (!user || user.status !== "active" || user.deletedAt !== null) return;
   const token = newSessionToken();
+  // Only the newest link works: earlier unused links for this user are
+  // invalidated in the same step that stores the new one.
   await sessionsRepo.createPasswordResetToken({
     userId: user.id,
     tokenHash: token.hash,
     expiresAt: new Date(Date.now() + config.passwordReset.ttlMs),
   });
   const resetUrl = `${config.corsOrigin}/reset-password?token=${encodeURIComponent(token.raw)}`;
-  await sendPasswordResetEmail(user.email, resetUrl);
+  // Not awaited: SMTP latency would otherwise make "account exists" responses
+  // measurably slower than "unknown email" ones. The mailer logs (never
+  // throws on) delivery failures; the catch is belt-and-braces.
+  void Promise.resolve(sendPasswordResetEmail(user.email, resetUrl)).catch((error: unknown) => {
+    console.error("[mail] Unexpected password reset mail failure.", error);
+  });
 }
 
 /**
@@ -173,6 +184,7 @@ export async function confirmPasswordReset(input: { token: string; newPassword: 
   // must not leave a live token behind. 0 rows ⇒ consumed concurrently.
   const marked = await sessionsRepo.markPasswordResetTokenUsed(record.id);
   if (marked === 0) throw invalidToken();
-  await usersRepo.updateUserPassword(record.userId, hashPassword(input.newPassword));
-  await usersRepo.revokeAllSessions(record.userId);
+  // updateUserPassword atomically sets the hash, revokes every session and
+  // voids any other outstanding reset links for the user.
+  await usersRepo.updateUserPassword(record.userId, await hashPasswordAsync(input.newPassword));
 }
