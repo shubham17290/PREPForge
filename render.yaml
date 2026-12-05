@@ -18,7 +18,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: NODE_VERSION
-        value: "20.18.0"
+        value: "22"
       - key: DATABASE_URL
         sync: false
       # Exact frontend origin, e.g. https://prepforge.vercel.app
