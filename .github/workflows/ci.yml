@@ -31,13 +31,15 @@ jobs:
       # Ephemeral CI service only — never production Neon.
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/gate_pyq_ci
       TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/gate_pyq_ci_test
+      # Migrations run via @prisma/schema-engine-wasm; skip native schema-engine download.
+      PRISMA_SCHEMA_ENGINE_BINARY: /bin/true
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: npm
@@ -94,10 +96,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: npm

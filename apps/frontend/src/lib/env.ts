@@ -112,6 +112,13 @@ export const env = {
     process.env.NEXT_PUBLIC_APP_URL,
   ),
 
+  /**
+   * Show the shared seed-account credentials on the login page. Off unless
+   * NEXT_PUBLIC_SHOW_DEMO_LOGIN=true — a public demo account can be locked
+   * out (or abused) by anyone, so production builds must opt in explicitly.
+   */
+  showDemoLogin: process.env.NEXT_PUBLIC_SHOW_DEMO_LOGIN === "true",
+
   /** PostHog / analytics key (optional — analytics disabled if unset). */
   analyticsKey: optional(
     "NEXT_PUBLIC_ANALYTICS_KEY",

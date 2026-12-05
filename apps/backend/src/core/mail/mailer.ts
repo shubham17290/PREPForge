@@ -12,6 +12,8 @@ import { config } from "../config/env";
 
 let transporter: nodemailer.Transporter | null = null;
 
+const SMTP_TIMEOUT_MS = 15_000;
+
 export function isMailConfigured(): boolean {
   return typeof config.smtp.host === "string" && config.smtp.host.length > 0;
 }
@@ -22,6 +24,11 @@ function getTransporter(): nodemailer.Transporter {
     host: config.smtp.host as string,
     port: config.smtp.port,
     secure: config.smtp.secure,
+    // Bound every phase so a hung SMTP server cannot pin resources for the
+    // nodemailer defaults (up to 10 minutes for the socket).
+    connectionTimeout: SMTP_TIMEOUT_MS,
+    greetingTimeout: SMTP_TIMEOUT_MS,
+    socketTimeout: SMTP_TIMEOUT_MS,
     ...(config.smtp.user && config.smtp.pass
       ? { auth: { user: config.smtp.user, pass: config.smtp.pass } }
       : {}),

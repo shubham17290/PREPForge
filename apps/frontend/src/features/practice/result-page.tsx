@@ -19,6 +19,11 @@ import { ReportQuestionDialog } from "./report-question-dialog";
 
 type ReviewFilter = "all" | "incorrect" | "correct" | "skipped";
 
+/** Marks are multiples of 1/3 — show 2 decimals only when needed. */
+function decimalsFor(value: number): number {
+  return Number.isInteger(Math.round(value * 100) / 100) ? 0 : 2;
+}
+
 export function ResultPage({ sessionId }: { sessionId?: string }) {
   const params = useParams<{ sessionId: string }>();
   const id = sessionId ?? params.sessionId;
@@ -134,17 +139,17 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
       {/* Stat row (retains canonical labels) */}
       <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <StatCard
-          label="Score"
+          label="Net score"
           icon="trophy"
           emphasis
-          value={<AnimatedCounter value={Math.round(score.total_marks * 100) / 100} decimals={Number.isInteger(score.total_marks) ? 0 : 2} />}
-          sub={`of ${formatMarks(score.max_marks)} max`}
+          value={<AnimatedCounter value={Math.round(score.total_marks * 100) / 100} decimals={decimalsFor(score.total_marks)} />}
+          sub={`of ${formatMarks(score.max_marks)} max · ${formatMarks(grossMarks)} awarded`}
         />
         <StatCard
           label="Negative marks"
           icon="alert"
           accent="danger"
-          value={formatMarks(score.negative_marks)}
+          value={<AnimatedCounter value={score.negative_marks} decimals={decimalsFor(score.negative_marks)} />}
           sub="MCQ penalties deducted"
         />
         <StatCard

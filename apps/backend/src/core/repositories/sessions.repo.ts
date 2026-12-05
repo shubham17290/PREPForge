@@ -45,8 +45,16 @@ export async function revokeSession(id: string): Promise<void> {
   });
 }
 
+/** Store a new reset token and void any earlier unused ones for the same user (newest link wins). */
 export async function createPasswordResetToken(input: { userId: string; tokenHash: string; expiresAt: Date }) {
-  return prisma.passwordResetToken.create({ data: input });
+  const [, created] = await prisma.$transaction([
+    prisma.passwordResetToken.updateMany({
+      where: { userId: input.userId, usedAt: null },
+      data: { usedAt: new Date() },
+    }),
+    prisma.passwordResetToken.create({ data: input }),
+  ]);
+  return created;
 }
 
 export async function findPasswordResetTokenByHash(tokenHash: string) {
@@ -90,9 +98,14 @@ export async function consumePasswordReset(input: {
       data: { passwordHash: input.passwordHash },
     });
     if (updated.count === 0) return false;
+    const now = new Date();
     await tx.session.updateMany({
       where: { userId: input.userId, revokedAt: null },
-      data: { revokedAt: new Date() },
+      data: { revokedAt: now },
+    });
+    await tx.passwordResetToken.updateMany({
+      where: { userId: input.userId, usedAt: null },
+      data: { usedAt: now },
     });
     return true;
   });

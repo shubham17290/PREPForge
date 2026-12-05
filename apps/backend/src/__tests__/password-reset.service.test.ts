@@ -143,8 +143,10 @@ describe("confirmPasswordReset (Backlog Item 3)", () => {
     expect(tokenId).toBe("token-1");
     expect(userId).toBe("user-1");
     // The stored hash is a real PBKDF2 hash of the new password.
-    await expect(verifyPassword("NewPass123", passwordHash)).resolves.toBe(true);
-    await expect(verifyPassword("WrongPass123", passwordHash)).resolves.toBe(false);
+    expect(verifyPassword("NewPass123", passwordHash)).toBe(true);
+    expect(verifyPassword("WrongPass123", passwordHash)).toBe(false);
+    // Token consumption, password rotation, session revocation (and voiding
+    // other reset links) happen atomically inside sessionsRepo.consumePasswordReset.
   });
 
   it("rejects an unknown token and changes nothing", async () => {

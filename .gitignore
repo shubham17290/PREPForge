@@ -41,3 +41,11 @@ Thumbs.db
 
 # ─── Test results ───
 test-results/
+
+playwright-report/
+
+# ─── Misc stray files / local debugging output ───
+*.out.txt
+/apps/backend/tmp-*
+/apps/frontend/pf-*.cjs
+*.tsbuildinfo

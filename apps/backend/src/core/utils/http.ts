@@ -30,10 +30,11 @@ export function parseCookies(header: string | undefined): Record<string, string>
     const key = part.slice(0, idx).trim();
     const value = part.slice(idx + 1).trim();
     if (!key) continue;
+    // A malformed %-sequence in ANY cookie (often set by an unrelated app on
+    // the same domain) must not turn every authenticated request into a 500.
     try {
       out[key] = decodeURIComponent(value);
     } catch {
-      // Malformed percent-encoding in a cookie must not crash the request.
       out[key] = value;
     }
   }
@@ -43,7 +44,7 @@ export function parseCookies(header: string | undefined): Record<string, string>
 export function setSessionCookie(res: Response, rawToken: string): void {
   res.cookie(config.session.cookieName, rawToken, {
     httpOnly: true,
-    secure: config.isProd,
+    secure: config.session.secure,
     sameSite: config.session.sameSite,
     path: "/",
     expires: new Date(Date.now() + config.session.ttlMs),
@@ -53,7 +54,7 @@ export function setSessionCookie(res: Response, rawToken: string): void {
 export function clearSessionCookie(res: Response): void {
   res.cookie(config.session.cookieName, "", {
     httpOnly: true,
-    secure: config.isProd,
+    secure: config.session.secure,
     sameSite: config.session.sameSite,
     path: "/",
     expires: new Date(0),
@@ -86,6 +87,11 @@ export function paginationMeta(query: PageQuery, total: number): {
   return { page: query.page, page_size: query.pageSize, total };
 }
 
+/**
+ * Client address as resolved by Express. X-Forwarded-For is honoured only for
+ * the hops trusted via the "trust proxy" setting (config.trustProxy), so a
+ * client cannot spoof its address by sending the header itself.
+ */
 export function clientIp(req: Request): string | null {
   // Express only honors X-Forwarded-For when `trust proxy` is configured;
   // reading the raw header directly let clients spoof their IP when unproxied.

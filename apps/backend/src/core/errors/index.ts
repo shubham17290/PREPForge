@@ -65,11 +65,11 @@ export const errors = {
   role(msg = "You do not have permission to perform this action."): AppError {
     return new AppError(403, ErrorCodes.FORBIDDEN_ROLE, msg);
   },
-  notOwner(msg = "You do not own this resource."): AppError {
-    return new AppError(403, ErrorCodes.FORBIDDEN_NOT_OWNER, msg);
-  },
   forbiddenOrigin(): AppError {
     return new AppError(403, ErrorCodes.FORBIDDEN_ORIGIN, "Request origin is not allowed.");
+  },
+  notOwner(msg = "You do not own this resource."): AppError {
+    return new AppError(403, ErrorCodes.FORBIDDEN_NOT_OWNER, msg);
   },
   payloadTooLarge(): AppError {
     return new AppError(413, ErrorCodes.PAYLOAD_TOO_LARGE, "Request body exceeds the allowed size limit.");

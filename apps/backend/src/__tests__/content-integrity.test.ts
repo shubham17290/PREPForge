@@ -80,13 +80,10 @@ async function ensureDevPublisher() {
 }
 
 async function cleanup() {
-  // PHASE 12F.2-S: audit rows reference users with onDelete: Restrict — remove
-  // service-written audit entries for both test actors BEFORE user deletion.
-  await prisma.auditLog.deleteMany({ where: { actorId: { in: [DEV_USER_ID, DEV_PUBLISHER_ID] } } });
+  // Scoped sweep: only rows owned by this file's fixtures are removed —
+  // questions at gate_year >= 2090, "[TEST] "-prefixed bodies, the keyless-policy
+  // ids, and anything written by the two test actors. Never a table-wide wipe.
   const actorIds = [DEV_USER_ID, DEV_PUBLISHER_ID];
-  await prisma.attempt.deleteMany({ where: { userId: { in: actorIds } } });
-  await prisma.bookmark.deleteMany({ where: { userId: { in: actorIds } } });
-  await prisma.practiceSession.deleteMany({ where: { userId: { in: actorIds } } });
   const fixtureQuestions = await prisma.question.findMany({
     where: {
       OR: [
@@ -99,17 +96,34 @@ async function cleanup() {
     select: { id: true },
   });
   const fixtureQuestionIds = fixtureQuestions.map((q) => q.id);
+
+  // PHASE 12F.2-S: audit rows reference users with onDelete: Restrict — remove
+  // service-written audit entries for both test actors BEFORE user deletion.
+  await prisma.auditLog.deleteMany({ where: { actorId: { in: actorIds } } });
+  await prisma.questionReport.deleteMany({
+    where: { OR: [{ reporterUserId: { in: actorIds } }, { questionId: { in: fixtureQuestionIds } }] },
+  });
+  await prisma.attempt.deleteMany({
+    where: {
+      OR: [
+        { userId: { in: actorIds } },
+        { questionVersion: { questionId: { in: fixtureQuestionIds } } },
+      ],
+    },
+  });
+  await prisma.bookmark.deleteMany({
+    where: { OR: [{ userId: { in: actorIds } }, { questionId: { in: fixtureQuestionIds } }] },
+  });
+  await prisma.note.deleteMany({
+    where: { OR: [{ userId: { in: actorIds } }, { questionId: { in: fixtureQuestionIds } }] },
+  });
+  await prisma.practiceSession.deleteMany({ where: { userId: { in: actorIds } } });
   await prisma.questionVersion.deleteMany({ where: { questionId: { in: fixtureQuestionIds } } });
   await prisma.questionNumericAnswer.deleteMany({ where: { questionId: { in: fixtureQuestionIds } } });
   await prisma.questionOption.deleteMany({ where: { questionId: { in: fixtureQuestionIds } } });
-  // PHASE 12F.2-S: the keyless-policy questions live at gate_year 2026 (below
-  // the 2090 fixture line) and may reference sources at exam_year >= 2090, so
-  // questions MUST be swept BEFORE sources or the FK RESTRICT blocks the source
-  // sweep. The "[TEST] " prefix catches them; the id list is a safety net for
-  // any test body that does not carry the prefix.
-  await prisma.question.deleteMany({
-    where: { OR: [{ body: { startsWith: "[TEST] " } }, { id: { in: keylessTestQuestionIds } }] },
-  });
+  // Questions MUST be swept BEFORE sources or the FK RESTRICT blocks the source
+  // sweep (keyless-policy questions at gate_year 2026 may reference sources at
+  // exam_year >= 2090).
   await prisma.question.deleteMany({ where: { id: { in: fixtureQuestionIds } } });
   await prisma.$queryRaw`DELETE FROM "question_sources" WHERE "exam_year" >= 2090`;
   await prisma.topic.deleteMany({ where: { subjectId: SUBJECT_ID } });

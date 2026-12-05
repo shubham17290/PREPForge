@@ -305,14 +305,49 @@ function mapOptions(question: StagedQuestion): OptionWrite[] {
  * A null / absent / non-finite staged value yields zero keys (keyless draft) —
  * `Number(null)` is 0, so the null guard is load-bearing: without it a blank
  * answer stub would silently become the numeric key 0.
+ *
+ * GATE answer keys often publish NAT answers as an inclusive range
+ * ("2.30 to 2.40"). A `numeric_range` answer whose value is a two-element
+ * [min, max] array, or a "min to max" / "min - max" / "min : max" string, is
+ * stored faithfully as its midpoint with an absolute tolerance of half the
+ * width — exactly the published window, nothing invented.
  */
-function mapNumericAnswers(question: StagedQuestion): Array<{ numericValue: number }> {
+function finiteOrNull(raw: unknown): number | null {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw !== "number" && String(raw).trim() === "") return null; // Number("  ") is 0
+  const parsed = typeof raw === "number" ? raw : Number(String(raw).trim());
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+export function parseNumericRange(value: unknown): { min: number; max: number } | null {
+  let lowRaw: unknown;
+  let highRaw: unknown;
+  if (Array.isArray(value) && value.length === 2) {
+    [lowRaw, highRaw] = value;
+  } else if (typeof value === "string") {
+    const match = value.trim().match(/^([+-]?\d*\.?\d+(?:e[+-]?\d+)?)\s*(?:to|–|—|-|:)\s*([+-]?\d*\.?\d+(?:e[+-]?\d+)?)$/i);
+    if (!match) return null;
+    [, lowRaw, highRaw] = match;
+  } else {
+    return null;
+  }
+  const low = finiteOrNull(lowRaw);
+  const high = finiteOrNull(highRaw);
+  if (low === null || high === null) return null;
+  return { min: Math.min(low, high), max: Math.max(low, high) };
+}
+
+export function mapNumericAnswers(question: StagedQuestion): Array<{ numericValue: number; toleranceAbs?: number }> {
   const answer = question.answer;
-  if (!answer || answer.type !== "numeric") return [];
-  const value = answer.value;
-  if (value === null || value === undefined || value === "") return [];
-  const numericValue = Number(value);
-  if (!Number.isFinite(numericValue)) return [];
+  if (!answer) return [];
+  if (answer.type === "numeric_range") {
+    const range = parseNumericRange(answer.value);
+    if (!range) return [];
+    return [{ numericValue: (range.min + range.max) / 2, toleranceAbs: (range.max - range.min) / 2 }];
+  }
+  if (answer.type !== "numeric") return [];
+  const numericValue = finiteOrNull(answer.value);
+  if (numericValue === null) return [];
   return [{ numericValue }];
 }
 
@@ -425,7 +460,10 @@ export async function planPyqImport(artifact: StagingOutput, context: PyqPlanCon
     }
     const numericAnswers = mapNumericAnswers(question);
     if (numericAnswers.length > 0) {
-      payload["numeric_answers"] = numericAnswers.map((answer) => ({ numeric_value: answer.numericValue }));
+      payload["numeric_answers"] = numericAnswers.map((answer) => ({
+        numeric_value: answer.numericValue,
+        ...(answer.toleranceAbs !== undefined ? { tolerance_abs: answer.toleranceAbs } : {}),
+      }));
     }
 
     try {

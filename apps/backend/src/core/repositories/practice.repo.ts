@@ -2,7 +2,17 @@
 import { Prisma, type PrismaClient } from "./prisma-client";
 import { prisma } from "./prisma";
 import { errors } from "../errors";
-import { randomInt } from "node:crypto";
+export { seededShuffle } from "../utils/random";
+
+/** Prisma "transaction failed due to a write conflict or a deadlock" (Serializable retry signal). */
+function isRetryableWriteRace(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    (error.code === "P2034" || error.code === "P2002")
+  );
+}
+
+const MAX_WRITE_ATTEMPTS = 3;
 
 export interface SessionConfig {
   mode: string;
@@ -148,24 +158,6 @@ export function findPublishedQuestionVersion(questionId: string) {
   });
 }
 
-/** Mulberry32 seeded PRNG — deterministic shuffle for a given session seed. */
-export function seededShuffle<T>(items: readonly T[], seed: number): T[] {
-  const out = [...items];
-  let state = seed >>> 0;
-  const rand = () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rand() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-
 function publishedQuestionInclude() {
   return {
     versions: {
@@ -174,66 +166,53 @@ function publishedQuestionInclude() {
       take: 1,
     },
     questionType: true,
-    subject: { select: { id: true, code: true, name: true } },
-    topic: { select: { id: true, name: true } },
   };
 }
 
 /**
- * Samples up to `limit` published questions uniformly at random across the
- * entire matching pool: fetch candidate IDs (indexed, lightweight), seeded
- * shuffle in memory, then hydrate only the selected IDs with their latest
- * published QuestionVersion. Preserves shuffled order in the returned array.
+ * Fetch the full eligible published set ordered canonically by id (so a given
+ * seed always reproduces the same pool). When `limit` is provided, applies a
+ * DB-side `take`; otherwise the caller shuffles and slices (Backlog Item 6).
  */
-export async function findEligiblePublishedQuestions(filters: {
+export function findEligiblePublishedQuestions(filters: {
   subject_id?: string;
   topic_id?: string;
   year?: number;
   difficulty?: string;
   question_types?: string[];
-  limit: number;
-  seed?: number;
+  /** When omitted, the full eligible set is returned (no `take`). */
+  limit?: number;
 }) {
-  const where: Prisma.QuestionWhereInput = {
-    status: "published",
-    ...(filters.subject_id ? { subjectId: filters.subject_id } : {}),
-    ...(filters.topic_id ? { topicId: filters.topic_id } : {}),
-    ...(filters.year ? { gateYear: filters.year } : {}),
-    ...(filters.difficulty ? { difficulty: filters.difficulty } : {}),
-    ...(filters.question_types && filters.question_types.length > 0
-      ? { questionType: { code: { in: filters.question_types } } }
-      : {}),
-  };
-  const candidates = await prisma.question.findMany({
-    where,
-    orderBy: { id: "asc" },
-    select: { id: true },
-  });
-  const seed = filters.seed ?? randomInt(0, 2_147_483_647);
-  const selectedIds = seededShuffle(candidates.map((row) => row.id), seed).slice(0, Math.max(0, filters.limit));
-  if (selectedIds.length === 0) {
-    return [] as Awaited<ReturnType<typeof hydratePublishedByIds>>;
-  }
-  return hydratePublishedByIds(selectedIds);
-}
-
-async function hydratePublishedByIds(orderedIds: string[]) {
-  const rows = await prisma.question.findMany({
-    where: { id: { in: orderedIds }, status: "published" },
+  return prisma.question.findMany({
+    where: {
+      status: "published",
+      ...(filters.subject_id ? { subjectId: filters.subject_id } : {}),
+      ...(filters.topic_id ? { topicId: filters.topic_id } : {}),
+      ...(filters.year ? { gateYear: filters.year } : {}),
+      ...(filters.difficulty ? { difficulty: filters.difficulty } : {}),
+      ...(filters.question_types && filters.question_types.length > 0
+        ? { questionType: { code: { in: filters.question_types } } }
+        : {}),
+    },
     include: publishedQuestionInclude(),
+    orderBy: { id: "asc" },
+    ...(filters.limit !== undefined ? { take: filters.limit } : {}),
   });
-  const byId = new Map(rows.map((row) => [row.id, row]));
-  return orderedIds
-    .map((id) => byId.get(id))
-    .filter((row): row is NonNullable<typeof row> => row !== undefined);
 }
 
-export async function findPublishedQuestionsByIds(questionIds: string[], limit: number, seed?: number) {
-  if (questionIds.length === 0 || limit <= 0) {
-    return [] as Awaited<ReturnType<typeof hydratePublishedByIds>>;
+export function findPublishedQuestionsByIds(questionIds: string[], limit?: number) {
+  if (questionIds.length === 0) {
+    return Promise.resolve([] as Awaited<ReturnType<typeof findEligiblePublishedQuestions>>);
   }
-  const ordered = seededShuffle([...new Set(questionIds)], seed ?? randomInt(0, 2_147_483_647)).slice(0, limit);
-  return hydratePublishedByIds(ordered);
+  return prisma.question.findMany({
+    where: {
+      id: { in: questionIds },
+      status: "published",
+    },
+    include: publishedQuestionInclude(),
+    orderBy: { id: "asc" },
+    ...(limit !== undefined ? { take: limit } : {}),
+  });
 }
 
 export interface AnswerUpsertInput {
@@ -258,9 +237,21 @@ export interface AnswerUpsertInput {
   onPersisted?: (tx: Prisma.TransactionClient, attempt: { id: string; isCorrect: boolean }) => Promise<void>;
 }
 
-export function upsertAnswer(input: AnswerUpsertInput) {
+export async function upsertAnswer(input: AnswerUpsertInput) {
   // Compound unique uq_attempts_session_question_version guarantees at most one
-  // attempt row per (session, questionVersion) even under concurrent requests.
+  // attempt row per (session, questionVersion). Under concurrent saves a write
+  // conflict (P2034) or racing first insert (P2002 on that unique key) is retried
+  // a few times; any other error propagates unchanged.
+  for (let attemptNo = 1; ; attemptNo += 1) {
+    try {
+      return await upsertAnswerOnce(input);
+    } catch (error) {
+      if (!isRetryableWriteRace(error) || attemptNo >= MAX_WRITE_ATTEMPTS) throw error;
+    }
+  }
+}
+
+function upsertAnswerOnce(input: AnswerUpsertInput) {
   return prisma.$transaction(async (tx) => {
     const live = await tx.practiceSession.findFirst({
       where: { id: input.sessionId, userId: input.userId },

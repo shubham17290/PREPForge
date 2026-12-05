@@ -1,31 +1,45 @@
-import "dotenv/config";
 // PHASE 8 — Typed configuration (Phase 4 §13 core/config)
 // Values are defaults; secrets never live here (read from process.env only).
+import "./load-env";
 
 function positiveInt(raw: string | undefined, fallback: number): number {
   const parsed = Number(raw);
   return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
 }
 
+/**
+ * Express "trust proxy" setting. Behind a platform load balancer (Render,
+ * Railway, Fly, a reverse proxy…) req.ip is the proxy's address unless the
+ * hop is trusted, which collapses every per-IP rate-limit bucket into one.
+ * TRUST_PROXY accepts a hop count ("1"), "true"/"false", or a comma list of
+ * addresses/subnets. Default: 1 hop in production, none otherwise.
+ */
+function trustProxySetting(raw: string | undefined, isProd: boolean): boolean | number | string {
+  const value = raw?.trim();
+  if (value === undefined || value === "") return isProd ? 1 : false;
+  if (value === "true") return true;
+  if (value === "false") return false;
+  const hops = Number(value);
+  if (Number.isInteger(hops) && hops >= 0) return hops;
+  return value;
+}
+
+type SameSite = "lax" | "strict" | "none";
+
+function sameSiteSetting(raw: string | undefined): SameSite {
+  const value = raw?.trim().toLowerCase();
+  return value === "strict" || value === "none" ? value : "lax";
+}
+
+const isProd = process.env.NODE_ENV === "production";
+const cookieSameSite = sameSiteSetting(process.env.COOKIE_SAMESITE ?? process.env.COOKIE_SAME_SITE);
+
 export const config = {
   env: process.env.NODE_ENV ?? "development",
-  isProd: process.env.NODE_ENV === "production",
+  isProd,
   port: positiveInt(process.env.PORT, 4000),
   apiPrefix: "/api/v1",
-
-  trustProxy: (() => {
-    const raw = process.env.TRUST_PROXY;
-    if (raw === undefined || raw.trim() === "") return process.env.NODE_ENV === "production" ? 1 : false;
-    if (raw === "true") return 1;
-    if (raw === "false") return false;
-    const asNum = Number(raw);
-    return Number.isInteger(asNum) && asNum >= 0 ? asNum : raw;
-  })() as boolean | number | string,
-
-  extraOrigins: (process.env.ALLOWED_ORIGINS ?? "")
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter((origin) => origin.length > 0),
+  trustProxy: trustProxySetting(process.env.TRUST_PROXY, isProd),
 
   corsOrigin: (() => {
     const origin = process.env.FRONTEND_ORIGIN ?? "http://localhost:3000";
@@ -36,16 +50,30 @@ export const config = {
     }
   })(),
 
+  /**
+   * Extra browser origins allowed for credentialed CORS and state-changing
+   * requests (e.g. Vercel preview URLs). Comma-separated EXTRA_ALLOWED_ORIGINS.
+   * FRONTEND_ORIGIN stays the single origin used to build emailed links.
+   */
+  extraAllowedOrigins: [...(process.env.EXTRA_ALLOWED_ORIGINS ?? "").split(","), ...(process.env.ALLOWED_ORIGINS ?? "").split(",")]
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0)
+    .flatMap((entry) => {
+      try {
+        return [new URL(entry).origin];
+      } catch {
+        return [];
+      }
+    }),
+
   session: {
     cookieName: "gate_pyq_session",
-    // Same-origin deployments (Next `/api` rewrite) use "lax"; split-origin
-    // production frontends set COOKIE_SAME_SITE=none (requires HTTPS/secure).
-    sameSite: (() => {
-      const raw = (process.env.COOKIE_SAME_SITE ?? "").toLowerCase();
-      if (raw === "none" || raw === "strict" || raw === "lax") return raw;
-      return "lax";
-    })() as "lax" | "strict" | "none",
     ttlMs: positiveInt(process.env.SESSION_TTL_HOURS, 24 * 30) * 60 * 60 * 1000,
+    // "lax" (default) works when the browser reaches the API same-site — e.g.
+    // through the Next.js /api proxy (API_PROXY_TARGET). Set COOKIE_SAMESITE=none
+    // only for a cross-site API origin; that forces Secure cookies.
+    sameSite: cookieSameSite,
+    secure: isProd || cookieSameSite === "none",
   },
 
   // Password reset (Backlog Item 3, C1). The reset link is built from
@@ -69,8 +97,8 @@ export const config = {
 
   rateLimit: {
     loginPerMinute: positiveInt(process.env.RATE_LIMIT_LOGIN_PER_MIN, 5),
-    registerPerMinute: positiveInt(process.env.RATE_LIMIT_REGISTER_PER_MIN, 5),
-    globalPerMinute: positiveInt(process.env.RATE_LIMIT_GLOBAL_PER_MIN, 120),
+    registerPerMinute: positiveInt(process.env.RATE_LIMIT_REGISTER_PER_MIN, 10),
+    globalPerMinute: positiveInt(process.env.RATE_LIMIT_GLOBAL_PER_MIN, 300),
     windowMs: 60 * 1000,
   },
 
@@ -89,7 +117,6 @@ export const config = {
     minQuestions: 1,
     maxQuestions: 50,
     defaultQuestions: positiveInt(process.env.PRACTICE_DEFAULT_COUNT, 20),
-    abandonWindowMs: positiveInt(process.env.PRACTICE_ABANDON_HOURS, 24) * 60 * 60 * 1000,
     timedSecondsPerQuestion: positiveInt(process.env.PRACTICE_TIMED_SECONDS_PER_QUESTION, 120),
   },
 
@@ -104,10 +131,6 @@ export const config = {
     iterations: positiveInt(process.env.PBKDF2_ITERATIONS, 310_000),
     keyLength: 64,
     digest: "sha512" as const,
-  },
-
-  audit: {
-    enabled: process.env.AUDIT_DISABLED !== "true",
   },
 } as const;
 

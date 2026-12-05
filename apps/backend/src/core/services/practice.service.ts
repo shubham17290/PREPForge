@@ -1,7 +1,6 @@
 // PHASE 12G-T10 Practice Service Layer
 import { AppError, errors } from "../errors";
 import { config } from "../config/env";
-import { randomInt } from "node:crypto";
 import { findActiveSubject, findTopicById, subjectNamesByIds, topicInfoMap } from "../repositories/taxonomy.repo";
 
 import {
@@ -27,7 +26,8 @@ import {
 } from "../repositories/practice.repo";
 import { incorrectAttemptsForUser } from "../repositories/student.repo";
 import { Prisma, type PracticeSession } from "../../core/repositories/prisma-client";
-import { gradePracticeAnswer } from "../grading/grading.service";
+import { getCorrectOptionIds, getNumericAnswers, gradePracticeAnswer } from "../grading/grading.service";
+import { seededShuffle } from "../utils/random";
 import { grantXp, computeAttemptXp } from "./gamification.service";
 
 
@@ -360,8 +360,8 @@ export function parseAnswerForSnapshot(
       if (allowEmpty) return { selectedAnswers: [], numericAnswer: null, empty: true };
       throw errors.validation([{ field: "answer.option_id", code: "VALIDATION_REQUIRED", message: '"option_id" is required.' }]);
     }
-    if (typeof raw !== "string") {
-      throw errors.validation([{ field: "answer.option_id", code: "VALIDATION_INVALID_ANSWER", message: '"option_id" must be a string.' }]);
+    if (!isValidOptionId(raw)) {
+      throw errors.validation([{ field: "answer.option_id", code: "VALIDATION_INVALID_ANSWER", message: '"option_id" must be a non-empty string of at most 64 characters.' }]);
     }
     const validIds = new Set(
       ((snapshot["options"] as Array<{ id?: unknown }> | undefined) ?? []).map((opt) => String(opt.id)),
@@ -376,27 +376,26 @@ export function parseAnswerForSnapshot(
 
   if (typeCode === "msq") {
     const raw = answer["option_ids"];
-    if (!Array.isArray(raw) || raw.some((id) => typeof id !== "string")) {
-      throw errors.validation([{ field: "answer.option_ids", code: "VALIDATION_INVALID_ANSWER", message: '"option_ids" must be an array of strings.' }]);
+    if (!Array.isArray(raw) || raw.length > MAX_SELECTED_OPTIONS || !raw.every(isValidOptionId)) {
+      throw errors.validation([{ field: "answer.option_ids", code: "VALIDATION_INVALID_ANSWER", message: `"option_ids" must be an array of at most ${MAX_SELECTED_OPTIONS} non-empty strings (max 64 chars each).` }]);
     }
     if (raw.length === 0) {
       if (allowEmpty) return { selectedAnswers: [], numericAnswer: null, empty: true };
       throw errors.validation([{ field: "answer.option_ids", code: "VALIDATION_REQUIRED", message: "Select at least one option." }]);
     }
-    if (new Set(raw).size !== raw.length) {
-      throw errors.validation([{ field: "answer.option_ids", code: "VALIDATION_INVALID_ANSWER", message: '"option_ids" must not contain duplicates.' }]);
-    }
+    // Duplicates carry no meaning for set-equality grading — normalize them.
+    const uniqueIds = [...new Set(raw)];
     const validIds = new Set(
       ((snapshot["options"] as Array<{ id?: unknown }> | undefined) ?? []).map((opt) => String(opt.id)),
     );
-    for (const id of raw as string[]) {
+    for (const id of uniqueIds) {
       if (!validIds.has(id)) {
         throw errors.validation([
           { field: "answer.option_ids", code: "VALIDATION_INVALID_OPTION", message: "Selected option does not belong to this question." },
         ]);
       }
     }
-    return { selectedAnswers: raw as string[], numericAnswer: null, empty: false };
+    return { selectedAnswers: uniqueIds, numericAnswer: null, empty: false };
   }
 
   if (typeCode === "nat") {
@@ -462,41 +461,50 @@ export async function createSessionRoute(userId: string, input: RouteCreateSessi
     }
   }
 
-  const shuffleSeed = randomInt(1, 2_147_483_647);
+  // The shuffle seed is generated FIRST: it drives pool selection below
+  // and is stored in selectionMetadata, so a session's pool is reproducible
+  // from its frozen pool + seed (Backlog Item 6, H4).
+  const shuffleSeed = Math.floor(Math.random() * 1_000_000);
+
   let eligibleQuestions: Awaited<ReturnType<typeof findEligiblePublishedQuestions>>;
   if (input.mode === "mistake") {
+    // Owner-scoped latest-incorrect questions only.
     const mistakeRows = await incorrectAttemptsForUser(userId, {
       ...(subjectId ? { subjectId } : {}),
       ...(topicId ? { topicId } : {}),
     });
     const uniqueMistakeIds = [...new Set(mistakeRows.map((row) => row.questionId))];
-    eligibleQuestions = await findPublishedQuestionsByIds(uniqueMistakeIds, requestedCount, shuffleSeed);
+    // Fetch the full mistake set (no DB-side take): selection is a seeded
+    // shuffle below, not the lowest IDs.
+    eligibleQuestions = await findPublishedQuestionsByIds(uniqueMistakeIds);
   } else {
+    // Fetch the full eligible set ordered by id — version-less rows are
+    // dropped BEFORE selection so they never consume a slot.
     eligibleQuestions = await findEligiblePublishedQuestions({
       ...(subjectId ? { subject_id: subjectId } : {}),
       ...(topicId ? { topic_id: topicId } : {}),
       year: input.filters.year as number | undefined,
       difficulty: input.filters.difficulty as string | undefined,
       question_types: input.filters.question_types as string[] | undefined,
-      limit: requestedCount,
-      seed: shuffleSeed,
     });
   }
 
-  // Freeze all selected questions that have a published version, capped at
-  // min(available, requested). Only an empty pool is a 422.
-  const validPool: FrozenPoolEntry[] = [];
-  for (const q of eligibleQuestions) {
-    const versionId = q.versions[0]?.id;
-    if (!versionId) continue;
-    validPool.push({
-      questionId: q.id,
-      questionVersionId: versionId,
-      questionNumber: validPool.length + 1,
-      sequence: validPool.length + 1,
-    });
-    if (validPool.length >= requestedCount) break;
-  }
+  // Canonical id ordering guarantees same seed + same eligible set reproduces
+  // the same pool regardless of how the caller/mocks ordered rows.
+  const validQuestions = eligibleQuestions
+    .filter((q) => q.versions[0])
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
+  // Cap at min(available, requested) so a student with 3 mistakes can still
+  // start a default 20-question mistake session; only an empty pool is a 422.
+  const selectedQuestions = seededShuffle(validQuestions, shuffleSeed).slice(0, requestedCount);
+
+  const validPool: FrozenPoolEntry[] = selectedQuestions.map((q, index) => ({
+    questionId: q.id,
+    questionVersionId: q.versions[0]!.id,
+    questionNumber: index + 1,
+    sequence: index + 1,
+  }));
 
   if (validPool.length === 0) {
     throw errors.noMatchingQuestions();
@@ -775,32 +783,10 @@ function getQuestionType(snapshot: Record<string, unknown>): { code: string; sup
   return undefined;
 }
 
-function getCorrectOptionIds(snapshot: Record<string, unknown>): string[] {
-  const options = getSnapshotValue<Record<string, unknown>[]>(snapshot, "options");
-  if (!options) return [];
-  return options
-    .filter((opt) => opt.isCorrect === true || (opt as Record<string, unknown>).is_correct === true)
-    .map((opt) => String(opt.id));
-}
+const MAX_SELECTED_OPTIONS = 26;
 
-function getNumericAnswers(snapshot: Record<string, unknown>): Array<{
-  value: number;
-  toleranceAbs: number;
-  toleranceRel: number;
-  unit?: string;
-  precision?: number;
-}> {
-  const numericAnswers =
-    getSnapshotValue<Record<string, unknown>[]>(snapshot, "numericAnswers") ??
-    getSnapshotValue<Record<string, unknown>[]>(snapshot, "numeric_answers");
-  if (!numericAnswers) return [];
-  return numericAnswers.map((na) => ({
-    value: Number((na.numericValue ?? (na as Record<string, unknown>).numeric_value) as unknown),
-    toleranceAbs: Number((na.toleranceAbs ?? (na as Record<string, unknown>).tolerance_abs ?? 0) as unknown),
-    toleranceRel: Number((na.toleranceRel ?? (na as Record<string, unknown>).tolerance_rel ?? 0) as unknown),
-    unit: na.unit ? String(na.unit) : undefined,
-    precision: na.precision ? Number(na.precision) : undefined,
-  }));
+function isValidOptionId(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= 64;
 }
 
 export async function getPracticeSessionAnswers(sessionId: string, userId: string) {

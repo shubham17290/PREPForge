@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authService } from "@/services";
 import { ApiError } from "@/lib/api";
+import { env } from "@/lib/env";
 import { Button } from "@/components/ui/button";
 import { Input, PasswordInput } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
@@ -145,8 +146,8 @@ function SuccessBanner({ children }: { children: ReactNode }) {
 // ─── Login ──────────────────────────────────────────────────────────────────
 
 const DEMO_STUDENT = {
-  email: "student@prepforge.dev",
-  password: "PrepForge!2026",
+  email: "dev-seed@gate-pyq.local",
+  password: "dev-passw0rd-1",
 } as const;
 
 export function LoginPage() {
@@ -210,7 +211,7 @@ export function LoginPage() {
         </Button>
       </form>
 
-      {process.env.NODE_ENV === "development" && (
+      {(env.showDemoLogin || env.isDevelopment) && (
         <button
           type="button"
           onClick={() => {
@@ -221,8 +222,10 @@ export function LoginPage() {
           className="mt-4 flex w-full items-center justify-between gap-2 rounded-md2 border border-dashed border-primary/30 bg-primary-soft/60 px-3.5 py-2.5 text-left transition-colors hover:border-primary/60"
         >
           <span>
-            <span className="block text-xs font-semibold text-accent-ink">Local demo student</span>
-            <span className="block font-mono text-[11px] text-muted">{DEMO_STUDENT.email}</span>
+            <span className="block text-xs font-semibold text-accent-ink">Demo seed student</span>
+            <span className="block font-mono text-[11px] text-muted">
+              {DEMO_STUDENT.email} · {DEMO_STUDENT.password}
+            </span>
           </span>
           <span className="text-xs font-semibold text-primary">Autofill →</span>
         </button>
