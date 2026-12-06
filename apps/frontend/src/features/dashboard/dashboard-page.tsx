@@ -8,7 +8,7 @@ import { Badge, Card, CardTitle, StatCard } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { AccuracyRing, accuracyToneClass } from "@/components/ui/charts";
-import { ErrorState, SkeletonList } from "@/components/ui/states";
+import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
 import { formatAccuracy, formatSeconds } from "@/utils/format";
 import { cn } from "@/lib/utils";
 
@@ -310,7 +310,7 @@ export function DashboardPage() {
           Topic leaderboard
         </CardTitle>
         {(topics.data?.items ?? []).length === 0 ? (
-          <p className="py-6 text-center text-sm text-secondary">No topic data yet.</p>
+          <EmptyState compact icon="analytics" message="No topic data yet." />
         ) : (
           <div className="overflow-hidden rounded-md2 border border-line">
             <table className="w-full text-sm">

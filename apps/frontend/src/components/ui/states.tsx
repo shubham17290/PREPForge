@@ -63,6 +63,8 @@ export interface EmptyStateProps {
   cta?: string;
   onCta?: () => void;
   secondaryCta?: ReactNode;
+  /** Borderless, tighter variant for use inside a Card/panel. */
+  compact?: boolean;
 }
 
 export function EmptyState({
@@ -72,11 +74,28 @@ export function EmptyState({
   cta,
   onCta,
   secondaryCta,
+  compact = false,
 }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg2 border border-dashed border-line bg-surface px-6 py-12 text-center">
-      <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-md2 border border-line bg-surface-2 text-secondary">
-        {typeof icon === "string" ? <Icon name={icon as IconName} size={18} /> : icon}
+    <div
+      className={cn(
+        "flex flex-col items-center justify-center text-center",
+        compact
+          ? "px-4 py-6"
+          : "rounded-lg2 border border-dashed border-line bg-surface px-6 py-12",
+      )}
+    >
+      <div
+        className={cn(
+          "flex items-center justify-center rounded-md2 border border-line bg-surface-2 text-secondary",
+          compact ? "mb-2.5 h-8 w-8" : "mb-4 h-10 w-10",
+        )}
+      >
+        {typeof icon === "string" ? (
+          <Icon name={icon as IconName} size={compact ? 15 : 18} />
+        ) : (
+          icon
+        )}
       </div>
       {title && <h3 className="mb-1.5 text-base font-semibold text-ink">{title}</h3>}
       <p className="max-w-sm text-sm text-secondary">{message}</p>

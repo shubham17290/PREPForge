@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccuracyRing, TrendAreaChart, accuracyToneClass } from "@/components/ui/charts";
-import { ErrorState, SkeletonList } from "@/components/ui/states";
+import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
 import { formatAccuracy, formatSeconds } from "@/utils/format";
 import { cn } from "@/lib/utils";
 
@@ -133,7 +133,7 @@ export function AnalyticsPage() {
         ) : trend.error ? (
           <ErrorState error={trend.error} retry={trend.retry} />
         ) : (trend.data?.points ?? []).length === 0 ? (
-          <p className="py-8 text-center text-sm text-secondary">No trend data yet.</p>
+          <EmptyState compact icon="analytics" message="No trend data yet." />
         ) : (
           <div className="grid items-center gap-6 lg:grid-cols-[1fr_auto]">
             <TrendAreaChart points={trend.data?.points ?? []} />
@@ -156,7 +156,7 @@ export function AnalyticsPage() {
           <CardTitle icon="subjects">Subject-wise accuracy</CardTitle>
           <BarRows items={subjectItems} />
           {subjectItems.length === 0 && (
-            <p className="py-4 text-center text-sm text-secondary">No data yet.</p>
+            <EmptyState compact icon="analytics" message="No data yet." />
           )}
         </Card>
 
@@ -189,7 +189,7 @@ export function AnalyticsPage() {
             <>
               <BarRows items={topicItems} />
               {topicItems.length === 0 && (
-                <p className="py-4 text-center text-sm text-secondary">No data yet.</p>
+                <EmptyState compact icon="analytics" message="No data yet." />
               )}
             </>
           )}
@@ -215,7 +215,7 @@ export function AnalyticsPage() {
                 }))}
               />
               {(difficulty.data?.items ?? []).length === 0 && (
-                <p className="py-4 text-center text-sm text-secondary">No data yet.</p>
+                <EmptyState compact icon="analytics" message="No data yet." />
               )}
             </>
           )}
@@ -239,7 +239,7 @@ export function AnalyticsPage() {
                 }))}
               />
               {(types.data?.items ?? []).length === 0 && (
-                <p className="py-4 text-center text-sm text-secondary">No data yet.</p>
+                <EmptyState compact icon="analytics" message="No data yet." />
               )}
             </>
           )}
