@@ -35,14 +35,14 @@ test("edit profile name and change password", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Renamed Tester" })).toBeVisible();
 
   // Wrong current password is reported on the field.
-  await page.getByLabel("Current password", { exact: true }).fill("Wrong12345");
-  await page.getByLabel("New password", { exact: true }).fill(NEW_PASSWORD);
-  await page.getByLabel("Confirm new password", { exact: true }).fill(NEW_PASSWORD);
+  await page.getByLabel(/^Current password/).fill("Wrong12345");
+  await page.getByLabel(/^New password/).fill(NEW_PASSWORD);
+  await page.getByLabel(/^Confirm new password/).fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Update password" }).click();
   await expect(page.getByText("Current password is incorrect.")).toBeVisible();
 
   // Correct change keeps this session signed in.
-  await page.getByLabel("Current password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel(/^Current password/).fill(PASSWORD);
   const change = page.waitForResponse((r) => r.url().includes("/auth/change-password"));
   await page.getByRole("button", { name: "Update password" }).click();
   expect((await change).status()).toBe(200);
