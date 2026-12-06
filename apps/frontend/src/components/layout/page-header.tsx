@@ -22,7 +22,7 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   return (
-    <header className={cn("mb-7", className)}>
+    <header className={cn("mb-8", className)}>
       {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumb items={breadcrumbs} />}
       <div
         className={cn(
@@ -37,13 +37,15 @@ export function PageHeader({
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">
+            <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-[34px]">
               {title}
             </h1>
             {badge}
           </div>
           {description && (
-            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-secondary">{description}</p>
+            <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-secondary">
+              {description}
+            </p>
           )}
         </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2.5">{actions}</div>}
