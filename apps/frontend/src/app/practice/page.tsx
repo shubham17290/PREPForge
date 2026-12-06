@@ -6,4 +6,12 @@ import { PageLoading } from "@/components/ui/states";
 
 export const metadata: Metadata = { title: "Practice", robots: { index: false, follow: false } };
 
-export default function Page() { return <RequireAuth><Suspense fallback={<PageLoading />}><PracticeSetupPage /></Suspense></RequireAuth>; }
+export default function Page() {
+  return (
+    <RequireAuth>
+      <Suspense fallback={<PageLoading />}>
+        <PracticeSetupPage />
+      </Suspense>
+    </RequireAuth>
+  );
+}

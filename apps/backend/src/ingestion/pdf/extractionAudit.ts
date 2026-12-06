@@ -172,7 +172,7 @@ function getTextAfterMarker(line: string, index: number, markerLength: number): 
 function isInsideSectionRangeHeading(
   line: string,
   markerIndex: number,
-  markerNumber: number
+  markerNumber: number,
 ): boolean {
   const before = line.slice(0, markerIndex);
   const after = line.slice(markerIndex);
@@ -248,7 +248,7 @@ function isSectionHeadingCandidate(
   line: string,
   markerIndex: number,
   markerLength: number,
-  markerNumber: number
+  markerNumber: number,
 ): boolean {
   const normalizedLine = normalizeLine(line);
 
@@ -303,7 +303,7 @@ function isSectionHeadingCandidate(
 function hasQuestionContentAfterMarker(
   line: string,
   markerIndex: number,
-  markerLength: number
+  markerLength: number,
 ): boolean {
   const afterMarker = getTextAfterMarker(line, markerIndex, markerLength);
 
@@ -330,7 +330,7 @@ function detectQuestionMarkers(
   line: string,
   page: number,
   lineNumber: number,
-  globalOffset: number
+  globalOffset: number,
 ): QuestionBoundary[] {
   const candidates: QuestionBoundary[] = [];
 
@@ -477,7 +477,7 @@ function auditFile(fileName: string): AuditResult {
   const boundaries = detectQuestionBoundaries(pages);
 
   const detectedQuestions = [...new Set(boundaries.map((boundary) => boundary.number))].sort(
-    (a, b) => a - b
+    (a, b) => a - b,
   );
 
   const duplicateQuestions = findDuplicates(boundaries);
@@ -575,30 +575,30 @@ function main() {
     console.log(
       `Detected Q         : ${
         result.detectedQuestions.length > 0 ? result.detectedQuestions.join(", ") : "None"
-      }`
+      }`,
     );
 
     console.log(
       `Missing Q          : ${
         result.missingQuestions.length > 0 ? result.missingQuestions.join(", ") : "None"
-      }`
+      }`,
     );
 
     console.log(
       `Duplicate Q        : ${
         result.duplicateQuestions.length > 0 ? result.duplicateQuestions.join(", ") : "None"
-      }`
+      }`,
     );
 
     console.log(
-      `Reasons            : ${result.reasons.length > 0 ? result.reasons.join(" | ") : "None"}`
+      `Reasons            : ${result.reasons.length > 0 ? result.reasons.join(" | ") : "None"}`,
     );
 
     console.log("Question samples:");
 
     for (const sample of result.questionSamples) {
       console.log(
-        `   Q${sample.number} | page ${sample.page} | line ${sample.line} | ${sample.text}`
+        `   Q${sample.number} | page ${sample.page} | line ${sample.line} | ${sample.text}`,
       );
     }
   }

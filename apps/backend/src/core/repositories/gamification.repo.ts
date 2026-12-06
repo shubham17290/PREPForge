@@ -12,10 +12,7 @@ export interface CreateXpEventInput {
   referenceId?: string;
 }
 
-export async function createXpEvent(
-  input: CreateXpEventInput,
-  db: XpDbClient = prisma,
-) {
+export async function createXpEvent(input: CreateXpEventInput, db: XpDbClient = prisma) {
   return db.xpEvent.create({
     data: {
       userId: input.userId,
@@ -52,17 +49,11 @@ export async function createXpEventSkipDuplicates(
   return result.count === 1;
 }
 
-export async function findByKey(
-  idempotencyKey: string,
-  db: XpDbClient = prisma,
-) {
+export async function findByKey(idempotencyKey: string, db: XpDbClient = prisma) {
   return db.xpEvent.findUnique({ where: { idempotencyKey } });
 }
 
-export async function sumXpForUser(
-  userId: string,
-  db: XpDbClient = prisma,
-): Promise<number> {
+export async function sumXpForUser(userId: string, db: XpDbClient = prisma): Promise<number> {
   const result = await db.xpEvent.aggregate({
     where: { userId },
     _sum: { points: true },

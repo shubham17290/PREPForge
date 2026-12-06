@@ -22,8 +22,7 @@ const usesProxy = apiBase.startsWith("/");
 // localhost default; set REQUIRE_API_PROXY_TARGET=1 to enforce it elsewhere.
 const mustHaveTarget =
   usesProxy &&
-  (process.env.VERCEL_ENV === "production" ||
-    process.env.REQUIRE_API_PROXY_TARGET === "1");
+  (process.env.VERCEL_ENV === "production" || process.env.REQUIRE_API_PROXY_TARGET === "1");
 
 if (!configuredTarget && mustHaveTarget) {
   throw new Error(

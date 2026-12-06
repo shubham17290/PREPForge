@@ -142,7 +142,13 @@ export function TrendAreaChart({
                 stroke="var(--border-subtle)"
                 strokeDasharray={tick === 0 ? undefined : "3 4"}
               />
-              <text x={padX - 8} y={y + 3.5} textAnchor="end" fontSize={10} fill="rgb(var(--muted-rgb))">
+              <text
+                x={padX - 8}
+                y={y + 3.5}
+                textAnchor="end"
+                fontSize={10}
+                fill="rgb(var(--muted-rgb))"
+              >
                 {Math.round(tick * 100)}%
               </text>
             </g>
@@ -171,13 +177,7 @@ export function TrendAreaChart({
               stroke="rgb(var(--primary-rgb))"
               strokeWidth={1.5}
             />
-            <text
-              x={c.x}
-              y={H - 8}
-              textAnchor="middle"
-              fontSize={10}
-              fill="rgb(var(--muted-rgb))"
-            >
+            <text x={c.x} y={H - 8} textAnchor="middle" fontSize={10} fill="rgb(var(--muted-rgb))">
               {c.week.slice(5)}
             </text>
           </g>

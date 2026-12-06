@@ -18,37 +18,75 @@ let adminId = "";
 let creatorId = "";
 
 test.beforeAll(async () => {
-  const { createTestPrismaClient, getTestDatabaseUrl } = await import(
-    "../../backend/src/__tests__/helpers/test-db"
-  );
+  const { createTestPrismaClient, getTestDatabaseUrl } =
+    await import("../../backend/src/__tests__/helpers/test-db");
   getTestDatabaseUrl();
   const prisma = createTestPrismaClient();
   const { hashPassword } = await import("../../backend/src/core/utils/crypto");
 
-  await prisma.practiceMode.upsert({ where: { code: "topic" }, update: {}, create: { code: "topic", name: "Topic" } });
+  await prisma.practiceMode.upsert({
+    where: { code: "topic" },
+    update: {},
+    create: { code: "topic", name: "Topic" },
+  });
   const qtype = await prisma.questionType.upsert({
     where: { code: "mcq" },
     update: {},
-    create: { code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false },
+    create: {
+      code: "mcq",
+      name: "MCQ",
+      hasOptions: true,
+      hasNumeric: false,
+      supportsMultiple: false,
+    },
   });
-  const studentRole = await prisma.role.upsert({ where: { code: "student" }, update: {}, create: { code: "student", name: "Student" } });
-  const modRole = await prisma.role.upsert({ where: { code: "moderator" }, update: {}, create: { code: "moderator", name: "Moderator" } });
-  const adminRole = await prisma.role.upsert({ where: { code: "admin" }, update: {}, create: { code: "admin", name: "Admin" } });
+  const studentRole = await prisma.role.upsert({
+    where: { code: "student" },
+    update: {},
+    create: { code: "student", name: "Student" },
+  });
+  const modRole = await prisma.role.upsert({
+    where: { code: "moderator" },
+    update: {},
+    create: { code: "moderator", name: "Moderator" },
+  });
+  const adminRole = await prisma.role.upsert({
+    where: { code: "admin" },
+    update: {},
+    create: { code: "admin", name: "Admin" },
+  });
 
   const creator = await prisma.user.create({
-    data: { email: `qrep-creator-${RUN}@test.local`, passwordHash: await hashPassword(PASSWORD), fullName: `${PREFIX} Creator`, roleId: studentRole.id },
+    data: {
+      email: `qrep-creator-${RUN}@test.local`,
+      passwordHash: await hashPassword(PASSWORD),
+      fullName: `${PREFIX} Creator`,
+      roleId: studentRole.id,
+    },
   });
   creatorId = creator.id;
   const mod = await prisma.user.create({
-    data: { email: MOD_EMAIL, passwordHash: await hashPassword(PASSWORD), fullName: `${PREFIX} Mod`, roleId: modRole.id },
+    data: {
+      email: MOD_EMAIL,
+      passwordHash: await hashPassword(PASSWORD),
+      fullName: `${PREFIX} Mod`,
+      roleId: modRole.id,
+    },
   });
   modId = mod.id;
   const admin = await prisma.user.create({
-    data: { email: ADMIN_EMAIL, passwordHash: await hashPassword(PASSWORD), fullName: `${PREFIX} Admin`, roleId: adminRole.id },
+    data: {
+      email: ADMIN_EMAIL,
+      passwordHash: await hashPassword(PASSWORD),
+      fullName: `${PREFIX} Admin`,
+      roleId: adminRole.id,
+    },
   });
   adminId = admin.id;
 
-  const subj = await prisma.subject.create({ data: { code: `qrep_${RUN}`.toLowerCase(), name: SUBJECT_NAME, sortOrder: 990 } });
+  const subj = await prisma.subject.create({
+    data: { code: `qrep_${RUN}`.toLowerCase(), name: SUBJECT_NAME, sortOrder: 990 },
+  });
   subjectId = subj.id;
   const top = await prisma.topic.create({ data: { subjectId, name: TOPIC_NAME, sortOrder: 990 } });
   topicId = top.id;
@@ -71,8 +109,12 @@ test.beforeAll(async () => {
     },
   });
   questionId = q.id;
-  const optA = await prisma.questionOption.create({ data: { questionId, body: "In-order", isCorrect: true, sortOrder: 1 } });
-  const optB = await prisma.questionOption.create({ data: { questionId, body: "Pre-order", isCorrect: false, sortOrder: 2 } });
+  const optA = await prisma.questionOption.create({
+    data: { questionId, body: "In-order", isCorrect: true, sortOrder: 1 },
+  });
+  const optB = await prisma.questionOption.create({
+    data: { questionId, body: "Pre-order", isCorrect: false, sortOrder: 2 },
+  });
   await prisma.questionVersion.create({
     data: {
       questionId,
@@ -110,10 +152,13 @@ test.afterAll(async () => {
       select: { id: true },
     });
     const allUsers = [creatorId, modId, adminId, ...students.map((s) => s.id)].filter(Boolean);
-    if (questionId) await prisma.questionReport.deleteMany({ where: { questionId } }).catch(() => {});
+    if (questionId)
+      await prisma.questionReport.deleteMany({ where: { questionId } }).catch(() => {});
     await prisma.auditLog.deleteMany({ where: { actorId: { in: allUsers } } }).catch(() => {});
     await prisma.attempt.deleteMany({ where: { userId: { in: allUsers } } }).catch(() => {});
-    await prisma.practiceSession.deleteMany({ where: { userId: { in: allUsers } } }).catch(() => {});
+    await prisma.practiceSession
+      .deleteMany({ where: { userId: { in: allUsers } } })
+      .catch(() => {});
     await prisma.xpEvent.deleteMany({ where: { userId: { in: allUsers } } }).catch(() => {});
     await prisma.session.deleteMany({ where: { userId: { in: allUsers } } }).catch(() => {});
     if (questionId) {
@@ -123,7 +168,8 @@ test.afterAll(async () => {
     }
     if (topicId) await prisma.topic.deleteMany({ where: { id: topicId } }).catch(() => {});
     if (subjectId) await prisma.subject.deleteMany({ where: { id: subjectId } }).catch(() => {});
-    if (allUsers.length > 0) await prisma.user.deleteMany({ where: { id: { in: allUsers } } }).catch(() => {});
+    if (allUsers.length > 0)
+      await prisma.user.deleteMany({ where: { id: { in: allUsers } } }).catch(() => {});
   } finally {
     await prisma.$disconnect();
   }
@@ -137,7 +183,9 @@ async function loginAs(page: Page, email: string) {
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
 }
 
-test("student reports question on result → moderator gated UI → resolve in report queue", async ({ page }) => {
+test("student reports question on result → moderator gated UI → resolve in report queue", async ({
+  page,
+}) => {
   test.setTimeout(150_000);
   // Track any 403 responses while browsing as moderator.
   const forbiddenUrls: string[] = [];
@@ -203,9 +251,14 @@ test("student reports question on result → moderator gated UI → resolve in r
   await page.goto("/admin/reports");
   await expect(page.getByText(REPORT_DETAIL)).toBeVisible();
   await page.getByRole("button", { name: "Resolve", exact: true }).click();
-  await page.getByPlaceholder(/Describe the fix/).fill("Verified key against official GATE paper; in-order is correct.");
+  await page
+    .getByPlaceholder(/Describe the fix/)
+    .fill("Verified key against official GATE paper; in-order is correct.");
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page.getByText("No open reports")).toBeVisible({ timeout: 10000 });
 
-  expect(forbiddenUrls, `Unexpected 403s during moderator flow: ${forbiddenUrls.join(", ")}`).toEqual([]);
+  expect(
+    forbiddenUrls,
+    `Unexpected 403s during moderator flow: ${forbiddenUrls.join(", ")}`,
+  ).toEqual([]);
 });

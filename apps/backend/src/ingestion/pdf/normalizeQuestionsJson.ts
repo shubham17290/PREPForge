@@ -334,13 +334,13 @@ function printPaperSummary(paper: NormalizedPaper): void {
   const questionCount = paper.questions.length;
 
   const questionsWithOptions = paper.questions.filter(
-    (question) => question.options.length > 0
+    (question) => question.options.length > 0,
   ).length;
 
   const questionsWithoutOptions = questionCount - questionsWithOptions;
 
   const invalidQuestionNumbers = paper.questions.filter(
-    (question) => !Number.isInteger(question.questionNumber) || question.questionNumber <= 0
+    (question) => !Number.isInteger(question.questionNumber) || question.questionNumber <= 0,
   ).length;
 
   console.log(
@@ -348,7 +348,7 @@ function printPaperSummary(paper: NormalizedPaper): void {
       `questions=${String(questionCount).padStart(3)} ` +
       `withOptions=${String(questionsWithOptions).padStart(3)} ` +
       `withoutOptions=${String(questionsWithoutOptions).padStart(3)} ` +
-      `invalidNumbers=${String(invalidQuestionNumbers).padStart(2)}`
+      `invalidNumbers=${String(invalidQuestionNumbers).padStart(2)}`,
   );
 }
 

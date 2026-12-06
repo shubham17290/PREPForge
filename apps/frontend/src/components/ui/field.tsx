@@ -71,18 +71,12 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   { id: providedId, label, hint, error, mono, leadingIcon, className, required, ...props },
   ref,
-  ) {
+) {
   const generatedId = useId();
   const id = providedId ?? generatedId;
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (
-    <FieldShell
-      id={id}
-      label={label}
-      hint={hint}
-      error={error}
-      required={required}
-    >
+    <FieldShell id={id} label={label} hint={hint} error={error} required={required}>
       <div className="relative">
         {leadingIcon && (
           <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted">
@@ -108,8 +102,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   );
 });
 
-export interface PasswordInputProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
+export interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
   label?: string;
   hint?: string;
   error?: string;
@@ -125,13 +118,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
     const [show, setShow] = useState(false);
     const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
     return (
-      <FieldShell
-        id={id}
-        label={label}
-        hint={hint}
-        error={error}
-        required={required}
-      >
+      <FieldShell id={id} label={label} hint={hint} error={error} required={required}>
         <div className="relative">
           <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted">
             <Icon name="lock" size={16} />
@@ -167,67 +154,52 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   error?: string;
 }
 
-export const Select = forwardRef<HTMLSelectElement, SelectProps>(
-  function Select(
-    { id: providedId, label, hint, error, className, required, children, ...props },
-    ref,
-  ) {
-    const generatedId = useId();
-    const id = providedId ?? generatedId;
-    const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
-    return (
-      <FieldShell
-        id={id}
-        label={label}
-        hint={hint}
-        error={error}
-        required={required}
-      >
-        <div className="relative">
-          <select
-            ref={ref}
-            id={id}
-            required={required}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={describedBy}
-            className={cn(
-              CONTROL_BASE,
-              "cursor-pointer appearance-none pr-10 [&>option]:bg-surface [&>option]:text-ink",
-              className,
-            )}
-            {...props}
-          >
-            {children}
-          </select>
-          <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-muted">
-            <Icon name="chevron-down" size={15} />
-          </span>
-        </div>
-      </FieldShell>
-    );
-  },
-);
+export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
+  { id: providedId, label, hint, error, className, required, children, ...props },
+  ref,
+) {
+  const generatedId = useId();
+  const id = providedId ?? generatedId;
+  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+  return (
+    <FieldShell id={id} label={label} hint={hint} error={error} required={required}>
+      <div className="relative">
+        <select
+          ref={ref}
+          id={id}
+          required={required}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          className={cn(
+            CONTROL_BASE,
+            "cursor-pointer appearance-none pr-10 [&>option]:bg-surface [&>option]:text-ink",
+            className,
+          )}
+          {...props}
+        >
+          {children}
+        </select>
+        <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-muted">
+          <Icon name="chevron-down" size={15} />
+        </span>
+      </div>
+    </FieldShell>
+  );
+});
 
-export interface NumberInputProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
+export interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
   label?: string;
   hint?: string;
   error?: string;
 }
 
-export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
-  function NumberInput({ className, ...props }, ref) {
-    return (
-      <Input
-        ref={ref}
-        type="number"
-        inputMode="decimal"
-        mono
-        className={className}
-        {...props}
-      />
-    );
-  },
-);
+export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(function NumberInput(
+  { className, ...props },
+  ref,
+) {
+  return (
+    <Input ref={ref} type="number" inputMode="decimal" mono className={className} {...props} />
+  );
+});
 
 export { CONTROL_BASE };

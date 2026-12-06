@@ -25,25 +25,45 @@ vi.mock("../core/repositories/practice.repo", () => ({
   calculateSessionScore: vi.fn().mockResolvedValue(new Prisma.Decimal(0)),
   getMaxPossibleMarks: vi.fn().mockResolvedValue(new Prisma.Decimal(0)),
   updateSessionForStart: vi.fn(),
-completeSession: vi.fn().mockImplementation(async (sessionId: string, userId: string, score?: Prisma.Decimal) => {
-    const session = {
-      id: sessionId,
-      userId,
-      user: { id: userId, email: "test@example.com", fullName: "Test User", roleId: "role-1", status: "active", createdAt: new Date(), updatedAt: new Date(), deletedAt: null, targetSubjectId: null, emailVerifiedAt: null },
-      mode: { id: "mode-1", code: "topic", name: "Topic", isActive: true, createdAt: new Date(), updatedAt: new Date() },
-      modeId: "mode-1",
-      config: { mode: "topic", filters: {}, question_count: 3, pool: null },
-      timed: false,
-      totalQuestions: 3,
-      status: "completed",
-      startedAt: new Date("2026-01-01T00:00:00Z"),
-      endedAt: new Date(),
-      abandonedAt: null,
-      score: score || new Prisma.Decimal(0),
-      attempts: [],
-    };
-    return session;
-  }),
+  completeSession: vi
+    .fn()
+    .mockImplementation(async (sessionId: string, userId: string, score?: Prisma.Decimal) => {
+      const session = {
+        id: sessionId,
+        userId,
+        user: {
+          id: userId,
+          email: "test@example.com",
+          fullName: "Test User",
+          roleId: "role-1",
+          status: "active",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          deletedAt: null,
+          targetSubjectId: null,
+          emailVerifiedAt: null,
+        },
+        mode: {
+          id: "mode-1",
+          code: "topic",
+          name: "Topic",
+          isActive: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        modeId: "mode-1",
+        config: { mode: "topic", filters: {}, question_count: 3, pool: null },
+        timed: false,
+        totalQuestions: 3,
+        status: "completed",
+        startedAt: new Date("2026-01-01T00:00:00Z"),
+        endedAt: new Date(),
+        abandonedAt: null,
+        score: score || new Prisma.Decimal(0),
+        attempts: [],
+      };
+      return session;
+    }),
 }));
 
 vi.mock("../core/repositories/student.repo", () => ({
@@ -52,9 +72,19 @@ vi.mock("../core/repositories/student.repo", () => ({
 
 vi.mock("../core/repositories/taxonomy.repo", () => ({
   findActiveSubject: vi.fn().mockResolvedValue({ id: "subj-1" }),
-  findTopicById: vi.fn().mockResolvedValue({ id: "topic-1", subjectId: "subj-1", name: "Topic 1", isActive: true }),
-  subjectNamesByIds: vi.fn().mockResolvedValue(new Map([["subj-1", { id: "subj-1", code: "cs", name: "CS" }]])),
-  topicInfoMap: vi.fn().mockResolvedValue(new Map([["topic-1", { id: "topic-1", name: "Topic 1", subjectId: "subj-1", subjectName: "CS" }]])),
+  findTopicById: vi
+    .fn()
+    .mockResolvedValue({ id: "topic-1", subjectId: "subj-1", name: "Topic 1", isActive: true }),
+  subjectNamesByIds: vi
+    .fn()
+    .mockResolvedValue(new Map([["subj-1", { id: "subj-1", code: "cs", name: "CS" }]])),
+  topicInfoMap: vi
+    .fn()
+    .mockResolvedValue(
+      new Map([
+        ["topic-1", { id: "topic-1", name: "Topic 1", subjectId: "subj-1", subjectName: "CS" }],
+      ]),
+    ),
 }));
 
 import {
@@ -163,13 +193,20 @@ function makeSessionWithFrozenPool(overrides: Partial<SessionRow> = {}): Session
       question_count: 2,
       pool: ["q-1", "q-2"],
       frozenPoolSnapshot: frozenPool,
-      selectionMetadata: { poolSnapshot: frozenPool, shuffleSeed: 42, createdAt: "2026-01-01T00:00:00Z" },
+      selectionMetadata: {
+        poolSnapshot: frozenPool,
+        shuffleSeed: 42,
+        createdAt: "2026-01-01T00:00:00Z",
+      },
     },
     ...overrides,
   });
 }
 
-function makeQuestionVersionWithSnapshot(id: string, snapshot: Prisma.JsonValue): Awaited<ReturnType<typeof getQuestionVersionsWithSnapshotByIds>>[number] {
+function makeQuestionVersionWithSnapshot(
+  id: string,
+  snapshot: Prisma.JsonValue,
+): Awaited<ReturnType<typeof getQuestionVersionsWithSnapshotByIds>>[number] {
   const snap = snapshot as unknown as Record<string, unknown>;
   const qt = (snap.questionType as Record<string, unknown> | undefined) ?? {};
   const code = (qt.code as string) ?? (snap.type_code as string) ?? "mcq";
@@ -300,21 +337,41 @@ function pinRandom(value: number): void {
 describe("Practice service", () => {
   it("creates a session through the repository with in_progress status", async () => {
     createSessionMock.mockResolvedValue(makeSession());
-    const result = await createPracticeSession({ userId: "user-1", modeId: "mode-1", totalQuestions: 10 });
+    const result = await createPracticeSession({
+      userId: "user-1",
+      modeId: "mode-1",
+      totalQuestions: 10,
+    });
     expect(result.status).toBe("in_progress");
     expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({ modeId: "mode-1" }));
   });
 
   it("preserves supplied metadata and frozen snapshot", async () => {
     const config = { mode: "default", filters: { year: 2099 }, question_count: 2, pool: ["q-1"] };
-    createSessionMock.mockResolvedValue(makeSession({ config: {
-      ...config, frozenPoolSnapshot: FROZEN_POOL_SNAPSHOT, selectionMetadata: SELECTION_METADATA,
-    } }));
-    const result = await createPracticeSession({ userId: "user-1", modeId: "mode-1", totalQuestions: 2,
-      config, frozenPoolSnapshot: FROZEN_POOL_SNAPSHOT, selectionMetadata: SELECTION_METADATA });
-    expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({
-      config, frozenPoolSnapshot: FROZEN_POOL_SNAPSHOT, selectionMetadata: SELECTION_METADATA,
-    }));
+    createSessionMock.mockResolvedValue(
+      makeSession({
+        config: {
+          ...config,
+          frozenPoolSnapshot: FROZEN_POOL_SNAPSHOT,
+          selectionMetadata: SELECTION_METADATA,
+        },
+      }),
+    );
+    const result = await createPracticeSession({
+      userId: "user-1",
+      modeId: "mode-1",
+      totalQuestions: 2,
+      config,
+      frozenPoolSnapshot: FROZEN_POOL_SNAPSHOT,
+      selectionMetadata: SELECTION_METADATA,
+    });
+    expect(createSessionMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        config,
+        frozenPoolSnapshot: FROZEN_POOL_SNAPSHOT,
+        selectionMetadata: SELECTION_METADATA,
+      }),
+    );
     expect(result.frozenPoolSnapshot).toEqual(FROZEN_POOL_SNAPSHOT);
     expect(result.selectionMetadata).toEqual(SELECTION_METADATA);
     expect(result.config.filters).toEqual({ year: 2099 });
@@ -343,7 +400,9 @@ describe("Practice service", () => {
 
   it.each(["non-owner", "missing-session"])("rejects lookup for %s", async (value) => {
     findSessionMock.mockResolvedValue(null);
-    await expect(getPracticeSession(value, "other-user")).rejects.toMatchObject({ code: "SESSION_NOT_FOUND" });
+    await expect(getPracticeSession(value, "other-user")).rejects.toMatchObject({
+      code: "SESSION_NOT_FOUND",
+    });
   });
 
   it("returns existing in_progress session on activate as public DTO", async () => {
@@ -368,7 +427,9 @@ describe("Practice service", () => {
 
   it("rejects activation by a non-owner", async () => {
     findSessionMock.mockResolvedValue(null);
-    await expect(activatePracticeSession("session-1", "other")).rejects.toMatchObject({ code: "SESSION_NOT_FOUND" });
+    await expect(activatePracticeSession("session-1", "other")).rejects.toMatchObject({
+      code: "SESSION_NOT_FOUND",
+    });
     expect(sessionUpdateMock).not.toHaveBeenCalled();
   });
 
@@ -377,9 +438,16 @@ describe("Practice service", () => {
     expect(await savePracticeAnswer(ANSWER_INPUT)).toBeUndefined();
     expect(findSessionMock).toHaveBeenCalledWith("session-1", "user-1");
     expect(upsertAnswerMock).toHaveBeenCalledExactlyOnceWith({
-      sessionId: "session-1", userId: "user-1", questionId: "q-1", questionVersionId: "qv-1",
-      sequence: 1, questionNumber: 1, answerState: "answered", markedForReview: true,
-      selectedAnswers: ["A"], numericAnswer: undefined,
+      sessionId: "session-1",
+      userId: "user-1",
+      questionId: "q-1",
+      questionVersionId: "qv-1",
+      sequence: 1,
+      questionNumber: 1,
+      answerState: "answered",
+      markedForReview: true,
+      selectedAnswers: ["A"],
+      numericAnswer: undefined,
     });
   });
 
@@ -395,30 +463,52 @@ describe("Practice service", () => {
 
   it("rejects answer writes by a non-owner", async () => {
     findSessionMock.mockResolvedValue(null);
-    await expect(savePracticeAnswer(ANSWER_INPUT)).rejects.toMatchObject({ code: "SESSION_NOT_FOUND" });
+    await expect(savePracticeAnswer(ANSWER_INPUT)).rejects.toMatchObject({
+      code: "SESSION_NOT_FOUND",
+    });
     expect(upsertAnswerMock).not.toHaveBeenCalled();
   });
 
   it("returns student state without grading metadata or answer keys", async () => {
     findSessionMock.mockResolvedValue(makeSession({ status: "in_progress" }));
-    listAnswersMock.mockResolvedValue([{ id: "attempt-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {
-      values: ["A"], numericAnswer: null, __answerState: "answered", __markedForReview: true,
-      __negativeMarksApplied: 1, correctOptions: ["B"], numericAnswerKey: 42, score: 10, correct: false,
-    }, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 12, questionVersion: { questionId: "q-1" } } as unknown as Awaited<ReturnType<typeof listAnswersForSession>>[number] ]);
+    listAnswersMock.mockResolvedValue([
+      {
+        id: "attempt-1",
+        questionVersionId: "qv-1",
+        sequence: 1,
+        selectedAnswers: {
+          values: ["A"],
+          numericAnswer: null,
+          __answerState: "answered",
+          __markedForReview: true,
+          __negativeMarksApplied: 1,
+          correctOptions: ["B"],
+          numericAnswerKey: 42,
+          score: 10,
+          correct: false,
+        },
+        isCorrect: false,
+        marks: new Prisma.Decimal(0),
+        timeTakenSeconds: 12,
+        questionVersion: { questionId: "q-1" },
+      } as unknown as Awaited<ReturnType<typeof listAnswersForSession>>[number],
+    ]);
     const result = await getPracticeSessionAnswers("session-1", "user-1");
-    expect(result).toEqual([{
-      questionId: "q-1",
-      questionVersionId: "qv-1",
-      questionNumber: 1,
-      selectedAnswers: ["A"],
-      numericAnswer: null,
-      answerState: "answered",
-      markedForReview: true,
-      isCorrect: false,
-      marks: 0,
-      timeTakenSeconds: 12,
-      attemptId: "attempt-1",
-    }]);
+    expect(result).toEqual([
+      {
+        questionId: "q-1",
+        questionVersionId: "qv-1",
+        questionNumber: 1,
+        selectedAnswers: ["A"],
+        numericAnswer: null,
+        answerState: "answered",
+        markedForReview: true,
+        isCorrect: false,
+        marks: 0,
+        timeTakenSeconds: 12,
+        attemptId: "attempt-1",
+      },
+    ]);
     // Ensure no answer key leak
     const raw = JSON.stringify(result[0]);
     expect(raw).not.toMatch(/correctOptions/);
@@ -429,13 +519,17 @@ describe("Practice service", () => {
 
   it("rejects answer retrieval by a non-owner", async () => {
     findSessionMock.mockResolvedValue(null);
-    await expect(getPracticeSessionAnswers("session-1", "other")).rejects.toMatchObject({ code: "SESSION_NOT_FOUND" });
+    await expect(getPracticeSessionAnswers("session-1", "other")).rejects.toMatchObject({
+      code: "SESSION_NOT_FOUND",
+    });
     expect(listAnswersMock).not.toHaveBeenCalled();
   });
 
   it("createSessionRoute validates PracticeMode exists", async () => {
     findPracticeModeMock.mockResolvedValue(null);
-    await expect(createSessionRoute("user-1", { mode: "invalid", filters: {} })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await expect(
+      createSessionRoute("user-1", { mode: "invalid", filters: {} }),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     expect(findPracticeModeMock).toHaveBeenCalledWith("invalid");
     expect(createSessionMock).not.toHaveBeenCalled();
   });
@@ -447,34 +541,78 @@ describe("Practice service", () => {
     findPracticeModeMock.mockResolvedValue({ id: "mode-1", code: "topic", name: "Topic" });
     // @ts-expect-error - test mock with partial data
     findEligiblePublishedQuestionsMock.mockResolvedValue([
-      { id: "q-1", versions: [{ id: "qv-1", questionId: "q-1", version: 1, snapshot: {}, reason: null, createdById: "user-1", createdAt: new Date() }], questionType: { id: "qt-1", code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false } },
-      { id: "q-2", versions: [{ id: "qv-2", questionId: "q-2", version: 1, snapshot: {}, reason: null, createdById: "user-1", createdAt: new Date() }], questionType: { id: "qt-1", code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false } },
-    ] as unknown);
-    createSessionMock.mockResolvedValue(makeSession({
-      id: "session-new",
-      config: {
-        mode: "topic",
-        filters: { topic_id: "topic-1" },
-        question_count: 2,
-        pool: ["q-1", "q-2"],
-        frozenPoolSnapshot: [
-          { questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 },
-          { questionId: "q-2", questionVersionId: "qv-2", questionNumber: 2, sequence: 2 },
+      {
+        id: "q-1",
+        versions: [
+          {
+            id: "qv-1",
+            questionId: "q-1",
+            version: 1,
+            snapshot: {},
+            reason: null,
+            createdById: "user-1",
+            createdAt: new Date(),
+          },
         ],
-        selectionMetadata: {
-          poolSnapshot: [
+        questionType: {
+          id: "qt-1",
+          code: "mcq",
+          name: "MCQ",
+          hasOptions: true,
+          hasNumeric: false,
+          supportsMultiple: false,
+        },
+      },
+      {
+        id: "q-2",
+        versions: [
+          {
+            id: "qv-2",
+            questionId: "q-2",
+            version: 1,
+            snapshot: {},
+            reason: null,
+            createdById: "user-1",
+            createdAt: new Date(),
+          },
+        ],
+        questionType: {
+          id: "qt-1",
+          code: "mcq",
+          name: "MCQ",
+          hasOptions: true,
+          hasNumeric: false,
+          supportsMultiple: false,
+        },
+      },
+    ] as unknown);
+    createSessionMock.mockResolvedValue(
+      makeSession({
+        id: "session-new",
+        config: {
+          mode: "topic",
+          filters: { topic_id: "topic-1" },
+          question_count: 2,
+          pool: ["q-1", "q-2"],
+          frozenPoolSnapshot: [
             { questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 },
             { questionId: "q-2", questionVersionId: "qv-2", questionNumber: 2, sequence: 2 },
           ],
-          shuffleSeed: 42,
-          createdAt: "2026-01-01T00:00:00Z",
+          selectionMetadata: {
+            poolSnapshot: [
+              { questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 },
+              { questionId: "q-2", questionVersionId: "qv-2", questionNumber: 2, sequence: 2 },
+            ],
+            shuffleSeed: 42,
+            createdAt: "2026-01-01T00:00:00Z",
+          },
         },
-      },
-      totalQuestions: 2,
-      status: "in_progress",
-      timed: false,
-      startedAt: new Date("2026-01-01T00:00:00Z"),
-    }));
+        totalQuestions: 2,
+        status: "in_progress",
+        timed: false,
+        startedAt: new Date("2026-01-01T00:00:00Z"),
+      }),
+    );
 
     const result = await createSessionRoute("user-1", {
       mode: "topic",
@@ -484,9 +622,11 @@ describe("Practice service", () => {
 
     // Item 6: the repo is asked for the FULL eligible set — no DB-side limit;
     // selection (seeded shuffle + slice) happens in the service.
-    expect(findEligiblePublishedQuestionsMock).toHaveBeenCalledWith(expect.objectContaining({
-      topic_id: "topic-1",
-    }));
+    expect(findEligiblePublishedQuestionsMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        topic_id: "topic-1",
+      }),
+    );
     expect(findEligiblePublishedQuestionsMock.mock.calls[0][0]).not.toHaveProperty("limit");
     // Public DTO is snake_case, no internals
     expect(result.id).toBe("session-new");
@@ -499,21 +639,44 @@ describe("Practice service", () => {
     expect(result).not.toHaveProperty("modeId");
     expect(result).not.toHaveProperty("config");
     expect(result).not.toHaveProperty("frozenPoolSnapshot");
-    expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({
-      frozenPoolSnapshot: [
-        { questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 },
-        { questionId: "q-2", questionVersionId: "qv-2", questionNumber: 2, sequence: 2 },
-      ],
-      // Item 6: the seed that produced this pool is stored in selectionMetadata.
-      selectionMetadata: expect.objectContaining({ shuffleSeed: 500000 }),
-    }));
+    expect(createSessionMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        frozenPoolSnapshot: [
+          { questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 },
+          { questionId: "q-2", questionVersionId: "qv-2", questionNumber: 2, sequence: 2 },
+        ],
+        // Item 6: the seed that produced this pool is stored in selectionMetadata.
+        selectionMetadata: expect.objectContaining({ shuffleSeed: 500000 }),
+      }),
+    );
   });
 
   it("createSessionRoute caps pool at min(available, requested) instead of failing when some match", async () => {
     findPracticeModeMock.mockResolvedValue({ id: "mode-1", code: "topic", name: "Topic" });
     // @ts-expect-error - test mock with partial data
     findEligiblePublishedQuestionsMock.mockResolvedValue([
-      { id: "q-1", versions: [{ id: "qv-1", questionId: "q-1", version: 1, snapshot: {}, reason: null, createdById: "user-1", createdAt: new Date() }], questionType: { id: "qt-1", code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false } },
+      {
+        id: "q-1",
+        versions: [
+          {
+            id: "qv-1",
+            questionId: "q-1",
+            version: 1,
+            snapshot: {},
+            reason: null,
+            createdById: "user-1",
+            createdAt: new Date(),
+          },
+        ],
+        questionType: {
+          id: "qt-1",
+          code: "mcq",
+          name: "MCQ",
+          hasOptions: true,
+          hasNumeric: false,
+          supportsMultiple: false,
+        },
+      },
     ] as unknown);
     createSessionMock.mockResolvedValue(makeSession({ totalQuestions: 1 }));
 
@@ -524,20 +687,26 @@ describe("Practice service", () => {
     });
 
     expect(result.total_questions).toBe(1);
-    expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({
-      totalQuestions: 1,
-      frozenPoolSnapshot: [{ questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 }],
-    }));
+    expect(createSessionMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        totalQuestions: 1,
+        frozenPoolSnapshot: [
+          { questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 },
+        ],
+      }),
+    );
   });
 
   it("createSessionRoute rejects when zero published questions match filters", async () => {
     findPracticeModeMock.mockResolvedValue({ id: "mode-1", code: "topic", name: "Topic" });
     findEligiblePublishedQuestionsMock.mockResolvedValue([]);
-    await expect(createSessionRoute("user-1", {
-      mode: "topic",
-      filters: { topic_id: "topic-1" },
-      questionCount: 2,
-    })).rejects.toMatchObject({ code: "NO_MATCHING_QUESTIONS" });
+    await expect(
+      createSessionRoute("user-1", {
+        mode: "topic",
+        filters: { topic_id: "topic-1" },
+        questionCount: 2,
+      }),
+    ).rejects.toMatchObject({ code: "NO_MATCHING_QUESTIONS" });
     expect(createSessionMock).not.toHaveBeenCalled();
   });
 
@@ -545,14 +714,27 @@ describe("Practice service", () => {
     findPracticeModeMock.mockResolvedValue({ id: "mode-1", code: "topic", name: "Topic" });
     // @ts-expect-error - test mock with partial data
     findEligiblePublishedQuestionsMock.mockResolvedValue([
-      { id: "q-1", versions: [], questionType: { id: "qt-1", code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false } },
+      {
+        id: "q-1",
+        versions: [],
+        questionType: {
+          id: "qt-1",
+          code: "mcq",
+          name: "MCQ",
+          hasOptions: true,
+          hasNumeric: false,
+          supportsMultiple: false,
+        },
+      },
     ] as unknown);
 
-    await expect(createSessionRoute("user-1", {
-      mode: "topic",
-      filters: { topic_id: "topic-1" },
-      questionCount: 1,
-    })).rejects.toMatchObject({ code: "NO_MATCHING_QUESTIONS" });
+    await expect(
+      createSessionRoute("user-1", {
+        mode: "topic",
+        filters: { topic_id: "topic-1" },
+        questionCount: 1,
+      }),
+    ).rejects.toMatchObject({ code: "NO_MATCHING_QUESTIONS" });
 
     expect(createSessionMock).not.toHaveBeenCalled();
   });
@@ -562,7 +744,19 @@ describe("Practice service", () => {
     getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
       makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot()),
     ]);
-    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 30, answeredAt: new Date(), responseVersion: 1 });
+    upsertAnswerMock.mockResolvedValue({
+      id: "attempt-real-1",
+      sessionId: "session-1",
+      userId: "user-1",
+      questionVersionId: "qv-1",
+      sequence: 1,
+      selectedAnswers: {},
+      isCorrect: false,
+      marks: new Prisma.Decimal(0),
+      timeTakenSeconds: 30,
+      answeredAt: new Date(),
+      responseVersion: 1,
+    });
 
     const result = await recordAttemptRoute("session-1", "user-1", {
       question_id: "q-1",
@@ -570,11 +764,13 @@ describe("Practice service", () => {
       time_taken_seconds: 30,
     });
 
-    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
-      questionVersionId: "qv-1",
-      sequence: 1,
-      questionNumber: 1,
-    }));
+    expect(upsertAnswerMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        questionVersionId: "qv-1",
+        sequence: 1,
+        questionNumber: 1,
+      }),
+    );
     expect(result.payload.attempt_id).toBe("attempt-real-1");
     expect(result.payload.question_id).toBe("q-1");
     expect(result.payload.time_taken_seconds).toBe(30);
@@ -589,11 +785,13 @@ describe("Practice service", () => {
       makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot()),
     ]);
 
-    await expect(recordAttemptRoute("session-1", "user-1", {
-      question_id: "q-999",
-      answer: { option_id: "A" },
-      time_taken_seconds: 30,
-    })).rejects.toMatchObject({ code: "QUESTION_NOT_IN_POOL" });
+    await expect(
+      recordAttemptRoute("session-1", "user-1", {
+        question_id: "q-999",
+        answer: { option_id: "A" },
+        time_taken_seconds: 30,
+      }),
+    ).rejects.toMatchObject({ code: "QUESTION_NOT_IN_POOL" });
 
     expect(upsertAnswerMock).not.toHaveBeenCalled();
   });
@@ -601,11 +799,13 @@ describe("Practice service", () => {
   it("recordAttemptRoute rejects when session has no frozen pool", async () => {
     findSessionMock.mockResolvedValue(makeSession({ status: "in_progress" }));
 
-    await expect(recordAttemptRoute("session-1", "user-1", {
-      question_id: "q-1",
-      answer: { option_id: "A" },
-      time_taken_seconds: 30,
-    })).rejects.toMatchObject({ code: "NO_FROZEN_POOL" });
+    await expect(
+      recordAttemptRoute("session-1", "user-1", {
+        question_id: "q-1",
+        answer: { option_id: "A" },
+        time_taken_seconds: 30,
+      }),
+    ).rejects.toMatchObject({ code: "NO_FROZEN_POOL" });
 
     expect(upsertAnswerMock).not.toHaveBeenCalled();
   });
@@ -613,11 +813,13 @@ describe("Practice service", () => {
   it("recordAttemptRoute rejects when session config is invalid", async () => {
     findSessionMock.mockResolvedValue(makeSession({ config: "invalid" }));
 
-    await expect(recordAttemptRoute("session-1", "user-1", {
-      question_id: "q-1",
-      answer: { option_id: "A" },
-      time_taken_seconds: 30,
-    })).rejects.toMatchObject({ code: "INVALID_SESSION_CONFIG" });
+    await expect(
+      recordAttemptRoute("session-1", "user-1", {
+        question_id: "q-1",
+        answer: { option_id: "A" },
+        time_taken_seconds: 30,
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_SESSION_CONFIG" });
 
     expect(upsertAnswerMock).not.toHaveBeenCalled();
   });
@@ -628,7 +830,19 @@ describe("Practice service", () => {
     getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
       makeQuestionVersionWithSnapshot("qv-1", makeMSQSnapshot()),
     ]);
-    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 45, answeredAt: new Date(), responseVersion: 1 });
+    upsertAnswerMock.mockResolvedValue({
+      id: "attempt-real-1",
+      sessionId: "session-1",
+      userId: "user-1",
+      questionVersionId: "qv-1",
+      sequence: 1,
+      selectedAnswers: {},
+      isCorrect: false,
+      marks: new Prisma.Decimal(0),
+      timeTakenSeconds: 45,
+      answeredAt: new Date(),
+      responseVersion: 1,
+    });
 
     const result = await recordAttemptRoute("session-1", "user-1", {
       question_id: "q-1",
@@ -636,11 +850,13 @@ describe("Practice service", () => {
       time_taken_seconds: 45,
     });
 
-    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
-      questionVersionId: "qv-1",
-      selectedAnswers: ["opt-1", "opt-3"],
-      numericAnswer: null,
-    }));
+    expect(upsertAnswerMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        questionVersionId: "qv-1",
+        selectedAnswers: ["opt-1", "opt-3"],
+        numericAnswer: null,
+      }),
+    );
     expect(result.payload.attempt_id).toBe("attempt-real-1");
     expect(result.payload.question_id).toBe("q-1");
     expect(result.payload.time_taken_seconds).toBe(45);
@@ -657,7 +873,19 @@ describe("Practice service", () => {
     getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
       makeQuestionVersionWithSnapshot("qv-1", makeMSQSnapshot()),
     ]);
-    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: true, marks: new Prisma.Decimal(2), timeTakenSeconds: 45, answeredAt: new Date(), responseVersion: 1 });
+    upsertAnswerMock.mockResolvedValue({
+      id: "attempt-real-1",
+      sessionId: "session-1",
+      userId: "user-1",
+      questionVersionId: "qv-1",
+      sequence: 1,
+      selectedAnswers: {},
+      isCorrect: true,
+      marks: new Prisma.Decimal(2),
+      timeTakenSeconds: 45,
+      answeredAt: new Date(),
+      responseVersion: 1,
+    });
 
     const result = await recordAttemptRoute("session-1", "user-1", {
       question_id: "q-1",
@@ -667,11 +895,13 @@ describe("Practice service", () => {
 
     expect(result.payload.is_correct).toBe(true);
     expect(result.payload.marks).toBe(2);
-    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
-      isCorrect: true,
-      marks: 2,
-      negativeMarksApplied: 0,
-    }));
+    expect(upsertAnswerMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isCorrect: true,
+        marks: 2,
+        negativeMarksApplied: 0,
+      }),
+    );
   });
 
   it("recordAttemptRoute grades an MSQ subset as 0 with no negative marks", async () => {
@@ -679,7 +909,19 @@ describe("Practice service", () => {
     getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
       makeQuestionVersionWithSnapshot("qv-1", makeMSQSnapshot()),
     ]);
-    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 45, answeredAt: new Date(), responseVersion: 1 });
+    upsertAnswerMock.mockResolvedValue({
+      id: "attempt-real-1",
+      sessionId: "session-1",
+      userId: "user-1",
+      questionVersionId: "qv-1",
+      sequence: 1,
+      selectedAnswers: {},
+      isCorrect: false,
+      marks: new Prisma.Decimal(0),
+      timeTakenSeconds: 45,
+      answeredAt: new Date(),
+      responseVersion: 1,
+    });
 
     const result = await recordAttemptRoute("session-1", "user-1", {
       question_id: "q-1",
@@ -689,11 +931,13 @@ describe("Practice service", () => {
 
     expect(result.payload.is_correct).toBe(false);
     expect(result.payload.marks).toBe(0);
-    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
-      isCorrect: false,
-      marks: 0,
-      negativeMarksApplied: 0,
-    }));
+    expect(upsertAnswerMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isCorrect: false,
+        marks: 0,
+        negativeMarksApplied: 0,
+      }),
+    );
   });
 
   it("recordAttemptRoute grades an MSQ superset as 0 with no negative marks", async () => {
@@ -701,7 +945,19 @@ describe("Practice service", () => {
     getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
       makeQuestionVersionWithSnapshot("qv-1", makeMSQSnapshot()),
     ]);
-    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 45, answeredAt: new Date(), responseVersion: 1 });
+    upsertAnswerMock.mockResolvedValue({
+      id: "attempt-real-1",
+      sessionId: "session-1",
+      userId: "user-1",
+      questionVersionId: "qv-1",
+      sequence: 1,
+      selectedAnswers: {},
+      isCorrect: false,
+      marks: new Prisma.Decimal(0),
+      timeTakenSeconds: 45,
+      answeredAt: new Date(),
+      responseVersion: 1,
+    });
 
     const result = await recordAttemptRoute("session-1", "user-1", {
       question_id: "q-1",
@@ -711,11 +967,13 @@ describe("Practice service", () => {
 
     expect(result.payload.is_correct).toBe(false);
     expect(result.payload.marks).toBe(0);
-    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
-      isCorrect: false,
-      marks: 0,
-      negativeMarksApplied: 0,
-    }));
+    expect(upsertAnswerMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isCorrect: false,
+        marks: 0,
+        negativeMarksApplied: 0,
+      }),
+    );
   });
 
   it("recordAttemptRoute applies no negative marks to a wrong MSQ answer even when the snapshot carries negative_marks > 0", async () => {
@@ -723,7 +981,19 @@ describe("Practice service", () => {
     getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
       makeQuestionVersionWithSnapshot("qv-1", makeMSQSnapshot({ negativeMarks: 0.5 })),
     ]);
-    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 45, answeredAt: new Date(), responseVersion: 1 });
+    upsertAnswerMock.mockResolvedValue({
+      id: "attempt-real-1",
+      sessionId: "session-1",
+      userId: "user-1",
+      questionVersionId: "qv-1",
+      sequence: 1,
+      selectedAnswers: {},
+      isCorrect: false,
+      marks: new Prisma.Decimal(0),
+      timeTakenSeconds: 45,
+      answeredAt: new Date(),
+      responseVersion: 1,
+    });
 
     const result = await recordAttemptRoute("session-1", "user-1", {
       question_id: "q-1",
@@ -733,9 +1003,11 @@ describe("Practice service", () => {
 
     expect(result.payload.is_correct).toBe(false);
     expect(result.payload.marks).toBe(0);
-    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
-      negativeMarksApplied: 0,
-    }));
+    expect(upsertAnswerMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        negativeMarksApplied: 0,
+      }),
+    );
   });
 
   it("recordAttemptRoute grades a wrong NAT answer as 0 with no negative marks", async () => {
@@ -743,7 +1015,19 @@ describe("Practice service", () => {
     getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
       makeQuestionVersionWithSnapshot("qv-1", makeNATSnapshot()),
     ]);
-    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 60, answeredAt: new Date(), responseVersion: 1 });
+    upsertAnswerMock.mockResolvedValue({
+      id: "attempt-real-1",
+      sessionId: "session-1",
+      userId: "user-1",
+      questionVersionId: "qv-1",
+      sequence: 1,
+      selectedAnswers: {},
+      isCorrect: false,
+      marks: new Prisma.Decimal(0),
+      timeTakenSeconds: 60,
+      answeredAt: new Date(),
+      responseVersion: 1,
+    });
 
     const result = await recordAttemptRoute("session-1", "user-1", {
       question_id: "q-1",
@@ -753,11 +1037,13 @@ describe("Practice service", () => {
 
     expect(result.payload.is_correct).toBe(false);
     expect(result.payload.marks).toBe(0);
-    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
-      isCorrect: false,
-      marks: 0,
-      negativeMarksApplied: 0,
-    }));
+    expect(upsertAnswerMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isCorrect: false,
+        marks: 0,
+        negativeMarksApplied: 0,
+      }),
+    );
   });
 
   it("recordAttemptRoute still applies negative marks to a wrong MCQ answer", async () => {
@@ -765,7 +1051,19 @@ describe("Practice service", () => {
     getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
       makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot()),
     ]);
-    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 30, answeredAt: new Date(), responseVersion: 1 });
+    upsertAnswerMock.mockResolvedValue({
+      id: "attempt-real-1",
+      sessionId: "session-1",
+      userId: "user-1",
+      questionVersionId: "qv-1",
+      sequence: 1,
+      selectedAnswers: {},
+      isCorrect: false,
+      marks: new Prisma.Decimal(0),
+      timeTakenSeconds: 30,
+      answeredAt: new Date(),
+      responseVersion: 1,
+    });
 
     const result = await recordAttemptRoute("session-1", "user-1", {
       question_id: "q-1",
@@ -775,12 +1073,14 @@ describe("Practice service", () => {
 
     expect(result.payload.is_correct).toBe(false);
     expect(result.payload.marks).toBe(-0.33);
-    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
-      isCorrect: false,
-      marks: -0.33,
-      negativeMarksApplied: 0.33,
-      isDraft: false,
-    }));
+    expect(upsertAnswerMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isCorrect: false,
+        marks: -0.33,
+        negativeMarksApplied: 0.33,
+        isDraft: false,
+      }),
+    );
   });
 
   it("recordAttemptRoute accepts valid NAT answer (numeric value)", async () => {
@@ -788,7 +1088,19 @@ describe("Practice service", () => {
     getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
       makeQuestionVersionWithSnapshot("qv-1", makeNATSnapshot()),
     ]);
-    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 60, answeredAt: new Date(), responseVersion: 1 });
+    upsertAnswerMock.mockResolvedValue({
+      id: "attempt-real-1",
+      sessionId: "session-1",
+      userId: "user-1",
+      questionVersionId: "qv-1",
+      sequence: 1,
+      selectedAnswers: {},
+      isCorrect: false,
+      marks: new Prisma.Decimal(0),
+      timeTakenSeconds: 60,
+      answeredAt: new Date(),
+      responseVersion: 1,
+    });
 
     const result = await recordAttemptRoute("session-1", "user-1", {
       question_id: "q-1",
@@ -796,11 +1108,13 @@ describe("Practice service", () => {
       time_taken_seconds: 60,
     });
 
-    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
-      questionVersionId: "qv-1",
-      selectedAnswers: [],
-      numericAnswer: 42,
-    }));
+    expect(upsertAnswerMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        questionVersionId: "qv-1",
+        selectedAnswers: [],
+        numericAnswer: 42,
+      }),
+    );
     expect(result.payload.attempt_id).toBe("attempt-real-1");
     expect(result.payload.question_id).toBe("q-1");
     expect(result.payload.time_taken_seconds).toBe(60);
@@ -809,75 +1123,135 @@ describe("Practice service", () => {
     expect(result.payload.marks).toBe(2);
   });
 
-  it.each(["10", "1.5", "1.5e3", "1.5e-3"])("recordAttemptRoute accepts valid NAT string '%s'", async (val) => {
-    findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
-    // Use a snapshot where numeric answer is the parsed value itself for this test
-    const numericVal = Number(val);
-    getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
-      makeQuestionVersionWithSnapshot("qv-1", {
-        questionType: { code: "nat", hasOptions: false, hasNumeric: true, supportsMultiple: false },
-        numericAnswers: [{ numericValue: numericVal, toleranceAbs: 0.01, toleranceRel: 0, unit: "", precision: 2 }],
-        marks: 2,
-        negativeMarks: 0.5,
-      }),
-    ]);
-    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 30, answeredAt: new Date(), responseVersion: 1 });
+  it.each(["10", "1.5", "1.5e3", "1.5e-3"])(
+    "recordAttemptRoute accepts valid NAT string '%s'",
+    async (val) => {
+      findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
+      // Use a snapshot where numeric answer is the parsed value itself for this test
+      const numericVal = Number(val);
+      getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
+        makeQuestionVersionWithSnapshot("qv-1", {
+          questionType: {
+            code: "nat",
+            hasOptions: false,
+            hasNumeric: true,
+            supportsMultiple: false,
+          },
+          numericAnswers: [
+            {
+              numericValue: numericVal,
+              toleranceAbs: 0.01,
+              toleranceRel: 0,
+              unit: "",
+              precision: 2,
+            },
+          ],
+          marks: 2,
+          negativeMarks: 0.5,
+        }),
+      ]);
+      upsertAnswerMock.mockResolvedValue({
+        id: "attempt-real-1",
+        sessionId: "session-1",
+        userId: "user-1",
+        questionVersionId: "qv-1",
+        sequence: 1,
+        selectedAnswers: {},
+        isCorrect: false,
+        marks: new Prisma.Decimal(0),
+        timeTakenSeconds: 30,
+        answeredAt: new Date(),
+        responseVersion: 1,
+      });
 
-    const result = await recordAttemptRoute("session-1", "user-1", {
-      question_id: "q-1",
-      answer: { value: val },
-      time_taken_seconds: 30,
-    });
-
-    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
-      questionVersionId: "qv-1",
-      numericAnswer: numericVal,
-    }));
-    expect(result.payload.is_correct).toBe(true);
-  });
-
-  it.each(["", "abc", "1abc", "NaN", "Infinity", "inf"])("recordAttemptRoute rejects invalid NAT string '%s'", async (val) => {
-    findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
-    getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
-      makeQuestionVersionWithSnapshot("qv-1", makeNATSnapshot()),
-    ]);
-
-    await expect(
-      recordAttemptRoute("session-1", "user-1", {
+      const result = await recordAttemptRoute("session-1", "user-1", {
         question_id: "q-1",
         answer: { value: val },
         time_taken_seconds: 30,
-      })
-    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
-    expect(upsertAnswerMock).not.toHaveBeenCalled();
-  });
+      });
 
-  it.each([NaN, Infinity, -Infinity])("recordAttemptRoute rejects invalid NAT numeric %s", async (val) => {
-    findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
-    getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
-      makeQuestionVersionWithSnapshot("qv-1", makeNATSnapshot()),
-    ]);
+      expect(upsertAnswerMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          questionVersionId: "qv-1",
+          numericAnswer: numericVal,
+        }),
+      );
+      expect(result.payload.is_correct).toBe(true);
+    },
+  );
 
-    await expect(
-      recordAttemptRoute("session-1", "user-1", {
-        question_id: "q-1",
-        answer: { value: val },
-        time_taken_seconds: 30,
-      })
-    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
-    expect(upsertAnswerMock).not.toHaveBeenCalled();
-  });
+  it.each(["", "abc", "1abc", "NaN", "Infinity", "inf"])(
+    "recordAttemptRoute rejects invalid NAT string '%s'",
+    async (val) => {
+      findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
+      getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
+        makeQuestionVersionWithSnapshot("qv-1", makeNATSnapshot()),
+      ]);
+
+      await expect(
+        recordAttemptRoute("session-1", "user-1", {
+          question_id: "q-1",
+          answer: { value: val },
+          time_taken_seconds: 30,
+        }),
+      ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+      expect(upsertAnswerMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([NaN, Infinity, -Infinity])(
+    "recordAttemptRoute rejects invalid NAT numeric %s",
+    async (val) => {
+      findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
+      getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
+        makeQuestionVersionWithSnapshot("qv-1", makeNATSnapshot()),
+      ]);
+
+      await expect(
+        recordAttemptRoute("session-1", "user-1", {
+          question_id: "q-1",
+          answer: { value: val },
+          time_taken_seconds: 30,
+        }),
+      ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+      expect(upsertAnswerMock).not.toHaveBeenCalled();
+    },
+  );
 
   it("recordAttemptRoute updates existing answer instead of duplicating", async () => {
     findSessionMock.mockResolvedValue(makeSessionWithFrozenPool());
     getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
       makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot()),
     ]);
-    
+
     // First call - create
-    upsertAnswerMock.mockResolvedValueOnce({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: { values: ["A"] }, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 30, answeredAt: new Date(), responseVersion: 1 });
+    upsertAnswerMock.mockResolvedValueOnce({
+      id: "attempt-real-1",
+      sessionId: "session-1",
+      userId: "user-1",
+      questionVersionId: "qv-1",
+      sequence: 1,
+      selectedAnswers: { values: ["A"] },
+      isCorrect: false,
+      marks: new Prisma.Decimal(0),
+      timeTakenSeconds: 30,
+      answeredAt: new Date(),
+      responseVersion: 1,
+    });
     // Second call - update (simulating upsert returning updated record)
-    upsertAnswerMock.mockResolvedValueOnce({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: { values: ["B"] }, isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 40, answeredAt: new Date(), responseVersion: 1 });
+    upsertAnswerMock.mockResolvedValueOnce({
+      id: "attempt-real-1",
+      sessionId: "session-1",
+      userId: "user-1",
+      questionVersionId: "qv-1",
+      sequence: 1,
+      selectedAnswers: { values: ["B"] },
+      isCorrect: false,
+      marks: new Prisma.Decimal(0),
+      timeTakenSeconds: 40,
+      answeredAt: new Date(),
+      responseVersion: 1,
+    });
 
     // First submission
     const result1 = await recordAttemptRoute("session-1", "user-1", {
@@ -896,7 +1270,7 @@ describe("Practice service", () => {
     });
     expect(result2.payload.attempt_id).toBe("attempt-real-1");
     expect(upsertAnswerMock).toHaveBeenCalledTimes(2);
-    
+
     // Verify the second call had the updated answer - check the mock calls directly
     const secondCall = upsertAnswerMock.mock.calls[1][0];
     expect(secondCall.questionVersionId).toBe("qv-1");
@@ -909,11 +1283,16 @@ describe("Practice service", () => {
     getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
       makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot()),
     ]);
-    await expect(recordAttemptRoute("session-1", "user-1", {
-      question_id: "q-1",
-      answer: { option_id: "foreign-option-id" },
-      time_taken_seconds: 10,
-    })).rejects.toMatchObject({ code: "VALIDATION_ERROR", details: [expect.objectContaining({ code: "VALIDATION_INVALID_OPTION" })] });
+    await expect(
+      recordAttemptRoute("session-1", "user-1", {
+        question_id: "q-1",
+        answer: { option_id: "foreign-option-id" },
+        time_taken_seconds: 10,
+      }),
+    ).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      details: [expect.objectContaining({ code: "VALIDATION_INVALID_OPTION" })],
+    });
     expect(upsertAnswerMock).not.toHaveBeenCalled();
   });
 
@@ -922,7 +1301,19 @@ describe("Practice service", () => {
     getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
       makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot({ marks: 2, negativeMarks: null })),
     ]);
-    upsertAnswerMock.mockResolvedValue({ id: "attempt-real-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: false, marks: new Prisma.Decimal(-0.667), timeTakenSeconds: 10, answeredAt: new Date(), responseVersion: 1 });
+    upsertAnswerMock.mockResolvedValue({
+      id: "attempt-real-1",
+      sessionId: "session-1",
+      userId: "user-1",
+      questionVersionId: "qv-1",
+      sequence: 1,
+      selectedAnswers: {},
+      isCorrect: false,
+      marks: new Prisma.Decimal(-0.667),
+      timeTakenSeconds: 10,
+      answeredAt: new Date(),
+      responseVersion: 1,
+    });
 
     const result = await recordAttemptRoute("session-1", "user-1", {
       question_id: "q-1",
@@ -930,10 +1321,12 @@ describe("Practice service", () => {
       time_taken_seconds: 10,
     });
     expect(result.payload.marks).toBe(-0.667);
-    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
-      marks: -0.667,
-      negativeMarksApplied: 0.667,
-    }));
+    expect(upsertAnswerMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        marks: -0.667,
+        negativeMarksApplied: 0.667,
+      }),
+    );
   });
 
   it("saveDraftAttempt persists ungraded draft state without grading or verdict leak", async () => {
@@ -942,9 +1335,23 @@ describe("Practice service", () => {
       makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot()),
     ]);
     upsertAnswerMock.mockResolvedValue({
-      id: "attempt-draft-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1,
-      selectedAnswers: { values: ["opt-2"], numericAnswer: null, __answerState: "answered", __markedForReview: true, __draft: true },
-      isCorrect: false, marks: new Prisma.Decimal(0), timeTakenSeconds: 12, answeredAt: new Date(), responseVersion: 1,
+      id: "attempt-draft-1",
+      sessionId: "session-1",
+      userId: "user-1",
+      questionVersionId: "qv-1",
+      sequence: 1,
+      selectedAnswers: {
+        values: ["opt-2"],
+        numericAnswer: null,
+        __answerState: "answered",
+        __markedForReview: true,
+        __draft: true,
+      },
+      isCorrect: false,
+      marks: new Prisma.Decimal(0),
+      timeTakenSeconds: 12,
+      answeredAt: new Date(),
+      responseVersion: 1,
     });
 
     const draft = await saveDraftAttempt("session-1", "user-1", {
@@ -954,12 +1361,14 @@ describe("Practice service", () => {
       marked_for_review: true,
     });
 
-    expect(upsertAnswerMock).toHaveBeenCalledWith(expect.objectContaining({
-      isDraft: true,
-      isCorrect: false,
-      marks: 0,
-      markedForReview: true,
-    }));
+    expect(upsertAnswerMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isDraft: true,
+        isCorrect: false,
+        marks: 0,
+        markedForReview: true,
+      }),
+    );
     expect(draft.isCorrect).toBeNull();
     expect(draft.marks).toBeNull();
     expect(draft.markedForReview).toBe(true);
@@ -969,11 +1378,13 @@ describe("Practice service", () => {
   it("recordAttemptRoute rejects non-owner access", async () => {
     findSessionMock.mockResolvedValue(null);
 
-    await expect(recordAttemptRoute("session-1", "other-user", {
-      question_id: "q-1",
-      answer: { option_id: "A" },
-      time_taken_seconds: 30,
-    })).rejects.toMatchObject({ code: "SESSION_NOT_FOUND" });
+    await expect(
+      recordAttemptRoute("session-1", "other-user", {
+        question_id: "q-1",
+        answer: { option_id: "A" },
+        time_taken_seconds: 30,
+      }),
+    ).rejects.toMatchObject({ code: "SESSION_NOT_FOUND" });
 
     expect(upsertAnswerMock).not.toHaveBeenCalled();
   });
@@ -989,7 +1400,9 @@ describe("Practice service", () => {
   // completed throws SESSION_ALREADY_COMPLETED
   it("rejects completed sessions", async () => {
     findSessionMock.mockResolvedValue(makeSessionWithFrozenPool({ status: "completed" }));
-    await expect(completeSession("session-1", "user-1")).rejects.toMatchObject({ code: "SESSION_ALREADY_COMPLETED" });
+    await expect(completeSession("session-1", "user-1")).rejects.toMatchObject({
+      code: "SESSION_ALREADY_COMPLETED",
+    });
     expect(calculateSessionScore).not.toHaveBeenCalled();
   });
 
@@ -1005,7 +1418,12 @@ describe("Practice service", () => {
 
   it("does not create duplicate attempts", async () => {
     let sessionStatus = "in_progress";
-    findSessionMock.mockImplementation(() => Promise.resolve(makeSessionWithFrozenPool({ status: sessionStatus })) as unknown as ReturnType<typeof findSessionByIdAndOwner>);
+    findSessionMock.mockImplementation(
+      () =>
+        Promise.resolve(
+          makeSessionWithFrozenPool({ status: sessionStatus }),
+        ) as unknown as ReturnType<typeof findSessionByIdAndOwner>,
+    );
     vi.mocked(calculateSessionScore).mockResolvedValue(new Prisma.Decimal(3));
 
     // Complete first time
@@ -1016,14 +1434,18 @@ describe("Practice service", () => {
     sessionStatus = "completed";
 
     // Second completion should be rejected
-    await expect(completeSession("session-1", "user-1")).rejects.toMatchObject({ code: "SESSION_ALREADY_COMPLETED" });
+    await expect(completeSession("session-1", "user-1")).rejects.toMatchObject({
+      code: "SESSION_ALREADY_COMPLETED",
+    });
     expect(calculateSessionScore).toHaveBeenCalledTimes(1);
   });
 
   it("repeated completion is handled safely", async () => {
     findSessionMock.mockResolvedValue(makeSessionWithFrozenPool({ status: "completed" }));
 
-    await expect(completeSession("session-1", "user-1")).rejects.toMatchObject({ code: "SESSION_ALREADY_COMPLETED" });
+    await expect(completeSession("session-1", "user-1")).rejects.toMatchObject({
+      code: "SESSION_ALREADY_COMPLETED",
+    });
     expect(calculateSessionScore).not.toHaveBeenCalled();
   });
 
@@ -1051,8 +1473,25 @@ describe("Practice service", () => {
     function makeMistakeEligible(ids: string[]) {
       return ids.map((id) => ({
         id,
-        versions: [{ id: `qv-${id}`, questionId: id, version: 1, snapshot: {}, reason: null, createdById: "user-1", createdAt: new Date() }],
-        questionType: { id: "qt-1", code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false },
+        versions: [
+          {
+            id: `qv-${id}`,
+            questionId: id,
+            version: 1,
+            snapshot: {},
+            reason: null,
+            createdById: "user-1",
+            createdAt: new Date(),
+          },
+        ],
+        questionType: {
+          id: "qt-1",
+          code: "mcq",
+          name: "MCQ",
+          hasOptions: true,
+          hasNumeric: false,
+          supportsMultiple: false,
+        },
       })) as unknown as Awaited<ReturnType<typeof findPublishedQuestionsByIds>>;
     }
 
@@ -1060,59 +1499,112 @@ describe("Practice service", () => {
       // Item 6: pin the seed (Math.random 0.5 → 500000); the two-item
       // shuffle is identity, so the frozen pool stays [q-mistake-1, q-mistake-2].
       pinRandom(0.5);
-      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      findPracticeModeMock.mockResolvedValue({
+        id: "mode-mistake",
+        code: "mistake",
+        name: "Mistake",
+      });
       incorrectAttemptsForUserMock.mockResolvedValue([
-        { questionId: "q-mistake-1", answeredAt: new Date("2026-01-02"), topicId: "t1", subjectId: "s1" },
-        { questionId: "q-mistake-2", answeredAt: new Date("2026-01-01"), topicId: "t1", subjectId: "s1" },
-      ]);
-      findPublishedQuestionsByIdsMock.mockResolvedValue(makeMistakeEligible(["q-mistake-1", "q-mistake-2"]));
-      createSessionMock.mockResolvedValue(makeSession({
-        id: "session-mistake",
-        config: {
-          mode: "mistake",
-          filters: {},
-          question_count: 2,
-          pool: ["q-mistake-1", "q-mistake-2"],
-          frozenPoolSnapshot: [
-            { questionId: "q-mistake-1", questionVersionId: "qv-q-mistake-1", questionNumber: 1, sequence: 1 },
-            { questionId: "q-mistake-2", questionVersionId: "qv-q-mistake-2", questionNumber: 2, sequence: 2 },
-          ],
-          selectionMetadata: {
-            poolSnapshot: [
-              { questionId: "q-mistake-1", questionVersionId: "qv-q-mistake-1", questionNumber: 1, sequence: 1 },
-              { questionId: "q-mistake-2", questionVersionId: "qv-q-mistake-2", questionNumber: 2, sequence: 2 },
-            ],
-            shuffleSeed: 123,
-            createdAt: "2026-01-01T00:00:00Z",
-          },
+        {
+          questionId: "q-mistake-1",
+          answeredAt: new Date("2026-01-02"),
+          topicId: "t1",
+          subjectId: "s1",
         },
-        totalQuestions: 2,
-        status: "in_progress",
-        timed: false,
-        startedAt: new Date("2026-01-01T00:00:00Z"),
-      }));
+        {
+          questionId: "q-mistake-2",
+          answeredAt: new Date("2026-01-01"),
+          topicId: "t1",
+          subjectId: "s1",
+        },
+      ]);
+      findPublishedQuestionsByIdsMock.mockResolvedValue(
+        makeMistakeEligible(["q-mistake-1", "q-mistake-2"]),
+      );
+      createSessionMock.mockResolvedValue(
+        makeSession({
+          id: "session-mistake",
+          config: {
+            mode: "mistake",
+            filters: {},
+            question_count: 2,
+            pool: ["q-mistake-1", "q-mistake-2"],
+            frozenPoolSnapshot: [
+              {
+                questionId: "q-mistake-1",
+                questionVersionId: "qv-q-mistake-1",
+                questionNumber: 1,
+                sequence: 1,
+              },
+              {
+                questionId: "q-mistake-2",
+                questionVersionId: "qv-q-mistake-2",
+                questionNumber: 2,
+                sequence: 2,
+              },
+            ],
+            selectionMetadata: {
+              poolSnapshot: [
+                {
+                  questionId: "q-mistake-1",
+                  questionVersionId: "qv-q-mistake-1",
+                  questionNumber: 1,
+                  sequence: 1,
+                },
+                {
+                  questionId: "q-mistake-2",
+                  questionVersionId: "qv-q-mistake-2",
+                  questionNumber: 2,
+                  sequence: 2,
+                },
+              ],
+              shuffleSeed: 123,
+              createdAt: "2026-01-01T00:00:00Z",
+            },
+          },
+          totalQuestions: 2,
+          status: "in_progress",
+          timed: false,
+          startedAt: new Date("2026-01-01T00:00:00Z"),
+        }),
+      );
 
-      const result = await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2 });
+      const result = await createSessionRoute("user-1", {
+        mode: "mistake",
+        filters: {},
+        questionCount: 2,
+      });
 
       expect(incorrectAttemptsForUserMock).toHaveBeenCalledWith("user-1", {});
       // Must use ONLY mistake IDs — no DB-side limit (Item 6: the service
       // fetches the full mistake list, then seeded-shuffles and slices).
       expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith(
         expect.arrayContaining(["q-mistake-1", "q-mistake-2"]),
-
       );
       // Never falls back to generic pool for mistake mode
       expect(findEligiblePublishedQuestionsMock).not.toHaveBeenCalled();
       // Frozen pool contains exactly those mistakes in seeded-shuffle order
-      expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({
-        userId: "user-1",
-        modeId: "mode-mistake",
-        totalQuestions: 2,
-        frozenPoolSnapshot: [
-          { questionId: "q-mistake-1", questionVersionId: "qv-q-mistake-1", questionNumber: 1, sequence: 1 },
-          { questionId: "q-mistake-2", questionVersionId: "qv-q-mistake-2", questionNumber: 2, sequence: 2 },
-        ],
-      }));
+      expect(createSessionMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: "user-1",
+          modeId: "mode-mistake",
+          totalQuestions: 2,
+          frozenPoolSnapshot: [
+            {
+              questionId: "q-mistake-1",
+              questionVersionId: "qv-q-mistake-1",
+              questionNumber: 1,
+              sequence: 1,
+            },
+            {
+              questionId: "q-mistake-2",
+              questionVersionId: "qv-q-mistake-2",
+              questionNumber: 2,
+              sequence: 2,
+            },
+          ],
+        }),
+      );
       // Public DTO sanity + no leakage
       expect(result.id).toBe("session-mistake");
       expect(result.mode).toBe("mistake");
@@ -1121,18 +1613,24 @@ describe("Practice service", () => {
     });
 
     it("2. Non-mistake questions are excluded (only incorrect attempts count)", async () => {
-      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      findPracticeModeMock.mockResolvedValue({
+        id: "mode-mistake",
+        code: "mistake",
+        name: "Mistake",
+      });
       // Only one mistake; generic pool would have many published questions, but mistake pool must not include them
       incorrectAttemptsForUserMock.mockResolvedValue([
         { questionId: "q-mistake-only", answeredAt: new Date(), topicId: null, subjectId: "s1" },
       ]);
       findPublishedQuestionsByIdsMock.mockResolvedValue(makeMistakeEligible(["q-mistake-only"]));
-      createSessionMock.mockResolvedValue(makeSession({
-        id: "session-mistake-2",
-        config: { mode: "mistake", filters: {}, question_count: 1, pool: ["q-mistake-only"] },
-        totalQuestions: 1,
-        status: "in_progress",
-      }));
+      createSessionMock.mockResolvedValue(
+        makeSession({
+          id: "session-mistake-2",
+          config: { mode: "mistake", filters: {}, question_count: 1, pool: ["q-mistake-only"] },
+          totalQuestions: 1,
+          status: "in_progress",
+        }),
+      );
 
       await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 1 });
 
@@ -1143,23 +1641,31 @@ describe("Practice service", () => {
       expect(calledIds).not.toContain("q-correct-only");
       expect(findEligiblePublishedQuestionsMock).not.toHaveBeenCalled();
       // Frozen pool must not contain non-mistake IDs
-      const frozen = createSessionMock.mock.calls[0][0].frozenPoolSnapshot as Array<{ questionId: string }>;
+      const frozen = createSessionMock.mock.calls[0][0].frozenPoolSnapshot as Array<{
+        questionId: string;
+      }>;
       expect(frozen.map((f) => f.questionId)).toEqual(["q-mistake-only"]);
     });
 
     it("3. Another user's mistake is excluded (ownership enforced)", async () => {
-      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      findPracticeModeMock.mockResolvedValue({
+        id: "mode-mistake",
+        code: "mistake",
+        name: "Mistake",
+      });
       // user-1 has only q-mistake-user1; user-2's mistake q-mistake-user2 must never appear for user-1
       incorrectAttemptsForUserMock.mockResolvedValue([
         { questionId: "q-mistake-user1", answeredAt: new Date(), topicId: null, subjectId: "s1" },
       ]);
       findPublishedQuestionsByIdsMock.mockResolvedValue(makeMistakeEligible(["q-mistake-user1"]));
-      createSessionMock.mockResolvedValue(makeSession({
-        id: "session-mistake-own",
-        config: { mode: "mistake", filters: {}, question_count: 1, pool: ["q-mistake-user1"] },
-        totalQuestions: 1,
-        status: "in_progress",
-      }));
+      createSessionMock.mockResolvedValue(
+        makeSession({
+          id: "session-mistake-own",
+          config: { mode: "mistake", filters: {}, question_count: 1, pool: ["q-mistake-user1"] },
+          totalQuestions: 1,
+          status: "in_progress",
+        }),
+      );
 
       await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 1 });
 
@@ -1167,17 +1673,25 @@ describe("Practice service", () => {
       expect(incorrectAttemptsForUserMock).not.toHaveBeenCalledWith("user-2", expect.anything());
       const ids = findPublishedQuestionsByIdsMock.mock.calls[0][0] as string[];
       expect(ids).not.toContain("q-mistake-user2");
-      expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({
-        userId: "user-1",
-        frozenPoolSnapshot: expect.arrayContaining([expect.objectContaining({ questionId: "q-mistake-user1" })]),
-      }));
+      expect(createSessionMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: "user-1",
+          frozenPoolSnapshot: expect.arrayContaining([
+            expect.objectContaining({ questionId: "q-mistake-user1" }),
+          ]),
+        }),
+      );
     });
 
     it("4. question_count is respected (deterministic slicing)", async () => {
       // Item 6: pin the seed (Math.random 0.5 → 500000); the two-item
       // shuffle is identity, so the frozen pool stays [q-m1, q-m2].
       pinRandom(0.5);
-      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      findPracticeModeMock.mockResolvedValue({
+        id: "mode-mistake",
+        code: "mistake",
+        name: "Mistake",
+      });
       // User has 5 distinct mistakes
       incorrectAttemptsForUserMock.mockResolvedValue([
         { questionId: "q-m1", answeredAt: new Date("2026-01-05"), topicId: null, subjectId: "s1" },
@@ -1189,22 +1703,32 @@ describe("Practice service", () => {
       // The mock stands in for the full mistake list (the repo returns the
       // two published rows); the service seeded-shuffles and slices to 2.
       findPublishedQuestionsByIdsMock.mockResolvedValue(makeMistakeEligible(["q-m1", "q-m2"]));
-      createSessionMock.mockResolvedValue(makeSession({
-        id: "session-mistake-limited",
-        config: { mode: "mistake", filters: {}, question_count: 2, pool: ["q-m1", "q-m2"] },
-        totalQuestions: 2,
-        status: "in_progress",
-      }));
+      createSessionMock.mockResolvedValue(
+        makeSession({
+          id: "session-mistake-limited",
+          config: { mode: "mistake", filters: {}, question_count: 2, pool: ["q-m1", "q-m2"] },
+          totalQuestions: 2,
+          status: "in_progress",
+        }),
+      );
 
-      const result = await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2 });
+      const result = await createSessionRoute("user-1", {
+        mode: "mistake",
+        filters: {},
+        questionCount: 2,
+      });
 
       // Item 6: no DB-side limit — the service fetches the full mistake list
       // and slices after the seeded shuffle.
       expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith(expect.any(Array));
       expect(findPublishedQuestionsByIdsMock.mock.calls[0]).toHaveLength(1);
-      expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({ totalQuestions: 2 }));
+      expect(createSessionMock).toHaveBeenCalledWith(
+        expect.objectContaining({ totalQuestions: 2 }),
+      );
       expect(result.total_questions).toBe(2);
-      const frozen = createSessionMock.mock.calls[0][0].frozenPoolSnapshot as Array<{ questionId: string }>;
+      const frozen = createSessionMock.mock.calls[0][0].frozenPoolSnapshot as Array<{
+        questionId: string;
+      }>;
       expect(frozen.length).toBe(2);
       // Seeded shuffle with the pinned seed (500000) keeps q-m1 before q-m2
       // for this two-item pool.
@@ -1215,36 +1739,65 @@ describe("Practice service", () => {
       // Item 6: pin the seed (Math.random 0.5 → 500000); the two-item
       // shuffle is identity, so the frozen pool stays in mock order.
       pinRandom(0.5);
-      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      findPracticeModeMock.mockResolvedValue({
+        id: "mode-mistake",
+        code: "mistake",
+        name: "Mistake",
+      });
       incorrectAttemptsForUserMock.mockResolvedValue([
         { questionId: "q-mistake-1", answeredAt: new Date(), topicId: null, subjectId: "s1" },
         { questionId: "q-mistake-2", answeredAt: new Date(), topicId: null, subjectId: "s1" },
       ]);
-      findPublishedQuestionsByIdsMock.mockResolvedValue(makeMistakeEligible(["q-mistake-1", "q-mistake-2"]));
+      findPublishedQuestionsByIdsMock.mockResolvedValue(
+        makeMistakeEligible(["q-mistake-1", "q-mistake-2"]),
+      );
       const expectedFrozen = [
-        { questionId: "q-mistake-1", questionVersionId: "qv-q-mistake-1", questionNumber: 1, sequence: 1 },
-        { questionId: "q-mistake-2", questionVersionId: "qv-q-mistake-2", questionNumber: 2, sequence: 2 },
-      ];
-      createSessionMock.mockResolvedValue(makeSession({
-        id: "session-mistake-frozen",
-        config: {
-          mode: "mistake",
-          filters: {},
-          question_count: 2,
-          pool: ["q-mistake-1", "q-mistake-2"],
-          frozenPoolSnapshot: expectedFrozen,
-          selectionMetadata: { poolSnapshot: expectedFrozen, shuffleSeed: 999, createdAt: "2026-01-01T00:00:00Z" },
+        {
+          questionId: "q-mistake-1",
+          questionVersionId: "qv-q-mistake-1",
+          questionNumber: 1,
+          sequence: 1,
         },
-        totalQuestions: 2,
-        status: "in_progress",
-      }));
+        {
+          questionId: "q-mistake-2",
+          questionVersionId: "qv-q-mistake-2",
+          questionNumber: 2,
+          sequence: 2,
+        },
+      ];
+      createSessionMock.mockResolvedValue(
+        makeSession({
+          id: "session-mistake-frozen",
+          config: {
+            mode: "mistake",
+            filters: {},
+            question_count: 2,
+            pool: ["q-mistake-1", "q-mistake-2"],
+            frozenPoolSnapshot: expectedFrozen,
+            selectionMetadata: {
+              poolSnapshot: expectedFrozen,
+              shuffleSeed: 999,
+              createdAt: "2026-01-01T00:00:00Z",
+            },
+          },
+          totalQuestions: 2,
+          status: "in_progress",
+        }),
+      );
 
-      await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2, question_count: 2 } as unknown as Parameters<typeof createSessionRoute>[1]);
+      await createSessionRoute("user-1", {
+        mode: "mistake",
+        filters: {},
+        questionCount: 2,
+        question_count: 2,
+      } as unknown as Parameters<typeof createSessionRoute>[1]);
 
-      expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({
-        frozenPoolSnapshot: expectedFrozen,
-        selectionMetadata: expect.objectContaining({ poolSnapshot: expectedFrozen }),
-      }));
+      expect(createSessionMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          frozenPoolSnapshot: expectedFrozen,
+          selectionMetadata: expect.objectContaining({ poolSnapshot: expectedFrozen }),
+        }),
+      );
       const cfg = createSessionMock.mock.calls[0][0].config as { mode: string; pool: string[] };
       expect(cfg.mode).toBe("mistake");
       expect(cfg.pool).toEqual(["q-mistake-1", "q-mistake-2"]);
@@ -1253,11 +1806,17 @@ describe("Practice service", () => {
     });
 
     it("6a. No-mistake case follows existing insufficient-question behavior (422 NO_MATCHING_QUESTIONS)", async () => {
-      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      findPracticeModeMock.mockResolvedValue({
+        id: "mode-mistake",
+        code: "mistake",
+        name: "Mistake",
+      });
       incorrectAttemptsForUserMock.mockResolvedValue([]);
       findPublishedQuestionsByIdsMock.mockResolvedValue([]);
 
-      await expect(createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 1 })).rejects.toMatchObject({
+      await expect(
+        createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 1 }),
+      ).rejects.toMatchObject({
         code: "NO_MATCHING_QUESTIONS",
       });
       expect(createSessionMock).not.toHaveBeenCalled();
@@ -1265,49 +1824,93 @@ describe("Practice service", () => {
     });
 
     it("6b. Fewer mistakes than requested caps pool at min(available, requested)", async () => {
-      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      findPracticeModeMock.mockResolvedValue({
+        id: "mode-mistake",
+        code: "mistake",
+        name: "Mistake",
+      });
       incorrectAttemptsForUserMock.mockResolvedValue([
         { questionId: "q-only-one", answeredAt: new Date(), topicId: null, subjectId: "s1" },
       ]);
       findPublishedQuestionsByIdsMock.mockResolvedValue(makeMistakeEligible(["q-only-one"]));
       createSessionMock.mockResolvedValue(makeSession({ totalQuestions: 1 }));
 
-      const result = await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2 });
+      const result = await createSessionRoute("user-1", {
+        mode: "mistake",
+        filters: {},
+        questionCount: 2,
+      });
       expect(result.total_questions).toBe(1);
-      expect(createSessionMock).toHaveBeenCalledWith(expect.objectContaining({ totalQuestions: 1 }));
+      expect(createSessionMock).toHaveBeenCalledWith(
+        expect.objectContaining({ totalQuestions: 1 }),
+      );
     });
 
     it("6c. Draft/unpublished mistakes are excluded; remaining published mistake still starts", async () => {
-      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      findPracticeModeMock.mockResolvedValue({
+        id: "mode-mistake",
+        code: "mistake",
+        name: "Mistake",
+      });
       incorrectAttemptsForUserMock.mockResolvedValue([
-        { questionId: "q-published-mistake", answeredAt: new Date(), topicId: null, subjectId: "s1" },
+        {
+          questionId: "q-published-mistake",
+          answeredAt: new Date(),
+          topicId: null,
+          subjectId: "s1",
+        },
         { questionId: "q-draft-mistake", answeredAt: new Date(), topicId: null, subjectId: "s1" },
       ]);
-      findPublishedQuestionsByIdsMock.mockResolvedValue(makeMistakeEligible(["q-published-mistake"]));
+      findPublishedQuestionsByIdsMock.mockResolvedValue(
+        makeMistakeEligible(["q-published-mistake"]),
+      );
       createSessionMock.mockResolvedValue(makeSession({ totalQuestions: 1 }));
 
-      const result = await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2 });
+      const result = await createSessionRoute("user-1", {
+        mode: "mistake",
+        filters: {},
+        questionCount: 2,
+      });
       expect(result.total_questions).toBe(1);
       // Verify we queried with both IDs (full mistake list) and capped at the
       // remaining published mistake rather than failing with 422.
       expect(findPublishedQuestionsByIdsMock).toHaveBeenCalledWith(
         expect.arrayContaining(["q-published-mistake", "q-draft-mistake"]),
       );
-      const frozen = createSessionMock.mock.calls[0][0].frozenPoolSnapshot as Array<{ questionId: string }>;
+      const frozen = createSessionMock.mock.calls[0][0].frozenPoolSnapshot as Array<{
+        questionId: string;
+      }>;
       expect(frozen.map((f) => f.questionId)).toEqual(["q-published-mistake"]);
     });
 
     it("6d. Mistake question without valid published QuestionVersion triggers insufficient behavior", async () => {
-      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      findPracticeModeMock.mockResolvedValue({
+        id: "mode-mistake",
+        code: "mistake",
+        name: "Mistake",
+      });
       incorrectAttemptsForUserMock.mockResolvedValue([
         { questionId: "q-no-version", answeredAt: new Date(), topicId: null, subjectId: "s1" },
       ]);
       // Simulate DB returning question but with empty versions (no valid published version)
       findPublishedQuestionsByIdsMock.mockResolvedValue([
-        { id: "q-no-version", versions: [], questionType: { id: "qt-1", code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false } } as unknown as Awaited<ReturnType<typeof findPublishedQuestionsByIds>>[number],
+        {
+          id: "q-no-version",
+          versions: [],
+          questionType: {
+            id: "qt-1",
+            code: "mcq",
+            name: "MCQ",
+            hasOptions: true,
+            hasNumeric: false,
+            supportsMultiple: false,
+          },
+        } as unknown as Awaited<ReturnType<typeof findPublishedQuestionsByIds>>[number],
       ]);
 
-      await expect(createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 1 })).rejects.toMatchObject({
+      await expect(
+        createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 1 }),
+      ).rejects.toMatchObject({
         code: "NO_MATCHING_QUESTIONS",
       });
       expect(createSessionMock).not.toHaveBeenCalled();
@@ -1324,8 +1927,25 @@ describe("Practice service", () => {
     function makeEligible(ids: string[]) {
       return ids.map((id) => ({
         id,
-        versions: [{ id: `qv-${id}`, questionId: id, version: 1, snapshot: {}, reason: null, createdById: "user-1", createdAt: new Date() }],
-        questionType: { id: "qt-1", code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false },
+        versions: [
+          {
+            id: `qv-${id}`,
+            questionId: id,
+            version: 1,
+            snapshot: {},
+            reason: null,
+            createdById: "user-1",
+            createdAt: new Date(),
+          },
+        ],
+        questionType: {
+          id: "qt-1",
+          code: "mcq",
+          name: "MCQ",
+          hasOptions: true,
+          hasNumeric: false,
+          supportsMultiple: false,
+        },
       })) as unknown as Awaited<ReturnType<typeof findEligiblePublishedQuestions>>;
     }
 
@@ -1334,7 +1954,10 @@ describe("Practice service", () => {
         frozenPoolSnapshot: Array<{ questionId: string }>;
         selectionMetadata: { shuffleSeed: number };
       };
-      return { ids: call.frozenPoolSnapshot.map((f) => f.questionId), seed: call.selectionMetadata.shuffleSeed };
+      return {
+        ids: call.frozenPoolSnapshot.map((f) => f.questionId),
+        seed: call.selectionMetadata.shuffleSeed,
+      };
     }
 
     async function createTopicSession(questionCount: number) {
@@ -1349,7 +1972,9 @@ describe("Practice service", () => {
 
     it("same eligible set + same seed → identical frozen pool", async () => {
       pinRandom(0.5);
-      findEligiblePublishedQuestionsMock.mockResolvedValue(makeEligible(["q-1", "q-2", "q-3", "q-4", "q-5"]));
+      findEligiblePublishedQuestionsMock.mockResolvedValue(
+        makeEligible(["q-1", "q-2", "q-3", "q-4", "q-5"]),
+      );
       await createTopicSession(2);
       await createTopicSession(2);
 
@@ -1358,7 +1983,9 @@ describe("Practice service", () => {
     });
 
     it("different seeds → different pool order and different set", async () => {
-      findEligiblePublishedQuestionsMock.mockResolvedValue(makeEligible(["q-1", "q-2", "q-3", "q-4", "q-5"]));
+      findEligiblePublishedQuestionsMock.mockResolvedValue(
+        makeEligible(["q-1", "q-2", "q-3", "q-4", "q-5"]),
+      );
       pinRandom(0.5);
       await createTopicSession(2);
       pinRandom(0.75);
@@ -1371,7 +1998,9 @@ describe("Practice service", () => {
 
     it("pool can include questions beyond the lowest IDs (id-asc take-2 could never select q-5)", async () => {
       pinRandom(0.5);
-      findEligiblePublishedQuestionsMock.mockResolvedValue(makeEligible(["q-1", "q-2", "q-3", "q-4", "q-5"]));
+      findEligiblePublishedQuestionsMock.mockResolvedValue(
+        makeEligible(["q-1", "q-2", "q-3", "q-4", "q-5"]),
+      );
       await createTopicSession(2);
 
       expect(createdPool(0).ids).toContain("q-5");
@@ -1382,7 +2011,9 @@ describe("Practice service", () => {
       pinRandom(0.5);
       const rows = makeEligible(["q-1", "q-2", "q-3"]) as unknown as Array<{ versions: unknown[] }>;
       rows[2].versions = [];
-      findEligiblePublishedQuestionsMock.mockResolvedValue(rows as unknown as Awaited<ReturnType<typeof findEligiblePublishedQuestions>>);
+      findEligiblePublishedQuestionsMock.mockResolvedValue(
+        rows as unknown as Awaited<ReturnType<typeof findEligiblePublishedQuestions>>,
+      );
 
       // 3 requested with only 2 valid rows → caps at the 2 valid rows (q-3
       // with no version is dropped BEFORE slicing, not after).
@@ -1402,17 +2033,23 @@ describe("Practice service", () => {
       expect(createdPool(0).ids).toEqual(["q-3", "q-1", "q-2"]);
 
       findEligiblePublishedQuestionsMock.mockResolvedValue([]);
-      await expect(createSessionRoute("user-1", {
-        mode: "topic",
-        filters: { topic_id: "topic-1" },
-        questionCount: 5,
-      })).rejects.toMatchObject({ code: "NO_MATCHING_QUESTIONS" });
+      await expect(
+        createSessionRoute("user-1", {
+          mode: "topic",
+          filters: { topic_id: "topic-1" },
+          questionCount: 5,
+        }),
+      ).rejects.toMatchObject({ code: "NO_MATCHING_QUESTIONS" });
       expect(createSessionMock).toHaveBeenCalledTimes(1);
     });
 
     it("mistake mode shuffles with the stored seed too", async () => {
       pinRandom(0.5);
-      findPracticeModeMock.mockResolvedValue({ id: "mode-mistake", code: "mistake", name: "Mistake" });
+      findPracticeModeMock.mockResolvedValue({
+        id: "mode-mistake",
+        code: "mistake",
+        name: "Mistake",
+      });
       incorrectAttemptsForUserMock.mockResolvedValue([
         { questionId: "q-m1", answeredAt: new Date("2026-01-05"), topicId: null, subjectId: "s1" },
         { questionId: "q-m2", answeredAt: new Date("2026-01-04"), topicId: null, subjectId: "s1" },
@@ -1420,7 +2057,11 @@ describe("Practice service", () => {
         { questionId: "q-m4", answeredAt: new Date("2026-01-02"), topicId: null, subjectId: "s1" },
         { questionId: "q-m5", answeredAt: new Date("2026-01-01"), topicId: null, subjectId: "s1" },
       ]);
-      findPublishedQuestionsByIdsMock.mockResolvedValue(makeEligible(["q-m1", "q-m2", "q-m3", "q-m4", "q-m5"]) as unknown as Awaited<ReturnType<typeof findPublishedQuestionsByIds>>);
+      findPublishedQuestionsByIdsMock.mockResolvedValue(
+        makeEligible(["q-m1", "q-m2", "q-m3", "q-m4", "q-m5"]) as unknown as Awaited<
+          ReturnType<typeof findPublishedQuestionsByIds>
+        >,
+      );
       createSessionMock.mockResolvedValue(makeSession());
 
       await createSessionRoute("user-1", { mode: "mistake", filters: {}, questionCount: 2 });
@@ -1431,14 +2072,23 @@ describe("Practice service", () => {
 
   // ─── T23.3 Timed Practice Enforcement (START-anchored) ───────────────────────
   describe("Timed Practice Enforcement", () => {
-    function makeTimedSession(overrides: Partial<SessionRow> & { deadline?: string | null; startedAt?: Date } = {}): SessionRow {
+    function makeTimedSession(
+      overrides: Partial<SessionRow> & { deadline?: string | null; startedAt?: Date } = {},
+    ): SessionRow {
       const startedAt = overrides.startedAt ?? new Date("2026-01-01T00:00:00Z");
       const totalQuestions = (overrides.totalQuestions as number) ?? 5;
       const durationMs = getTimedDurationMs(totalQuestions);
       const hasDeadlineProp = Object.prototype.hasOwnProperty.call(overrides, "deadline");
-      const deadline = hasDeadlineProp ? (overrides.deadline as string | null) : new Date(startedAt.getTime() + durationMs).toISOString();
-      const { deadline: _dl, startedAt: _sa, ...restOverrides } = overrides as Record<string, unknown>;
-      void _dl; void _sa;
+      const deadline = hasDeadlineProp
+        ? (overrides.deadline as string | null)
+        : new Date(startedAt.getTime() + durationMs).toISOString();
+      const {
+        deadline: _dl,
+        startedAt: _sa,
+        ...restOverrides
+      } = overrides as Record<string, unknown>;
+      void _dl;
+      void _sa;
       const configDeadline = deadline === null ? undefined : deadline;
       return makeSession({
         timed: true,
@@ -1453,12 +2103,16 @@ describe("Practice service", () => {
             { questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 },
             { questionId: "q-2", questionVersionId: "qv-2", questionNumber: 2, sequence: 2 },
           ],
-          selectionMetadata: { poolSnapshot: [], shuffleSeed: 1, createdAt: startedAt.toISOString() },
+          selectionMetadata: {
+            poolSnapshot: [],
+            shuffleSeed: 1,
+            createdAt: startedAt.toISOString(),
+          },
           ...(configDeadline ? { deadline: configDeadline } : {}),
           timedDurationMs: durationMs,
         },
         status: "in_progress",
-        ...restOverrides as Partial<SessionRow>,
+        ...(restOverrides as Partial<SessionRow>),
       });
     }
 
@@ -1481,11 +2135,15 @@ describe("Practice service", () => {
             { questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 },
             { questionId: "q-2", questionVersionId: "qv-2", questionNumber: 2, sequence: 2 },
           ],
-          selectionMetadata: { poolSnapshot: [], shuffleSeed: 1, createdAt: startedAt.toISOString() },
+          selectionMetadata: {
+            poolSnapshot: [],
+            shuffleSeed: 1,
+            createdAt: startedAt.toISOString(),
+          },
           timedDurationMs: durationMs,
         },
         status: "in_progress",
-        ...rest as Partial<SessionRow>,
+        ...(rest as Partial<SessionRow>),
       });
     }
 
@@ -1494,10 +2152,41 @@ describe("Practice service", () => {
       findPracticeModeMock.mockResolvedValue({ id: "mode-1", code: "topic", name: "Topic" });
       // @ts-expect-error - partial mock
       findEligiblePublishedQuestionsMock.mockResolvedValue([
-        { id: "q-1", versions: [{ id: "qv-1", questionId: "q-1", version: 1, snapshot: {}, reason: null, createdById: "user-1", createdAt: new Date() }], questionType: { id: "qt-1", code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false } },
+        {
+          id: "q-1",
+          versions: [
+            {
+              id: "qv-1",
+              questionId: "q-1",
+              version: 1,
+              snapshot: {},
+              reason: null,
+              createdById: "user-1",
+              createdAt: new Date(),
+            },
+          ],
+          questionType: {
+            id: "qt-1",
+            code: "mcq",
+            name: "MCQ",
+            hasOptions: true,
+            hasNumeric: false,
+            supportsMultiple: false,
+          },
+        },
       ] as unknown);
-      createSessionMock.mockResolvedValue(makeTimedSessionBeforeStart({ totalQuestions: 3, startedAt: new Date("2026-01-01T00:00:00Z") }));
-      await createPracticeSession({ userId: "user-1", modeId: "mode-1", totalQuestions: 3, timed: true });
+      createSessionMock.mockResolvedValue(
+        makeTimedSessionBeforeStart({
+          totalQuestions: 3,
+          startedAt: new Date("2026-01-01T00:00:00Z"),
+        }),
+      );
+      await createPracticeSession({
+        userId: "user-1",
+        modeId: "mode-1",
+        totalQuestions: 3,
+        timed: true,
+      });
       const calledConfig = createSessionMock.mock.calls[0][0].config as SessionConfig;
       expect(calledConfig.deadline).toBeUndefined();
       expect(calledConfig.timedDurationMs).toBe(getTimedDurationMs(3));
@@ -1505,22 +2194,88 @@ describe("Practice service", () => {
       createSessionMock.mockClear();
       // @ts-expect-error - partial mock
       findEligiblePublishedQuestionsMock.mockResolvedValue([
-        { id: "q-1", versions: [{ id: "qv-1", questionId: "q-1", version: 1, snapshot: {}, reason: null, createdById: "user-1", createdAt: new Date() }], questionType: { id: "qt-1", code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false } },
-        { id: "q-2", versions: [{ id: "qv-2", questionId: "q-2", version: 1, snapshot: {}, reason: null, createdById: "user-1", createdAt: new Date() }], questionType: { id: "qt-1", code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false } },
+        {
+          id: "q-1",
+          versions: [
+            {
+              id: "qv-1",
+              questionId: "q-1",
+              version: 1,
+              snapshot: {},
+              reason: null,
+              createdById: "user-1",
+              createdAt: new Date(),
+            },
+          ],
+          questionType: {
+            id: "qt-1",
+            code: "mcq",
+            name: "MCQ",
+            hasOptions: true,
+            hasNumeric: false,
+            supportsMultiple: false,
+          },
+        },
+        {
+          id: "q-2",
+          versions: [
+            {
+              id: "qv-2",
+              questionId: "q-2",
+              version: 1,
+              snapshot: {},
+              reason: null,
+              createdById: "user-1",
+              createdAt: new Date(),
+            },
+          ],
+          questionType: {
+            id: "qt-1",
+            code: "mcq",
+            name: "MCQ",
+            hasOptions: true,
+            hasNumeric: false,
+            supportsMultiple: false,
+          },
+        },
       ] as unknown);
-      createSessionMock.mockResolvedValue(makeTimedSessionBeforeStart({ totalQuestions: 2, startedAt: new Date("2026-01-01T00:00:00Z") }));
-      const routeResult = await createSessionRoute("user-1", { mode: "topic", filters: {}, timed: true, questionCount: 2 });
+      createSessionMock.mockResolvedValue(
+        makeTimedSessionBeforeStart({
+          totalQuestions: 2,
+          startedAt: new Date("2026-01-01T00:00:00Z"),
+        }),
+      );
+      const routeResult = await createSessionRoute("user-1", {
+        mode: "topic",
+        filters: {},
+        timed: true,
+        questionCount: 2,
+      });
       expect(routeResult.timed).toBe(true);
       expect(routeResult.expires_at).toBeNull();
     });
 
     it("2. Valid attempt before deadline (start-anchored) is accepted (verdict withheld for timed)", async () => {
       const futureDeadline = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-      findSessionMock.mockResolvedValue(makeTimedSession({ deadline: futureDeadline, totalQuestions: 2 }));
+      findSessionMock.mockResolvedValue(
+        makeTimedSession({ deadline: futureDeadline, totalQuestions: 2 }),
+      );
       getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
         makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot()),
       ]);
-      upsertAnswerMock.mockResolvedValue({ id: "attempt-1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: true, marks: new Prisma.Decimal(1), timeTakenSeconds: 10, answeredAt: new Date(), responseVersion: 1 });
+      upsertAnswerMock.mockResolvedValue({
+        id: "attempt-1",
+        sessionId: "session-1",
+        userId: "user-1",
+        questionVersionId: "qv-1",
+        sequence: 1,
+        selectedAnswers: {},
+        isCorrect: true,
+        marks: new Prisma.Decimal(1),
+        timeTakenSeconds: 10,
+        answeredAt: new Date(),
+        responseVersion: 1,
+      });
       const result = await recordAttemptRoute("session-1", "user-1", {
         question_id: "q-1",
         answer: { option_id: "opt-2" },
@@ -1535,23 +2290,31 @@ describe("Practice service", () => {
 
     it("3. Attempt at/after deadline (start-anchored) is rejected with SESSION_EXPIRED", async () => {
       const pastDeadline = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-      findSessionMock.mockResolvedValue(makeTimedSession({ deadline: pastDeadline, totalQuestions: 2 }));
-      await expect(recordAttemptRoute("session-1", "user-1", {
-        question_id: "q-1",
-        answer: { option_id: "opt-2" },
-        time_taken_seconds: 10,
-      })).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
+      findSessionMock.mockResolvedValue(
+        makeTimedSession({ deadline: pastDeadline, totalQuestions: 2 }),
+      );
+      await expect(
+        recordAttemptRoute("session-1", "user-1", {
+          question_id: "q-1",
+          answer: { option_id: "opt-2" },
+          time_taken_seconds: 10,
+        }),
+      ).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
       expect(upsertAnswerMock).not.toHaveBeenCalled();
       // Also test via savePracticeAnswer
-      findSessionMock.mockResolvedValue(makeTimedSession({ deadline: pastDeadline, totalQuestions: 2 }));
-      await expect(savePracticeAnswer({
-        sessionId: "session-1",
-        userId: "user-1",
-        questionId: "q-1",
-        publishedVersionId: "qv-1",
-        questionNumber: 1,
-        selectedAnswers: ["A"],
-      })).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
+      findSessionMock.mockResolvedValue(
+        makeTimedSession({ deadline: pastDeadline, totalQuestions: 2 }),
+      );
+      await expect(
+        savePracticeAnswer({
+          sessionId: "session-1",
+          userId: "user-1",
+          questionId: "q-1",
+          publishedVersionId: "qv-1",
+          questionNumber: 1,
+          selectedAnswers: ["A"],
+        }),
+      ).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
     });
 
     it("4. Client cannot extend or override deadline (server authoritative at START)", async () => {
@@ -1578,7 +2341,11 @@ describe("Practice service", () => {
     });
 
     it("5. Untimed session behavior remains unchanged (no deadline, attempts always allowed)", async () => {
-      const untimed = makeSession({ timed: false, totalQuestions: 2, startedAt: new Date(Date.now() - 24 * 60 * 60 * 1000) });
+      const untimed = makeSession({
+        timed: false,
+        totalQuestions: 2,
+        startedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+      });
       expect(await isTimedExpired(untimed)).toBe(false);
       expect(await getDeadlineForSession(untimed)).toBeNull();
       const untimedWithPool = makeSession({
@@ -1601,7 +2368,19 @@ describe("Practice service", () => {
       getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
         makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot()),
       ]);
-      upsertAnswerMock.mockResolvedValue({ id: "attempt-untimed", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: true, marks: new Prisma.Decimal(1), timeTakenSeconds: 10, answeredAt: new Date(), responseVersion: 1 });
+      upsertAnswerMock.mockResolvedValue({
+        id: "attempt-untimed",
+        sessionId: "session-1",
+        userId: "user-1",
+        questionVersionId: "qv-1",
+        sequence: 1,
+        selectedAnswers: {},
+        isCorrect: true,
+        marks: new Prisma.Decimal(1),
+        timeTakenSeconds: 10,
+        answeredAt: new Date(),
+        responseVersion: 1,
+      });
       const result = await recordAttemptRoute("session-1", "user-1", {
         question_id: "q-1",
         answer: { option_id: "opt-2" },
@@ -1616,7 +2395,11 @@ describe("Practice service", () => {
 
     it("6. Session completion/result remains correct after expiry (partial attempts preserved)", async () => {
       const pastDeadline = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-      const expiredSession = makeTimedSession({ deadline: pastDeadline, totalQuestions: 2, status: "in_progress" });
+      const expiredSession = makeTimedSession({
+        deadline: pastDeadline,
+        totalQuestions: 2,
+        status: "in_progress",
+      });
       findSessionMock.mockResolvedValue(expiredSession);
       calculateSessionScoreMock.mockResolvedValue(new Prisma.Decimal(1));
       const result = await completeSession("session-1", "user-1");
@@ -1644,130 +2427,152 @@ describe("Practice service", () => {
       });
       const deadline = await getDeadlineForSession(session);
       expect(deadline?.toISOString()).toBe(expectedDeadline.toISOString());
-      expect(await isTimedExpired(session, new Date(startedAt.getTime() + durationMs - 1000))).toBe(false);
+      expect(await isTimedExpired(session, new Date(startedAt.getTime() + durationMs - 1000))).toBe(
+        false,
+      );
       expect(await isTimedExpired(session, new Date(startedAt.getTime() + durationMs))).toBe(true);
-      expect(await isTimedExpired(session, new Date(startedAt.getTime() + durationMs + 1000))).toBe(true);
+      expect(await isTimedExpired(session, new Date(startedAt.getTime() + durationMs + 1000))).toBe(
+        true,
+      );
     });
 
     it("8. Ownership/security remains intact after expiry (non-owner still 404, not 409)", async () => {
       const pastDeadline = new Date(Date.now() - 10 * 60 * 1000).toISOString();
       findSessionMock.mockResolvedValue(null);
-      await expect(recordAttemptRoute("session-1", "other-user", {
-        question_id: "q-1",
-        answer: { option_id: "A" },
-        time_taken_seconds: 10,
-      })).rejects.toMatchObject({ code: "SESSION_NOT_FOUND" });
-      findSessionMock.mockResolvedValue(makeTimedSession({ deadline: pastDeadline, totalQuestions: 2 }));
-      await expect(recordAttemptRoute("session-1", "user-1", {
-        question_id: "q-1",
-        answer: { option_id: "A" },
-        time_taken_seconds: 10,
-      })).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
-    });
-  // ─── Item 5 — Timed auto-submit: lazy server finalisation ────────────────
-  describe("Item 5 — Expired timed sessions are finalised lazily (auto-submit)", () => {
-    const pastDeadline = () => new Date(Date.now() - 10 * 60 * 1000).toISOString();
-    const futureDeadline = () => new Date(Date.now() + 10 * 60 * 1000).toISOString();
-    const completedRow = (expired: SessionRow): SessionRow => ({
-      ...expired,
-      status: "completed",
-      endedAt: new Date(),
-      score: new Prisma.Decimal(1),
-    });
-
-    it("1. finalizeExpiredSession returns null for untimed / unexpired / terminal sessions", async () => {
-      const untimed = makeSession({ timed: false, totalQuestions: 2, startedAt: new Date(Date.now() - 24 * 60 * 60 * 1000) });
-      expect(await finalizeExpiredSession(untimed, "user-1")).toBeNull();
-      const unexpired = makeTimedSession({ deadline: futureDeadline(), totalQuestions: 2 });
-      expect(await finalizeExpiredSession(unexpired, "user-1")).toBeNull();
-      const alreadyCompleted = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2, status: "completed" });
-      expect(await finalizeExpiredSession(alreadyCompleted, "user-1")).toBeNull();
-      expect(completeSessionRepoMock).not.toHaveBeenCalled();
-    });
-
-    it("2. Attempt on an expired timed session finalises it, then rejects the attempt", async () => {
-      const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
-      findSessionMock.mockResolvedValue(expired);
-      calculateSessionScoreMock.mockResolvedValue(new Prisma.Decimal(1));
-      await expect(recordAttemptRoute("session-1", "user-1", {
-        question_id: "q-1",
-        answer: { option_id: "opt-2" },
-        time_taken_seconds: 10,
-      })).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
-      expect(upsertAnswerMock).not.toHaveBeenCalled();
-      // The session was finalised (score from pre-deadline attempts) before the 409.
-      expect(completeSessionRepoMock).toHaveBeenCalledTimes(1);
-      expect(completeSessionRepoMock.mock.calls[0][0]).toBe("session-1");
-      expect(completeSessionRepoMock.mock.calls[0][1]).toBe("user-1");
-      expect(calculateSessionScoreMock).toHaveBeenCalledWith("session-1", ["qv-1", "qv-2"]);
-    });
-
-    it("3. savePracticeAnswer on an expired timed session finalises it, then rejects", async () => {
-      const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
-      findSessionMock.mockResolvedValue(expired);
-      await expect(savePracticeAnswer({
-        sessionId: "session-1",
-        userId: "user-1",
-        questionId: "q-1",
-        publishedVersionId: "qv-1",
-        questionNumber: 1,
-        selectedAnswers: ["A"],
-      })).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
-      expect(completeSessionRepoMock).toHaveBeenCalledTimes(1);
-      expect(upsertAnswerMock).not.toHaveBeenCalled();
-    });
-
-    it("4. getPracticeSession on an expired timed session returns completed", async () => {
-      const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
-      const completed = completedRow(expired);
-      findSessionMock
-        .mockResolvedValueOnce(expired) // getPracticeSession fetch
-        .mockResolvedValueOnce(expired) // completeSession fetch (inside finalise)
-        .mockResolvedValueOnce(completed); // finalise refresh fetch
-      const dto = await getPracticeSession("session-1", "user-1");
-      expect(dto.status).toBe("completed");
-      expect(dto.timed).toBe(true);
-      expect(completeSessionRepoMock).toHaveBeenCalledTimes(1);
-    });
-
-    it("5. activatePracticeSession on an expired timed session finalises, then 409s like a completed session", async () => {
-      const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
-      const completed = completedRow(expired);
-      findSessionMock
-        .mockResolvedValueOnce(expired) // activate fetch
-        .mockResolvedValueOnce(expired) // completeSession fetch (inside finalise)
-        .mockResolvedValueOnce(completed); // finalise refresh fetch
-      await expect(activatePracticeSession("session-1", "user-1"))
-        .rejects.toMatchObject({ code: "SUBMITTED_SESSION_IMMUTABLE" });
-      expect(completeSessionRepoMock).toHaveBeenCalledTimes(1);
-    });
-
-    it("6. A concurrent finalise (SESSION_ALREADY_COMPLETED) is treated as finalised, not an error", async () => {
-      const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
-      const completed = completedRow(expired);
-      completeSessionRepoMock.mockRejectedValueOnce(
-        new AppError(409, "SESSION_ALREADY_COMPLETED", "Session is already completed"),
+      await expect(
+        recordAttemptRoute("session-1", "other-user", {
+          question_id: "q-1",
+          answer: { option_id: "A" },
+          time_taken_seconds: 10,
+        }),
+      ).rejects.toMatchObject({ code: "SESSION_NOT_FOUND" });
+      findSessionMock.mockResolvedValue(
+        makeTimedSession({ deadline: pastDeadline, totalQuestions: 2 }),
       );
-      findSessionMock
-        .mockResolvedValueOnce(expired) // completeSession fetch
-        .mockResolvedValueOnce(completed); // finalise refresh fetch
-      const result = await finalizeExpiredSession(expired, "user-1");
-      expect(result?.status).toBe("completed");
-      expect(completeSessionRepoMock).toHaveBeenCalledTimes(1);
+      await expect(
+        recordAttemptRoute("session-1", "user-1", {
+          question_id: "q-1",
+          answer: { option_id: "A" },
+          time_taken_seconds: 10,
+        }),
+      ).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
     });
+    // ─── Item 5 — Timed auto-submit: lazy server finalisation ────────────────
+    describe("Item 5 — Expired timed sessions are finalised lazily (auto-submit)", () => {
+      const pastDeadline = () => new Date(Date.now() - 10 * 60 * 1000).toISOString();
+      const futureDeadline = () => new Date(Date.now() + 10 * 60 * 1000).toISOString();
+      const completedRow = (expired: SessionRow): SessionRow => ({
+        ...expired,
+        status: "completed",
+        endedAt: new Date(),
+        score: new Prisma.Decimal(1),
+      });
 
-    it("7. finalizeExpiredSession on an expired session returns the completed row", async () => {
-      const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
-      const completed = completedRow(expired);
-      findSessionMock
-        .mockResolvedValueOnce(expired) // completeSession fetch
-        .mockResolvedValueOnce(completed); // finalise refresh fetch
-      const result = await finalizeExpiredSession(expired, "user-1");
-      expect(result?.status).toBe("completed");
-      expect(result?.score).toEqual(new Prisma.Decimal(1));
+      it("1. finalizeExpiredSession returns null for untimed / unexpired / terminal sessions", async () => {
+        const untimed = makeSession({
+          timed: false,
+          totalQuestions: 2,
+          startedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+        });
+        expect(await finalizeExpiredSession(untimed, "user-1")).toBeNull();
+        const unexpired = makeTimedSession({ deadline: futureDeadline(), totalQuestions: 2 });
+        expect(await finalizeExpiredSession(unexpired, "user-1")).toBeNull();
+        const alreadyCompleted = makeTimedSession({
+          deadline: pastDeadline(),
+          totalQuestions: 2,
+          status: "completed",
+        });
+        expect(await finalizeExpiredSession(alreadyCompleted, "user-1")).toBeNull();
+        expect(completeSessionRepoMock).not.toHaveBeenCalled();
+      });
+
+      it("2. Attempt on an expired timed session finalises it, then rejects the attempt", async () => {
+        const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
+        findSessionMock.mockResolvedValue(expired);
+        calculateSessionScoreMock.mockResolvedValue(new Prisma.Decimal(1));
+        await expect(
+          recordAttemptRoute("session-1", "user-1", {
+            question_id: "q-1",
+            answer: { option_id: "opt-2" },
+            time_taken_seconds: 10,
+          }),
+        ).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
+        expect(upsertAnswerMock).not.toHaveBeenCalled();
+        // The session was finalised (score from pre-deadline attempts) before the 409.
+        expect(completeSessionRepoMock).toHaveBeenCalledTimes(1);
+        expect(completeSessionRepoMock.mock.calls[0][0]).toBe("session-1");
+        expect(completeSessionRepoMock.mock.calls[0][1]).toBe("user-1");
+        expect(calculateSessionScoreMock).toHaveBeenCalledWith("session-1", ["qv-1", "qv-2"]);
+      });
+
+      it("3. savePracticeAnswer on an expired timed session finalises it, then rejects", async () => {
+        const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
+        findSessionMock.mockResolvedValue(expired);
+        await expect(
+          savePracticeAnswer({
+            sessionId: "session-1",
+            userId: "user-1",
+            questionId: "q-1",
+            publishedVersionId: "qv-1",
+            questionNumber: 1,
+            selectedAnswers: ["A"],
+          }),
+        ).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
+        expect(completeSessionRepoMock).toHaveBeenCalledTimes(1);
+        expect(upsertAnswerMock).not.toHaveBeenCalled();
+      });
+
+      it("4. getPracticeSession on an expired timed session returns completed", async () => {
+        const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
+        const completed = completedRow(expired);
+        findSessionMock
+          .mockResolvedValueOnce(expired) // getPracticeSession fetch
+          .mockResolvedValueOnce(expired) // completeSession fetch (inside finalise)
+          .mockResolvedValueOnce(completed); // finalise refresh fetch
+        const dto = await getPracticeSession("session-1", "user-1");
+        expect(dto.status).toBe("completed");
+        expect(dto.timed).toBe(true);
+        expect(completeSessionRepoMock).toHaveBeenCalledTimes(1);
+      });
+
+      it("5. activatePracticeSession on an expired timed session finalises, then 409s like a completed session", async () => {
+        const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
+        const completed = completedRow(expired);
+        findSessionMock
+          .mockResolvedValueOnce(expired) // activate fetch
+          .mockResolvedValueOnce(expired) // completeSession fetch (inside finalise)
+          .mockResolvedValueOnce(completed); // finalise refresh fetch
+        await expect(activatePracticeSession("session-1", "user-1")).rejects.toMatchObject({
+          code: "SUBMITTED_SESSION_IMMUTABLE",
+        });
+        expect(completeSessionRepoMock).toHaveBeenCalledTimes(1);
+      });
+
+      it("6. A concurrent finalise (SESSION_ALREADY_COMPLETED) is treated as finalised, not an error", async () => {
+        const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
+        const completed = completedRow(expired);
+        completeSessionRepoMock.mockRejectedValueOnce(
+          new AppError(409, "SESSION_ALREADY_COMPLETED", "Session is already completed"),
+        );
+        findSessionMock
+          .mockResolvedValueOnce(expired) // completeSession fetch
+          .mockResolvedValueOnce(completed); // finalise refresh fetch
+        const result = await finalizeExpiredSession(expired, "user-1");
+        expect(result?.status).toBe("completed");
+        expect(completeSessionRepoMock).toHaveBeenCalledTimes(1);
+      });
+
+      it("7. finalizeExpiredSession on an expired session returns the completed row", async () => {
+        const expired = makeTimedSession({ deadline: pastDeadline(), totalQuestions: 2 });
+        const completed = completedRow(expired);
+        findSessionMock
+          .mockResolvedValueOnce(expired) // completeSession fetch
+          .mockResolvedValueOnce(completed); // finalise refresh fetch
+        const result = await finalizeExpiredSession(expired, "user-1");
+        expect(result?.status).toBe("completed");
+        expect(result?.score).toEqual(new Prisma.Decimal(1));
+      });
     });
-  });
-
   });
 
   // ─── T23.3 Fix — START-anchored deadline (6 new tests) ─────────────────────
@@ -1788,7 +2593,9 @@ describe("Practice service", () => {
           filters: {},
           question_count: totalQuestions,
           pool: ["q-1"],
-          frozenPoolSnapshot: [{ questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 }],
+          frozenPoolSnapshot: [
+            { questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 },
+          ],
           timedDurationMs: durationMs,
         },
         status: "in_progress",
@@ -1805,7 +2612,9 @@ describe("Practice service", () => {
           filters: {},
           question_count: totalQuestions,
           pool: ["q-1"],
-          frozenPoolSnapshot: [{ questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 }],
+          frozenPoolSnapshot: [
+            { questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 },
+          ],
           deadline: expectedDeadline.toISOString(),
           timedDurationMs: durationMs,
         },
@@ -1817,8 +2626,15 @@ describe("Practice service", () => {
       vi.setSystemTime(startTime);
       const result = await activatePracticeSession("session-1", "user-1");
       vi.useRealTimers();
-      expect(updateSessionForStartMock).toHaveBeenCalledWith("session-1", "user-1", expect.any(Date), expect.objectContaining({ deadline: expectedDeadline.toISOString() }));
-      expect(new Date(result.expires_at as string).toISOString()).toBe(expectedDeadline.toISOString());
+      expect(updateSessionForStartMock).toHaveBeenCalledWith(
+        "session-1",
+        "user-1",
+        expect.any(Date),
+        expect.objectContaining({ deadline: expectedDeadline.toISOString() }),
+      );
+      expect(new Date(result.expires_at as string).toISOString()).toBe(
+        expectedDeadline.toISOString(),
+      );
       // Ensure NOT anchored at CREATE
       const createAnchored = new Date(createTime.getTime() + durationMs).toISOString();
       expect(result.expires_at).not.toBe(createAnchored);
@@ -1834,7 +2650,9 @@ describe("Practice service", () => {
           filters: {},
           question_count: 3,
           pool: ["q-1"],
-          frozenPoolSnapshot: [{ questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 }],
+          frozenPoolSnapshot: [
+            { questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 },
+          ],
           timedDurationMs: getTimedDurationMs(3),
         },
         status: "in_progress",
@@ -1856,7 +2674,9 @@ describe("Practice service", () => {
           filters: {},
           question_count: 3,
           pool: ["q-1"],
-          frozenPoolSnapshot: [{ questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 }],
+          frozenPoolSnapshot: [
+            { questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 },
+          ],
           deadline: deadline.toISOString(),
           timedDurationMs: durationMs,
         },
@@ -1899,10 +2719,26 @@ describe("Practice service", () => {
       getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
         makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot()),
       ]);
-      upsertAnswerMock.mockResolvedValue({ id: "a1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: true, marks: new Prisma.Decimal(1), timeTakenSeconds: 5, answeredAt: new Date(), responseVersion: 1 });
+      upsertAnswerMock.mockResolvedValue({
+        id: "a1",
+        sessionId: "session-1",
+        userId: "user-1",
+        questionVersionId: "qv-1",
+        sequence: 1,
+        selectedAnswers: {},
+        isCorrect: true,
+        marks: new Prisma.Decimal(1),
+        timeTakenSeconds: 5,
+        answeredAt: new Date(),
+        responseVersion: 1,
+      });
       vi.useFakeTimers();
       vi.setSystemTime(oneSecBefore);
-      const result = await recordAttemptRoute("session-1", "user-1", { question_id: "q-1", answer: { option_id: "opt-2" }, time_taken_seconds: 5 });
+      const result = await recordAttemptRoute("session-1", "user-1", {
+        question_id: "q-1",
+        answer: { option_id: "opt-2" },
+        time_taken_seconds: 5,
+      });
       vi.useRealTimers();
       expect(result.payload.is_correct).toBeNull();
       expect(result.payload.marks).toBeNull();
@@ -1936,9 +2772,21 @@ describe("Practice service", () => {
       findSessionMock.mockResolvedValue(sessionAtDeadline);
       vi.useFakeTimers();
       vi.setSystemTime(atDeadline);
-      await expect(recordAttemptRoute("session-1", "user-1", { question_id: "q-1", answer: { option_id: "opt-2" }, time_taken_seconds: 5 })).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
+      await expect(
+        recordAttemptRoute("session-1", "user-1", {
+          question_id: "q-1",
+          answer: { option_id: "opt-2" },
+          time_taken_seconds: 5,
+        }),
+      ).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
       vi.setSystemTime(afterDeadline);
-      await expect(recordAttemptRoute("session-1", "user-1", { question_id: "q-1", answer: { option_id: "opt-2" }, time_taken_seconds: 5 })).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
+      await expect(
+        recordAttemptRoute("session-1", "user-1", {
+          question_id: "q-1",
+          answer: { option_id: "opt-2" },
+          time_taken_seconds: 5,
+        }),
+      ).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
       vi.useRealTimers();
       expect(upsertAnswerMock).not.toHaveBeenCalled();
     });
@@ -1975,8 +2823,24 @@ describe("Practice service", () => {
       getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
         makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot()),
       ]);
-      upsertAnswerMock.mockResolvedValue({ id: "a1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: true, marks: new Prisma.Decimal(1), timeTakenSeconds: 5, answeredAt: new Date(), responseVersion: 1 });
-      const res = await recordAttemptRoute("session-1", "user-1", { question_id: "q-1", answer: { option_id: "opt-2" }, time_taken_seconds: 5 });
+      upsertAnswerMock.mockResolvedValue({
+        id: "a1",
+        sessionId: "session-1",
+        userId: "user-1",
+        questionVersionId: "qv-1",
+        sequence: 1,
+        selectedAnswers: {},
+        isCorrect: true,
+        marks: new Prisma.Decimal(1),
+        timeTakenSeconds: 5,
+        answeredAt: new Date(),
+        responseVersion: 1,
+      });
+      const res = await recordAttemptRoute("session-1", "user-1", {
+        question_id: "q-1",
+        answer: { option_id: "opt-2" },
+        time_taken_seconds: 5,
+      });
       expect(res.payload.is_correct).toBe(true);
       const dtoAfter = await getPracticeSession("session-1", "user-1");
       expect(dtoAfter.expires_at).toBeNull();
@@ -2009,9 +2873,27 @@ describe("Practice service", () => {
         status: "in_progress",
       });
       findSessionMock.mockResolvedValue(timedSession);
-      getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot())]);
-      upsertAnswerMock.mockResolvedValue({ id: "a1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: true, marks: new Prisma.Decimal(2), timeTakenSeconds: 5, answeredAt: new Date(), responseVersion: 1 });
-      const result = await recordAttemptRoute("session-1", "user-1", { question_id: "q-1", answer: { option_id: "opt-2" }, time_taken_seconds: 5 });
+      getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
+        makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot()),
+      ]);
+      upsertAnswerMock.mockResolvedValue({
+        id: "a1",
+        sessionId: "session-1",
+        userId: "user-1",
+        questionVersionId: "qv-1",
+        sequence: 1,
+        selectedAnswers: {},
+        isCorrect: true,
+        marks: new Prisma.Decimal(2),
+        timeTakenSeconds: 5,
+        answeredAt: new Date(),
+        responseVersion: 1,
+      });
+      const result = await recordAttemptRoute("session-1", "user-1", {
+        question_id: "q-1",
+        answer: { option_id: "opt-2" },
+        time_taken_seconds: 5,
+      });
       expect(result.payload.is_correct).toBeNull();
       expect(result.payload.marks).toBeNull();
       // DB still has correct grading
@@ -2039,7 +2921,16 @@ describe("Practice service", () => {
       });
       findSessionMock.mockResolvedValue(timedSession);
       listAnswersMock.mockResolvedValue([
-        { id: "a1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: { values: ["opt-2"] }, isCorrect: true, marks: new Prisma.Decimal(2), timeTakenSeconds: 5, questionVersion: { questionId: "q-1" } } as unknown as Awaited<ReturnType<typeof listAnswersForSession>>[number],
+        {
+          id: "a1",
+          questionVersionId: "qv-1",
+          sequence: 1,
+          selectedAnswers: { values: ["opt-2"] },
+          isCorrect: true,
+          marks: new Prisma.Decimal(2),
+          timeTakenSeconds: 5,
+          questionVersion: { questionId: "q-1" },
+        } as unknown as Awaited<ReturnType<typeof listAnswersForSession>>[number],
       ]);
       const result = await getPracticeSessionAnswers("session-1", "user-1");
       expect(result[0].isCorrect).toBeNull();
@@ -2069,7 +2960,16 @@ describe("Practice service", () => {
       });
       findSessionMock.mockResolvedValue(completedTimed);
       listAnswersMock.mockResolvedValue([
-        { id: "a1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: { values: ["opt-2"] }, isCorrect: true, marks: new Prisma.Decimal(2), timeTakenSeconds: 5, questionVersion: { questionId: "q-1" } } as unknown as Awaited<ReturnType<typeof listAnswersForSession>>[number],
+        {
+          id: "a1",
+          questionVersionId: "qv-1",
+          sequence: 1,
+          selectedAnswers: { values: ["opt-2"] },
+          isCorrect: true,
+          marks: new Prisma.Decimal(2),
+          timeTakenSeconds: 5,
+          questionVersion: { questionId: "q-1" },
+        } as unknown as Awaited<ReturnType<typeof listAnswersForSession>>[number],
       ]);
       const attempts = await getPracticeSessionAnswers("session-1", "user-1");
       expect(attempts[0].isCorrect).toBe(true);
@@ -2080,7 +2980,13 @@ describe("Practice service", () => {
         makeQuestionVersionWithSnapshot("qv-2", makeMCQSnapshot()),
       ]);
       listAnswersMock.mockResolvedValue([
-        { questionVersionId: "qv-1", sequence: 1, selectedAnswers: { values: ["opt-2"] }, isCorrect: true, marks: new Prisma.Decimal(2) } as unknown as Awaited<ReturnType<typeof listAnswersForSession>>[number],
+        {
+          questionVersionId: "qv-1",
+          sequence: 1,
+          selectedAnswers: { values: ["opt-2"] },
+          isCorrect: true,
+          marks: new Prisma.Decimal(2),
+        } as unknown as Awaited<ReturnType<typeof listAnswersForSession>>[number],
       ]);
       getMaxPossibleMarksMock.mockResolvedValue(new Prisma.Decimal(4));
       const result = await getResult("session-1", "user-1");
@@ -2106,9 +3012,27 @@ describe("Practice service", () => {
         status: "in_progress",
       });
       findSessionMock.mockResolvedValue(untimed);
-      getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot())]);
-      upsertAnswerMock.mockResolvedValue({ id: "a1", sessionId: "session-1", userId: "user-1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: {}, isCorrect: true, marks: new Prisma.Decimal(1), timeTakenSeconds: 5, answeredAt: new Date(), responseVersion: 1 });
-      const result = await recordAttemptRoute("session-1", "user-1", { question_id: "q-1", answer: { option_id: "opt-2" }, time_taken_seconds: 5 });
+      getQuestionVersionsWithSnapshotByIdsMock.mockResolvedValue([
+        makeQuestionVersionWithSnapshot("qv-1", makeMCQSnapshot()),
+      ]);
+      upsertAnswerMock.mockResolvedValue({
+        id: "a1",
+        sessionId: "session-1",
+        userId: "user-1",
+        questionVersionId: "qv-1",
+        sequence: 1,
+        selectedAnswers: {},
+        isCorrect: true,
+        marks: new Prisma.Decimal(1),
+        timeTakenSeconds: 5,
+        answeredAt: new Date(),
+        responseVersion: 1,
+      });
+      const result = await recordAttemptRoute("session-1", "user-1", {
+        question_id: "q-1",
+        answer: { option_id: "opt-2" },
+        time_taken_seconds: 5,
+      });
       expect(result.payload.is_correct).toBe(true);
       expect(result.payload.marks).toBe(1);
     });
@@ -2132,7 +3056,16 @@ describe("Practice service", () => {
       });
       findSessionMock.mockResolvedValue(untimed);
       listAnswersMock.mockResolvedValue([
-        { id: "a1", questionVersionId: "qv-1", sequence: 1, selectedAnswers: { values: ["opt-2"] }, isCorrect: true, marks: new Prisma.Decimal(2), timeTakenSeconds: 5, questionVersion: { questionId: "q-1" } } as unknown as Awaited<ReturnType<typeof listAnswersForSession>>[number],
+        {
+          id: "a1",
+          questionVersionId: "qv-1",
+          sequence: 1,
+          selectedAnswers: { values: ["opt-2"] },
+          isCorrect: true,
+          marks: new Prisma.Decimal(2),
+          timeTakenSeconds: 5,
+          questionVersion: { questionId: "q-1" },
+        } as unknown as Awaited<ReturnType<typeof listAnswersForSession>>[number],
       ]);
       const result = await getPracticeSessionAnswers("session-1", "user-1");
       expect(result[0].isCorrect).toBe(true);
@@ -2141,19 +3074,39 @@ describe("Practice service", () => {
 
     it("6. Ownership: User B cannot see A's is_correct (404)", async () => {
       findSessionMock.mockResolvedValue(null);
-      await expect(getPracticeSessionAnswers("session-1", "other-user")).rejects.toMatchObject({ code: "SESSION_NOT_FOUND" });
-      await expect(recordAttemptRoute("session-1", "other-user", { question_id: "q-1", answer: { option_id: "opt-2" }, time_taken_seconds: 5 })).rejects.toMatchObject({ code: "SESSION_NOT_FOUND" });
+      await expect(getPracticeSessionAnswers("session-1", "other-user")).rejects.toMatchObject({
+        code: "SESSION_NOT_FOUND",
+      });
+      await expect(
+        recordAttemptRoute("session-1", "other-user", {
+          question_id: "q-1",
+          answer: { option_id: "opt-2" },
+          time_taken_seconds: 5,
+        }),
+      ).rejects.toMatchObject({ code: "SESSION_NOT_FOUND" });
       findSessionMock.mockResolvedValue(null);
-      await expect(getPracticeSessionAnswers("session-1", "other-user")).rejects.toMatchObject({ code: "SESSION_NOT_FOUND" });
+      await expect(getPracticeSessionAnswers("session-1", "other-user")).rejects.toMatchObject({
+        code: "SESSION_NOT_FOUND",
+      });
     });
   });
 
   // ─── T24.2 Practice History (list) ────────────────────────────────────────
   /* eslint-disable @typescript-eslint/no-explicit-any */
   describe("T24.2 Practice History — listPracticeSessions", () => {
-    function makeHistoryRow(overrides: Partial<{
-      id: string; userId: string; modeCode: string; timed: boolean; totalQuestions: number; status: string; startedAt: Date; endedAt: Date | null; config: Record<string, unknown>;
-    }> = {}) {
+    function makeHistoryRow(
+      overrides: Partial<{
+        id: string;
+        userId: string;
+        modeCode: string;
+        timed: boolean;
+        totalQuestions: number;
+        status: string;
+        startedAt: Date;
+        endedAt: Date | null;
+        config: Record<string, unknown>;
+      }> = {},
+    ) {
       const id = overrides.id ?? `sess-${Math.random().toString(36).slice(2, 6)}`;
       const modeCode = overrides.modeCode ?? "topic";
       return {
@@ -2174,7 +3127,9 @@ describe("Practice service", () => {
         totalQuestions: overrides.totalQuestions ?? 2,
         status: overrides.status ?? "completed",
         startedAt: overrides.startedAt ?? new Date("2026-01-01T00:00:00Z"),
-        endedAt: overrides.endedAt ?? (overrides.status === "completed" ? new Date("2026-01-01T01:00:00Z") : null),
+        endedAt:
+          overrides.endedAt ??
+          (overrides.status === "completed" ? new Date("2026-01-01T01:00:00Z") : null),
         abandonedAt: null,
         score: null,
         mode: { code: modeCode },
@@ -2182,15 +3137,34 @@ describe("Practice service", () => {
     }
 
     it("1. returns owner's sessions only (other user's excluded)", async () => {
-      const rows = [makeHistoryRow({ id: "sess-a", userId: "user-1" }), makeHistoryRow({ id: "sess-b", userId: "user-1" })];
-      listSessionsForUserMock.mockResolvedValue({ rows: rows as unknown as Awaited<ReturnType<typeof listSessionsForUser>>["rows"], total: 2 });
+      const rows = [
+        makeHistoryRow({ id: "sess-a", userId: "user-1" }),
+        makeHistoryRow({ id: "sess-b", userId: "user-1" }),
+      ];
+      listSessionsForUserMock.mockResolvedValue({
+        rows: rows as unknown as Awaited<ReturnType<typeof listSessionsForUser>>["rows"],
+        total: 2,
+      });
       listAttemptsForSessionsMock.mockResolvedValue([]);
       getQuestionVersionSnapshotsBulkMock.mockResolvedValue([
-        { id: "qv-1", snapshot: { marks: 2 } as unknown as import("../core/repositories/prisma-client").Prisma.JsonValue },
-        { id: "qv-2", snapshot: { marks: 2 } as unknown as import("../core/repositories/prisma-client").Prisma.JsonValue },
+        {
+          id: "qv-1",
+          snapshot: {
+            marks: 2,
+          } as unknown as import("../core/repositories/prisma-client").Prisma.JsonValue,
+        },
+        {
+          id: "qv-2",
+          snapshot: {
+            marks: 2,
+          } as unknown as import("../core/repositories/prisma-client").Prisma.JsonValue,
+        },
       ]);
       const result = await listPracticeSessions("user-1", { page: 1, pageSize: 20 });
-      expect(listSessionsForUserMock).toHaveBeenCalledWith("user-1", expect.objectContaining({ page: 1, pageSize: 20 }));
+      expect(listSessionsForUserMock).toHaveBeenCalledWith(
+        "user-1",
+        expect.objectContaining({ page: 1, pageSize: 20 }),
+      );
       expect(result.items.length).toBe(2);
       expect(result.items.every((i) => ["sess-a", "sess-b"].includes(i.id))).toBe(true);
       // Ensure repo was called with owner id, not other
@@ -2198,12 +3172,21 @@ describe("Practice service", () => {
     });
 
     it("2. Pagination: page=2 returns correct slice + meta.total accurate", async () => {
-      const rowPage2 = [makeHistoryRow({ id: "sess-3", startedAt: new Date("2026-01-03") }), makeHistoryRow({ id: "sess-4", startedAt: new Date("2026-01-02") })];
+      const rowPage2 = [
+        makeHistoryRow({ id: "sess-3", startedAt: new Date("2026-01-03") }),
+        makeHistoryRow({ id: "sess-4", startedAt: new Date("2026-01-02") }),
+      ];
       listSessionsForUserMock.mockResolvedValue({ rows: rowPage2 as any, total: 4 });
       listAttemptsForSessionsMock.mockResolvedValue([]);
-      getQuestionVersionSnapshotsBulkMock.mockResolvedValue([{ id: "qv-1", snapshot: { marks: 1 } as any }, { id: "qv-2", snapshot: { marks: 1 } as any }]);
+      getQuestionVersionSnapshotsBulkMock.mockResolvedValue([
+        { id: "qv-1", snapshot: { marks: 1 } as any },
+        { id: "qv-2", snapshot: { marks: 1 } as any },
+      ]);
       const result = await listPracticeSessions("user-1", { page: 2, pageSize: 2 });
-      expect(listSessionsForUserMock).toHaveBeenCalledWith("user-1", expect.objectContaining({ page: 2, pageSize: 2 }));
+      expect(listSessionsForUserMock).toHaveBeenCalledWith(
+        "user-1",
+        expect.objectContaining({ page: 2, pageSize: 2 }),
+      );
       expect(result.total).toBe(4);
       expect(result.items.length).toBe(2);
     });
@@ -2211,10 +3194,27 @@ describe("Practice service", () => {
     it("3. Filter status=completed → only completed sessions (repo called with status)", async () => {
       const completed = makeHistoryRow({ id: "sess-c", status: "completed" });
       listSessionsForUserMock.mockResolvedValue({ rows: [completed] as any, total: 1 });
-      listAttemptsForSessionsMock.mockResolvedValue([{ sessionId: "sess-c", isCorrect: true, marks: new Prisma.Decimal(2), selectedAnswers: {} } as any]);
-      getQuestionVersionSnapshotsBulkMock.mockResolvedValue([{ id: "qv-1", snapshot: { marks: 2 } as any }, { id: "qv-2", snapshot: { marks: 2 } as any }]);
-      const result = await listPracticeSessions("user-1", { page: 1, pageSize: 20, status: "completed" });
-      expect(listSessionsForUserMock).toHaveBeenCalledWith("user-1", expect.objectContaining({ status: "completed" }));
+      listAttemptsForSessionsMock.mockResolvedValue([
+        {
+          sessionId: "sess-c",
+          isCorrect: true,
+          marks: new Prisma.Decimal(2),
+          selectedAnswers: {},
+        } as any,
+      ]);
+      getQuestionVersionSnapshotsBulkMock.mockResolvedValue([
+        { id: "qv-1", snapshot: { marks: 2 } as any },
+        { id: "qv-2", snapshot: { marks: 2 } as any },
+      ]);
+      const result = await listPracticeSessions("user-1", {
+        page: 1,
+        pageSize: 20,
+        status: "completed",
+      });
+      expect(listSessionsForUserMock).toHaveBeenCalledWith(
+        "user-1",
+        expect.objectContaining({ status: "completed" }),
+      );
       expect(result.items.every((i) => i.status === "completed")).toBe(true);
     });
 
@@ -2222,17 +3222,45 @@ describe("Practice service", () => {
       const row = makeHistoryRow({ id: "sess-t", modeCode: "topic" });
       listSessionsForUserMock.mockResolvedValue({ rows: [row] as any, total: 1 });
       listAttemptsForSessionsMock.mockResolvedValue([]);
-      getQuestionVersionSnapshotsBulkMock.mockResolvedValue([{ id: "qv-1", snapshot: { marks: 1 } as any }, { id: "qv-2", snapshot: { marks: 1 } as any }]);
+      getQuestionVersionSnapshotsBulkMock.mockResolvedValue([
+        { id: "qv-1", snapshot: { marks: 1 } as any },
+        { id: "qv-2", snapshot: { marks: 1 } as any },
+      ]);
       const result = await listPracticeSessions("user-1", { page: 1, pageSize: 20, mode: "topic" });
-      expect(listSessionsForUserMock).toHaveBeenCalledWith("user-1", expect.objectContaining({ mode: "topic" }));
+      expect(listSessionsForUserMock).toHaveBeenCalledWith(
+        "user-1",
+        expect.objectContaining({ mode: "topic" }),
+      );
       expect(result.items[0].mode).toBe("topic");
     });
 
     it("7. in_progress session → score null, summary null (no verdict leak)", async () => {
-      const inProg = makeHistoryRow({ id: "sess-prog", status: "in_progress", timed: true, config: { mode: "topic", filters: {}, question_count: 2, pool: ["q-1"], frozenPoolSnapshot: [{ questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 }] } });
+      const inProg = makeHistoryRow({
+        id: "sess-prog",
+        status: "in_progress",
+        timed: true,
+        config: {
+          mode: "topic",
+          filters: {},
+          question_count: 2,
+          pool: ["q-1"],
+          frozenPoolSnapshot: [
+            { questionId: "q-1", questionVersionId: "qv-1", questionNumber: 1, sequence: 1 },
+          ],
+        },
+      });
       listSessionsForUserMock.mockResolvedValue({ rows: [inProg] as any, total: 1 });
-      listAttemptsForSessionsMock.mockResolvedValue([{ sessionId: "sess-prog", isCorrect: true, marks: new Prisma.Decimal(2), selectedAnswers: { __negativeMarksApplied: 0 } } as any]);
-      getQuestionVersionSnapshotsBulkMock.mockResolvedValue([{ id: "qv-1", snapshot: { marks: 2 } as any }]);
+      listAttemptsForSessionsMock.mockResolvedValue([
+        {
+          sessionId: "sess-prog",
+          isCorrect: true,
+          marks: new Prisma.Decimal(2),
+          selectedAnswers: { __negativeMarksApplied: 0 },
+        } as any,
+      ]);
+      getQuestionVersionSnapshotsBulkMock.mockResolvedValue([
+        { id: "qv-1", snapshot: { marks: 2 } as any },
+      ]);
       const result = await listPracticeSessions("user-1", { page: 1, pageSize: 20 });
       expect(result.items[0].score).toBeNull();
       expect(result.items[0].summary).toBeNull();
@@ -2243,8 +3271,18 @@ describe("Practice service", () => {
       const comp = makeHistoryRow({ id: "sess-comp", status: "completed", totalQuestions: 3 });
       listSessionsForUserMock.mockResolvedValue({ rows: [comp] as any, total: 1 });
       listAttemptsForSessionsMock.mockResolvedValue([
-        { sessionId: "sess-comp", isCorrect: true, marks: new Prisma.Decimal(2), selectedAnswers: { __negativeMarksApplied: 0 } } as any,
-        { sessionId: "sess-comp", isCorrect: false, marks: new Prisma.Decimal(-0.33), selectedAnswers: { __negativeMarksApplied: 0.33 } } as any,
+        {
+          sessionId: "sess-comp",
+          isCorrect: true,
+          marks: new Prisma.Decimal(2),
+          selectedAnswers: { __negativeMarksApplied: 0 },
+        } as any,
+        {
+          sessionId: "sess-comp",
+          isCorrect: false,
+          marks: new Prisma.Decimal(-0.33),
+          selectedAnswers: { __negativeMarksApplied: 0.33 },
+        } as any,
       ]);
       getQuestionVersionSnapshotsBulkMock.mockResolvedValue([
         { id: "qv-1", snapshot: { marks: 2 } as any },
@@ -2265,8 +3303,18 @@ describe("Practice service", () => {
       listSessionsForUserMock.mockResolvedValue({ rows: [comp] as any, total: 1 });
       // 2 attempted, 3 skipped per rule
       listAttemptsForSessionsMock.mockResolvedValue([
-        { sessionId: "sess-skip", isCorrect: true, marks: new Prisma.Decimal(1), selectedAnswers: {} } as any,
-        { sessionId: "sess-skip", isCorrect: true, marks: new Prisma.Decimal(1), selectedAnswers: {} } as any,
+        {
+          sessionId: "sess-skip",
+          isCorrect: true,
+          marks: new Prisma.Decimal(1),
+          selectedAnswers: {},
+        } as any,
+        {
+          sessionId: "sess-skip",
+          isCorrect: true,
+          marks: new Prisma.Decimal(1),
+          selectedAnswers: {},
+        } as any,
       ]);
       getQuestionVersionSnapshotsBulkMock.mockResolvedValue([
         { id: "qv-1", snapshot: { marks: 1 } as any },
@@ -2287,13 +3335,22 @@ describe("Practice service", () => {
     });
 
     it("N+1 prevention: does not call per-row calculateSessionScore", async () => {
-      const rows = [makeHistoryRow({ id: "s1" }), makeHistoryRow({ id: "s2" }), makeHistoryRow({ id: "s3" })];
+      const rows = [
+        makeHistoryRow({ id: "s1" }),
+        makeHistoryRow({ id: "s2" }),
+        makeHistoryRow({ id: "s3" }),
+      ];
       listSessionsForUserMock.mockResolvedValue({ rows: rows as any, total: 3 });
       listAttemptsForSessionsMock.mockResolvedValue([]);
-      getQuestionVersionSnapshotsBulkMock.mockResolvedValue([{ id: "qv-1", snapshot: { marks: 1 } as any }, { id: "qv-2", snapshot: { marks: 1 } as any }]);
+      getQuestionVersionSnapshotsBulkMock.mockResolvedValue([
+        { id: "qv-1", snapshot: { marks: 1 } as any },
+        { id: "qv-2", snapshot: { marks: 1 } as any },
+      ]);
       await listPracticeSessions("user-1", { page: 1, pageSize: 20 });
       expect(listAttemptsForSessionsMock).toHaveBeenCalledTimes(1);
-      expect(listAttemptsForSessionsMock).toHaveBeenCalledWith(expect.arrayContaining(["s1", "s2", "s3"]));
+      expect(listAttemptsForSessionsMock).toHaveBeenCalledWith(
+        expect.arrayContaining(["s1", "s2", "s3"]),
+      );
       expect(getQuestionVersionSnapshotsBulkMock).toHaveBeenCalledTimes(1);
       expect(calculateSessionScoreMock).not.toHaveBeenCalled();
       expect(getMaxPossibleMarksMock).not.toHaveBeenCalled();
@@ -2301,5 +3358,3 @@ describe("Practice service", () => {
   });
   /* eslint-enable @typescript-eslint/no-explicit-any */
 });
-
-

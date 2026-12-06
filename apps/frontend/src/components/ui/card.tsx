@@ -80,8 +80,7 @@ const badgeVariants = cva(
 );
 
 export interface BadgeProps
-  extends HTMLAttributes<HTMLSpanElement>,
-    VariantProps<typeof badgeVariants> {
+  extends HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {
   dot?: boolean;
 }
 
@@ -131,12 +130,7 @@ export function StatCard({
   className,
 }: StatCardProps) {
   return (
-    <Card
-      className={cn(
-        "flex flex-col justify-between gap-4 p-4 sm:p-5",
-        className,
-      )}
-    >
+    <Card className={cn("flex flex-col justify-between gap-4 p-4 sm:p-5", className)}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-secondary">{label}</span>
         {icon && (
@@ -160,12 +154,7 @@ export function StatCard({
   );
 }
 
-export type SegmentState =
-  | "unanswered"
-  | "answered"
-  | "correct"
-  | "incorrect"
-  | "marked";
+export type SegmentState = "unanswered" | "answered" | "correct" | "incorrect" | "marked";
 
 export type SegmentProgressProps = {
   className?: string;
@@ -222,14 +211,8 @@ export function SegmentProgress(props: SegmentProgressProps) {
       aria-valuemax={total}
       aria-valuenow={attempted}
     >
-      <span
-        className="anm5-progress h-full bg-primary"
-        style={{ width: `${attemptedPct}%` }}
-      />
-      <span
-        className="anm5-progress h-full bg-warning"
-        style={{ width: `${flaggedPct}%` }}
-      />
+      <span className="anm5-progress h-full bg-primary" style={{ width: `${attemptedPct}%` }} />
+      <span className="anm5-progress h-full bg-warning" style={{ width: `${flaggedPct}%` }} />
     </div>
   );
 }

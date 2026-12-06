@@ -14,8 +14,7 @@ import { authService } from "@/services";
 import { ApiError } from "@/lib/api";
 import type { CurrentUser } from "@/types/api";
 
-export type AuthStatus =
-  "loading" | "authenticated" | "unauthenticated" | "guest";
+export type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "guest";
 
 export type AuthRole = "student" | "admin" | "moderator";
 
@@ -75,11 +74,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [status, setStatus] = useState<AuthStatus>("loading");
 
-  const isClient = useSyncExternalStore(
-    emptySubscribe,
-    getClientSnapshot,
-    getServerSnapshot,
-  );
+  const isClient = useSyncExternalStore(emptySubscribe, getClientSnapshot, getServerSnapshot);
 
   // Resolve the session on mount (client only). /auth/me is the source of truth.
   useEffect(() => {
@@ -134,8 +129,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // On the server (and during hydration) we keep "loading" so the guard shows
   // a spinner instead of flashing the login page.
-  const effectiveStatus: AuthStatus =
-    isClient ? status : "loading";
+  const effectiveStatus: AuthStatus = isClient ? status : "loading";
 
   const value = useMemo<AuthContextValue>(
     () => ({ user, status: effectiveStatus, login, register, logout }),

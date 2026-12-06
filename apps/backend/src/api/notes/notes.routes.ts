@@ -14,7 +14,11 @@ const CONTROL_CHAR_RE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/;
 function rejectControlChars(body: string): void {
   if (CONTROL_CHAR_RE.test(body)) {
     throw errors.validation([
-      { field: "body", code: "VALIDATION_INVALID_BODY", message: "Body contains invalid characters." },
+      {
+        field: "body",
+        code: "VALIDATION_INVALID_BODY",
+        message: "Body contains invalid characters.",
+      },
     ]);
   }
 }

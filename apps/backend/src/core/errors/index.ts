@@ -57,7 +57,11 @@ export const errors = {
     return new AppError(401, ErrorCodes.AUTH_UNAUTHENTICATED, msg);
   },
   invalidCredentials(): AppError {
-    return new AppError(401, ErrorCodes.AUTH_INVALID_CREDENTIALS, "Email or password is incorrect.");
+    return new AppError(
+      401,
+      ErrorCodes.AUTH_INVALID_CREDENTIALS,
+      "Email or password is incorrect.",
+    );
   },
   accountDisabled(): AppError {
     return new AppError(401, ErrorCodes.AUTH_ACCOUNT_DISABLED, "This account has been disabled.");
@@ -72,7 +76,11 @@ export const errors = {
     return new AppError(403, ErrorCodes.FORBIDDEN_NOT_OWNER, msg);
   },
   payloadTooLarge(): AppError {
-    return new AppError(413, ErrorCodes.PAYLOAD_TOO_LARGE, "Request body exceeds the allowed size limit.");
+    return new AppError(
+      413,
+      ErrorCodes.PAYLOAD_TOO_LARGE,
+      "Request body exceeds the allowed size limit.",
+    );
   },
   authorCannotPublish(): AppError {
     return new AppError(
@@ -91,18 +99,34 @@ export const errors = {
     return new AppError(422, "VALIDATION_ERROR", msg, details);
   },
   noMatchingQuestions(): AppError {
-    return new AppError(422, ErrorCodes.NO_MATCHING_QUESTIONS, "No published questions match the given filters.");
+    return new AppError(
+      422,
+      ErrorCodes.NO_MATCHING_QUESTIONS,
+      "No published questions match the given filters.",
+    );
   },
   questionNotInSession(): AppError {
-    return new AppError(422, ErrorCodes.QUESTION_NOT_IN_SESSION, "Question is not part of this session pool.");
+    return new AppError(
+      422,
+      ErrorCodes.QUESTION_NOT_IN_SESSION,
+      "Question is not part of this session pool.",
+    );
   },
-  sessionExpired(msg = "Timed session deadline has passed. No further attempts accepted."): AppError {
+  sessionExpired(
+    msg = "Timed session deadline has passed. No further attempts accepted.",
+  ): AppError {
     return new AppError(409, ErrorCodes.SESSION_EXPIRED, msg);
   },
   rateLimited(retryAfterSeconds: number): AppError {
-    return new AppError(429, ErrorCodes.RATE_LIMITED, "Too many requests. Please retry later.", [], {
-      "Retry-After": String(Math.max(1, Math.ceil(retryAfterSeconds))),
-    });
+    return new AppError(
+      429,
+      ErrorCodes.RATE_LIMITED,
+      "Too many requests. Please retry later.",
+      [],
+      {
+        "Retry-After": String(Math.max(1, Math.ceil(retryAfterSeconds))),
+      },
+    );
   },
   internal(): AppError {
     return new AppError(500, ErrorCodes.INTERNAL_ERROR, "An unexpected error occurred.");

@@ -74,7 +74,9 @@ describe("mailer (Backlog Item 3)", () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mockSendMail.mockRejectedValueOnce(new Error("connection refused"));
     try {
-      await expect(sendPasswordResetEmail("student@test.local", RESET_URL)).resolves.toBeUndefined();
+      await expect(
+        sendPasswordResetEmail("student@test.local", RESET_URL),
+      ).resolves.toBeUndefined();
       expect(errorSpy).toHaveBeenCalledTimes(1);
     } finally {
       errorSpy.mockRestore();

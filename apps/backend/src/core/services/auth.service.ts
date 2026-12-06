@@ -2,7 +2,13 @@
 import { Prisma } from "../../core/repositories/prisma-client";
 import { config } from "../config/env";
 import { AppError, errors } from "../errors";
-import { hashPasswordAsync, newSessionToken, sha256Hex, verifyAgainstDummyHash, verifyPasswordAsync } from "../utils/crypto";
+import {
+  hashPasswordAsync,
+  newSessionToken,
+  sha256Hex,
+  verifyAgainstDummyHash,
+  verifyPasswordAsync,
+} from "../utils/crypto";
 import { sendPasswordResetEmail } from "../mail/mailer";
 import * as usersRepo from "../repositories/users.repo";
 import * as sessionsRepo from "../repositories/sessions.repo";
@@ -68,9 +74,13 @@ function assertStrongPassword(password: string): void {
     !/[a-zA-Z]/.test(password) ||
     !/\d/.test(password)
   ) {
-    throw errors.validation(
-      [{ field: "password", code: "VALIDATION_WEAK_PASSWORD", message: "Password must be 8-72 chars with at least 1 letter and 1 digit." }],
-    );
+    throw errors.validation([
+      {
+        field: "password",
+        code: "VALIDATION_WEAK_PASSWORD",
+        message: "Password must be 8-72 chars with at least 1 letter and 1 digit.",
+      },
+    ]);
   }
 }
 
@@ -95,7 +105,10 @@ export async function register(input: RegisterInput): Promise<{
     return { id: user.id, email: user.email, fullName: user.fullName, role: user.role.code };
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      throw errors.conflict("EMAIL_ALREADY_REGISTERED", "An account with this email already exists.");
+      throw errors.conflict(
+        "EMAIL_ALREADY_REGISTERED",
+        "An account with this email already exists.",
+      );
     }
     throw error;
   }
@@ -105,7 +118,11 @@ export async function login(input: {
   email: string;
   password: string;
   ip: string | null;
-}): Promise<{ accessToken: string; expiresAt: Date; user: { id: string; email: string; roleCode: string } }> {
+}): Promise<{
+  accessToken: string;
+  expiresAt: Date;
+  user: { id: string; email: string; roleCode: string };
+}> {
   const key = input.email.toLowerCase();
   assertNotLockedOut(key);
 
@@ -135,7 +152,11 @@ export async function login(input: {
     expiresAt,
   });
 
-  return { accessToken: token.raw, expiresAt, user: { id: user.id, email: user.email, roleCode: user.role.code } };
+  return {
+    accessToken: token.raw,
+    expiresAt,
+    user: { id: user.id, email: user.email, roleCode: user.role.code },
+  };
 }
 
 export async function logout(sessionId: string | undefined): Promise<void> {
@@ -181,10 +202,17 @@ export async function requestPasswordReset(email: string): Promise<void> {
  * On success all existing sessions are revoked, so a compromised session
  * cannot survive the reset.
  */
-export async function confirmPasswordReset(input: { token: string; newPassword: string }): Promise<void> {
+export async function confirmPasswordReset(input: {
+  token: string;
+  newPassword: string;
+}): Promise<void> {
   const invalidToken = (): AppError =>
     errors.validation([
-      { field: "token", code: "RESET_TOKEN_INVALID", message: "This reset link is invalid or has expired. Request a new one." },
+      {
+        field: "token",
+        code: "RESET_TOKEN_INVALID",
+        message: "This reset link is invalid or has expired. Request a new one.",
+      },
     ]);
   const record = await sessionsRepo.findPasswordResetTokenByHash(sha256Hex(input.token));
   if (!record || record.usedAt !== null || record.expiresAt.getTime() <= Date.now()) {

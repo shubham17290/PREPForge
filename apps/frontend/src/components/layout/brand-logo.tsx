@@ -1,12 +1,6 @@
 import { cn } from "@/lib/utils";
 
-export function BrandMark({
-  size = 32,
-  className,
-}: {
-  size?: number;
-  className?: string;
-}) {
+export function BrandMark({ size = 32, className }: { size?: number; className?: string }) {
   return (
     <span
       aria-hidden="true"
@@ -40,9 +34,7 @@ export function BrandLockup({
       <BrandMark size={markSize} />
       {!compact && (
         <span className="flex flex-col leading-none">
-          <span className="text-[16px] font-semibold tracking-[-0.03em] text-ink">
-            PREPForge
-          </span>
+          <span className="text-[16px] font-semibold tracking-[-0.03em] text-ink">PREPForge</span>
           <span className="mt-1 text-[10px] font-medium uppercase tracking-[0.12em] text-muted">
             GATE CS &amp; IT
           </span>

@@ -34,13 +34,7 @@ export function PageLoading({ label = "Loading your workspace…" }: { label?: s
   );
 }
 
-export function SkeletonList({
-  rows = 4,
-  className,
-}: {
-  rows?: number;
-  className?: string;
-}) {
+export function SkeletonList({ rows = 4, className }: { rows?: number; className?: string }) {
   return (
     <div
       className={cn("flex flex-col gap-3", className)}
@@ -48,10 +42,7 @@ export function SkeletonList({
       aria-label="Loading content"
     >
       {Array.from({ length: rows }, (_, i) => (
-        <div
-          key={i}
-          className="rounded-lg2 border border-line bg-surface p-5"
-        >
+        <div key={i} className="rounded-lg2 border border-line bg-surface p-5">
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1 space-y-3">
               <div className="skeleton h-3.5 w-2/3" />
@@ -110,15 +101,9 @@ export function ErrorState({ error, retry, title }: ErrorStateProps) {
   const isNotFound = error instanceof ApiError && error.status === 404;
   const heading =
     title ??
-    (isForbidden
-      ? "Access restricted"
-      : isNotFound
-        ? "Not found"
-        : "Something went wrong");
+    (isForbidden ? "Access restricted" : isNotFound ? "Not found" : "Something went wrong");
   const message =
-    error instanceof Error
-      ? error.message
-      : "We couldn't load this right now. Please try again.";
+    error instanceof Error ? error.message : "We couldn't load this right now. Please try again.";
 
   return (
     <div

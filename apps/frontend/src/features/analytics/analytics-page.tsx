@@ -26,8 +26,7 @@ export function AnalyticsPage() {
   const types = useApi(() => analyticsService.types(), []);
   const trend = useApi(() => analyticsService.trend(12), []);
 
-  const initialLoading =
-    overview.initialLoading || subjects.initialLoading || weak.initialLoading;
+  const initialLoading = overview.initialLoading || subjects.initialLoading || weak.initialLoading;
   const error = overview.error ?? subjects.error ?? weak.error;
 
   function retryAll() {
@@ -42,7 +41,9 @@ export function AnalyticsPage() {
       <div className="mx-auto max-w-content space-y-5 px-4 py-8 sm:px-8">
         <div className="skeleton h-16 w-2/3 rounded-lg2" />
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => <div key={i} className="skeleton h-32 rounded-lg2" />)}
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="skeleton h-32 rounded-lg2" />
+          ))}
         </div>
         <SkeletonList rows={5} />
       </div>
@@ -83,7 +84,13 @@ export function AnalyticsPage() {
         eyebrow="Insights"
         title="Performance"
         description="Where you stand and what to fix next — measured across your graded attempts."
-        badge={topics.fetching ? <Badge tone="primary" dot>Updating…</Badge> : undefined}
+        badge={
+          topics.fetching ? (
+            <Badge tone="primary" dot>
+              Updating…
+            </Badge>
+          ) : undefined
+        }
         actions={
           <Link href="/practice" className={buttonVariants({ variant: "primary" })}>
             <span className="inline-flex items-center gap-2">Start a drill →</span>
@@ -148,7 +155,9 @@ export function AnalyticsPage() {
         <Card>
           <CardTitle icon="subjects">Subject-wise accuracy</CardTitle>
           <BarRows items={subjectItems} />
-          {subjectItems.length === 0 && <p className="py-4 text-center text-sm text-secondary">No data yet.</p>}
+          {subjectItems.length === 0 && (
+            <p className="py-4 text-center text-sm text-secondary">No data yet.</p>
+          )}
         </Card>
 
         <Card>
@@ -163,7 +172,9 @@ export function AnalyticsPage() {
               >
                 <option value="">All subjects</option>
                 {(subjects.data?.items ?? []).map((s) => (
-                  <option key={s.subject_id} value={s.subject_id}>{s.subject_name}</option>
+                  <option key={s.subject_id} value={s.subject_id}>
+                    {s.subject_name}
+                  </option>
                 ))}
               </Select>
             }
@@ -177,7 +188,9 @@ export function AnalyticsPage() {
           ) : (
             <>
               <BarRows items={topicItems} />
-              {topicItems.length === 0 && <p className="py-4 text-center text-sm text-secondary">No data yet.</p>}
+              {topicItems.length === 0 && (
+                <p className="py-4 text-center text-sm text-secondary">No data yet.</p>
+              )}
             </>
           )}
         </Card>
@@ -284,27 +297,25 @@ function BarRows({
     <ul className="flex flex-col gap-3.5" role="list">
       {items.map((item) => {
         const percent = Math.round(item.accuracy * 100);
-        const tone =
-          percent >= 60 ? "bg-success" : percent >= 45 ? "bg-warning" : "bg-danger";
+        const tone = percent >= 60 ? "bg-success" : percent >= 45 ? "bg-warning" : "bg-danger";
         return (
           <li key={item.id}>
-              <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
-                <span className="min-w-0 truncate font-medium text-ink">{item.label}</span>
-                <span className="shrink-0 text-xs tabular-nums text-secondary">
-                  <span className={cn("font-semibold", accuracyToneClass(item.accuracy))}>{percent}%</span>
-                  {item.extra ? ` · ${item.extra}` : ""}
+            <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
+              <span className="min-w-0 truncate font-medium text-ink">{item.label}</span>
+              <span className="shrink-0 text-xs tabular-nums text-secondary">
+                <span className={cn("font-semibold", accuracyToneClass(item.accuracy))}>
+                  {percent}%
                 </span>
-              </div>
-              <div
-                role="img"
-                aria-label={`${item.label}: ${percent}% accuracy`}
-                className="h-1.5 overflow-hidden rounded-full bg-surface-3"
-              >
-                <BarFill
-                  percent={Math.max(percent, item.attempts > 0 ? 2 : 0)}
-                  tone={tone}
-                />
-              </div>
+                {item.extra ? ` · ${item.extra}` : ""}
+              </span>
+            </div>
+            <div
+              role="img"
+              aria-label={`${item.label}: ${percent}% accuracy`}
+              className="h-1.5 overflow-hidden rounded-full bg-surface-3"
+            >
+              <BarFill percent={Math.max(percent, item.attempts > 0 ? 2 : 0)} tone={tone} />
+            </div>
           </li>
         );
       })}
@@ -313,10 +324,5 @@ function BarRows({
 }
 
 function BarFill({ percent, tone }: { percent: number; tone: string }) {
-  return (
-    <div
-      className={cn("h-full rounded-full", tone)}
-      style={{ width: `${percent}%` }}
-    />
-  );
+  return <div className={cn("h-full rounded-full", tone)} style={{ width: `${percent}%` }} />;
 }

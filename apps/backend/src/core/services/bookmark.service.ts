@@ -8,7 +8,11 @@ export async function addBookmark(userId: string, questionId: string) {
   if (!question) throw errors.notFound("QUESTION_NOT_FOUND", "Question not found.");
   if (question.status !== "published") {
     throw errors.validation([
-      { field: "question_id", code: "VALIDATION_NOT_PUBLISHED", message: "Only published questions can be bookmarked." },
+      {
+        field: "question_id",
+        code: "VALIDATION_NOT_PUBLISHED",
+        message: "Only published questions can be bookmarked.",
+      },
     ]);
   }
   if (await studentRepo.bookmarkExists(userId, questionId)) {

@@ -4,7 +4,9 @@ import { randomUUID } from "node:crypto";
 import { config } from "../config/env";
 import { AppError } from "../errors";
 
-export function asyncHandler(fn: (req: Request, res: Response, next: NextFunction) => Promise<unknown>): RequestHandler {
+export function asyncHandler(
+  fn: (req: Request, res: Response, next: NextFunction) => Promise<unknown>,
+): RequestHandler {
   return (req, res, next) => {
     fn(req, res, next).catch(next);
   };
@@ -79,7 +81,10 @@ function normalizeInt(value: unknown, fallback: number): number {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-export function paginationMeta(query: PageQuery, total: number): {
+export function paginationMeta(
+  query: PageQuery,
+  total: number,
+): {
   page: number;
   page_size: number;
   total: number;

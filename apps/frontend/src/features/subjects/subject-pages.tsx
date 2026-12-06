@@ -23,7 +23,9 @@ export function SubjectsPage() {
     const q = query.trim().toLowerCase();
     const items = data?.items ?? [];
     if (!q) return items;
-    return items.filter((s) => s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q));
+    return items.filter(
+      (s) => s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q),
+    );
   }, [data, query]);
 
   return (
@@ -62,15 +64,35 @@ export function SubjectsPage() {
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((subject) => (
-                <Link key={subject.id} href={`/subjects/${subject.id}/topics`} className="group block h-full rounded-lg2">
-                  <Card interactive className="flex h-full flex-col justify-between overflow-hidden">
+                <Link
+                  key={subject.id}
+                  href={`/subjects/${subject.id}/topics`}
+                  className="group block h-full rounded-lg2"
+                >
+                  <Card
+                    interactive
+                    className="flex h-full flex-col justify-between overflow-hidden"
+                  >
                     <div>
                       <div className="flex items-start justify-between gap-3">
                         <span className="flex h-10 w-10 items-center justify-center rounded-md2 border border-line bg-surface-2 font-mono text-xs font-semibold text-secondary">
-                          {subject.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}
+                          {subject.name
+                            .split(/\s+/)
+                            .map((w) => w[0])
+                            .join("")
+                            .slice(0, 2)
+                            .toUpperCase()}
                         </span>
                         {subject.accuracy !== null && subject.accuracy !== undefined && (
-                          <Badge tone={subject.accuracy >= 0.6 ? "success" : subject.accuracy >= 0.45 ? "warning" : "danger"}>
+                          <Badge
+                            tone={
+                              subject.accuracy >= 0.6
+                                ? "success"
+                                : subject.accuracy >= 0.45
+                                  ? "warning"
+                                  : "danger"
+                            }
+                          >
                             {formatAccuracy(subject.accuracy)} accuracy
                           </Badge>
                         )}
@@ -91,7 +113,11 @@ export function SubjectsPage() {
                     </div>
                     <div className="mt-5 flex items-center justify-between border-t border-line-subtle pt-3.5 text-xs font-medium text-secondary transition-colors group-hover:text-ink">
                       <span>Explore topics</span>
-                      <Icon name="arrow-right" size={15} className="transition-transform duration-200 group-hover:translate-x-1" />
+                      <Icon
+                        name="arrow-right"
+                        size={15}
+                        className="transition-transform duration-200 group-hover:translate-x-1"
+                      />
                     </div>
                   </Card>
                 </Link>
@@ -180,8 +206,12 @@ export function TopicsPage() {
                             {String(topic.sort_order || 0).padStart(2, "0")}
                           </span>
                           <div className="min-w-0">
-                            <h2 className="truncate text-[15px] font-semibold text-ink">{topic.name}</h2>
-                            <p className="text-xs text-muted">{topic.questions_count} published questions</p>
+                            <h2 className="truncate text-[15px] font-semibold text-ink">
+                              {topic.name}
+                            </h2>
+                            <p className="text-xs text-muted">
+                              {topic.questions_count} published questions
+                            </p>
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
@@ -217,13 +247,20 @@ export function TopicsPage() {
                           ) : (
                             <ul className="grid gap-2.5 md:grid-cols-3">
                               {(preview.data?.items ?? []).slice(0, 3).map((question) => (
-                                <li key={question.id} className="flex flex-col justify-between rounded-md2 border border-line bg-bg p-3.5">
-                                  <p className="line-clamp-3 text-[13px] leading-relaxed text-ink">{question.body}</p>
+                                <li
+                                  key={question.id}
+                                  className="flex flex-col justify-between rounded-md2 border border-line bg-bg p-3.5"
+                                >
+                                  <p className="line-clamp-3 text-[13px] leading-relaxed text-ink">
+                                    {question.body}
+                                  </p>
                                   <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5">
                                     <div className="flex flex-wrap gap-1.5">
                                       <Badge tone="info">{question.type_code.toUpperCase()}</Badge>
                                       <Badge tone="neutral">GATE {question.gate_year}</Badge>
-                                      <Badge tone={difficultyTone(question.difficulty)}>{question.difficulty}</Badge>
+                                      <Badge tone={difficultyTone(question.difficulty)}>
+                                        {question.difficulty}
+                                      </Badge>
                                     </div>
                                     <Link
                                       href={`/questions/${question.id}`}

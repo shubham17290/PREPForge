@@ -58,7 +58,6 @@ export function useSidebarCollapsed(): [boolean, () => void] {
   return [collapsed, toggle];
 }
 
-
 // Backward-compatible exports for existing imports.
 const ICON_BY_HREF: Record<string, IconName> = Object.fromEntries(
   [...WORKSPACE_NAV, ...REVIEW_NAV, ...ADMIN_SECTION_NAV].map((n) => [n.href, n.icon]),
@@ -79,7 +78,12 @@ export const NavGlyph = memo(function NavGlyph({
   icon: string;
   className?: string;
 }) {
-  return <Icon name={(icon in ICON_BY_HREF ? ICON_BY_HREF[icon] : (icon as IconName)) || "menu"} className={className} />;
+  return (
+    <Icon
+      name={(icon in ICON_BY_HREF ? ICON_BY_HREF[icon] : (icon as IconName)) || "menu"}
+      className={className}
+    />
+  );
 });
 
 function SidebarSection({
@@ -95,11 +99,7 @@ function SidebarSection({
 }) {
   return (
     <div className="mb-5">
-      {!collapsed && (
-        <p className="mb-1.5 px-3 text-[11px] font-medium text-muted">
-          {title}
-        </p>
-      )}
+      {!collapsed && <p className="mb-1.5 px-3 text-[11px] font-medium text-muted">{title}</p>}
       {collapsed && <div aria-hidden="true" className="mx-auto mb-2.5 h-px w-8 bg-line" />}
       <ul className="flex flex-col gap-1">
         {items.map((item) => {
@@ -217,8 +217,12 @@ function AccountBlock({ collapsed }: { collapsed: boolean }) {
         {!collapsed && (
           <>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-semibold text-ink">{displayName}</span>
-              <span className="block truncate text-[11px] capitalize text-muted">{user?.role ?? "student"}</span>
+              <span className="block truncate text-[13px] font-semibold text-ink">
+                {displayName}
+              </span>
+              <span className="block truncate text-[11px] capitalize text-muted">
+                {user?.role ?? "student"}
+              </span>
             </span>
             <Icon name="chevron-down" size={14} className="text-muted" />
           </>
@@ -236,9 +240,7 @@ export function Rail() {
   if (status !== "authenticated") return null;
 
   const isStaff = user?.role === "admin" || user?.role === "moderator";
-  const adminItems = ADMIN_SECTION_NAV.filter(
-    (item) => !item.adminOnly || user?.role === "admin",
-  );
+  const adminItems = ADMIN_SECTION_NAV.filter((item) => !item.adminOnly || user?.role === "admin");
 
   return (
     <aside
@@ -279,10 +281,25 @@ export function Rail() {
           </Link>
         </div>
 
-        <SidebarSection title="Workspace" items={WORKSPACE_NAV} collapsed={collapsed} pathname={pathname} />
-        <SidebarSection title="Review & Insights" items={REVIEW_NAV} collapsed={collapsed} pathname={pathname} />
+        <SidebarSection
+          title="Workspace"
+          items={WORKSPACE_NAV}
+          collapsed={collapsed}
+          pathname={pathname}
+        />
+        <SidebarSection
+          title="Review & Insights"
+          items={REVIEW_NAV}
+          collapsed={collapsed}
+          pathname={pathname}
+        />
         {isStaff && (
-          <SidebarSection title="Admin" items={adminItems} collapsed={collapsed} pathname={pathname} />
+          <SidebarSection
+            title="Admin"
+            items={adminItems}
+            collapsed={collapsed}
+            pathname={pathname}
+          />
         )}
       </div>
 

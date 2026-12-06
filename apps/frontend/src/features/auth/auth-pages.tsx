@@ -76,7 +76,8 @@ function AuthCard({ title, subtitle, children }: AuthCardProps) {
             Practice deliberately. Measure honestly.
           </h2>
           <p className="mt-4 text-base leading-relaxed text-secondary">
-            One calm workspace for previous year questions, timed mock sessions, and focused revision.
+            One calm workspace for previous year questions, timed mock sessions, and focused
+            revision.
           </p>
           <ul className="mt-10 space-y-5 border-t border-line-subtle pt-8">
             {ASSURANCES.map((item) => (
@@ -99,10 +100,7 @@ function AuthCard({ title, subtitle, children }: AuthCardProps) {
       </aside>
 
       {/* Form panel */}
-      <main
-        id="main-content"
-        className="flex min-h-dvh flex-col px-4 py-6 sm:px-8 sm:py-8"
-      >
+      <main id="main-content" className="flex min-h-dvh flex-col px-4 py-6 sm:px-8 sm:py-8">
         <div className="flex items-center justify-between">
           <Link href="/" className="rounded-md2 lg:invisible" aria-label="PREPForge home">
             <BrandLockup markSize={30} />
@@ -121,7 +119,9 @@ function AuthCard({ title, subtitle, children }: AuthCardProps) {
 
         <div className="flex flex-1 items-center justify-center py-10 sm:py-12">
           <div className="w-full max-w-[400px]">
-            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">{title}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">
+              {title}
+            </h1>
             <p className="mt-2 text-sm leading-relaxed text-secondary">{subtitle}</p>
             <div className="mt-7">{children}</div>
           </div>
@@ -386,7 +386,10 @@ export function RegisterView({ next = DEFAULT_NEXT }: { next?: string }) {
             {checks.map((c) => (
               <li
                 key={c.label}
-                className={cn("flex items-center gap-1 text-[11px]", c.ok ? "text-ink" : "text-muted")}
+                className={cn(
+                  "flex items-center gap-1 text-[11px]",
+                  c.ok ? "text-ink" : "text-muted",
+                )}
               >
                 <Icon name={c.ok ? "check-circle" : "info"} size={11} />
                 {c.label}
@@ -468,7 +471,9 @@ export function ResetPasswordPage() {
         subtitle="Use 8–72 characters with at least one letter and one digit."
       >
         {done ? (
-          <SuccessBanner>Your password has been updated. Log in with your new password.</SuccessBanner>
+          <SuccessBanner>
+            Your password has been updated. Log in with your new password.
+          </SuccessBanner>
         ) : (
           <form onSubmit={onConfirmSubmit} noValidate className="flex flex-col gap-4">
             <PasswordInput

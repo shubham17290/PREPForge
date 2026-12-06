@@ -76,18 +76,20 @@ describe("G1 grantXp — unit", () => {
   });
 
   it("3. Different key → granted=true, second row", async () => {
-    createXpEventMock
-      .mockResolvedValueOnce(makeEvent() as never)
-      .mockResolvedValueOnce(
-        makeEvent({
-          id: "xp-2",
-          idempotencyKey: "first_correct:user-1:q-2",
-          referenceId: "attempt-2",
-        }) as never,
-      );
+    createXpEventMock.mockResolvedValueOnce(makeEvent() as never).mockResolvedValueOnce(
+      makeEvent({
+        id: "xp-2",
+        idempotencyKey: "first_correct:user-1:q-2",
+        referenceId: "attempt-2",
+      }) as never,
+    );
 
     const first = await grantXp(baseGrant);
-    const second = await grantXp({ ...baseGrant, idempotencyKey: "first_correct:user-1:q-2", referenceId: "attempt-2" });
+    const second = await grantXp({
+      ...baseGrant,
+      idempotencyKey: "first_correct:user-1:q-2",
+      referenceId: "attempt-2",
+    });
 
     expect(first.granted).toBe(true);
     expect(second.granted).toBe(true);
@@ -96,9 +98,7 @@ describe("G1 grantXp — unit", () => {
   });
 
   it("4. Unknown eventType → throws validation error", async () => {
-    await expect(
-      grantXp({ ...baseGrant, eventType: "leaderboard_bonus" }),
-    ).rejects.toMatchObject({
+    await expect(grantXp({ ...baseGrant, eventType: "leaderboard_bonus" })).rejects.toMatchObject({
       status: 422,
       code: "VALIDATION_ERROR",
       details: expect.arrayContaining([
@@ -111,15 +111,11 @@ describe("G1 grantXp — unit", () => {
   it("5. Non-positive points (0 / -1) → throws", async () => {
     await expect(grantXp({ ...baseGrant, points: 0 })).rejects.toMatchObject({
       status: 422,
-      details: expect.arrayContaining([
-        expect.objectContaining({ code: "XP_INVALID_POINTS" }),
-      ]),
+      details: expect.arrayContaining([expect.objectContaining({ code: "XP_INVALID_POINTS" })]),
     });
     await expect(grantXp({ ...baseGrant, points: -1 })).rejects.toMatchObject({
       status: 422,
-      details: expect.arrayContaining([
-        expect.objectContaining({ code: "XP_INVALID_POINTS" }),
-      ]),
+      details: expect.arrayContaining([expect.objectContaining({ code: "XP_INVALID_POINTS" })]),
     });
     expect(createXpEventMock).not.toHaveBeenCalled();
   });
@@ -137,9 +133,7 @@ describe("G1 grantXp — unit", () => {
   it("7. Empty userId → throws", async () => {
     await expect(grantXp({ ...baseGrant, userId: "" })).rejects.toMatchObject({
       status: 422,
-      details: expect.arrayContaining([
-        expect.objectContaining({ code: "XP_INVALID_USER_ID" }),
-      ]),
+      details: expect.arrayContaining([expect.objectContaining({ code: "XP_INVALID_USER_ID" })]),
     });
     expect(createXpEventMock).not.toHaveBeenCalled();
   });

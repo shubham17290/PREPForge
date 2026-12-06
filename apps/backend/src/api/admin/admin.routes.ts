@@ -5,10 +5,7 @@ import { ROLE_CODES } from "../../core/config/env";
 import { errors } from "../../core/errors";
 import * as contentService from "../../core/services/content.service";
 import * as questionReportService from "../../core/services/question-report.service";
-import {
-  adminListQuestions,
-  findQuestionById,
-} from "../../core/repositories/questions.repo";
+import { adminListQuestions, findQuestionById } from "../../core/repositories/questions.repo";
 import { adminListSubjects, adminListTopics } from "../../core/repositories/taxonomy.repo";
 import { listUsers, updateUserAsAdmin } from "../../core/repositories/users.repo";
 import { listAuditEntries, writeAuditEntry } from "../../core/repositories/analytics.repo";
@@ -81,11 +78,15 @@ adminRouter.put(
     const sortOrder = v.int("sort_order", { min: 0 });
     const isActive = v.boolean("is_active");
     v.finish();
-    ok(res, 200, await contentService.updateSubjectValidated(principal.id, id, {
-      ...(name !== undefined ? { name } : {}),
-      ...(sortOrder !== undefined ? { sort_order: sortOrder } : {}),
-      ...(isActive !== undefined ? { is_active: isActive } : {}),
-    }));
+    ok(
+      res,
+      200,
+      await contentService.updateSubjectValidated(principal.id, id, {
+        ...(name !== undefined ? { name } : {}),
+        ...(sortOrder !== undefined ? { sort_order: sortOrder } : {}),
+        ...(isActive !== undefined ? { is_active: isActive } : {}),
+      }),
+    );
   }),
 );
 
@@ -153,14 +154,24 @@ adminRouter.put(
     v.finish();
     const rawChapter = (req.body as Record<string, unknown>)["chapter_id"];
     if (rawChapter !== undefined && rawChapter !== null && chapterId === undefined) {
-      throw errors.validation([{ field: "chapter_id", code: "VALIDATION_INVALID_UUID", message: '"chapter_id" must be a UUID or null.' }]);
+      throw errors.validation([
+        {
+          field: "chapter_id",
+          code: "VALIDATION_INVALID_UUID",
+          message: '"chapter_id" must be a UUID or null.',
+        },
+      ]);
     }
-    ok(res, 200, await contentService.updateTopicValidated(principal.id, id, {
-      ...(name !== undefined ? { name } : {}),
-      ...(sortOrder !== undefined ? { sort_order: sortOrder } : {}),
-      ...(isActive !== undefined ? { is_active: isActive } : {}),
-      ...(rawChapter !== undefined ? { chapter_id: rawChapter === null ? null : chapterId } : {}),
-    }));
+    ok(
+      res,
+      200,
+      await contentService.updateTopicValidated(principal.id, id, {
+        ...(name !== undefined ? { name } : {}),
+        ...(sortOrder !== undefined ? { sort_order: sortOrder } : {}),
+        ...(isActive !== undefined ? { is_active: isActive } : {}),
+        ...(rawChapter !== undefined ? { chapter_id: rawChapter === null ? null : chapterId } : {}),
+      }),
+    );
   }),
 );
 
@@ -183,7 +194,13 @@ adminRouter.get(
   asyncHandler(async (req, res) => {
     const v = new Validator(req.query);
     v.strictKeys(["status", "subject_id", "topic_id", "page", "page_size"]);
-    const status = v.enumOf("status", ["draft", "in_review", "published", "rejected", "archived"] as const);
+    const status = v.enumOf("status", [
+      "draft",
+      "in_review",
+      "published",
+      "rejected",
+      "archived",
+    ] as const);
     const subjectId = v.uuid("subject_id");
     const topicId = v.uuid("topic_id");
     v.finish();
@@ -206,7 +223,10 @@ adminRouter.post(
   adminOnly,
   asyncHandler(async (req, res) => {
     const principal = requirePrincipal(req);
-    const created = await contentService.createQuestionValidated(principal.id, jsonRecord(req.body));
+    const created = await contentService.createQuestionValidated(
+      principal.id,
+      jsonRecord(req.body),
+    );
     const question = await findQuestionById(created.id);
     ok(res, 201, question);
   }),
@@ -290,7 +310,9 @@ adminRouter.patch(
     const id = uuidParamOr404(req.params["id"], "Question report");
     const v = new Validator(jsonRecord(req.body));
     v.strictKeys(["status", "resolution"]);
-    const status = v.enumOf("status", ["reviewed", "resolved", "dismissed"] as const, { required: true });
+    const status = v.enumOf("status", ["reviewed", "resolved", "dismissed"] as const, {
+      required: true,
+    });
     const resolution = v.string("resolution", { max: 1000 });
     v.finish();
     ok(
@@ -315,9 +337,15 @@ adminRouter.post(
     v.finish();
     const items = body["items"];
     if (!Array.isArray(items)) {
-      throw errors.validation([{ field: "items", code: "VALIDATION_INVALID_ARRAY", message: '"items" must be an array.' }]);
+      throw errors.validation([
+        { field: "items", code: "VALIDATION_INVALID_ARRAY", message: '"items" must be an array.' },
+      ]);
     }
-    ok(res, 200, await contentService.importQuestions(principal.id, items as Array<Record<string, unknown>>));
+    ok(
+      res,
+      200,
+      await contentService.importQuestions(principal.id, items as Array<Record<string, unknown>>),
+    );
   }),
 );
 
@@ -360,12 +388,22 @@ adminRouter.patch(
     v.finish();
     if (status === undefined && roleCode === undefined) {
       throw errors.validation([
-        { field: "status", code: "VALIDATION_REQUIRED", message: 'Provide "status" and/or "role_code".' },
+        {
+          field: "status",
+          code: "VALIDATION_REQUIRED",
+          message: 'Provide "status" and/or "role_code".',
+        },
       ]);
     }
 
-    if (id === principal.id && (status === "disabled" || (roleCode !== undefined && roleCode !== "admin"))) {
-      throw errors.conflict("CONFLICT_SELF_LOCKOUT", "You cannot disable your own account or remove your own admin role.");
+    if (
+      id === principal.id &&
+      (status === "disabled" || (roleCode !== undefined && roleCode !== "admin"))
+    ) {
+      throw errors.conflict(
+        "CONFLICT_SELF_LOCKOUT",
+        "You cannot disable your own account or remove your own admin role.",
+      );
     }
 
     const updated = await updateUserAsAdmin(id, {
@@ -380,7 +418,11 @@ adminRouter.patch(
       action: "user.update",
       entityType: "users",
       entityId: id,
-      after: { status: updated.status, role: updated.role.code, ...(status === "disabled" ? { sessions_revoked: true } : {}) },
+      after: {
+        status: updated.status,
+        role: updated.role.code,
+        ...(status === "disabled" ? { sessions_revoked: true } : {}),
+      },
     });
 
     ok(res, 200, {

@@ -11,11 +11,11 @@ vi.mock("../core/repositories/practice.repo", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../core/repositories/practice.repo")>();
   return {
     ...actual,
-    upsertAnswer: vi.fn(
-      (...args: Parameters<typeof actual.upsertAnswer>) => actual.upsertAnswer(...args),
+    upsertAnswer: vi.fn((...args: Parameters<typeof actual.upsertAnswer>) =>
+      actual.upsertAnswer(...args),
     ),
-    completeSession: vi.fn(
-      (...args: Parameters<typeof actual.completeSession>) => actual.completeSession(...args),
+    completeSession: vi.fn((...args: Parameters<typeof actual.completeSession>) =>
+      actual.completeSession(...args),
     ),
   };
 });
@@ -249,25 +249,22 @@ beforeAll(async () => {
 }, 120_000);
 
 beforeEach(async () => {
-  const actualRepo = await vi.importActual<
-    typeof import("../core/repositories/practice.repo")
-  >("../core/repositories/practice.repo");
-  vi.mocked(practiceRepoMock.upsertAnswer).mockImplementation(
-    ((...args: Parameters<typeof actualRepo.upsertAnswer>) =>
-      actualRepo.upsertAnswer(...args)) as typeof practiceRepoMock.upsertAnswer,
+  const actualRepo = await vi.importActual<typeof import("../core/repositories/practice.repo")>(
+    "../core/repositories/practice.repo",
   );
-  vi.mocked(practiceRepoMock.completeSession).mockImplementation(
-    ((...args: Parameters<typeof actualRepo.completeSession>) =>
-      actualRepo.completeSession(...args)) as typeof practiceRepoMock.completeSession,
-  );
+  vi.mocked(practiceRepoMock.upsertAnswer).mockImplementation(((
+    ...args: Parameters<typeof actualRepo.upsertAnswer>
+  ) => actualRepo.upsertAnswer(...args)) as typeof practiceRepoMock.upsertAnswer);
+  vi.mocked(practiceRepoMock.completeSession).mockImplementation(((
+    ...args: Parameters<typeof actualRepo.completeSession>
+  ) => actualRepo.completeSession(...args)) as typeof practiceRepoMock.completeSession);
 
-  const actualGam = await vi.importActual<
-    typeof import("../core/services/gamification.service")
-  >("../core/services/gamification.service");
-  vi.mocked(gamificationService.grantXp).mockImplementation(
-    ((...args: Parameters<typeof actualGam.grantXp>) =>
-      actualGam.grantXp(...args)) as typeof gamificationService.grantXp,
+  const actualGam = await vi.importActual<typeof import("../core/services/gamification.service")>(
+    "../core/services/gamification.service",
   );
+  vi.mocked(gamificationService.grantXp).mockImplementation(((
+    ...args: Parameters<typeof actualGam.grantXp>
+  ) => actualGam.grantXp(...args)) as typeof gamificationService.grantXp);
 });
 
 afterEach(() => {
@@ -302,7 +299,11 @@ describe("G2 gamification integration — attempt & session XP", () => {
     const q = await createIsolatedQuestion();
     const correct = await optionId(q.questionId, true);
     const sessionId = await createInProgressSession(
-      USER_A, modeTopicId, "topic", q.questionId, q.versionId1,
+      USER_A,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
     );
     await submitAttempt(sessionId, USER_A, q.questionId, correct);
 
@@ -322,11 +323,23 @@ describe("G2 gamification integration — attempt & session XP", () => {
     const correct = await optionId(q.questionId, true);
     const key = `first_correct:${USER_A}:${q.questionId}`;
 
-    const s1 = await createInProgressSession(USER_A, modeTopicId, "topic", q.questionId, q.versionId1);
+    const s1 = await createInProgressSession(
+      USER_A,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
+    );
     await submitAttempt(s1, USER_A, q.questionId, correct);
     expect(await db.xpEvent.count({ where: { idempotencyKey: key } })).toBe(1);
 
-    const s2 = await createInProgressSession(USER_A, modeTopicId, "topic", q.questionId, q.versionId1);
+    const s2 = await createInProgressSession(
+      USER_A,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
+    );
     await submitAttempt(s2, USER_A, q.questionId, correct);
     expect(await db.xpEvent.count({ where: { idempotencyKey: key } })).toBe(1);
   });
@@ -360,7 +373,11 @@ describe("G2 gamification integration — attempt & session XP", () => {
     const before = await db.xpEvent.count({ where: { userId: USER_A } });
 
     const sessionId = await createInProgressSession(
-      USER_A, modeTopicId, "topic", q.questionId, q.versionId1,
+      USER_A,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
     );
     await submitAttempt(sessionId, USER_A, q.questionId, wrong);
 
@@ -382,7 +399,11 @@ describe("G2 gamification integration — attempt & session XP", () => {
     const wrong = await optionId(q.questionId, false);
 
     const sessionId = await createInProgressSession(
-      USER_B, modeTopicId, "topic", q.questionId, q.versionId1,
+      USER_B,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
     );
     await submitAttempt(sessionId, USER_B, q.questionId, wrong);
 
@@ -399,13 +420,21 @@ describe("G2 gamification integration — attempt & session XP", () => {
     const wrong = await optionId(q.questionId, false);
 
     const wrongSession = await createInProgressSession(
-      USER_B, modeTopicId, "topic", q.questionId, q.versionId1,
+      USER_B,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
     );
     await submitAttempt(wrongSession, USER_B, q.questionId, wrong);
     const wrongAttempt = await db.attempt.findFirstOrThrow({ where: { sessionId: wrongSession } });
 
     const correctSession = await createInProgressSession(
-      USER_B, modeTopicId, "topic", q.questionId, q.versionId1,
+      USER_B,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
     );
     await submitAttempt(correctSession, USER_B, q.questionId, correct);
 
@@ -425,11 +454,19 @@ describe("G2 gamification integration — attempt & session XP", () => {
     const wrong = await optionId(q.questionId, false);
 
     const wrongSession = await createInProgressSession(
-      USER_B, modeTopicId, "topic", q.questionId, q.versionId1,
+      USER_B,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
     );
     await submitAttempt(wrongSession, USER_B, q.questionId, wrong);
     const correctSession = await createInProgressSession(
-      USER_B, modeTopicId, "topic", q.questionId, q.versionId1,
+      USER_B,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
     );
     await submitAttempt(correctSession, USER_B, q.questionId, correct);
 
@@ -450,9 +487,21 @@ describe("G2 gamification integration — attempt & session XP", () => {
     const correct = await optionId(q.questionId, true);
     const wrong = await optionId(q.questionId, false);
 
-    const w = await createInProgressSession(USER_B, modeTopicId, "topic", q.questionId, q.versionId1);
+    const w = await createInProgressSession(
+      USER_B,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
+    );
     await submitAttempt(w, USER_B, q.questionId, wrong);
-    const c1 = await createInProgressSession(USER_B, modeTopicId, "topic", q.questionId, q.versionId1);
+    const c1 = await createInProgressSession(
+      USER_B,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
+    );
     await submitAttempt(c1, USER_B, q.questionId, correct);
 
     const recoveryPrefix = `recovery_correct:${USER_B}:${q.questionId}:`;
@@ -460,7 +509,13 @@ describe("G2 gamification integration — attempt & session XP", () => {
       await db.xpEvent.count({ where: { idempotencyKey: { startsWith: recoveryPrefix } } }),
     ).toBe(1);
 
-    const c2 = await createInProgressSession(USER_B, modeTopicId, "topic", q.questionId, q.versionId1);
+    const c2 = await createInProgressSession(
+      USER_B,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
+    );
     await submitAttempt(c2, USER_B, q.questionId, correct);
 
     expect(
@@ -478,14 +533,32 @@ describe("G2 gamification integration — attempt & session XP", () => {
     const correct = await optionId(q.questionId, true);
     const wrong = await optionId(q.questionId, false);
 
-    const w1 = await createInProgressSession(USER_B, modeTopicId, "topic", q.questionId, q.versionId1);
+    const w1 = await createInProgressSession(
+      USER_B,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
+    );
     await submitAttempt(w1, USER_B, q.questionId, wrong);
     const w1Attempt = await db.attempt.findFirstOrThrow({ where: { sessionId: w1 } });
 
-    const c1 = await createInProgressSession(USER_B, modeTopicId, "topic", q.questionId, q.versionId1);
+    const c1 = await createInProgressSession(
+      USER_B,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
+    );
     await submitAttempt(c1, USER_B, q.questionId, correct);
 
-    const w2 = await createInProgressSession(USER_B, modeTopicId, "topic", q.questionId, q.versionId1);
+    const w2 = await createInProgressSession(
+      USER_B,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
+    );
     await submitAttempt(w2, USER_B, q.questionId, wrong);
     const w2Attempt = await db.attempt.findFirstOrThrow({ where: { sessionId: w2 } });
 
@@ -494,7 +567,13 @@ describe("G2 gamification integration — attempt & session XP", () => {
       await db.xpEvent.count({ where: { idempotencyKey: { startsWith: recoveryPrefix } } }),
     ).toBe(1);
 
-    const c2 = await createInProgressSession(USER_B, modeTopicId, "topic", q.questionId, q.versionId1);
+    const c2 = await createInProgressSession(
+      USER_B,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
+    );
     await submitAttempt(c2, USER_B, q.questionId, correct);
 
     expect(w1Attempt.id).not.toBe(w2Attempt.id);
@@ -518,14 +597,22 @@ describe("G2 gamification integration — attempt & session XP", () => {
     const wrong = await optionId(q.questionId, false);
 
     const wrongSession = await createInProgressSession(
-      USER_A, modeTopicId, "topic", q.questionId, q.versionId1,
+      USER_A,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
     );
     await submitAttempt(wrongSession, USER_A, q.questionId, wrong);
     const wrongAttempt = await db.attempt.findFirstOrThrow({ where: { sessionId: wrongSession } });
     expect(wrongAttempt.questionVersionId).toBe(q.versionId1);
 
     const correctSession = await createInProgressSession(
-      USER_A, modeTopicId, "topic", q.questionId, q.versionId2,
+      USER_A,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId2,
     );
     await submitAttempt(correctSession, USER_A, q.questionId, correct);
     const correctAttempt = await db.attempt.findFirstOrThrow({
@@ -548,7 +635,13 @@ describe("G2 gamification integration — attempt & session XP", () => {
     const q = await createIsolatedQuestion();
     const correct = await optionId(q.questionId, true);
 
-    const sA = await createInProgressSession(USER_A, modeTopicId, "topic", q.questionId, q.versionId1);
+    const sA = await createInProgressSession(
+      USER_A,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
+    );
     await submitAttempt(sA, USER_A, q.questionId, correct);
 
     const aKey = `first_correct:${USER_A}:${q.questionId}`;
@@ -564,7 +657,11 @@ describe("G2 gamification integration — attempt & session XP", () => {
   it("12. Normal completed session → session_complete +5", async () => {
     const q = await createIsolatedQuestion();
     const sessionId = await createInProgressSession(
-      USER_A, modeTopicId, "topic", q.questionId, q.versionId1,
+      USER_A,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
     );
     await practiceService.completeSession(sessionId, USER_A);
 
@@ -582,7 +679,11 @@ describe("G2 gamification integration — attempt & session XP", () => {
   it("13. Mistake-mode completed session → session_complete +3", async () => {
     const q = await createIsolatedQuestion();
     const sessionId = await createInProgressSession(
-      USER_A, modeMistakeId, "mistake", q.questionId, q.versionId1,
+      USER_A,
+      modeMistakeId,
+      "mistake",
+      q.questionId,
+      q.versionId1,
     );
     await practiceService.completeSession(sessionId, USER_A);
 
@@ -595,7 +696,11 @@ describe("G2 gamification integration — attempt & session XP", () => {
   it("14. Second completeSession on same session → no duplicate session event", async () => {
     const q = await createIsolatedQuestion();
     const sessionId = await createInProgressSession(
-      USER_A, modeTopicId, "topic", q.questionId, q.versionId1,
+      USER_A,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
     );
     await practiceService.completeSession(sessionId, USER_A);
     const key = `session_complete:${USER_A}:${sessionId}`;
@@ -610,7 +715,11 @@ describe("G2 gamification integration — attempt & session XP", () => {
   it("15. Abandoned/incomplete session → no session event", async () => {
     const q = await createIsolatedQuestion();
     const sessionId = await createInProgressSession(
-      USER_A, modeTopicId, "topic", q.questionId, q.versionId1,
+      USER_A,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
     );
     await db.practiceSession.update({
       where: { id: sessionId },
@@ -634,7 +743,11 @@ describe("G2 gamification integration — attempt & session XP", () => {
     const eventsBefore = await db.xpEvent.count({ where: { userId: USER_B } });
 
     const sessionId = await createInProgressSession(
-      USER_B, modeTopicId, "topic", q.questionId, q.versionId1,
+      USER_B,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
     );
     await submitAttempt(sessionId, USER_B, q.questionId, correct);
 
@@ -661,7 +774,11 @@ describe("G2 gamification integration — attempt & session XP", () => {
     );
 
     const sessionId = await createInProgressSession(
-      USER_B, modeTopicId, "topic", q.questionId, q.versionId1,
+      USER_B,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
     );
     await expect(submitAttempt(sessionId, USER_B, q.questionId, correct)).rejects.toThrow(
       "forced upsert failure",
@@ -684,7 +801,11 @@ describe("G2 gamification integration — attempt & session XP", () => {
     grantXpMock.mockRejectedValueOnce(new Error("forced grant failure"));
 
     const sessionId = await createInProgressSession(
-      USER_B, modeTopicId, "topic", q.questionId, q.versionId1,
+      USER_B,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
     );
     await expect(submitAttempt(sessionId, USER_B, q.questionId, correct)).rejects.toThrow(
       "forced grant failure",
@@ -716,9 +837,7 @@ describe("G2 gamification integration — attempt & session XP", () => {
         idempotencyKey: raceKey,
       }),
     ]);
-    const granted = results.filter(
-      (r) => r.status === "fulfilled" && r.value.granted === true,
-    );
+    const granted = results.filter((r) => r.status === "fulfilled" && r.value.granted === true);
     expect(granted).toHaveLength(1);
     expect(await db.xpEvent.count({ where: { idempotencyKey: raceKey } })).toBe(1);
   });
@@ -746,7 +865,12 @@ describe("G2 gamification integration — attempt & session XP", () => {
     const q = await createIsolatedQuestion();
     const correct = await optionId(q.questionId, true);
     const sessionId = await createInProgressSession(
-      USER_A, modeTopicId, "topic", q.questionId, q.versionId1, { timed: true },
+      USER_A,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
+      { timed: true },
     );
     const result = await submitAttempt(sessionId, USER_A, q.questionId, correct);
     expect(result.payload.is_correct).toBeNull();
@@ -758,17 +882,32 @@ describe("G2 gamification integration — attempt & session XP", () => {
     const events = await db.xpEvent.findMany({ where: { idempotencyKey: key } });
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ eventType: "first_correct", points: 2, userId: USER_A });
-    expect(await db.xpEvent.count({ where: { idempotencyKey: `session_complete:${USER_A}:${sessionId}` } })).toBe(1);
+    expect(
+      await db.xpEvent.count({
+        where: { idempotencyKey: `session_complete:${USER_A}:${sessionId}` },
+      }),
+    ).toBe(1);
   });
 
   it("22. Timed session: wrong earlier + correct in timed session → deferred recovery XP at submit", async () => {
     const q = await createIsolatedQuestion();
     const wrong = await optionId(q.questionId, false);
     const correct = await optionId(q.questionId, true);
-    const untimed = await createInProgressSession(USER_A, modeTopicId, "topic", q.questionId, q.versionId1);
+    const untimed = await createInProgressSession(
+      USER_A,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
+    );
     const wrongResult = await submitAttempt(untimed, USER_A, q.questionId, wrong);
     const timed = await createInProgressSession(
-      USER_A, modeTopicId, "topic", q.questionId, q.versionId1, { timed: true },
+      USER_A,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
+      { timed: true },
     );
     await submitAttempt(timed, USER_A, q.questionId, correct);
     const recoveryKey = `recovery_correct:${USER_A}:${q.questionId}:${wrongResult.payload.attempt_id}`;
@@ -776,13 +915,23 @@ describe("G2 gamification integration — attempt & session XP", () => {
 
     await practiceService.completeSession(timed, USER_A);
     expect(await db.xpEvent.count({ where: { idempotencyKey: recoveryKey } })).toBe(1);
-    expect(await db.xpEvent.count({ where: { idempotencyKey: `first_correct:${USER_A}:${q.questionId}` } })).toBe(0);
+    expect(
+      await db.xpEvent.count({
+        where: { idempotencyKey: `first_correct:${USER_A}:${q.questionId}` },
+      }),
+    ).toBe(0);
   });
 
   it("23. Completion score is recomputed inside the completion lock", async () => {
     const q = await createIsolatedQuestion();
     const correct = await optionId(q.questionId, true);
-    const sessionId = await createInProgressSession(USER_A, modeTopicId, "topic", q.questionId, q.versionId1);
+    const sessionId = await createInProgressSession(
+      USER_A,
+      modeTopicId,
+      "topic",
+      q.questionId,
+      q.versionId1,
+    );
     await submitAttempt(sessionId, USER_A, q.questionId, correct);
     const completed = await practiceService.completeSession(sessionId, USER_A);
     const row = await db.practiceSession.findUniqueOrThrow({ where: { id: sessionId } });

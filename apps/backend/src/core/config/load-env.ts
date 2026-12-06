@@ -19,7 +19,10 @@ export function loadLocalEnvFiles(): void {
 
   // src/core/config (tsx) and dist/core/config (compiled) sit at the same depth.
   const backendRoot = path.resolve(__dirname, "..", "..", "..");
-  const candidates = [path.join(backendRoot, ".env"), path.resolve(backendRoot, "..", "..", ".env")];
+  const candidates = [
+    path.join(backendRoot, ".env"),
+    path.resolve(backendRoot, "..", "..", ".env"),
+  ];
   for (const file of candidates) {
     if (!existsSync(file)) continue;
     try {

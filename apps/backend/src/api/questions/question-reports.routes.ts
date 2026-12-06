@@ -2,10 +2,7 @@
 import { Router } from "express";
 import { requireAuth } from "../../core/middleware/auth";
 import { errors } from "../../core/errors";
-import {
-  createQuestionReport,
-  REPORT_REASONS,
-} from "../../core/services/question-report.service";
+import { createQuestionReport, REPORT_REASONS } from "../../core/services/question-report.service";
 import { asyncHandler, ok } from "../../core/utils/http";
 import { Validator } from "../../core/validation/schema";
 
