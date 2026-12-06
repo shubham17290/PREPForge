@@ -4,4 +4,10 @@ import { RequireAuth } from "@/components/layout/guards";
 
 export const metadata: Metadata = { title: "Bookmarks", robots: { index: false, follow: false } };
 
-export default function Page() { return <RequireAuth><BookmarksPage /></RequireAuth>; }
+export default function Page() {
+  return (
+    <RequireAuth>
+      <BookmarksPage />
+    </RequireAuth>
+  );
+}

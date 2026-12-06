@@ -146,7 +146,7 @@ function hasFourOptions(options: Option[]): boolean {
   const labels = options.map((option) =>
     String(option.label ?? "")
       .trim()
-      .toUpperCase()
+      .toUpperCase(),
   );
 
   return labels[0] === "A" && labels[1] === "B" && labels[2] === "C" && labels[3] === "D";
@@ -374,7 +374,7 @@ function main(): void {
         `MCQ=${String(counts.MCQ).padStart(3)} ` +
         `MSQ=${String(counts.MSQ).padStart(3)} ` +
         `NAT=${String(counts.NAT).padStart(3)} ` +
-        `UNKNOWN=${String(counts.UNKNOWN).padStart(3)}`
+        `UNKNOWN=${String(counts.UNKNOWN).padStart(3)}`,
     );
 
     processed++;

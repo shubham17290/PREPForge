@@ -53,7 +53,13 @@ export function BookmarksPage() {
         eyebrow="Saved for revision"
         title="Bookmarks"
         description="Questions you pinned during practice — revisit them before your next mock."
-        badge={fetching ? <Badge tone="primary" dot>Refreshing…</Badge> : undefined}
+        badge={
+          fetching ? (
+            <Badge tone="primary" dot>
+              Refreshing…
+            </Badge>
+          ) : undefined
+        }
         actions={
           <Link href="/practice" className={buttonVariants({ variant: "primary" })}>
             <Icon name="sparkles" size={16} />
@@ -98,7 +104,10 @@ export function BookmarksPage() {
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <Link href={`/questions/${bookmark.question.id}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                    <Link
+                      href={`/questions/${bookmark.question.id}`}
+                      className={buttonVariants({ variant: "secondary", size: "sm" })}
+                    >
                       Open
                     </Link>
                     <Button
@@ -134,7 +143,11 @@ export function MistakesPage() {
     const rows = await Promise.all(
       (list.items ?? []).map(async (item) => {
         if (item.question?.subject) {
-          return { id: item.question_id, question: item.question as unknown as PublicQuestion, lastIncorrectAt: item.last_incorrect_at };
+          return {
+            id: item.question_id,
+            question: item.question as unknown as PublicQuestion,
+            lastIncorrectAt: item.last_incorrect_at,
+          };
         }
         try {
           const q = await questionsService.get(item.question_id);
@@ -154,7 +167,13 @@ export function MistakesPage() {
         eyebrow="Recovery loop"
         title="Mistake review"
         description="Unresolved misses from completed sessions. Answer correctly in practice to clear them."
-        badge={details.fetching ? <Badge tone="primary" dot>Updating…</Badge> : undefined}
+        badge={
+          details.fetching ? (
+            <Badge tone="primary" dot>
+              Updating…
+            </Badge>
+          ) : undefined
+        }
         actions={
           <Link href="/practice?mode=mistake" className={buttonVariants({ variant: "primary" })}>
             <Icon name="refresh" size={16} />
@@ -174,7 +193,9 @@ export function MistakesPage() {
         >
           <option value="">All subjects</option>
           {(subjects.data?.items ?? []).map((s) => (
-            <option key={s.id} value={s.id}>{s.name}</option>
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
           ))}
         </Select>
       </div>
@@ -186,7 +207,9 @@ export function MistakesPage() {
       ) : (details.data?.rows ?? []).length === 0 ? (
         <EmptyState
           icon="check-circle"
-          message={subjectId ? "No unresolved mistakes in this subject." : "No mistakes — keep it up!"}
+          message={
+            subjectId ? "No unresolved mistakes in this subject." : "No mistakes — keep it up!"
+          }
           cta="Practice more"
           onCta={() => router.push("/practice")}
         />
@@ -197,21 +220,35 @@ export function MistakesPage() {
               <li key={id}>
                 <Link href={`/questions/${id}`} className="group block h-full rounded-lg2">
                   <Card interactive className="flex h-full flex-col justify-between">
-                    <p className="line-clamp-3 text-[15px] font-medium leading-relaxed text-ink">{question.body}</p>
+                    <p className="line-clamp-3 text-[15px] font-medium leading-relaxed text-ink">
+                      {question.body}
+                    </p>
                     <div className="mt-4">
                       <div className="flex flex-wrap gap-1.5">
-                        {question.type_code && <Badge tone="primary">{question.type_code.toUpperCase()}</Badge>}
-                        {question.gate_year && <Badge tone="neutral">GATE {question.gate_year}</Badge>}
+                        {question.type_code && (
+                          <Badge tone="primary">{question.type_code.toUpperCase()}</Badge>
+                        )}
+                        {question.gate_year && (
+                          <Badge tone="neutral">GATE {question.gate_year}</Badge>
+                        )}
                         {question.difficulty && (
-                          <Badge tone={difficultyTone(question.difficulty)} className="capitalize">{question.difficulty}</Badge>
+                          <Badge tone={difficultyTone(question.difficulty)} className="capitalize">
+                            {question.difficulty}
+                          </Badge>
                         )}
                         {question.topic && <Badge tone="neutral">{question.topic.name}</Badge>}
                       </div>
                       <div className="mt-3.5 flex items-center justify-between border-t border-line-subtle pt-3 text-xs">
-                        <span className="text-muted">Last missed {formatDate(lastIncorrectAt)}</span>
+                        <span className="text-muted">
+                          Last missed {formatDate(lastIncorrectAt)}
+                        </span>
                         <span className="inline-flex items-center gap-1 font-medium text-secondary transition-colors group-hover:text-ink">
                           Open question
-                          <Icon name="arrow-right" size={13} className="transition-transform group-hover:translate-x-1" />
+                          <Icon
+                            name="arrow-right"
+                            size={13}
+                            className="transition-transform group-hover:translate-x-1"
+                          />
                         </span>
                       </div>
                     </div>
@@ -253,7 +290,9 @@ export function ProfilePage() {
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-semibold tracking-tight text-ink">{user?.full_name ?? "—"}</h2>
+                <h2 className="text-lg font-semibold tracking-tight text-ink">
+                  {user?.full_name ?? "—"}
+                </h2>
                 <Badge tone="neutral" className="capitalize">
                   {user?.role ?? "student"}
                 </Badge>
@@ -263,7 +302,12 @@ export function ProfilePage() {
           </div>
 
           <dl className="mt-5 divide-y divide-line-subtle border-t border-line-subtle">
-            <Row label="Target subject" value={targetSubject?.name ?? (user?.target_subject_id ? "—" : "All GATE CS & IT subjects")} />
+            <Row
+              label="Target subject"
+              value={
+                targetSubject?.name ?? (user?.target_subject_id ? "—" : "All GATE CS & IT subjects")
+              }
+            />
             <Row label="Member since" value={formatDate(user?.created_at)} />
           </dl>
         </Card>
@@ -282,7 +326,9 @@ export function ProfilePage() {
         <Card>
           <h2 className="text-[15px] font-semibold text-ink">Security</h2>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-secondary">Need to rotate your password? Use a secure email reset link.</p>
+            <p className="text-sm text-secondary">
+              Need to rotate your password? Use a secure email reset link.
+            </p>
             <div className="flex gap-2">
               <Button variant="secondary" size="sm" onClick={() => router.push("/reset-password")}>
                 <Icon name="lock" size={14} />

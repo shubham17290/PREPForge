@@ -26,8 +26,8 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
     if (question.options.length === 0) {
       return (
         <p className="rounded-md2 border border-dashed border-line-strong bg-bg/50 px-4 py-6 text-center text-sm text-muted">
-          Options for this question have not been published yet. Use the palette to
-          move to the next question.
+          Options for this question have not been published yet. Use the palette to move to the next
+          question.
         </p>
       );
     }
@@ -65,8 +65,7 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
         <div role="group" className="flex flex-col gap-2.5">
           {question.options.map((option, index) => {
             const isSelected = currentIds.has(option.id);
-            let stateClass =
-              "border-line bg-surface hover:border-line-strong hover:bg-surface-2";
+            let stateClass = "border-line bg-surface hover:border-line-strong hover:bg-surface-2";
             if (isSelected && !revealed) {
               stateClass = "border-primary bg-surface-3";
             }
@@ -116,7 +115,7 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
                   {revealed && isSelected ? (
                     <Icon name={gradedResult!.is_correct ? "check" : "x"} size={13} />
                   ) : (
-                    LETTERS[index] ?? String(index + 1)
+                    (LETTERS[index] ?? String(index + 1))
                   )}
                 </span>
                 <span className="flex-1 text-ink">{option.body}</span>
@@ -188,7 +187,8 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
         </label>
       </div>
       <p className="mt-2.5 text-xs font-normal normal-case tracking-normal text-muted">
-        Decimals and scientific notation accepted (e.g. 0.25, 1.5e3). Graded within official answer-key tolerance — no negative marking on NAT.
+        Decimals and scientific notation accepted (e.g. 0.25, 1.5e3). Graded within official
+        answer-key tolerance — no negative marking on NAT.
       </p>
     </div>
   );

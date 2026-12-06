@@ -40,7 +40,10 @@ export async function createQuestionReport(
     };
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      throw errors.conflict("ALREADY_REPORTED", "You already have an open report for this question.");
+      throw errors.conflict(
+        "ALREADY_REPORTED",
+        "You already have an open report for this question.",
+      );
     }
     throw error;
   }

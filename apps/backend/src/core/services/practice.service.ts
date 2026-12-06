@@ -1,7 +1,12 @@
 // PHASE 12G-T10 Practice Service Layer
 import { AppError, errors } from "../errors";
 import { config } from "../config/env";
-import { findActiveSubject, findTopicById, subjectNamesByIds, topicInfoMap } from "../repositories/taxonomy.repo";
+import {
+  findActiveSubject,
+  findTopicById,
+  subjectNamesByIds,
+  topicInfoMap,
+} from "../repositories/taxonomy.repo";
 
 import {
   createSession as createSessionRepo,
@@ -26,10 +31,13 @@ import {
 } from "../repositories/practice.repo";
 import { incorrectAttemptsForUser } from "../repositories/student.repo";
 import { Prisma, type PracticeSession } from "../../core/repositories/prisma-client";
-import { getCorrectOptionIds, getNumericAnswers, gradePracticeAnswer } from "../grading/grading.service";
+import {
+  getCorrectOptionIds,
+  getNumericAnswers,
+  gradePracticeAnswer,
+} from "../grading/grading.service";
 import { seededShuffle } from "../utils/random";
 import { grantXp, computeAttemptXp } from "./gamification.service";
-
 
 const STATUS = {
   IN_PROGRESS: "in_progress",
@@ -236,7 +244,13 @@ export async function createPracticeSession(input: CreateSessionInput): Promise<
     throw errors.validation([{ field: "modeId", code: "MISSING", message: "modeId is required" }]);
   }
   if (!input.totalQuestions || input.totalQuestions <= 0) {
-    throw errors.validation([{ field: "totalQuestions", code: "INVALID", message: "totalQuestions must be a positive number" }]);
+    throw errors.validation([
+      {
+        field: "totalQuestions",
+        code: "INVALID",
+        message: "totalQuestions must be a positive number",
+      },
+    ]);
   }
 
   const baseConfig = input.config ?? {
@@ -271,8 +285,12 @@ export async function createPracticeSession(input: CreateSessionInput): Promise<
   return await toSessionDTO(session);
 }
 
-
-type FrozenPoolEntry = { questionId: string; questionVersionId: string; questionNumber: number; sequence: number };
+type FrozenPoolEntry = {
+  questionId: string;
+  questionVersionId: string;
+  questionNumber: number;
+  sequence: number;
+};
 
 interface AttemptState {
   values?: string[];
@@ -298,11 +316,21 @@ function parseFrozenPool(parsedConfig: SessionConfig): FrozenPoolEntry[] {
 }
 
 async function assertSessionMutable(session: PracticeSession, userId: string): Promise<void> {
-  if (session.status === STATUS.SUBMITTED || session.status === STATUS.COMPLETED || session.status === STATUS.ABANDONED) {
-    throw errors.conflict("SUBMITTED_SESSION_IMMUTABLE", "Cannot modify answers for a submitted, completed, or abandoned session");
+  if (
+    session.status === STATUS.SUBMITTED ||
+    session.status === STATUS.COMPLETED ||
+    session.status === STATUS.ABANDONED
+  ) {
+    throw errors.conflict(
+      "SUBMITTED_SESSION_IMMUTABLE",
+      "Cannot modify answers for a submitted, completed, or abandoned session",
+    );
   }
   if (session.status !== STATUS.IN_PROGRESS) {
-    throw errors.conflict("INVALID_SESSION_STATE", `Cannot save answer in status "${session.status}"`);
+    throw errors.conflict(
+      "INVALID_SESSION_STATE",
+      `Cannot save answer in status "${session.status}"`,
+    );
   }
   if (session.timed && (await isTimedExpired(session))) {
     await finalizeExpiredSession(session, userId).catch(() => null);
@@ -318,14 +346,32 @@ function parseNumericValue(raw: unknown, field: string): number | null {
   } else if (typeof raw === "string") {
     const trimmed = raw.trim();
     if (!/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(trimmed)) {
-      throw errors.validation([{ field, code: "VALIDATION_INVALID_VALUE", message: "Numeric answer must be a valid number." }]);
+      throw errors.validation([
+        {
+          field,
+          code: "VALIDATION_INVALID_VALUE",
+          message: "Numeric answer must be a valid number.",
+        },
+      ]);
     }
     parsed = Number(trimmed);
   } else {
-    throw errors.validation([{ field, code: "VALIDATION_INVALID_VALUE", message: "Numeric answer must be a number or numeric string." }]);
+    throw errors.validation([
+      {
+        field,
+        code: "VALIDATION_INVALID_VALUE",
+        message: "Numeric answer must be a number or numeric string.",
+      },
+    ]);
   }
   if (!Number.isFinite(parsed) || Math.abs(parsed) > 1e12) {
-    throw errors.validation([{ field, code: "VALIDATION_INVALID_VALUE", message: "Numeric answer must be a finite number within range." }]);
+    throw errors.validation([
+      {
+        field,
+        code: "VALIDATION_INVALID_VALUE",
+        message: "Numeric answer must be a finite number within range.",
+      },
+    ]);
   }
   return parsed;
 }
@@ -343,16 +389,27 @@ export function parseAnswerForSnapshot(
 ): { selectedAnswers?: string[]; numericAnswer?: number | null; empty: boolean } {
   if (answer === null) {
     if (!allowEmpty) {
-      throw errors.validation([{ field: "answer", code: "VALIDATION_INVALID_ANSWER", message: '"answer" must be an object.' }]);
+      throw errors.validation([
+        {
+          field: "answer",
+          code: "VALIDATION_INVALID_ANSWER",
+          message: '"answer" must be an object.',
+        },
+      ]);
     }
     return { selectedAnswers: [], numericAnswer: null, empty: true };
   }
 
-  const allowedKeys = typeCode === "mcq" ? ["option_id"] : typeCode === "msq" ? ["option_ids"] : ["value"];
+  const allowedKeys =
+    typeCode === "mcq" ? ["option_id"] : typeCode === "msq" ? ["option_ids"] : ["value"];
   for (const key of Object.keys(answer)) {
     if (!allowedKeys.includes(key)) {
       throw errors.validation([
-        { field: `answer.${key}`, code: "VALIDATION_INVALID_ANSWER", message: `Question type "${typeCode}" accepts only ${allowedKeys.join(", ")}.` },
+        {
+          field: `answer.${key}`,
+          code: "VALIDATION_INVALID_ANSWER",
+          message: `Question type "${typeCode}" accepts only ${allowedKeys.join(", ")}.`,
+        },
       ]);
     }
   }
@@ -361,17 +418,35 @@ export function parseAnswerForSnapshot(
     const raw = answer["option_id"];
     if (raw === null || raw === undefined || raw === "") {
       if (allowEmpty) return { selectedAnswers: [], numericAnswer: null, empty: true };
-      throw errors.validation([{ field: "answer.option_id", code: "VALIDATION_REQUIRED", message: '"option_id" is required.' }]);
+      throw errors.validation([
+        {
+          field: "answer.option_id",
+          code: "VALIDATION_REQUIRED",
+          message: '"option_id" is required.',
+        },
+      ]);
     }
     if (!isValidOptionId(raw)) {
-      throw errors.validation([{ field: "answer.option_id", code: "VALIDATION_INVALID_ANSWER", message: '"option_id" must be a non-empty string of at most 64 characters.' }]);
+      throw errors.validation([
+        {
+          field: "answer.option_id",
+          code: "VALIDATION_INVALID_ANSWER",
+          message: '"option_id" must be a non-empty string of at most 64 characters.',
+        },
+      ]);
     }
     const validIds = new Set(
-      ((snapshot["options"] as Array<{ id?: unknown }> | undefined) ?? []).map((opt) => String(opt.id)),
+      ((snapshot["options"] as Array<{ id?: unknown }> | undefined) ?? []).map((opt) =>
+        String(opt.id),
+      ),
     );
     if (!validIds.has(raw)) {
       throw errors.validation([
-        { field: "answer.option_id", code: "VALIDATION_INVALID_OPTION", message: "Selected option does not belong to this question." },
+        {
+          field: "answer.option_id",
+          code: "VALIDATION_INVALID_OPTION",
+          message: "Selected option does not belong to this question.",
+        },
       ]);
     }
     return { selectedAnswers: [raw], numericAnswer: null, empty: false };
@@ -380,21 +455,39 @@ export function parseAnswerForSnapshot(
   if (typeCode === "msq") {
     const raw = answer["option_ids"];
     if (!Array.isArray(raw) || raw.length > MAX_SELECTED_OPTIONS || !raw.every(isValidOptionId)) {
-      throw errors.validation([{ field: "answer.option_ids", code: "VALIDATION_INVALID_ANSWER", message: `"option_ids" must be an array of at most ${MAX_SELECTED_OPTIONS} non-empty strings (max 64 chars each).` }]);
+      throw errors.validation([
+        {
+          field: "answer.option_ids",
+          code: "VALIDATION_INVALID_ANSWER",
+          message: `"option_ids" must be an array of at most ${MAX_SELECTED_OPTIONS} non-empty strings (max 64 chars each).`,
+        },
+      ]);
     }
     if (raw.length === 0) {
       if (allowEmpty) return { selectedAnswers: [], numericAnswer: null, empty: true };
-      throw errors.validation([{ field: "answer.option_ids", code: "VALIDATION_REQUIRED", message: "Select at least one option." }]);
+      throw errors.validation([
+        {
+          field: "answer.option_ids",
+          code: "VALIDATION_REQUIRED",
+          message: "Select at least one option.",
+        },
+      ]);
     }
     // Duplicates carry no meaning for set-equality grading — normalize them.
     const uniqueIds = [...new Set(raw)];
     const validIds = new Set(
-      ((snapshot["options"] as Array<{ id?: unknown }> | undefined) ?? []).map((opt) => String(opt.id)),
+      ((snapshot["options"] as Array<{ id?: unknown }> | undefined) ?? []).map((opt) =>
+        String(opt.id),
+      ),
     );
     for (const id of uniqueIds) {
       if (!validIds.has(id)) {
         throw errors.validation([
-          { field: "answer.option_ids", code: "VALIDATION_INVALID_OPTION", message: "Selected option does not belong to this question." },
+          {
+            field: "answer.option_ids",
+            code: "VALIDATION_INVALID_OPTION",
+            message: "Selected option does not belong to this question.",
+          },
         ]);
       }
     }
@@ -405,7 +498,9 @@ export function parseAnswerForSnapshot(
     const numeric = parseNumericValue(answer["value"], "answer.value");
     if (numeric === null) {
       if (allowEmpty) return { selectedAnswers: [], numericAnswer: null, empty: true };
-      throw errors.validation([{ field: "answer.value", code: "VALIDATION_REQUIRED", message: '"value" is required.' }]);
+      throw errors.validation([
+        { field: "answer.value", code: "VALIDATION_REQUIRED", message: '"value" is required.' },
+      ]);
     }
     return { selectedAnswers: [], numericAnswer: numeric, empty: false };
   }
@@ -423,11 +518,19 @@ async function resolveMutableTarget(session: PracticeSession, userId: string, qu
   }
   const poolEntry = parseFrozenPool(parsedConfig).find((item) => item.questionId === questionId);
   if (!poolEntry) {
-    throw errors.notFound("QUESTION_NOT_IN_POOL", `Question ${questionId} is not part of this session's frozen pool`);
+    throw errors.notFound(
+      "QUESTION_NOT_IN_POOL",
+      `Question ${questionId} is not part of this session's frozen pool`,
+    );
   }
-  const [questionVersion] = await getQuestionVersionsWithSnapshotByIds([poolEntry.questionVersionId]);
+  const [questionVersion] = await getQuestionVersionsWithSnapshotByIds([
+    poolEntry.questionVersionId,
+  ]);
   if (!questionVersion) {
-    throw errors.notFound("QUESTION_VERSION_NOT_FOUND", `Question version ${poolEntry.questionVersionId} not found`);
+    throw errors.notFound(
+      "QUESTION_VERSION_NOT_FOUND",
+      `Question version ${poolEntry.questionVersionId} not found`,
+    );
   }
   const snapshot = questionVersion.snapshot as Record<string, unknown>;
   const questionType = getQuestionType(snapshot);
@@ -438,10 +541,19 @@ async function resolveMutableTarget(session: PracticeSession, userId: string, qu
 }
 
 // Route-compatible createSession — public snake_case DTO
-export async function createSessionRoute(userId: string, input: RouteCreateSessionInput): Promise<PublicSessionDTO> {
+export async function createSessionRoute(
+  userId: string,
+  input: RouteCreateSessionInput,
+): Promise<PublicSessionDTO> {
   const mode = await findPracticeModeByCode(input.mode);
   if (!mode) {
-    throw errors.validation([{ field: "mode", code: "INVALID_PRACTICE_MODE", message: `Practice mode "${input.mode}" does not exist.` }]);
+    throw errors.validation([
+      {
+        field: "mode",
+        code: "INVALID_PRACTICE_MODE",
+        message: `Practice mode "${input.mode}" does not exist.`,
+      },
+    ]);
   }
 
   const requestedCount = input.questionCount ?? config.practice.defaultQuestions;
@@ -450,16 +562,32 @@ export async function createSessionRoute(userId: string, input: RouteCreateSessi
 
   // Cross-filter integrity: referenced taxonomy must exist, be active, and agree.
   if (subjectId && !(await findActiveSubject(subjectId))) {
-    throw errors.validation([{ field: "filters.subject_id", code: "VALIDATION_UNKNOWN_SUBJECT", message: "Subject does not exist or is inactive." }]);
+    throw errors.validation([
+      {
+        field: "filters.subject_id",
+        code: "VALIDATION_UNKNOWN_SUBJECT",
+        message: "Subject does not exist or is inactive.",
+      },
+    ]);
   }
   if (topicId) {
     const topic = await findTopicById(topicId);
     if (!topic || !topic.isActive) {
-      throw errors.validation([{ field: "filters.topic_id", code: "VALIDATION_UNKNOWN_TOPIC", message: "Topic does not exist or is inactive." }]);
+      throw errors.validation([
+        {
+          field: "filters.topic_id",
+          code: "VALIDATION_UNKNOWN_TOPIC",
+          message: "Topic does not exist or is inactive.",
+        },
+      ]);
     }
     if (subjectId && topic.subjectId !== subjectId) {
       throw errors.validation([
-        { field: "filters.topic_id", code: "VALIDATION_TOPIC_SUBJECT_MISMATCH", message: "Topic does not belong to the selected subject." },
+        {
+          field: "filters.topic_id",
+          code: "VALIDATION_TOPIC_SUBJECT_MISMATCH",
+          message: "Topic does not belong to the selected subject.",
+        },
       ]);
     }
   }
@@ -549,7 +677,10 @@ export async function createSessionRoute(userId: string, input: RouteCreateSessi
   };
 }
 
-export async function getPracticeSession(sessionId: string, userId: string): Promise<PublicSessionDTO> {
+export async function getPracticeSession(
+  sessionId: string,
+  userId: string,
+): Promise<PublicSessionDTO> {
   const session = await findSessionByIdAndOwner(sessionId, userId);
   if (!session) {
     throw errors.notFound("SESSION_NOT_FOUND", `Session ${sessionId} not found or not owned`);
@@ -561,7 +692,10 @@ export async function getPracticeSession(sessionId: string, userId: string): Pro
   return await toPublicSessionDTO(finalized ?? session);
 }
 
-export async function activatePracticeSession(sessionId: string, userId: string): Promise<PublicSessionDTO> {
+export async function activatePracticeSession(
+  sessionId: string,
+  userId: string,
+): Promise<PublicSessionDTO> {
   const session = await findSessionByIdAndOwner(sessionId, userId);
   if (!session) {
     throw errors.notFound("SESSION_NOT_FOUND", `Session ${sessionId} not found or not owned`);
@@ -574,18 +708,26 @@ export async function activatePracticeSession(sessionId: string, userId: string)
     // on the completed/result flow instead of a dead practice page.
     if (session.timed && (await isTimedExpired(session))) {
       await finalizeExpiredSession(session, userId).catch(() => null);
-      throw errors.conflict("SUBMITTED_SESSION_IMMUTABLE", "Cannot activate a submitted, completed, or abandoned session");
+      throw errors.conflict(
+        "SUBMITTED_SESSION_IMMUTABLE",
+        "Cannot activate a submitted, completed, or abandoned session",
+      );
     }
     // For timed sessions, anchor deadline at START (not CREATE). First START sets startedAt + deadline.
     if (session.timed) {
       try {
-        const cfgMaybe = parseSessionConfig(session.config) as SessionConfig | Promise<SessionConfig>;
+        const cfgMaybe = parseSessionConfig(session.config) as
+          SessionConfig | Promise<SessionConfig>;
         const cfg = cfgMaybe instanceof Promise ? await cfgMaybe : cfgMaybe;
         if (!cfg.deadline) {
           const now = new Date();
           const durationMs = getTimedDurationMs(session.totalQuestions);
           const deadline = new Date(now.getTime() + durationMs);
-          const newConfig: SessionConfig = { ...cfg, timedDurationMs: durationMs, deadline: deadline.toISOString() };
+          const newConfig: SessionConfig = {
+            ...cfg,
+            timedDurationMs: durationMs,
+            deadline: deadline.toISOString(),
+          };
           const updated = await updateSessionForStart(sessionId, userId, now, newConfig);
           return await toPublicSessionDTO(updated);
         }
@@ -596,8 +738,15 @@ export async function activatePracticeSession(sessionId: string, userId: string)
     return await toPublicSessionDTO(session);
   }
 
-  if (currentStatus === STATUS.SUBMITTED || currentStatus === STATUS.COMPLETED || currentStatus === STATUS.ABANDONED) {
-    throw errors.conflict("SUBMITTED_SESSION_IMMUTABLE", "Cannot activate a submitted, completed, or abandoned session");
+  if (
+    currentStatus === STATUS.SUBMITTED ||
+    currentStatus === STATUS.COMPLETED ||
+    currentStatus === STATUS.ABANDONED
+  ) {
+    throw errors.conflict(
+      "SUBMITTED_SESSION_IMMUTABLE",
+      "Cannot activate a submitted, completed, or abandoned session",
+    );
   }
 
   throw errors.conflict("INVALID_SESSION_STATE", `Cannot activate from status '${currentStatus}'`);
@@ -609,15 +758,25 @@ export async function savePracticeAnswer(input: SaveAnswerInput): Promise<void> 
     throw errors.notFound("SESSION_NOT_FOUND", `Session ${input.sessionId} not found or not owned`);
   }
 
-  if (session.status === STATUS.SUBMITTED || session.status === STATUS.COMPLETED || session.status === STATUS.ABANDONED) {
-    throw errors.conflict("SUBMITTED_SESSION_IMMUTABLE", "Cannot modify answers for a submitted, completed, or abandoned session");
+  if (
+    session.status === STATUS.SUBMITTED ||
+    session.status === STATUS.COMPLETED ||
+    session.status === STATUS.ABANDONED
+  ) {
+    throw errors.conflict(
+      "SUBMITTED_SESSION_IMMUTABLE",
+      "Cannot modify answers for a submitted, completed, or abandoned session",
+    );
   }
 
   if (session.status !== STATUS.IN_PROGRESS) {
-    throw errors.conflict("INVALID_SESSION_STATE", `Cannot save answer in status "${session.status}"`);
+    throw errors.conflict(
+      "INVALID_SESSION_STATE",
+      `Cannot save answer in status "${session.status}"`,
+    );
   }
 
-  if (session.timed && await isTimedExpired(session)) {
+  if (session.timed && (await isTimedExpired(session))) {
     // Finalise first (best-effort) so the expired session shows up as
     // completed with its pre-deadline score; the attempt itself is still
     // rejected — the deadline is authoritative.
@@ -632,7 +791,9 @@ export async function savePracticeAnswer(input: SaveAnswerInput): Promise<void> 
     questionVersionId: input.publishedVersionId,
     sequence: input.questionNumber ?? 0,
     questionNumber: input.questionNumber,
-    answerState: input.answerState ?? (input.selectedAnswers && input.selectedAnswers.length > 0 ? "answered" : "unanswered"),
+    answerState:
+      input.answerState ??
+      (input.selectedAnswers && input.selectedAnswers.length > 0 ? "answered" : "unanswered"),
     markedForReview: input.markedForReview ?? false,
     selectedAnswers: input.selectedAnswers ?? undefined,
     numericAnswer: input.numericAnswer,
@@ -642,11 +803,20 @@ export async function savePracticeAnswer(input: SaveAnswerInput): Promise<void> 
 }
 
 // Route-compatible recordAttempt (graded submit)
-export async function recordAttemptRoute(sessionId: string, userId: string, input: RouteRecordAttemptInput): Promise<RecordAttemptResult> {
+export async function recordAttemptRoute(
+  sessionId: string,
+  userId: string,
+  input: RouteRecordAttemptInput,
+): Promise<RecordAttemptResult> {
   const session = await findSessionByIdAndOwner(sessionId, userId);
-  if (!session) throw errors.notFound("SESSION_NOT_FOUND", `Session ${sessionId} not found or not owned`);
+  if (!session)
+    throw errors.notFound("SESSION_NOT_FOUND", `Session ${sessionId} not found or not owned`);
 
-  const { poolEntry, snapshot, typeCode } = await resolveMutableTarget(session, userId, input.question_id);
+  const { poolEntry, snapshot, typeCode } = await resolveMutableTarget(
+    session,
+    userId,
+    input.question_id,
+  );
   const parsed = parseAnswerForSnapshot(input.answer, typeCode, snapshot);
 
   const marks = Number(getSnapshotValue<number>(snapshot, "marks") ?? 1);
@@ -729,11 +899,20 @@ export async function recordAttemptRoute(sessionId: string, userId: string, inpu
  * never awards XP, and never counts as an attempted question in results/history
  * until submitted via POST /:id/attempts.
  */
-export async function saveDraftAttempt(sessionId: string, userId: string, input: RouteSaveDraftInput) {
+export async function saveDraftAttempt(
+  sessionId: string,
+  userId: string,
+  input: RouteSaveDraftInput,
+) {
   const session = await findSessionByIdAndOwner(sessionId, userId);
-  if (!session) throw errors.notFound("SESSION_NOT_FOUND", `Session ${sessionId} not found or not owned`);
+  if (!session)
+    throw errors.notFound("SESSION_NOT_FOUND", `Session ${sessionId} not found or not owned`);
 
-  const { poolEntry, snapshot, typeCode } = await resolveMutableTarget(session, userId, input.question_id);
+  const { poolEntry, snapshot, typeCode } = await resolveMutableTarget(
+    session,
+    userId,
+    input.question_id,
+  );
   const parsed = parseAnswerForSnapshot(input.answer, typeCode, snapshot, { allowEmpty: true });
 
   const attempt = await upsertAnswer({
@@ -747,7 +926,9 @@ export async function saveDraftAttempt(sessionId: string, userId: string, input:
     ...(input.marked_for_review !== undefined ? { markedForReview: input.marked_for_review } : {}),
     selectedAnswers: parsed.selectedAnswers,
     numericAnswer: parsed.numericAnswer,
-    ...(input.time_taken_seconds !== undefined ? { timeTakenSeconds: input.time_taken_seconds } : {}),
+    ...(input.time_taken_seconds !== undefined
+      ? { timeTakenSeconds: input.time_taken_seconds }
+      : {}),
     isCorrect: false,
     marks: 0,
     negativeMarksApplied: 0,
@@ -775,7 +956,9 @@ function getSnapshotValue<T>(snapshot: Record<string, unknown>, key: string): T 
   return snapshot[key] as T | undefined;
 }
 
-function getQuestionType(snapshot: Record<string, unknown>): { code: string; supportsMultiple?: boolean } | undefined {
+function getQuestionType(
+  snapshot: Record<string, unknown>,
+): { code: string; supportsMultiple?: boolean } | undefined {
   const qt = getSnapshotValue<Record<string, unknown>>(snapshot, "questionType");
   if (qt && qt.code) {
     return {
@@ -784,7 +967,9 @@ function getQuestionType(snapshot: Record<string, unknown>): { code: string; sup
     };
   }
   // snake_case fallback: publish/seed snapshots store `type_code` string (e.g., "mcq")
-  const typeCodeSnake = getSnapshotValue<string>(snapshot, "type_code") ?? getSnapshotValue<string>(snapshot, "typeCode");
+  const typeCodeSnake =
+    getSnapshotValue<string>(snapshot, "type_code") ??
+    getSnapshotValue<string>(snapshot, "typeCode");
   if (typeCodeSnake) {
     return { code: String(typeCodeSnake), supportsMultiple: undefined };
   }
@@ -848,11 +1033,17 @@ async function taxonomyLookupForSnapshots(snapshots: Array<Record<string, unknow
     if (sid) subjectIds.add(sid);
     if (tid) topicIds.add(tid);
   }
-  const [subjects, topics] = await Promise.all([subjectNamesByIds([...subjectIds]), topicInfoMap()]);
+  const [subjects, topics] = await Promise.all([
+    subjectNamesByIds([...subjectIds]),
+    topicInfoMap(),
+  ]);
   return { subjects, topics };
 }
 
-export async function getSessionQuestions(sessionId: string, userId: string): Promise<SessionQuestionDTO[]> {
+export async function getSessionQuestions(
+  sessionId: string,
+  userId: string,
+): Promise<SessionQuestionDTO[]> {
   const session = await findSessionByIdAndOwner(sessionId, userId);
   if (!session) {
     throw errors.notFound("SESSION_NOT_FOUND", `Session ${sessionId} not found or not owned`);
@@ -866,7 +1057,9 @@ export async function getSessionQuestions(sessionId: string, userId: string): Pr
     throw errors.conflict("INVALID_SESSION_CONFIG", "Session configuration is invalid");
   }
   const frozenPool = parseFrozenPool(parsedConfig);
-  const questionVersions = await getQuestionVersionsByIds(frozenPool.map((item) => item.questionVersionId));
+  const questionVersions = await getQuestionVersionsByIds(
+    frozenPool.map((item) => item.questionVersionId),
+  );
   const versionMap = new Map(questionVersions.map((qv) => [qv.id, qv]));
   const snapshots = questionVersions.map((qv) => qv.snapshot as Record<string, unknown>);
   const { subjects, topics } = await taxonomyLookupForSnapshots(snapshots);
@@ -877,8 +1070,13 @@ export async function getSessionQuestions(sessionId: string, userId: string): Pr
     if (!qv) continue;
     const snapshot = qv.snapshot as Record<string, unknown>;
     const live = qv.question as unknown as {
-      body: string; marks: unknown; difficulty: string; gateYear: number; negativeMarks: unknown;
-      subject: { id: string; code: string; name: string }; topic: { id: string; name: string } | null;
+      body: string;
+      marks: unknown;
+      difficulty: string;
+      gateYear: number;
+      negativeMarks: unknown;
+      subject: { id: string; code: string; name: string };
+      topic: { id: string; name: string } | null;
       questionType: { code: string; hasOptions: boolean };
       options?: Array<{ id: string; body: string; sortOrder: number }>;
     };
@@ -887,7 +1085,9 @@ export async function getSessionQuestions(sessionId: string, userId: string): Pr
     const rawNeg = snapshot["negative_marks"] ?? snapshot["negativeMarks"] ?? live.negativeMarks;
     const negativeMarks =
       typeCode === "mcq"
-        ? rawNeg === null || rawNeg === undefined ? Math.round((marks / 3) * 1000) / 1000 : Number(rawNeg)
+        ? rawNeg === null || rawNeg === undefined
+          ? Math.round((marks / 3) * 1000) / 1000
+          : Number(rawNeg)
         : 0;
 
     const subjectId = (snapshot["subject_id"] as string | undefined) ?? live.subject?.id;
@@ -906,7 +1106,11 @@ export async function getSessionQuestions(sessionId: string, userId: string): Pr
         sort_order: Number(opt.sort_order ?? opt.sortOrder ?? index),
       }));
     } else if (live.questionType.hasOptions && Array.isArray(live.options)) {
-      options = live.options.map((opt) => ({ id: opt.id, body: opt.body, sort_order: opt.sortOrder }));
+      options = live.options.map((opt) => ({
+        id: opt.id,
+        body: opt.body,
+        sort_order: opt.sortOrder,
+      }));
     }
 
     let unit: string | null = null;
@@ -942,7 +1146,10 @@ export async function completeSession(sessionId: string, userId: string): Promis
     throw errors.conflict("SESSION_ALREADY_COMPLETED", "Session is already completed");
   }
   if (session.status !== STATUS.IN_PROGRESS) {
-    throw errors.conflict("INVALID_SESSION_STATE", `Cannot complete session with status "${session.status}"`);
+    throw errors.conflict(
+      "INVALID_SESSION_STATE",
+      `Cannot complete session with status "${session.status}"`,
+    );
   }
 
   let parsedConfig: SessionConfig;
@@ -986,20 +1193,37 @@ export async function completeSession(sessionId: string, userId: string): Promis
  * replay, and history is evaluated in answer order exactly as it would have
  * been at answer time.
  */
-async function grantDeferredAttemptXp(sessionId: string, userId: string, tx: Prisma.TransactionClient): Promise<void> {
+async function grantDeferredAttemptXp(
+  sessionId: string,
+  userId: string,
+  tx: Prisma.TransactionClient,
+): Promise<void> {
   const attempts = await tx.attempt.findMany({
     where: { sessionId, userId, isCorrect: true },
     orderBy: { answeredAt: "asc" },
-    select: { id: true, isCorrect: true, answeredAt: true, selectedAnswers: true, questionVersion: { select: { questionId: true } } },
+    select: {
+      id: true,
+      isCorrect: true,
+      answeredAt: true,
+      selectedAnswers: true,
+      questionVersion: { select: { questionId: true } },
+    },
   });
   for (const attempt of attempts) {
     if (readAttemptState(attempt.selectedAnswers).__draft === true) continue;
     const questionId = attempt.questionVersion.questionId;
     const priorFacts = await listPriorAttemptFactsForQuestion(userId, questionId, tx);
     const priorHistory = priorFacts.filter(
-      (fact) => fact.attemptId !== attempt.id && fact.answeredAt.getTime() <= attempt.answeredAt.getTime(),
+      (fact) =>
+        fact.attemptId !== attempt.id && fact.answeredAt.getTime() <= attempt.answeredAt.getTime(),
     );
-    const computed = computeAttemptXp({ userId, attemptId: attempt.id, questionId, isCorrect: true, priorHistory });
+    const computed = computeAttemptXp({
+      userId,
+      attemptId: attempt.id,
+      questionId,
+      isCorrect: true,
+      priorHistory,
+    });
     if (!computed) continue;
     await grantXp(
       {
@@ -1126,7 +1350,13 @@ export async function getResult(sessionId: string, userId: string): Promise<Publ
   let totalNegativeMarks = new Prisma.Decimal(0);
   const perTopicMap = new Map<
     string | null,
-    { topic_name: string | null; subject_name: string | null; attempted: number; correct: number; incorrect: number }
+    {
+      topic_name: string | null;
+      subject_name: string | null;
+      attempted: number;
+      correct: number;
+      incorrect: number;
+    }
   >();
   const mistakes: string[] = [];
   const explanations: Array<{ question_id: string; explanation: string }> = [];
@@ -1137,9 +1367,15 @@ export async function getResult(sessionId: string, userId: string): Promise<Publ
 
     const snapshot = qv.snapshot as Record<string, unknown>;
     const live = qv.question as unknown as {
-      body: string; marks: unknown; difficulty: string; gateYear: number; explanation: string | null;
-      subjectId: string; topicId: string | null;
-      subject?: { id: string; code: string; name: string }; topic?: { id: string; name: string } | null;
+      body: string;
+      marks: unknown;
+      difficulty: string;
+      gateYear: number;
+      explanation: string | null;
+      subjectId: string;
+      topicId: string | null;
+      subject?: { id: string; code: string; name: string };
+      topic?: { id: string; name: string } | null;
       questionType: { code: string; hasOptions: boolean };
       options?: Array<{ id: string; body: string; sortOrder: number }>;
     };
@@ -1149,20 +1385,29 @@ export async function getResult(sessionId: string, userId: string): Promise<Publ
     const difficulty = String(snapshot["difficulty"] ?? live.difficulty ?? "medium");
     const gateYear = Number(snapshot["gate_year"] ?? live.gateYear ?? 0) || null;
     const explanation =
-      ((snapshot["explanation"] as string | null | undefined) ?? live.explanation ?? null)?.trim() || null;
+      (
+        (snapshot["explanation"] as string | null | undefined) ??
+        live.explanation ??
+        null
+      )?.trim() || null;
 
     const subjectId = (snapshot["subject_id"] as string | undefined) ?? live.subjectId;
     const topicId = ((snapshot["topic_id"] as string | null | undefined) ?? live.topicId) || null;
-    const subjectName = (subjectId ? subjects.get(subjectId)?.name : undefined) ?? live.subject?.name ?? null;
-    const topicName = topicId ? topics.get(topicId)?.name ?? live.topic?.name ?? null : null;
+    const subjectName =
+      (subjectId ? subjects.get(subjectId)?.name : undefined) ?? live.subject?.name ?? null;
+    const topicName = topicId ? (topics.get(topicId)?.name ?? live.topic?.name ?? null) : null;
 
     const attempt = attemptMap.get(poolEntry.questionVersionId);
     const state = readAttemptState(attempt?.selectedAnswers);
     // Ungraded draft saves are NOT attempts (OD-06 skipped).
     const attempted = Boolean(attempt) && state.__draft !== true;
     const isCorrect = attempted ? attempt?.isCorrect === true : false;
-    const marksAwardedDec = attempted ? new Prisma.Decimal(attempt?.marks ?? 0) : new Prisma.Decimal(0);
-    const negativeDec = attempted ? new Prisma.Decimal(state.__negativeMarksApplied ?? 0) : new Prisma.Decimal(0);
+    const marksAwardedDec = attempted
+      ? new Prisma.Decimal(attempt?.marks ?? 0)
+      : new Prisma.Decimal(0);
+    const negativeDec = attempted
+      ? new Prisma.Decimal(state.__negativeMarksApplied ?? 0)
+      : new Prisma.Decimal(0);
     const marksAwarded = Number(marksAwardedDec.toDecimalPlaces(3));
     const negativeMarksApplied = Number(negativeDec.toDecimalPlaces(3));
 
@@ -1205,7 +1450,11 @@ export async function getResult(sessionId: string, userId: string): Promise<Publ
             body: String(opt.body ?? ""),
             sortOrder: Number(opt.sort_order ?? opt.sortOrder ?? index),
           }))
-        : (live.options ?? []).map((opt) => ({ id: opt.id, body: opt.body, sortOrder: opt.sortOrder }));
+        : (live.options ?? []).map((opt) => ({
+            id: opt.id,
+            body: opt.body,
+            sortOrder: opt.sortOrder,
+          }));
       options = rawOptions.map((opt) => ({
         ...opt,
         selected: studentSelected.includes(opt.id),
@@ -1240,7 +1489,7 @@ export async function getResult(sessionId: string, userId: string): Promise<Publ
       negativeMarksApplied,
       markedForReview: state.__markedForReview === true,
       explanation,
-      timeTakenSeconds: attempted ? attempt?.timeTakenSeconds ?? 0 : 0,
+      timeTakenSeconds: attempted ? (attempt?.timeTakenSeconds ?? 0) : 0,
       studentAnswer: {
         selectedAnswers: studentSelected,
         numericAnswer: state.numericAnswer ?? null,
@@ -1301,7 +1550,12 @@ export interface HistoryItemDTO {
   started_at: string;
   ended_at: string | null;
   expires_at: string | null;
-  score: { total_marks: number; max_marks: number; negative_marks: number; gross_marks: number } | null;
+  score: {
+    total_marks: number;
+    max_marks: number;
+    negative_marks: number;
+    gross_marks: number;
+  } | null;
   summary: { attempted: number; correct: number; incorrect: number; skipped: number } | null;
 }
 
@@ -1316,7 +1570,10 @@ export async function listPracticeSessions(
   const refreshedRows = await Promise.all(
     rows.map(async (row) => {
       if (row.status === STATUS.IN_PROGRESS && row.timed) {
-        const finalized = await finalizeExpiredSession(row as unknown as PracticeSession, userId).catch(() => null);
+        const finalized = await finalizeExpiredSession(
+          row as unknown as PracticeSession,
+          userId,
+        ).catch(() => null);
         return (finalized as unknown as typeof row) ?? row;
       }
       return row;
@@ -1395,7 +1652,9 @@ export async function listPracticeSessions(
     let negativeMarks = new Prisma.Decimal(0);
     for (const a of attempts) {
       totalMarks = totalMarks.plus(new Prisma.Decimal(a.marks ?? 0));
-      negativeMarks = negativeMarks.plus(new Prisma.Decimal(readAttemptState(a.selectedAnswers).__negativeMarksApplied ?? 0));
+      negativeMarks = negativeMarks.plus(
+        new Prisma.Decimal(readAttemptState(a.selectedAnswers).__negativeMarksApplied ?? 0),
+      );
     }
     let maxMarks = 0;
     for (const vid of versionIdsBySession.get(row.id) ?? []) {

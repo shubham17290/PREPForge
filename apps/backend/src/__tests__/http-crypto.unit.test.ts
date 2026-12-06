@@ -13,7 +13,11 @@ import {
 
 describe("parseCookies", () => {
   it("parses and decodes multiple cookies", () => {
-    expect(parseCookies("a=1; b=hello%20world; c=x=y")).toEqual({ a: "1", b: "hello world", c: "x=y" });
+    expect(parseCookies("a=1; b=hello%20world; c=x=y")).toEqual({
+      a: "1",
+      b: "hello world",
+      c: "x=y",
+    });
   });
 
   it("returns an empty object for a missing header", () => {
@@ -40,7 +44,14 @@ describe("password hashing", () => {
   });
 
   it("rejects malformed and tampered hashes without throwing", async () => {
-    for (const stored of ["", "plain", "pbkdf2$abc$salt$00", "bcrypt$1$salt$00", "pbkdf2$1$$00", "pbkdf2$999999999$salt$00"]) {
+    for (const stored of [
+      "",
+      "plain",
+      "pbkdf2$abc$salt$00",
+      "bcrypt$1$salt$00",
+      "pbkdf2$1$$00",
+      "pbkdf2$999999999$salt$00",
+    ]) {
       expect(verifyPassword("x", stored)).toBe(false);
       expect(await verifyPasswordAsync("x", stored)).toBe(false);
     }

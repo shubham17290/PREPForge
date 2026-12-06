@@ -54,20 +54,28 @@ describe("Note service", () => {
     const result = await noteService.createNote("user-1", { questionId: "q-1", body: "hello" });
 
     expect(result.id).toBe("note-1");
-    expect(createNoteMock).toHaveBeenCalledWith({ userId: "user-1", questionId: "q-1", body: "hello" });
+    expect(createNoteMock).toHaveBeenCalledWith({
+      userId: "user-1",
+      questionId: "q-1",
+      body: "hello",
+    });
   });
 
   it("2. createNote: draft/nonexistent question → 404 QUESTION_NOT_FOUND", async () => {
     // nonexistent
     questionFindUniqueMock.mockResolvedValue(null as never);
-    await expect(noteService.createNote("user-1", { questionId: "q-missing", body: "x" })).rejects.toMatchObject({
+    await expect(
+      noteService.createNote("user-1", { questionId: "q-missing", body: "x" }),
+    ).rejects.toMatchObject({
       code: "QUESTION_NOT_FOUND",
     });
     expect(findNoteByUserAndQuestionMock).not.toHaveBeenCalled();
 
     // draft
     questionFindUniqueMock.mockResolvedValue({ id: "q-2", status: "draft" } as never);
-    await expect(noteService.createNote("user-1", { questionId: "q-2", body: "x" })).rejects.toMatchObject({
+    await expect(
+      noteService.createNote("user-1", { questionId: "q-2", body: "x" }),
+    ).rejects.toMatchObject({
       code: "QUESTION_NOT_FOUND",
     });
   });
@@ -76,7 +84,9 @@ describe("Note service", () => {
     questionFindUniqueMock.mockResolvedValue({ id: "q-1", status: "published" } as never);
     findNoteByUserAndQuestionMock.mockResolvedValue({ id: "existing" } as never);
 
-    await expect(noteService.createNote("user-1", { questionId: "q-1", body: "dup" })).rejects.toMatchObject({
+    await expect(
+      noteService.createNote("user-1", { questionId: "q-1", body: "dup" }),
+    ).rejects.toMatchObject({
       code: "ALREADY_NOTE_EXISTS",
     });
     expect(createNoteMock).not.toHaveBeenCalled();
@@ -103,7 +113,9 @@ describe("Note service", () => {
 
   it("7. getNote: not owned → 404 (not 403) — D2", async () => {
     findNoteByIdAndOwnerMock.mockResolvedValue(null);
-    await expect(noteService.getNote("note-1", "intruder")).rejects.toMatchObject({ code: "RESOURCE_NOT_FOUND" });
+    await expect(noteService.getNote("note-1", "intruder")).rejects.toMatchObject({
+      code: "RESOURCE_NOT_FOUND",
+    });
     // ensure status is 404, not 403
     try {
       await noteService.getNote("note-1", "intruder");
@@ -115,7 +127,9 @@ describe("Note service", () => {
 
   it("8. getNote: nonexistent → 404", async () => {
     findNoteByIdAndOwnerMock.mockResolvedValue(null);
-    await expect(noteService.getNote("missing", "user-1")).rejects.toMatchObject({ code: "RESOURCE_NOT_FOUND" });
+    await expect(noteService.getNote("missing", "user-1")).rejects.toMatchObject({
+      code: "RESOURCE_NOT_FOUND",
+    });
   });
 
   it("9. updateNote: not owned → 404 (not 403) — D2", async () => {
@@ -135,7 +149,10 @@ describe("Note service", () => {
   });
 
   it("11. N+1 prevention: listNotes calls repo exactly once (no per-row query)", async () => {
-    listNotesMock.mockResolvedValue({ items: [makeNote(), makeNote({ id: "n2" })] as never, total: 2 });
+    listNotesMock.mockResolvedValue({
+      items: [makeNote(), makeNote({ id: "n2" })] as never,
+      total: 2,
+    });
     await noteService.listNotes("user-1", 1, 20);
     expect(listNotesMock).toHaveBeenCalledTimes(1);
     // No other repo method should be called during list
@@ -146,7 +163,9 @@ describe("Note service", () => {
   it("updateNote: owned → succeeds and returns updated", async () => {
     const existing = makeNote();
     const updated = makeNote({ body: "updated body" });
-    findNoteByIdAndOwnerMock.mockResolvedValueOnce(existing as never).mockResolvedValueOnce(updated as never);
+    findNoteByIdAndOwnerMock
+      .mockResolvedValueOnce(existing as never)
+      .mockResolvedValueOnce(updated as never);
     updateNoteOwnedMock.mockResolvedValue(1);
 
     const result = await noteService.updateNote("note-1", "user-1", "updated body");

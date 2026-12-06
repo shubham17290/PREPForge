@@ -33,11 +33,17 @@ export async function listBookmarks(userId: string, page: number, pageSize: numb
 }
 
 export async function findBookmarkById(id: string) {
-  return prisma.bookmark.findUnique({ where: { id }, select: { id: true, userId: true, questionId: true } });
+  return prisma.bookmark.findUnique({
+    where: { id },
+    select: { id: true, userId: true, questionId: true },
+  });
 }
 
 export async function bookmarkExists(userId: string, questionId: string): Promise<boolean> {
-  const found = await prisma.bookmark.findFirst({ where: { userId, questionId }, select: { id: true } });
+  const found = await prisma.bookmark.findFirst({
+    where: { userId, questionId },
+    select: { id: true },
+  });
   return found !== null;
 }
 
@@ -107,7 +113,13 @@ export async function incorrectAttemptsForUser(
 
   const latestByQuestion = new Map<
     string,
-    { isCorrect: boolean; answeredAt: Date; topicId: string | null; subjectId: string; incorrectCount: number }
+    {
+      isCorrect: boolean;
+      answeredAt: Date;
+      topicId: string | null;
+      subjectId: string;
+      incorrectCount: number;
+    }
   >();
   for (const row of rows) {
     if (isDraftSelectedAnswers(row.selectedAnswers)) continue;
@@ -137,7 +149,10 @@ export async function incorrectAttemptsForUser(
       incorrectCount: info.incorrectCount,
     });
   }
-  out.sort((a, b) => b.answeredAt.getTime() - a.answeredAt.getTime() || a.questionId.localeCompare(b.questionId));
+  out.sort(
+    (a, b) =>
+      b.answeredAt.getTime() - a.answeredAt.getTime() || a.questionId.localeCompare(b.questionId),
+  );
   return out;
 }
 
@@ -152,7 +167,9 @@ export interface MistakeQuestionPreview {
   topic: { id: string; name: string } | null;
 }
 
-export async function questionPreviewsByIds(ids: string[]): Promise<Map<string, MistakeQuestionPreview>> {
+export async function questionPreviewsByIds(
+  ids: string[],
+): Promise<Map<string, MistakeQuestionPreview>> {
   if (ids.length === 0) return new Map();
   const rows = await prisma.question.findMany({
     where: { id: { in: ids } },

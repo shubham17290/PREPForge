@@ -3,7 +3,13 @@ import { Prisma } from "../core/repositories/prisma-client";
 
 const db = vi.hoisted(() => ({
   practiceSession: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
-  attempt: { findUnique: vi.fn(), upsert: vi.fn(), create: vi.fn(), update: vi.fn(), findMany: vi.fn() },
+  attempt: {
+    findUnique: vi.fn(),
+    upsert: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    findMany: vi.fn(),
+  },
   question: { findMany: vi.fn() },
   questionVersion: { findMany: vi.fn() },
   $transaction: vi.fn(),
@@ -11,51 +17,86 @@ const db = vi.hoisted(() => ({
 }));
 vi.mock("../core/repositories/prisma", () => ({ prisma: db }));
 import {
-  createSession, findSessionByIdAndOwner, updateSessionStatus,
-  upsertAnswer, listAnswersForSession, parseSessionConfig,
-  getQuestionVersionsByIds, getMaxPossibleMarks,
+  createSession,
+  findSessionByIdAndOwner,
+  updateSessionStatus,
+  upsertAnswer,
+  listAnswersForSession,
+  parseSessionConfig,
+  getQuestionVersionsByIds,
+  getMaxPossibleMarks,
   findEligiblePublishedQuestions,
   findPublishedQuestionsByIds,
 } from "../core/repositories/practice.repo";
 
 const input = {
-  sessionId: "session-1", userId: "user-1", questionId: "question-1",
-  questionVersionId: "version-1", sequence: 1,
-  selectedAnswers: ["A"], answerState: "answered", markedForReview: true,
+  sessionId: "session-1",
+  userId: "user-1",
+  questionId: "question-1",
+  questionVersionId: "version-1",
+  sequence: 1,
+  selectedAnswers: ["A"],
+  answerState: "answered",
+  markedForReview: true,
 };
 
 beforeEach(() => {
   vi.resetAllMocks();
-  db.$transaction.mockImplementation(async (callback: (tx: typeof db) => Promise<unknown>) => callback(db));
+  db.$transaction.mockImplementation(async (callback: (tx: typeof db) => Promise<unknown>) =>
+    callback(db),
+  );
   db.practiceSession.findFirst.mockResolvedValue({ status: "in_progress" });
   db.$queryRaw.mockResolvedValue([{ status: "in_progress" }]);
 });
 
 describe("Practice repository compatibility", () => {
   it("creates a session with supplied status and metadata", async () => {
-    const config = { mode: "default", filters: { year: 2099 }, question_count: 1, pool: ["question-1"] };
+    const config = {
+      mode: "default",
+      filters: { year: 2099 },
+      question_count: 1,
+      pool: ["question-1"],
+    };
     const frozenPoolSnapshot = { questionVersionIds: ["version-1"] };
     const selectionMetadata = { paperNumber: 1 };
     db.practiceSession.create.mockResolvedValue({ id: "session-1" });
-    expect(await createSession({ userId: "user-1", modeId: "mode-1", config,
-      timed: false, totalQuestions: 1, status: "pending", frozenPoolSnapshot, selectionMetadata,
-    })).toEqual({ id: "session-1" });
-    expect(db.practiceSession.create).toHaveBeenCalledWith({ data: {
-      userId: "user-1", modeId: "mode-1", config: { ...config, frozenPoolSnapshot, selectionMetadata },
-      timed: false, totalQuestions: 1, status: "pending",
-    } });
+    expect(
+      await createSession({
+        userId: "user-1",
+        modeId: "mode-1",
+        config,
+        timed: false,
+        totalQuestions: 1,
+        status: "pending",
+        frozenPoolSnapshot,
+        selectionMetadata,
+      }),
+    ).toEqual({ id: "session-1" });
+    expect(db.practiceSession.create).toHaveBeenCalledWith({
+      data: {
+        userId: "user-1",
+        modeId: "mode-1",
+        config: { ...config, frozenPoolSnapshot, selectionMetadata },
+        timed: false,
+        totalQuestions: 1,
+        status: "pending",
+      },
+    });
   });
 
   it("looks up sessions with both id and owner", async () => {
     db.practiceSession.findFirst.mockResolvedValue(null);
     expect(await findSessionByIdAndOwner("session-1", "other-user")).toBeNull();
-    expect(db.practiceSession.findFirst).toHaveBeenCalledWith({ where: { id: "session-1", userId: "other-user" } });
+    expect(db.practiceSession.findFirst).toHaveBeenCalledWith({
+      where: { id: "session-1", userId: "other-user" },
+    });
   });
 
   it("updates status without dropping the owner filter", async () => {
     await updateSessionStatus("session-1", "active", "user-1");
     expect(db.practiceSession.update).toHaveBeenCalledWith({
-      where: { id: "session-1", userId: "user-1" }, data: { status: "active" },
+      where: { id: "session-1", userId: "user-1" },
+      data: { status: "active" },
     });
   });
 
@@ -66,50 +107,95 @@ describe("Practice repository compatibility", () => {
     expect(db.$transaction).toHaveBeenCalledWith(expect.any(Function));
     // Status is re-read under a FOR SHARE row lock, scoped to id + owner.
     expect(db.$queryRaw).toHaveBeenCalledTimes(1);
-    const [sqlParts, ...params] = db.$queryRaw.mock.calls[0] as [TemplateStringsArray, ...unknown[]];
+    const [sqlParts, ...params] = db.$queryRaw.mock.calls[0] as [
+      TemplateStringsArray,
+      ...unknown[],
+    ];
     expect(sqlParts.join("?")).toMatch(/FOR SHARE/);
     expect(params).toEqual(["session-1", "user-1"]);
     expect(db.attempt.upsert).toHaveBeenCalledWith({
-      where: { sessionId_questionVersionId: { sessionId: "session-1", questionVersionId: "version-1" } },
+      where: {
+        sessionId_questionVersionId: { sessionId: "session-1", questionVersionId: "version-1" },
+      },
       update: {
         sequence: 1,
-        selectedAnswers: { values: ["A"], __answerState: "answered", __markedForReview: true, __draft: false },
+        selectedAnswers: {
+          values: ["A"],
+          __answerState: "answered",
+          __markedForReview: true,
+          __draft: false,
+        },
       },
       create: {
-        sessionId: "session-1", userId: "user-1", questionVersionId: "version-1", sequence: 1,
-        selectedAnswers: { values: ["A"], __answerState: "answered", __markedForReview: true, __draft: false },
-        isCorrect: false, marks: 0, timeTakenSeconds: 0,
+        sessionId: "session-1",
+        userId: "user-1",
+        questionVersionId: "version-1",
+        sequence: 1,
+        selectedAnswers: {
+          values: ["A"],
+          __answerState: "answered",
+          __markedForReview: true,
+          __draft: false,
+        },
+        isCorrect: false,
+        marks: 0,
+        timeTakenSeconds: 0,
       },
     });
   });
 
   it("rejects attempt writes when the session is no longer in_progress inside the transaction", async () => {
     db.$queryRaw.mockResolvedValue([{ status: "completed" }]);
-    await expect(upsertAnswer(input)).rejects.toMatchObject({ code: "SUBMITTED_SESSION_IMMUTABLE" });
+    await expect(upsertAnswer(input)).rejects.toMatchObject({
+      code: "SUBMITTED_SESSION_IMMUTABLE",
+    });
     expect(db.attempt.upsert).not.toHaveBeenCalled();
   });
 
   it("updates an existing pair atomically via compound unique upsert", async () => {
-    db.attempt.findUnique.mockResolvedValue({ id: "answer-1", selectedAnswers: {
-      values: ["B"], __negativeMarksApplied: 0.5,
-    } });
-    await upsertAnswer(input);
-    expect(db.attempt.upsert).toHaveBeenCalledWith(expect.objectContaining({
-      where: { sessionId_questionVersionId: { sessionId: "session-1", questionVersionId: "version-1" } },
-      update: {
-        sequence: 1,
-        selectedAnswers: { values: ["A"], __negativeMarksApplied: 0.5,
-          __answerState: "answered", __markedForReview: true, __draft: false },
+    db.attempt.findUnique.mockResolvedValue({
+      id: "answer-1",
+      selectedAnswers: {
+        values: ["B"],
+        __negativeMarksApplied: 0.5,
       },
-    }));
+    });
+    await upsertAnswer(input);
+    expect(db.attempt.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          sessionId_questionVersionId: { sessionId: "session-1", questionVersionId: "version-1" },
+        },
+        update: {
+          sequence: 1,
+          selectedAnswers: {
+            values: ["A"],
+            __negativeMarksApplied: 0.5,
+            __answerState: "answered",
+            __markedForReview: true,
+            __draft: false,
+          },
+        },
+      }),
+    );
   });
 
   it("preserves legacy answer arrays on review-only updates", async () => {
     db.attempt.findUnique.mockResolvedValue({ id: "answer-1", selectedAnswers: ["B"] });
     await upsertAnswer({ ...input, selectedAnswers: undefined, markedForReview: false });
-    expect(db.attempt.upsert).toHaveBeenCalledWith(expect.objectContaining({ update: {
-      sequence: 1, selectedAnswers: { values: ["B"], __answerState: "answered", __markedForReview: false, __draft: false },
-    } }));
+    expect(db.attempt.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: {
+          sequence: 1,
+          selectedAnswers: {
+            values: ["B"],
+            __answerState: "answered",
+            __markedForReview: false,
+            __draft: false,
+          },
+        },
+      }),
+    );
   });
 
   it("propagates transaction conflicts without pretending persistence succeeded", async () => {
@@ -122,14 +208,29 @@ describe("Practice repository compatibility", () => {
   it("lists only persisted student fields, ordered by sequence", async () => {
     db.attempt.findMany.mockResolvedValue([]);
     expect(await listAnswersForSession("session-1")).toEqual([]);
-    expect(db.attempt.findMany).toHaveBeenCalledWith({ where: { sessionId: "session-1" },
-      orderBy: { sequence: "asc" }, select: { id: true, questionVersionId: true, sequence: true, selectedAnswers: true, isCorrect: true, marks: true, timeTakenSeconds: true, questionVersion: { select: { questionId: true } } },
+    expect(db.attempt.findMany).toHaveBeenCalledWith({
+      where: { sessionId: "session-1" },
+      orderBy: { sequence: "asc" },
+      select: {
+        id: true,
+        questionVersionId: true,
+        sequence: true,
+        selectedAnswers: true,
+        isCorrect: true,
+        marks: true,
+        timeTakenSeconds: true,
+        questionVersion: { select: { questionId: true } },
+      },
     });
   });
 
   it("parses configuration without discarding selection metadata", () => {
     expect(parseSessionConfig({ selectionMetadata: { shift: 2 } })).toEqual({
-      mode: "default", filters: {}, question_count: 0, pool: null, selectionMetadata: { shift: 2 },
+      mode: "default",
+      filters: {},
+      question_count: 0,
+      pool: null,
+      selectionMetadata: { shift: 2 },
     });
     expect(() => parseSessionConfig(null)).toThrow("Invalid session config");
   });
@@ -219,10 +320,12 @@ describe("Practice repository compatibility", () => {
   it("findPublishedQuestionsByIds without limit fetches the full mistake list (no take)", async () => {
     db.question.findMany.mockResolvedValue([]);
     expect(await findPublishedQuestionsByIds(["q-2", "q-1"])).toEqual([]);
-    expect(db.question.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: { in: ["q-2", "q-1"] }, status: "published" },
-      orderBy: { id: "asc" },
-    }));
+    expect(db.question.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: { in: ["q-2", "q-1"] }, status: "published" },
+        orderBy: { id: "asc" },
+      }),
+    );
     expect(db.question.findMany.mock.calls[0][0]).not.toHaveProperty("take");
   });
 });

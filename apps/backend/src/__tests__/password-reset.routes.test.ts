@@ -74,7 +74,10 @@ describe("POST /auth/reset-password/confirm (Backlog Item 3)", () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ success: true, data: null });
-    expect(mockedConfirmReset).toHaveBeenCalledWith({ token: RAW_TOKEN, newPassword: "NewPass123" });
+    expect(mockedConfirmReset).toHaveBeenCalledWith({
+      token: RAW_TOKEN,
+      newPassword: "NewPass123",
+    });
     expect(JSON.stringify(res.body)).not.toContain(RAW_TOKEN);
   });
 
@@ -82,7 +85,11 @@ describe("POST /auth/reset-password/confirm (Backlog Item 3)", () => {
     const { errors } = await import("../core/errors");
     mockedConfirmReset.mockRejectedValue(
       errors.validation([
-        { field: "token", code: "RESET_TOKEN_INVALID", message: "This reset link is invalid or has expired." },
+        {
+          field: "token",
+          code: "RESET_TOKEN_INVALID",
+          message: "This reset link is invalid or has expired.",
+        },
       ]),
     );
 
@@ -97,9 +104,7 @@ describe("POST /auth/reset-password/confirm (Backlog Item 3)", () => {
 
   it("rejects a request missing new_password", async () => {
     const app = buildApp();
-    const res = await request(app)
-      .post("/auth/reset-password/confirm")
-      .send({ token: RAW_TOKEN });
+    const res = await request(app).post("/auth/reset-password/confirm").send({ token: RAW_TOKEN });
 
     expect(res.status).toBe(422);
     expect(mockedConfirmReset).not.toHaveBeenCalled();

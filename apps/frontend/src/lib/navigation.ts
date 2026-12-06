@@ -11,7 +11,12 @@ export interface NavEntry {
 export const WORKSPACE_NAV: readonly NavEntry[] = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard", description: "Your prep overview" },
   { href: "/practice", label: "Practice", icon: "practice", description: "Build a custom session" },
-  { href: "/subjects", label: "Subjects", icon: "subjects", description: "Browse syllabus & topics" },
+  {
+    href: "/subjects",
+    label: "Subjects",
+    icon: "subjects",
+    description: "Browse syllabus & topics",
+  },
   { href: "/history", label: "History", icon: "history", description: "Past sessions & scores" },
 ] as const;
 
@@ -24,11 +29,40 @@ export const REVIEW_NAV: readonly NavEntry[] = [
 
 export const ADMIN_SECTION_NAV: readonly NavEntry[] = [
   { href: "/admin/questions", label: "Questions", icon: "layers", description: "Review & publish" },
-  { href: "/admin/reports", label: "Report queue", icon: "flag", description: "Student error reports" },
-  { href: "/admin/subjects", label: "Subjects", icon: "subjects", description: "Manage subjects", adminOnly: true },
-  { href: "/admin/topics", label: "Topics", icon: "filter", description: "Manage topic taxonomy", adminOnly: true },
-  { href: "/admin/users", label: "Users", icon: "user", description: "Roles & access", adminOnly: true },
-  { href: "/admin/audit", label: "Audit log", icon: "shield", description: "Governance trail", adminOnly: true },
+  {
+    href: "/admin/reports",
+    label: "Report queue",
+    icon: "flag",
+    description: "Student error reports",
+  },
+  {
+    href: "/admin/subjects",
+    label: "Subjects",
+    icon: "subjects",
+    description: "Manage subjects",
+    adminOnly: true,
+  },
+  {
+    href: "/admin/topics",
+    label: "Topics",
+    icon: "filter",
+    description: "Manage topic taxonomy",
+    adminOnly: true,
+  },
+  {
+    href: "/admin/users",
+    label: "Users",
+    icon: "user",
+    description: "Roles & access",
+    adminOnly: true,
+  },
+  {
+    href: "/admin/audit",
+    label: "Audit log",
+    icon: "shield",
+    description: "Governance trail",
+    adminOnly: true,
+  },
 ] as const;
 
 export function isActiveRoute(pathname: string, href: string): boolean {

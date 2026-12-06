@@ -55,8 +55,7 @@ export function RequireAdmin({ children, allowModerator = true }: GuardProps) {
   }
 
   const isAuthorized =
-    auth.user?.role === "admin" ||
-    (allowModerator && auth.user?.role === "moderator");
+    auth.user?.role === "admin" || (allowModerator && auth.user?.role === "moderator");
 
   if (!isAuthorized) return <AccessDenied adminOnly={!allowModerator} />;
   return <>{children}</>;

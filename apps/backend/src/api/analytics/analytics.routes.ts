@@ -3,7 +3,10 @@ import { Router } from "express";
 import { requireAuth } from "../../core/middleware/auth";
 import { config } from "../../core/config/env";
 import * as analyticsService from "../../core/services/analytics.service";
-import { incorrectAttemptsForUser, questionPreviewsByIds } from "../../core/repositories/student.repo";
+import {
+  incorrectAttemptsForUser,
+  questionPreviewsByIds,
+} from "../../core/repositories/student.repo";
 import { asyncHandler, ok, pageParams, paginationMeta } from "../../core/utils/http";
 import { Validator } from "../../core/validation/schema";
 
@@ -78,7 +81,11 @@ analyticsRouter.get(
     v.strictKeys(["page", "page_size"]);
     v.finish();
     const query = pageParams(req.query["page"], req.query["page_size"]);
-    const result = await analyticsService.performanceSubjects(req.principal?.id as string, query.page, query.pageSize);
+    const result = await analyticsService.performanceSubjects(
+      req.principal?.id as string,
+      query.page,
+      query.pageSize,
+    );
     ok(res, 200, { items: result.items, meta: paginationMeta(query, result.meta.total) });
   }),
 );
@@ -91,7 +98,12 @@ analyticsRouter.get(
     v.strictKeys(["topic_id", "subject_id", "page", "page_size"]);
     const filters = commonFilters(v);
     const query = pageParams(req.query["page"], req.query["page_size"]);
-    const result = await analyticsService.performanceTopics(req.principal?.id as string, query.page, query.pageSize, filters);
+    const result = await analyticsService.performanceTopics(
+      req.principal?.id as string,
+      query.page,
+      query.pageSize,
+      filters,
+    );
     ok(res, 200, { items: result.items, meta: paginationMeta(query, result.meta.total) });
   }),
 );
@@ -115,7 +127,11 @@ analyticsRouter.get(
     v.strictKeys(["page", "page_size"]);
     v.finish();
     const query = pageParams(req.query["page"], req.query["page_size"]);
-    const result = await analyticsService.performanceSubjects(req.principal?.id as string, query.page, query.pageSize);
+    const result = await analyticsService.performanceSubjects(
+      req.principal?.id as string,
+      query.page,
+      query.pageSize,
+    );
     ok(res, 200, { items: result.items, meta: paginationMeta(query, result.meta.total) });
   }),
 );
@@ -128,7 +144,11 @@ analyticsRouter.get(
     v.strictKeys(["page", "page_size"]);
     v.finish();
     const query = pageParams(req.query["page"], req.query["page_size"]);
-    const result = await analyticsService.performanceTopics(req.principal?.id as string, query.page, query.pageSize);
+    const result = await analyticsService.performanceTopics(
+      req.principal?.id as string,
+      query.page,
+      query.pageSize,
+    );
     ok(res, 200, { items: result.items, meta: paginationMeta(query, result.meta.total) });
   }),
 );

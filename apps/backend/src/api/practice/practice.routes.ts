@@ -1,7 +1,12 @@
 // PHASE 8 — Practice sessions API (Phase 4 §2.4, §3.2.5–3.2.8, §8)
 import { Router } from "express";
 import { requireAuth } from "../../core/middleware/auth";
-import { DIFFICULTIES, PRACTICE_MODE_CODES, QUESTION_TYPE_CODES, SESSION_STATUSES } from "../../core/config/env";
+import {
+  DIFFICULTIES,
+  PRACTICE_MODE_CODES,
+  QUESTION_TYPE_CODES,
+  SESSION_STATUSES,
+} from "../../core/config/env";
 import { isUuid, Validator } from "../../core/validation/schema";
 import { errors } from "../../core/errors";
 import * as practiceService from "../../core/services/practice.service";
@@ -10,7 +15,8 @@ import { asyncHandler, ok, pageParams, paginationMeta } from "../../core/utils/h
 export const practiceRouter = Router();
 
 function sessionIdOr404(value: string | undefined): string {
-  if (!value || !isUuid(value)) throw errors.notFound("SESSION_NOT_FOUND", "Practice session not found.");
+  if (!value || !isUuid(value))
+    throw errors.notFound("SESSION_NOT_FOUND", "Practice session not found.");
   return value;
 }
 
@@ -30,7 +36,9 @@ practiceRouter.post(
     const body = req.body as Record<string, unknown>;
     const rawFilters = body["filters"];
     if (typeof rawFilters !== "object" || rawFilters === null || Array.isArray(rawFilters)) {
-      throw errors.validation([{ field: "filters", code: "VALIDATION_REQUIRED", message: '"filters" object is required.' }]);
+      throw errors.validation([
+        { field: "filters", code: "VALIDATION_REQUIRED", message: '"filters" object is required.' },
+      ]);
     }
     const fv = new Validator(rawFilters);
     fv.strictKeys(["subject_id", "topic_id", "year", "difficulty", "question_types"]);
@@ -43,7 +51,11 @@ practiceRouter.post(
     for (const code of questionTypes ?? []) {
       if (!(QUESTION_TYPE_CODES as readonly string[]).includes(code)) {
         throw errors.validation([
-          { field: "filters.question_types", code: "VALIDATION_INVALID_VALUE", message: "Question type codes must be mcq, msq or nat." },
+          {
+            field: "filters.question_types",
+            code: "VALIDATION_INVALID_VALUE",
+            message: "Question type codes must be mcq, msq or nat.",
+          },
         ]);
       }
     }
@@ -74,18 +86,33 @@ practiceRouter.get(
     const mode = v.string("mode");
     v.finish();
     if (status !== undefined && !(SESSION_STATUSES as readonly string[]).includes(status)) {
-      throw errors.validation([{ field: "status", code: "VALIDATION_INVALID_VALUE", message: "Invalid status. Allowed: in_progress, submitted, completed, abandoned." }]);
+      throw errors.validation([
+        {
+          field: "status",
+          code: "VALIDATION_INVALID_VALUE",
+          message: "Invalid status. Allowed: in_progress, submitted, completed, abandoned.",
+        },
+      ]);
     }
     if (mode !== undefined && !(PRACTICE_MODE_CODES as readonly string[]).includes(mode)) {
-      throw errors.validation([{ field: "mode", code: "VALIDATION_INVALID_VALUE", message: "Invalid mode. Allowed: subject, topic, year, difficulty, mistake, custom." }]);
+      throw errors.validation([
+        {
+          field: "mode",
+          code: "VALIDATION_INVALID_VALUE",
+          message: "Invalid mode. Allowed: subject, topic, year, difficulty, mistake, custom.",
+        },
+      ]);
     }
     const query = pageParams(req.query["page"], req.query["page_size"]);
-    const { items, total } = await practiceService.listPracticeSessions(req.principal?.id as string, {
-      page: query.page,
-      pageSize: query.pageSize,
-      ...(status ? { status } : {}),
-      ...(mode ? { mode } : {}),
-    });
+    const { items, total } = await practiceService.listPracticeSessions(
+      req.principal?.id as string,
+      {
+        page: query.page,
+        pageSize: query.pageSize,
+        ...(status ? { status } : {}),
+        ...(mode ? { mode } : {}),
+      },
+    );
     ok(res, 200, { items, meta: paginationMeta(query, total) });
   }),
 );
@@ -94,7 +121,14 @@ practiceRouter.post(
   "/:id/start",
   requireAuth,
   asyncHandler(async (req, res) => {
-    ok(res, 200, await practiceService.startSession(sessionIdOr404(req.params["id"]), req.principal?.id as string));
+    ok(
+      res,
+      200,
+      await practiceService.startSession(
+        sessionIdOr404(req.params["id"]),
+        req.principal?.id as string,
+      ),
+    );
   }),
 );
 
@@ -114,7 +148,13 @@ practiceRouter.post(
     const body = req.body as Record<string, unknown>;
     const answer = body["answer"];
     if (typeof answer !== "object" || answer === null || Array.isArray(answer)) {
-      throw errors.validation([{ field: "answer", code: "VALIDATION_INVALID_ANSWER", message: '"answer" must be an object.' }]);
+      throw errors.validation([
+        {
+          field: "answer",
+          code: "VALIDATION_INVALID_ANSWER",
+          message: '"answer" must be an object.',
+        },
+      ]);
     }
 
     const result = await practiceService.recordAttempt(sessionId, req.principal?.id as string, {
@@ -141,7 +181,13 @@ practiceRouter.post(
 
     const rawAnswer = (req.body as Record<string, unknown>)["answer"];
     if (rawAnswer !== null && (typeof rawAnswer !== "object" || Array.isArray(rawAnswer))) {
-      throw errors.validation([{ field: "answer", code: "VALIDATION_INVALID_ANSWER", message: '"answer" must be an object or null.' }]);
+      throw errors.validation([
+        {
+          field: "answer",
+          code: "VALIDATION_INVALID_ANSWER",
+          message: '"answer" must be an object or null.',
+        },
+      ]);
     }
 
     const payload = await practiceService.saveDraftAttempt(sessionId, req.principal?.id as string, {
@@ -167,7 +213,11 @@ practiceRouter.post(
     v.finish();
     if (policy !== undefined && policy !== "skipped") {
       throw errors.validation([
-        { field: "unanswered_policy", code: "VALIDATION_INVALID_VALUE", message: 'Only "skipped" is supported (OD-06).' },
+        {
+          field: "unanswered_policy",
+          code: "VALIDATION_INVALID_VALUE",
+          message: 'Only "skipped" is supported (OD-06).',
+        },
       ]);
     }
 
@@ -181,7 +231,14 @@ practiceRouter.get(
   "/:id",
   requireAuth,
   asyncHandler(async (req, res) => {
-    ok(res, 200, await practiceService.getSessionState(sessionIdOr404(req.params["id"]), req.principal?.id as string));
+    ok(
+      res,
+      200,
+      await practiceService.getSessionState(
+        sessionIdOr404(req.params["id"]),
+        req.principal?.id as string,
+      ),
+    );
   }),
 );
 
@@ -189,7 +246,14 @@ practiceRouter.get(
   "/:id/questions",
   requireAuth,
   asyncHandler(async (req, res) => {
-    ok(res, 200, await practiceService.getSessionQuestions(sessionIdOr404(req.params["id"]), req.principal?.id as string));
+    ok(
+      res,
+      200,
+      await practiceService.getSessionQuestions(
+        sessionIdOr404(req.params["id"]),
+        req.principal?.id as string,
+      ),
+    );
   }),
 );
 
@@ -197,7 +261,14 @@ practiceRouter.get(
   "/:id/attempts",
   requireAuth,
   asyncHandler(async (req, res) => {
-    ok(res, 200, await practiceService.getPracticeSessionAnswers(sessionIdOr404(req.params["id"]), req.principal?.id as string));
+    ok(
+      res,
+      200,
+      await practiceService.getPracticeSessionAnswers(
+        sessionIdOr404(req.params["id"]),
+        req.principal?.id as string,
+      ),
+    );
   }),
 );
 
@@ -205,6 +276,13 @@ practiceRouter.get(
   "/:id/result",
   requireAuth,
   asyncHandler(async (req, res) => {
-    ok(res, 200, await practiceService.getResult(sessionIdOr404(req.params["id"]), req.principal?.id as string));
+    ok(
+      res,
+      200,
+      await practiceService.getResult(
+        sessionIdOr404(req.params["id"]),
+        req.principal?.id as string,
+      ),
+    );
   }),
 );

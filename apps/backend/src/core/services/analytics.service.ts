@@ -18,7 +18,11 @@ function emptyStats(): GroupStats {
   return { attempts: 0, correct: 0, total_time_s: 0, last_answered_at: null };
 }
 
-function fold(stats: Map<string | null, GroupStats>, rows: AttemptFactRow[], keyFn: (row: AttemptFactRow) => string | null): void {
+function fold(
+  stats: Map<string | null, GroupStats>,
+  rows: AttemptFactRow[],
+  keyFn: (row: AttemptFactRow) => string | null,
+): void {
   for (const row of rows) {
     const key = keyFn(row);
     const entry = stats.get(key) ?? emptyStats();
@@ -37,7 +41,9 @@ function accuracyOf(entry: GroupStats): number {
 }
 
 function isWeak(accuracy: number, attempts: number): boolean {
-  return attempts >= config.analytics.weakMinAttempts && accuracy < config.analytics.weakAccuracyBelow;
+  return (
+    attempts >= config.analytics.weakMinAttempts && accuracy < config.analytics.weakAccuracyBelow
+  );
 }
 
 export async function performanceOverview(userId: string) {
@@ -73,7 +79,12 @@ export async function performanceOverview(userId: string) {
     avg_time_s: attempts === 0 ? 0 : Math.round(totalTime / attempts),
     streak_days: streakDays,
     last_session: lastSession
-      ? { id: lastSession.id, mode: lastSession.modeCode, status: lastSession.status, started_at: lastSession.startedAt.toISOString() }
+      ? {
+          id: lastSession.id,
+          mode: lastSession.modeCode,
+          status: lastSession.status,
+          started_at: lastSession.startedAt.toISOString(),
+        }
       : null,
   };
 }
@@ -91,7 +102,9 @@ export interface TopicPerformanceItem {
   last_activity: string | null;
 }
 
-async function topicInfoLookup(): Promise<Map<string, { name: string; subjectId: string; subjectName: string }>> {
+async function topicInfoLookup(): Promise<
+  Map<string, { name: string; subjectId: string; subjectName: string }>
+> {
   const { topicInfoMap } = await import("../repositories/taxonomy.repo");
   return topicInfoMap();
 }
@@ -101,7 +114,10 @@ export async function performanceTopics(
   page: number,
   pageSize: number,
   filters: { subjectId?: string; topicId?: string } = {},
-): Promise<{ items: TopicPerformanceItem[]; meta: { page: number; page_size: number; total: number } }> {
+): Promise<{
+  items: TopicPerformanceItem[];
+  meta: { page: number; page_size: number; total: number };
+}> {
   const allFacts = await analyticsRepo.attemptFactsForUser(userId);
   const facts = allFacts.filter(
     (row) =>
@@ -151,7 +167,10 @@ export async function performanceSubjects(
   userId: string,
   page: number,
   pageSize: number,
-): Promise<{ items: SubjectPerformanceItem[]; meta: { page: number; page_size: number; total: number } }> {
+): Promise<{
+  items: SubjectPerformanceItem[];
+  meta: { page: number; page_size: number; total: number };
+}> {
   const facts = await analyticsRepo.attemptFactsForUser(userId);
   const stats = new Map<string | null, GroupStats>();
   fold(stats, facts, (row) => row.subjectId);
@@ -188,7 +207,9 @@ export async function dashboardWeakTopics(userId: string, limit: number) {
     .filter(([topicId]) => topicId !== null && info.has(topicId as string))
     .map(([topicId, entry]) => {
       const accuracy = accuracyOf(entry);
-      const daysIdle = entry.last_answered_at ? (now - entry.last_answered_at.getTime()) / 86_400_000 : 30;
+      const daysIdle = entry.last_answered_at
+        ? (now - entry.last_answered_at.getTime()) / 86_400_000
+        : 30;
       const recencyWeight = 1 / (1 + daysIdle);
       return {
         topic_id: topicId as string,

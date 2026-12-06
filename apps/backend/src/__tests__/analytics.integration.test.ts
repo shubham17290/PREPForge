@@ -43,27 +43,63 @@ describe("Analytics integration — T24.3 difficulty/types/trend", () => {
     testPrisma = createPrismaClient(_testUrlEarly);
     await testPrisma.$connect();
 
-    await testPrisma.practiceMode.upsert({ where: { code: "topic" }, update: {}, create: { code: "topic", name: "Topic" } });
-    const mcqType = await testPrisma.questionType.upsert({ where: { code: "mcq" }, update: {}, create: { code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false } });
-    const natType = await testPrisma.questionType.upsert({ where: { code: "nat" }, update: {}, create: { code: "nat", name: "NAT", hasOptions: false, hasNumeric: true, supportsMultiple: false } });
+    await testPrisma.practiceMode.upsert({
+      where: { code: "topic" },
+      update: {},
+      create: { code: "topic", name: "Topic" },
+    });
+    const mcqType = await testPrisma.questionType.upsert({
+      where: { code: "mcq" },
+      update: {},
+      create: {
+        code: "mcq",
+        name: "MCQ",
+        hasOptions: true,
+        hasNumeric: false,
+        supportsMultiple: false,
+      },
+    });
+    const natType = await testPrisma.questionType.upsert({
+      where: { code: "nat" },
+      update: {},
+      create: {
+        code: "nat",
+        name: "NAT",
+        hasOptions: false,
+        hasNumeric: true,
+        supportsMultiple: false,
+      },
+    });
 
-    const subject = await testPrisma.subject.create({ data: { code: TEST_SUBJECT_CODE, name: TEST_SUBJECT_NAME, sortOrder: 999 } });
+    const subject = await testPrisma.subject.create({
+      data: { code: TEST_SUBJECT_CODE, name: TEST_SUBJECT_NAME, sortOrder: 999 },
+    });
     subjectId = subject.id;
-    const topic = await testPrisma.topic.create({ data: { subjectId, name: TEST_TOPIC_NAME, sortOrder: 999 } });
+    const topic = await testPrisma.topic.create({
+      data: { subjectId, name: TEST_TOPIC_NAME, sortOrder: 999 },
+    });
     topicId = topic.id;
 
     // Register A and B
-    const regA = await request(app).post("/api/v1/auth/register").send({ email: EMAIL_A, password: PASSWORD, full_name: `T24 A ${RUN}` });
+    const regA = await request(app)
+      .post("/api/v1/auth/register")
+      .send({ email: EMAIL_A, password: PASSWORD, full_name: `T24 A ${RUN}` });
     expect(regA.status).toBe(201);
     userAId = regA.body.data.id as string;
-    const loginA = await request(app).post("/api/v1/auth/login").send({ email: EMAIL_A, password: PASSWORD });
+    const loginA = await request(app)
+      .post("/api/v1/auth/login")
+      .send({ email: EMAIL_A, password: PASSWORD });
     cookieA = extractCookie(loginA);
     expect(cookieA).toContain("gate_pyq_session=");
 
-    const regB = await request(app).post("/api/v1/auth/register").send({ email: EMAIL_B, password: PASSWORD, full_name: `T24 B ${RUN}` });
+    const regB = await request(app)
+      .post("/api/v1/auth/register")
+      .send({ email: EMAIL_B, password: PASSWORD, full_name: `T24 B ${RUN}` });
     expect(regB.status).toBe(201);
     userBId = regB.body.data.id as string;
-    const loginB = await request(app).post("/api/v1/auth/login").send({ email: EMAIL_B, password: PASSWORD });
+    const loginB = await request(app)
+      .post("/api/v1/auth/login")
+      .send({ email: EMAIL_B, password: PASSWORD });
     cookieB = extractCookie(loginB);
 
     // Create questions with different difficulty and type
@@ -84,9 +120,22 @@ describe("Analytics integration — T24.3 difficulty/types/trend", () => {
       },
     });
     qEasyId = qEasy.id;
-    const optE = await testPrisma.questionOption.create({ data: { questionId: qEasyId, body: "A", isCorrect: true, sortOrder: 0 } });
+    const optE = await testPrisma.questionOption.create({
+      data: { questionId: qEasyId, body: "A", isCorrect: true, sortOrder: 0 },
+    });
     await testPrisma.questionVersion.create({
-      data: { questionId: qEasyId, version: 1, snapshot: { question_id: qEasyId, type_code: "mcq", marks: 1, difficulty: "easy", options: [{ id: optE.id, is_correct: true }] } as never, createdById: userAId },
+      data: {
+        questionId: qEasyId,
+        version: 1,
+        snapshot: {
+          question_id: qEasyId,
+          type_code: "mcq",
+          marks: 1,
+          difficulty: "easy",
+          options: [{ id: optE.id, is_correct: true }],
+        } as never,
+        createdById: userAId,
+      },
     });
 
     // Hard NAT
@@ -107,39 +156,118 @@ describe("Analytics integration — T24.3 difficulty/types/trend", () => {
     });
     qHardId = qHard.id;
     await testPrisma.questionVersion.create({
-      data: { questionId: qHardId, version: 1, snapshot: { question_id: qHardId, type_code: "nat", marks: 2, difficulty: "hard", numeric_answers: [{ numeric_value: 42 }] } as never, createdById: userAId },
+      data: {
+        questionId: qHardId,
+        version: 1,
+        snapshot: {
+          question_id: qHardId,
+          type_code: "nat",
+          marks: 2,
+          difficulty: "hard",
+          numeric_answers: [{ numeric_value: 42 }],
+        } as never,
+        createdById: userAId,
+      },
     });
 
     // For type test: mcq vs nat already have (qEasyId/qHardId)
 
     // Create attempts for user A: 2 easy correct, 1 hard incorrect, across 2 weeks
-    const vEasy = await testPrisma.questionVersion.findFirstOrThrow({ where: { questionId: qEasyId } });
-    const vHard = await testPrisma.questionVersion.findFirstOrThrow({ where: { questionId: qHardId } });
+    const vEasy = await testPrisma.questionVersion.findFirstOrThrow({
+      where: { questionId: qEasyId },
+    });
+    const vHard = await testPrisma.questionVersion.findFirstOrThrow({
+      where: { questionId: qHardId },
+    });
 
     // Use a dummy session for attempts (need PracticeSession row even if not used for analytics? analytics only cares about userId, not session status)
     const mode = await testPrisma.practiceMode.findFirstOrThrow({ where: { code: "topic" } });
     const sessA = await testPrisma.practiceSession.create({
-      data: { userId: userAId, modeId: mode.id, config: {}, timed: false, totalQuestions: 2, status: "completed", startedAt: new Date("2026-01-05T10:00:00Z") },
+      data: {
+        userId: userAId,
+        modeId: mode.id,
+        config: {},
+        timed: false,
+        totalQuestions: 2,
+        status: "completed",
+        startedAt: new Date("2026-01-05T10:00:00Z"),
+      },
     });
 
     const sessA2 = await testPrisma.practiceSession.create({
-      data: { userId: userAId, modeId: mode.id, config: {}, timed: false, totalQuestions: 2, status: "completed", startedAt: new Date("2026-01-12T10:00:00Z") },
+      data: {
+        userId: userAId,
+        modeId: mode.id,
+        config: {},
+        timed: false,
+        totalQuestions: 2,
+        status: "completed",
+        startedAt: new Date("2026-01-12T10:00:00Z"),
+      },
     });
 
     await testPrisma.attempt.createMany({
       data: [
-        { sessionId: sessA.id, userId: userAId, questionVersionId: vEasy.id, sequence: 1, selectedAnswers: {}, isCorrect: true, marks: 1, timeTakenSeconds: 30, answeredAt: new Date("2026-01-05T10:00:00Z") },
-        { sessionId: sessA2.id, userId: userAId, questionVersionId: vEasy.id, sequence: 1, selectedAnswers: {}, isCorrect: true, marks: 1, timeTakenSeconds: 40, answeredAt: new Date("2026-01-12T10:00:00Z") },
-        { sessionId: sessA2.id, userId: userAId, questionVersionId: vHard.id, sequence: 2, selectedAnswers: {}, isCorrect: false, marks: 0, timeTakenSeconds: 60, answeredAt: new Date("2026-01-12T11:00:00Z") },
+        {
+          sessionId: sessA.id,
+          userId: userAId,
+          questionVersionId: vEasy.id,
+          sequence: 1,
+          selectedAnswers: {},
+          isCorrect: true,
+          marks: 1,
+          timeTakenSeconds: 30,
+          answeredAt: new Date("2026-01-05T10:00:00Z"),
+        },
+        {
+          sessionId: sessA2.id,
+          userId: userAId,
+          questionVersionId: vEasy.id,
+          sequence: 1,
+          selectedAnswers: {},
+          isCorrect: true,
+          marks: 1,
+          timeTakenSeconds: 40,
+          answeredAt: new Date("2026-01-12T10:00:00Z"),
+        },
+        {
+          sessionId: sessA2.id,
+          userId: userAId,
+          questionVersionId: vHard.id,
+          sequence: 2,
+          selectedAnswers: {},
+          isCorrect: false,
+          marks: 0,
+          timeTakenSeconds: 60,
+          answeredAt: new Date("2026-01-12T11:00:00Z"),
+        },
       ],
     });
 
     // User B: 1 easy incorrect (to test IDOR)
     const sessB = await testPrisma.practiceSession.create({
-      data: { userId: userBId, modeId: mode.id, config: {}, timed: false, totalQuestions: 1, status: "completed", startedAt: new Date() },
+      data: {
+        userId: userBId,
+        modeId: mode.id,
+        config: {},
+        timed: false,
+        totalQuestions: 1,
+        status: "completed",
+        startedAt: new Date(),
+      },
     });
     await testPrisma.attempt.create({
-      data: { sessionId: sessB.id, userId: userBId, questionVersionId: vEasy.id, sequence: 1, selectedAnswers: {}, isCorrect: false, marks: 0, timeTakenSeconds: 50, answeredAt: new Date() },
+      data: {
+        sessionId: sessB.id,
+        userId: userBId,
+        questionVersionId: vEasy.id,
+        sequence: 1,
+        selectedAnswers: {},
+        isCorrect: false,
+        marks: 0,
+        timeTakenSeconds: 50,
+        answeredAt: new Date(),
+      },
     });
   }, 120_000);
 
@@ -232,13 +360,17 @@ describe("Analytics integration — T24.3 difficulty/types/trend", () => {
   });
 
   it("15. GET /performance/trend?weeks=abc → 422 VALIDATION_ERROR", async () => {
-    const res = await request(app).get("/api/v1/performance/trend?weeks=abc").set("Cookie", cookieA);
+    const res = await request(app)
+      .get("/api/v1/performance/trend?weeks=abc")
+      .set("Cookie", cookieA);
     expect(res.status).toBe(422);
     expect(res.body.success).toBe(false);
   });
 
   it("16. GET /performance/difficulty?unknown=1 → 422 (strictKeys)", async () => {
-    const res = await request(app).get("/api/v1/performance/difficulty?unknown=1").set("Cookie", cookieA);
+    const res = await request(app)
+      .get("/api/v1/performance/difficulty?unknown=1")
+      .set("Cookie", cookieA);
     expect(res.status).toBe(422);
     expect(res.body.success).toBe(false);
   });
@@ -251,8 +383,10 @@ describe("Analytics integration — T24.3 difficulty/types/trend", () => {
     const itemsA = resA.body.data.items as Array<Record<string, unknown>>;
     const itemsB = resB.body.data.items as Array<Record<string, unknown>>;
     // A has 2 easy + 1 hard, B has 1 easy incorrect
-    const easyA = itemsA.find((i) => i.difficulty === "easy") as Record<string, unknown> | undefined;
-    const easyB = itemsB.find((i) => i.difficulty === "easy") as Record<string, unknown> | undefined;
+    const easyA = itemsA.find((i) => i.difficulty === "easy") as
+      Record<string, unknown> | undefined;
+    const easyB = itemsB.find((i) => i.difficulty === "easy") as
+      Record<string, unknown> | undefined;
     expect(easyA).toBeDefined();
     expect(easyB).toBeDefined();
     // B's easy attempts should be 1, A's 2 — not cross-contaminated
@@ -273,19 +407,57 @@ describe("Analytics integration — T24.3 difficulty/types/trend", () => {
 
     // A later correct attempt clears qHardId from mistakes.
     const mode = await testPrisma.practiceMode.findFirstOrThrow({ where: { code: "topic" } });
-    const vHard = await testPrisma.questionVersion.findFirstOrThrow({ where: { questionId: qHardId } });
+    const vHard = await testPrisma.questionVersion.findFirstOrThrow({
+      where: { questionId: qHardId },
+    });
     const sessClear = await testPrisma.practiceSession.create({
-      data: { userId: userAId, modeId: mode.id, config: {}, timed: false, totalQuestions: 1, status: "completed", startedAt: new Date("2026-01-13T10:00:00Z") },
+      data: {
+        userId: userAId,
+        modeId: mode.id,
+        config: {},
+        timed: false,
+        totalQuestions: 1,
+        status: "completed",
+        startedAt: new Date("2026-01-13T10:00:00Z"),
+      },
     });
     await testPrisma.attempt.create({
-      data: { sessionId: sessClear.id, userId: userAId, questionVersionId: vHard.id, sequence: 1, selectedAnswers: { value: "42" }, isCorrect: true, marks: 2, timeTakenSeconds: 20, answeredAt: new Date("2026-01-13T10:05:00Z") },
+      data: {
+        sessionId: sessClear.id,
+        userId: userAId,
+        questionVersionId: vHard.id,
+        sequence: 1,
+        selectedAnswers: { value: "42" },
+        isCorrect: true,
+        marks: 2,
+        timeTakenSeconds: 20,
+        answeredAt: new Date("2026-01-13T10:05:00Z"),
+      },
     });
     // A newer DRAFT wrong autosave must NOT resurrect the mistake.
     const sessDraft = await testPrisma.practiceSession.create({
-      data: { userId: userAId, modeId: mode.id, config: {}, timed: false, totalQuestions: 1, status: "in_progress", startedAt: new Date("2026-01-14T10:00:00Z") },
+      data: {
+        userId: userAId,
+        modeId: mode.id,
+        config: {},
+        timed: false,
+        totalQuestions: 1,
+        status: "in_progress",
+        startedAt: new Date("2026-01-14T10:00:00Z"),
+      },
     });
     await testPrisma.attempt.create({
-      data: { sessionId: sessDraft.id, userId: userAId, questionVersionId: vHard.id, sequence: 1, selectedAnswers: { value: "0", __draft: true }, isCorrect: false, marks: 0, timeTakenSeconds: 0, answeredAt: new Date("2026-01-14T10:05:00Z") },
+      data: {
+        sessionId: sessDraft.id,
+        userId: userAId,
+        questionVersionId: vHard.id,
+        sequence: 1,
+        selectedAnswers: { value: "0", __draft: true },
+        isCorrect: false,
+        marks: 0,
+        timeTakenSeconds: 0,
+        answeredAt: new Date("2026-01-14T10:05:00Z"),
+      },
     });
 
     const after = await request(app).get("/api/v1/mistakes").set("Cookie", cookieA);

@@ -31,13 +31,14 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 const emptySubscribe = () => () => {};
 function useIsMounted(): boolean {
-  return useSyncExternalStore(emptySubscribe, () => true, () => false);
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 }
 
-const TOAST_STYLES: Record<
-  ToastTone,
-  { icon: IconName; classes: string; bar: string }
-> = {
+const TOAST_STYLES: Record<ToastTone, { icon: IconName; classes: string; bar: string }> = {
   success: {
     icon: "check-circle",
     classes: "border-success/35 text-[color:var(--success)]",
@@ -242,9 +243,7 @@ export function Modal({
         </div>
         {children}
         {footer && (
-          <div className="mt-6 flex justify-end gap-2 border-t border-line pt-4">
-            {footer}
-          </div>
+          <div className="mt-6 flex justify-end gap-2 border-t border-line pt-4">{footer}</div>
         )}
       </div>
     </div>,

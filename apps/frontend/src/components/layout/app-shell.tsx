@@ -23,9 +23,8 @@ export function AppShell({ children }: { readonly children: ReactNode }) {
   }
 
   const showShell =
-    !NO_SHELL_PREFIXES.some(
-      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-    ) && (!isMarketingHome || status === "authenticated");
+    !NO_SHELL_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)) &&
+    (!isMarketingHome || status === "authenticated");
 
   if (!showShell) {
     if (isMarketingHome && status !== "authenticated") {

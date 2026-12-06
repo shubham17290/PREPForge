@@ -47,8 +47,18 @@ function hashPassword(password: string): string {
 async function ensureSubject() {
   return prisma.subject.upsert({
     where: { id: TEST_SUBJECT_ID },
-    update: { code: TEST_SUBJECT_CODE, name: "PYQ Importer Test Subject", isActive: true, deletedAt: null },
-    create: { id: TEST_SUBJECT_ID, code: TEST_SUBJECT_CODE, name: "PYQ Importer Test Subject", sortOrder: 99 },
+    update: {
+      code: TEST_SUBJECT_CODE,
+      name: "PYQ Importer Test Subject",
+      isActive: true,
+      deletedAt: null,
+    },
+    create: {
+      id: TEST_SUBJECT_ID,
+      code: TEST_SUBJECT_CODE,
+      name: "PYQ Importer Test Subject",
+      sortOrder: 99,
+    },
   });
 }
 
@@ -87,7 +97,9 @@ function makeArtifact(
     questions: questions.map((question, index) => ({
       question_number: question.question_number ?? index + 1,
       type: question.type ?? "mcq",
-      body: question.body ?? `[SYNTHETIC] Body for staged question ${question.question_number ?? index + 1}.`,
+      body:
+        question.body ??
+        `[SYNTHETIC] Body for staged question ${question.question_number ?? index + 1}.`,
       options: question.options ?? [],
       answer: question.answer ?? null,
       marks: question.marks === undefined ? 1 : question.marks,
@@ -113,17 +125,29 @@ async function loadImported(questionNumber: number) {
     where: { name: buildPyqSourceName(EXAM_YEAR, questionNumber) },
   });
   if (!source) {
-    return { source: null, question: null, options: [] as Array<{ isCorrect: boolean }>, numericAnswers: [] as Array<{ numericValue: unknown }> };
+    return {
+      source: null,
+      question: null,
+      options: [] as Array<{ isCorrect: boolean }>,
+      numericAnswers: [] as Array<{ numericValue: unknown }>,
+    };
   }
   const question = await prisma.question.findFirst({ where: { sourceId: source.id } });
   if (!question) {
-    return { source, question: null, options: [] as Array<{ isCorrect: boolean }>, numericAnswers: [] as Array<{ numericValue: unknown }> };
+    return {
+      source,
+      question: null,
+      options: [] as Array<{ isCorrect: boolean }>,
+      numericAnswers: [] as Array<{ numericValue: unknown }>,
+    };
   }
   const options = await prisma.questionOption.findMany({
     where: { questionId: question.id },
     orderBy: { sortOrder: "asc" },
   });
-  const numericAnswers = await prisma.questionNumericAnswer.findMany({ where: { questionId: question.id } });
+  const numericAnswers = await prisma.questionNumericAnswer.findMany({
+    where: { questionId: question.id },
+  });
   return { source, question, options, numericAnswers };
 }
 
@@ -174,7 +198,8 @@ describe("PYQ importer — keyless drafts through the approved policy path", () 
     } catch (error) {
       caught = error;
     }
-    const err = caught as { status?: number; code?: string; details?: Array<{ code: string }> } | undefined;
+    const err = caught as
+      { status?: number; code?: string; details?: Array<{ code: string }> } | undefined;
     expect(err?.status).toBe(422);
     expect(err?.code).toBe("VALIDATION_ERROR");
     expect(err?.details?.some((d) => d.code === code)).toBe(true);
@@ -182,7 +207,9 @@ describe("PYQ importer — keyless drafts through the approved policy path", () 
 
   it("imports a keyless MCQ as a DRAFT with no invented correct flag", async () => {
     const result = await importPyqStagingArtifact({
-      artifact: makeArtifact([{ question_number: 51, type: "mcq", options: keylessOptions(["A", "B", "C", "D"]) }]),
+      artifact: makeArtifact([
+        { question_number: 51, type: "mcq", options: keylessOptions(["A", "B", "C", "D"]) },
+      ]),
       ...importerConfig(),
     });
     expect(result.imported).toBe(1);
@@ -195,7 +222,9 @@ describe("PYQ importer — keyless drafts through the approved policy path", () 
 
   it("imports a keyless MSQ with all-false options", async () => {
     const result = await importPyqStagingArtifact({
-      artifact: makeArtifact([{ question_number: 52, type: "msq", options: keylessOptions(["A", "B", "C", "D"]) }]),
+      artifact: makeArtifact([
+        { question_number: 52, type: "msq", options: keylessOptions(["A", "B", "C", "D"]) },
+      ]),
       ...importerConfig(),
     });
     expect(result.imported).toBe(1);
@@ -226,8 +255,11 @@ describe("PYQ importer — keyless drafts through the approved policy path", () 
       difficulty: "medium",
       options: keylessOptions(["A", "B"]),
     };
-        // The import path (allowKeylessDraft) accepts it; the default create gate does not.
-    await expectValidationError(validateQuestionInput(keylessMcqPayload, "create"), "VALIDATION_MCQ_ONE_CORRECT");
+    // The import path (allowKeylessDraft) accepts it; the default create gate does not.
+    await expectValidationError(
+      validateQuestionInput(keylessMcqPayload, "create"),
+      "VALIDATION_MCQ_ONE_CORRECT",
+    );
   });
 });
 
@@ -242,29 +274,43 @@ describe("PYQ importer — pre-flight classification", () => {
     expect(result.skipped).toBe(1);
     expect(result.skippedQuestions[0].questionNumber).toBe(54);
     expect(result.skippedQuestions[0].reason).toBe("VALIDATION_INVALID_OPTIONS");
-    expect((await prisma.questionSource.findMany({ where: { name: buildPyqSourceName(EXAM_YEAR, 54) } })).length).toBe(0);
+    expect(
+      (await prisma.questionSource.findMany({ where: { name: buildPyqSourceName(EXAM_YEAR, 54) } }))
+        .length,
+    ).toBe(0);
     const good = await loadImported(55);
     expect(good.question).not.toBeNull();
   });
 
   it("skips a NAT staged with nonzero negative_marks (OD-03: no negative marking for NAT)", async () => {
     const artifact = makeArtifact([
-      { question_number: 59, type: "nat", options: [], marks: 2, negative_marks: 0.33, answer: { type: "numeric", value: 12, raw_text: "12" } },
+      {
+        question_number: 59,
+        type: "nat",
+        options: [],
+        marks: 2,
+        negative_marks: 0.33,
+        answer: { type: "numeric", value: 12, raw_text: "12" },
+      },
     ]);
     const result = await importPyqStagingArtifact({ artifact, ...importerConfig() });
     expect(result.imported).toBe(0);
     expect(result.skipped).toBe(1);
     expect(result.skippedQuestions[0].questionNumber).toBe(59);
     expect(result.skippedQuestions[0].reason).toBe("VALIDATION_NEGATIVE_MARKS_NOT_ALLOWED");
-    expect((await prisma.questionSource.findMany({ where: { name: buildPyqSourceName(EXAM_YEAR, 59) } })).length).toBe(0);
+    expect(
+      (await prisma.questionSource.findMany({ where: { name: buildPyqSourceName(EXAM_YEAR, 59) } }))
+        .length,
+    ).toBe(0);
   });
 });
 
-
 describe("PYQ importer — identity, null-preservation, and atomicity", () => {
-  it("uses the deterministic source name \"GATE CS <year> Q<n>\" (null paper/shift)", async () => {
+  it('uses the deterministic source name "GATE CS <year> Q<n>" (null paper/shift)', async () => {
     const result = await importPyqStagingArtifact({
-      artifact: makeArtifact([{ question_number: 56, type: "mcq", options: keylessOptions(["A", "B"]) }]),
+      artifact: makeArtifact([
+        { question_number: 56, type: "mcq", options: keylessOptions(["A", "B"]) },
+      ]),
       ...importerConfig(),
     });
     const imported = result.importedQuestions[0];
@@ -282,7 +328,14 @@ describe("PYQ importer — identity, null-preservation, and atomicity", () => {
 
   it("preserves staged null negativeMarks (never invents 0)", async () => {
     const result = await importPyqStagingArtifact({
-      artifact: makeArtifact([{ question_number: 57, type: "mcq", options: keylessOptions(["A", "B"]), negative_marks: null }]),
+      artifact: makeArtifact([
+        {
+          question_number: 57,
+          type: "mcq",
+          options: keylessOptions(["A", "B"]),
+          negative_marks: null,
+        },
+      ]),
       ...importerConfig(),
     });
     const question = await prisma.question.findUnique({
@@ -299,7 +352,16 @@ describe("PYQ importer — identity, null-preservation, and atomicity", () => {
         // GATE-valid staged value is 0 (a nonzero value is SKIPPED, see
         // the pre-flight test below), so the verbatim carry-through here
         // is asserted on 0, not on the pre-OD-03 0.33.
-        [{ question_number: 58, type: "nat", options: [], marks: 2, negative_marks: 0, answer: { type: "numeric", value: 12, raw_text: "12" } }],
+        [
+          {
+            question_number: 58,
+            type: "nat",
+            options: [],
+            marks: 2,
+            negative_marks: 0,
+            answer: { type: "numeric", value: 12, raw_text: "12" },
+          },
+        ],
         { paper_number: "1", shift: "Morning" },
       ),
       ...importerConfig(),
@@ -331,11 +393,13 @@ describe("PYQ importer — identity, null-preservation, and atomicity", () => {
     expect(second.alreadyExisting).toBe(2);
     expect(second.failed).toBe(0);
     expect(second.existingQuestions.map((row) => row.questionId).sort()).toEqual(firstIds);
-      });
+  });
 
   it("resolves an existing Subject by code and User by email", async () => {
     const result = await importPyqStagingArtifact({
-      artifact: makeArtifact([{ question_number: 71, type: "mcq", options: keylessOptions(["A", "B"]) }]),
+      artifact: makeArtifact([
+        { question_number: 71, type: "mcq", options: keylessOptions(["A", "B"]) },
+      ]),
       subjectCode: TEST_SUBJECT_CODE,
       createdByEmail: TEST_USER_EMAIL,
     });
@@ -346,46 +410,83 @@ describe("PYQ importer — identity, null-preservation, and atomicity", () => {
   });
 
   it("fails pre-flight without writing when the configured Subject does not exist", async () => {
-    const artifact = makeArtifact([{ question_number: 72, type: "mcq", options: keylessOptions(["A", "B"]) }]);
+    const artifact = makeArtifact([
+      { question_number: 72, type: "mcq", options: keylessOptions(["A", "B"]) },
+    ]);
     await expect(
-      importPyqStagingArtifact({ artifact, subjectId: "00000000-0000-4000-8000-0000000000fe", difficulty: "medium" }),
+      importPyqStagingArtifact({
+        artifact,
+        subjectId: "00000000-0000-4000-8000-0000000000fe",
+        difficulty: "medium",
+      }),
     ).rejects.toThrow(PYQ_IMPORT_ERRORS.SUBJECT_UNRESOLVED);
-    expect((await prisma.questionSource.findMany({ where: { name: buildPyqSourceName(EXAM_YEAR, 72) } })).length).toBe(0);
+    expect(
+      (await prisma.questionSource.findMany({ where: { name: buildPyqSourceName(EXAM_YEAR, 72) } }))
+        .length,
+    ).toBe(0);
   });
 
   it("fails pre-flight without writing when the configured importer User does not exist", async () => {
-    const artifact = makeArtifact([{ question_number: 73, type: "mcq", options: keylessOptions(["A", "B"]) }]);
+    const artifact = makeArtifact([
+      { question_number: 73, type: "mcq", options: keylessOptions(["A", "B"]) },
+    ]);
     await expect(
-      importPyqStagingArtifact({ artifact, subjectId: TEST_SUBJECT_ID, createdById: "00000000-0000-4000-8000-0000000000fd" }),
+      importPyqStagingArtifact({
+        artifact,
+        subjectId: TEST_SUBJECT_ID,
+        createdById: "00000000-0000-4000-8000-0000000000fd",
+      }),
     ).rejects.toThrow(PYQ_IMPORT_ERRORS.USER_UNRESOLVED);
-    expect((await prisma.questionSource.findMany({ where: { name: buildPyqSourceName(EXAM_YEAR, 73) } })).length).toBe(0);
+    expect(
+      (await prisma.questionSource.findMany({ where: { name: buildPyqSourceName(EXAM_YEAR, 73) } }))
+        .length,
+    ).toBe(0);
   });
 
   it("rejects an unusable config (no artifact) before any write", async () => {
     // Earlier tests in this file legitimately create SOURCE_PREFIX rows, so the
     // check is a before/after snapshot: this rejected call must add none.
-    const sourcesBefore = await prisma.questionSource.count({ where: { name: { startsWith: SOURCE_PREFIX } } });
-    await expect(importPyqStagingArtifact({ ...importerConfig() })).rejects.toThrow(PYQ_IMPORT_ERRORS.CONFIG_INVALID);
-    const sourcesAfter = await prisma.questionSource.count({ where: { name: { startsWith: SOURCE_PREFIX } } });
+    const sourcesBefore = await prisma.questionSource.count({
+      where: { name: { startsWith: SOURCE_PREFIX } },
+    });
+    await expect(importPyqStagingArtifact({ ...importerConfig() })).rejects.toThrow(
+      PYQ_IMPORT_ERRORS.CONFIG_INVALID,
+    );
+    const sourcesAfter = await prisma.questionSource.count({
+      where: { name: { startsWith: SOURCE_PREFIX } },
+    });
     expect(sourcesAfter).toBe(sourcesBefore);
   });
 
   it("is atomic per question: an FK failure rolls back the QuestionSource write", async () => {
-    const artifact = makeArtifact([{ question_number: 74, type: "mcq", options: keylessOptions(["A", "B"]) }]);
-    const plan = await planPyqImport(artifact, { subjectId: TEST_SUBJECT_ID, difficulty: "medium" });
+    const artifact = makeArtifact([
+      { question_number: 74, type: "mcq", options: keylessOptions(["A", "B"]) },
+    ]);
+    const plan = await planPyqImport(artifact, {
+      subjectId: TEST_SUBJECT_ID,
+      difficulty: "medium",
+    });
     expect(plan.importable).toHaveLength(1);
     // A bogus QuestionType id violates the FK INSIDE createQuestionWithSource's
     // transaction (after the QuestionSource row is written), so the source must
     // roll back with it and no orphan QuestionSource/question may survive.
     await expect(
       createQuestionWithSource(
-        { name: buildPyqSourceName(EXAM_YEAR, 74), examYear: EXAM_YEAR, paperNumber: null, shift: null, questionNumber: 74 },
+        {
+          name: buildPyqSourceName(EXAM_YEAR, 74),
+          examYear: EXAM_YEAR,
+          paperNumber: null,
+          shift: null,
+          questionNumber: 74,
+        },
         plan.importable[0].write,
         "00000000-0000-4000-8000-0000000000fc",
         TEST_USER_ID,
       ),
     ).rejects.toThrow();
-    expect(await prisma.questionSource.count({ where: { name: buildPyqSourceName(EXAM_YEAR, 74) } })).toBe(0);
+    expect(
+      await prisma.questionSource.count({ where: { name: buildPyqSourceName(EXAM_YEAR, 74) } }),
+    ).toBe(0);
     const orphans = await prisma.question.findMany({
       where: { createdById: TEST_USER_ID, gateYear: EXAM_YEAR, source: { questionNumber: 74 } },
       select: { id: true },
@@ -455,7 +556,9 @@ describe("PYQ importer — reliability hardening (Phase 12F.2-T3)", () => {
       withDbRetry(
         async () => {
           calls += 1;
-          throw new Error("VALIDATION_MCQ_ONE_CORRECT: keyless MCQ rejected outside the PYQ policy");
+          throw new Error(
+            "VALIDATION_MCQ_ONE_CORRECT: keyless MCQ rejected outside the PYQ policy",
+          );
         },
         { maxAttempts: 4, backoffMs: 1 },
       ),
@@ -508,7 +611,8 @@ describe("PYQ importer — reliability hardening (Phase 12F.2-T3)", () => {
 
     // (2) real persisted question, wrong expectation (2 staged options vs 4 claimed):
     const loaded81 = await loadImported(81);
-    if (!loaded81.source || !loaded81.question) throw new Error("Q81 was not imported by the previous test");
+    if (!loaded81.source || !loaded81.question)
+      throw new Error("Q81 was not imported by the previous test");
     const mismatch = await verifyPyqImport(
       makeResult({
         imported: 1,
@@ -541,7 +645,11 @@ describe("PYQ importer — reliability hardening (Phase 12F.2-T3)", () => {
     const loaded81 = await loadImported(81);
     if (!loaded81.question) throw new Error("Q81 was not imported by the previous test");
     const audit = await prisma.auditLog.findFirst({
-      where: { action: "question.pyq_import", entityType: "questions", entityId: loaded81.question.id },
+      where: {
+        action: "question.pyq_import",
+        entityType: "questions",
+        entityId: loaded81.question.id,
+      },
     });
     expect(audit).not.toBeNull();
     expect(audit?.actorId).toBe(TEST_USER_ID);
@@ -569,15 +677,24 @@ describe("PYQ importer — reliability hardening (Phase 12F.2-T3)", () => {
       importedPlusExisting: 2,
       ok: true,
     });
-    expect(await prisma.questionSource.count({ where: { name: buildPyqSourceName(EXAM_YEAR, 81) } })).toBe(1);
-    const source81 = await prisma.questionSource.findFirst({ where: { name: buildPyqSourceName(EXAM_YEAR, 81) } });
+    expect(
+      await prisma.questionSource.count({ where: { name: buildPyqSourceName(EXAM_YEAR, 81) } }),
+    ).toBe(1);
+    const source81 = await prisma.questionSource.findFirst({
+      where: { name: buildPyqSourceName(EXAM_YEAR, 81) },
+    });
     if (!source81) throw new Error("Q81 source disappeared");
     expect(await prisma.question.count({ where: { sourceId: source81.id } })).toBe(1);
     const loaded81 = await loadImported(81);
     if (!loaded81.question) throw new Error("Q81 was not imported");
     expect(
-      await prisma.auditLog.count({ where: { action: "question.pyq_import", entityType: "questions", entityId: loaded81.question.id } }),
+      await prisma.auditLog.count({
+        where: {
+          action: "question.pyq_import",
+          entityType: "questions",
+          entityId: loaded81.question.id,
+        },
+      }),
     ).toBe(1);
   });
 });
-

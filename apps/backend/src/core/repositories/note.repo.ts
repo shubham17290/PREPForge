@@ -55,21 +55,14 @@ export async function findNoteByIdAndOwner(id: string, userId: string) {
   });
 }
 
-export async function findNoteByUserAndQuestion(
-  userId: string,
-  questionId: string,
-) {
+export async function findNoteByUserAndQuestion(userId: string, questionId: string) {
   return prisma.note.findFirst({
     where: { userId, questionId },
     select: { id: true },
   });
 }
 
-export async function createNote(input: {
-  userId: string;
-  questionId: string;
-  body: string;
-}) {
+export async function createNote(input: { userId: string; questionId: string; body: string }) {
   return prisma.note.create({
     data: {
       userId: input.userId,
@@ -79,11 +72,7 @@ export async function createNote(input: {
   });
 }
 
-export async function updateNoteOwned(
-  id: string,
-  userId: string,
-  body: string,
-) {
+export async function updateNoteOwned(id: string, userId: string, body: string) {
   const result = await prisma.note.updateMany({
     where: { id, userId },
     data: { body },

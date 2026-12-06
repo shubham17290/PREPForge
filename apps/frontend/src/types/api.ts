@@ -78,11 +78,9 @@ export type QuestionTypeCode = "mcq" | "msq" | "nat";
 
 export type Difficulty = "easy" | "medium" | "hard";
 
-export type QuestionStatus =
-  "draft" | "in_review" | "published" | "rejected" | "archived";
+export type QuestionStatus = "draft" | "in_review" | "published" | "rejected" | "archived";
 
-export type SessionStatus =
-  "in_progress" | "submitted" | "completed" | "abandoned";
+export type SessionStatus = "in_progress" | "submitted" | "completed" | "abandoned";
 
 // =============================================================================
 // Auth
@@ -551,12 +549,7 @@ export interface AuditEntry {
 }
 
 export type QuestionReportReason =
-  | "wrong_answer"
-  | "ambiguous"
-  | "typo"
-  | "broken_content"
-  | "duplicate"
-  | "other";
+  "wrong_answer" | "ambiguous" | "typo" | "broken_content" | "duplicate" | "other";
 
 export type QuestionReportStatus = "open" | "reviewed" | "resolved" | "dismissed";
 

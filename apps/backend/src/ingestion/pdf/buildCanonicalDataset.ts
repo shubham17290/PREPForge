@@ -108,7 +108,7 @@ function buildQuestionId(year: number, paper: string, questionNumber: number): s
 function convertQuestion(
   paper: ClassifiedPaper,
   question: ClassifiedQuestion,
-  fileName: string
+  fileName: string,
 ): CanonicalQuestion {
   const year = getSafeYear(paper, fileName);
 
@@ -188,7 +188,7 @@ function main(): void {
 
   canonicalQuestions.sort(
     (a, b) =>
-      a.year - b.year || a.paper.localeCompare(b.paper) || a.questionNumber - b.questionNumber
+      a.year - b.year || a.paper.localeCompare(b.paper) || a.questionNumber - b.questionNumber,
   );
 
   const dataset: CanonicalDataset = {

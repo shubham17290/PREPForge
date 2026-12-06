@@ -2,7 +2,7 @@ export interface ParsedQuestion {
   questionNumber: number | null;
   rawText: string;
   body: string;
-  type: 'mcq' | 'msq' | 'nat' | 'unknown';
+  type: "mcq" | "msq" | "nat" | "unknown";
   options: ParsedOption[];
   answer: ParsedAnswer | null;
   marks: number | null;
@@ -21,7 +21,7 @@ export interface ParsedOption {
 }
 
 export interface ParsedAnswer {
-  type: 'option' | 'options' | 'numeric' | 'numeric_range';
+  type: "option" | "options" | "numeric" | "numeric_range";
   value: string | string[] | number | null;
   tolerance?: number;
   rawText: string;
@@ -101,7 +101,7 @@ const NAT_INDICATORS = [
   /rounded\s+off\s+to\b/i,
 ];
 
-function detectQuestionType(text: string): 'mcq' | 'msq' | 'nat' | 'unknown' {
+function detectQuestionType(text: string): "mcq" | "msq" | "nat" | "unknown" {
   const lowerText = text.toLowerCase();
 
   // A question that presents genuine labeled (A)-(D) choices is MCQ/MSQ — even if its
@@ -112,37 +112,37 @@ function detectQuestionType(text: string): 'mcq' | 'msq' | 'nat' | 'unknown' {
   const labelCount = (text.match(/^\s*(\(\s*[A-D]\s*\)|\[\s*[A-D]\s*\]|[A-D]\.)/gm) || []).length;
   if (labelCount >= 2) {
     for (const indicator of MSQ_INDICATORS) {
-      if (indicator.test(lowerText)) return 'msq';
+      if (indicator.test(lowerText)) return "msq";
     }
-    return 'mcq';
+    return "mcq";
   }
 
   for (const indicator of NAT_INDICATORS) {
-    if (indicator.test(lowerText)) return 'nat';
+    if (indicator.test(lowerText)) return "nat";
   }
 
   for (const indicator of MSQ_INDICATORS) {
-    if (indicator.test(lowerText)) return 'msq';
+    if (indicator.test(lowerText)) return "msq";
   }
 
-  return 'unknown';
+  return "unknown";
 }
 
-function extractOptions(text: string, type: ParsedQuestion['type']): ParsedOption[] {
+function extractOptions(text: string, type: ParsedQuestion["type"]): ParsedOption[] {
   // NAT questions carry no labeled choices.
-  if (type === 'nat') {
+  if (type === "nat") {
     return [];
   }
 
   const options: ParsedOption[] = [];
   const textNormalized = normalizeDashes(text);
-  const lines = textNormalized.split('\n');
+  const lines = textNormalized.split("\n");
   let label: string | null = null;
   let bodyParts: string[] = [];
 
   const flush = () => {
     if (label !== null) {
-      const body = bodyParts.join('\n').trim();
+      const body = bodyParts.join("\n").trim();
       if (body.length > 0) {
         options.push({ label, body, isCorrect: null });
       }
@@ -163,7 +163,7 @@ function extractOptions(text: string, type: ParsedQuestion['type']): ParsedOptio
     if (match) {
       flush();
       label = (match[1] || match[2]).toUpperCase();
-      const inlineBody = (match[3] || '').trim();
+      const inlineBody = (match[3] || "").trim();
       if (inlineBody.length > 0) {
         bodyParts.push(inlineBody);
       }
@@ -185,12 +185,12 @@ function extractOptions(text: string, type: ParsedQuestion['type']): ParsedOptio
   return options;
 }
 
-function extractAnswer(text: string, type: ParsedQuestion['type']): ParsedAnswer | null {
-  if (type === 'nat') {
+function extractAnswer(text: string, type: ParsedQuestion["type"]): ParsedAnswer | null {
+  if (type === "nat") {
     const numMatch = text.match(/answer\s*(?:is|:)\s*([\d.\-eE]+)/i);
     if (numMatch) {
       return {
-        type: 'numeric',
+        type: "numeric",
         value: parseFloat(numMatch[1]),
         rawText: numMatch[0],
       };
@@ -198,17 +198,17 @@ function extractAnswer(text: string, type: ParsedQuestion['type']): ParsedAnswer
     const blankMatch = text.match(/_{3,}/);
     if (blankMatch) {
       return {
-        type: 'numeric',
+        type: "numeric",
         value: null,
-        rawText: '[blank]',
+        rawText: "[blank]",
       };
     }
   }
 
-  if (type === 'msq') {
+  if (type === "msq") {
     const answers: string[] = [];
     for (const pattern of ANSWER_KEY_PATTERNS) {
-      const matches = text.matchAll(new RegExp(pattern.source, 'gi'));
+      const matches = text.matchAll(new RegExp(pattern.source, "gi"));
       for (const match of matches) {
         if (match[1] && !answers.includes(match[1].toUpperCase())) {
           answers.push(match[1].toUpperCase());
@@ -216,16 +216,16 @@ function extractAnswer(text: string, type: ParsedQuestion['type']): ParsedAnswer
       }
     }
     if (answers.length > 0) {
-      return { type: 'options', value: answers, rawText: answers.join(', ') };
+      return { type: "options", value: answers, rawText: answers.join(", ") };
     }
   }
 
-  if (type === 'mcq') {
+  if (type === "mcq") {
     for (const pattern of ANSWER_KEY_PATTERNS) {
       const match = text.match(pattern);
       if (match) {
         return {
-          type: 'option',
+          type: "option",
           value: match[1].toUpperCase(),
           rawText: match[0],
         };
@@ -236,7 +236,11 @@ function extractAnswer(text: string, type: ParsedQuestion['type']): ParsedAnswer
   return null;
 }
 
-function extractMarks(text: string, questionNumber: number, marksRanges: MarksRange[]): { marks: number | null; negativeMarks: number | null } {
+function extractMarks(
+  text: string,
+  questionNumber: number,
+  marksRanges: MarksRange[],
+): { marks: number | null; negativeMarks: number | null } {
   let marks: number | null = null;
   let negativeMarks: number | null = null;
 
@@ -278,9 +282,9 @@ function extractMarks(text: string, questionNumber: number, marksRanges: MarksRa
 function cleanBodyText(text: string, questionNumber: number): string {
   let body = text;
 
-  body = body.replace(new RegExp(`^Q\\s*\\.?\\s*${questionNumber}\\s*`, 'i'), '');
-  body = body.replace(/^\d+\.\s*/, '');
-  body = body.replace(/^Q\s*\d+\s*/i, '');
+  body = body.replace(new RegExp(`^Q\\s*\\.?\\s*${questionNumber}\\s*`, "i"), "");
+  body = body.replace(/^\d+\.\s*/, "");
+  body = body.replace(/^Q\s*\d+\s*/i, "");
 
   const optionStart = body.search(/\([A-D]\)/i);
   if (optionStart !== -1) {
@@ -288,10 +292,11 @@ function cleanBodyText(text: string, questionNumber: number): string {
   }
 
   const answerStart = Math.min(
-    ...[body.toLowerCase().indexOf('answer'),
-     body.toLowerCase().indexOf('correct'),
-     body.toLowerCase().indexOf('key')]
-      .filter(i => i !== -1)
+    ...[
+      body.toLowerCase().indexOf("answer"),
+      body.toLowerCase().indexOf("correct"),
+      body.toLowerCase().indexOf("key"),
+    ].filter((i) => i !== -1),
   );
 
   if (answerStart !== -1 && answerStart > 50) {
@@ -304,23 +309,25 @@ function cleanBodyText(text: string, questionNumber: number): string {
 const DASH_CODES = [8208, 8209, 8210, 8211, 8212, 8213, 8722];
 function normalizeDashes(value: string): string {
   let out = value;
-  for (const c of DASH_CODES) { out = out.split(String.fromCharCode(c)).join('-'); }
+  for (const c of DASH_CODES) {
+    out = out.split(String.fromCharCode(c)).join("-");
+  }
   return out;
 }
 function isRangeDirective(value: string): boolean {
   const t = normalizeDashes(value).trim().toLowerCase();
-  if (t.indexOf('q.') !== 0) return false;
-  const ci = t.indexOf('carry');
+  if (t.indexOf("q.") !== 0) return false;
+  const ci = t.indexOf("carry");
   if (ci < 0) return false;
   const head = t.slice(0, ci);
-  if (head.indexOf('-') < 0) return false;
-  if (head.indexOf('q.', 2) < 0) return false;
+  if (head.indexOf("-") < 0) return false;
+  if (head.indexOf("q.", 2) < 0) return false;
   return true;
 }
 function isPageNoise(value: string): boolean {
   const t = value.trim().toLowerCase();
-  if (t.indexOf('page ') === 0 && t.indexOf(' of ') > 4) return true;
-  if (t.indexOf('--') === 0) return true;
+  if (t.indexOf("page ") === 0 && t.indexOf(" of ") > 4) return true;
+  if (t.indexOf("--") === 0) return true;
   if (/^\d+\s+of\s+\d+\s*-/.test(t)) return true;
   return false;
 }
@@ -336,7 +343,7 @@ function isHeaderLine(line: string): boolean {
 
 export function detectQuestionBoundaries(text: string): QuestionBoundary[] {
   const textNormalized = normalizeDashes(text);
-  const lines = textNormalized.split('\n');
+  const lines = textNormalized.split("\n");
   void QUESTION_RANGE_PATTERN;
   if (lines.length === 0) return [];
 
@@ -413,7 +420,10 @@ export function detectQuestionBoundaries(text: string): QuestionBoundary[] {
       // A bare "Q.N" line labels the page's first content line whether it sits at
       // the top of the page with the body printed below it (e.g. GATE 2022 Q.8) or
       // as a trailing footer on the previous page.
-      starts.push({ questionNumber: footerCandidate.questionNumber, startIndex: firstContentIndex });
+      starts.push({
+        questionNumber: footerCandidate.questionNumber,
+        startIndex: firstContentIndex,
+      });
     }
   }
 
@@ -434,7 +444,6 @@ export function detectQuestionBoundaries(text: string): QuestionBoundary[] {
     const startIndex = dedupedStarts[i].startIndex;
     const endIndex = i < dedupedStarts.length - 1 ? dedupedStarts[i + 1].startIndex : lines.length;
 
-
     const contentLines: string[] = [];
     for (let j = startIndex; j < endIndex; j++) {
       const trimmed = lines[j].trim();
@@ -444,7 +453,7 @@ export function detectQuestionBoundaries(text: string): QuestionBoundary[] {
       contentLines.push(lines[j]);
     }
 
-    const rawText = contentLines.join('\n').trim();
+    const rawText = contentLines.join("\n").trim();
     if (rawText.length <= 20) continue;
 
     boundaries.push({
@@ -464,34 +473,34 @@ export function parseQuestion(
   defaultYear: number | null,
   defaultPaper: string | null,
   defaultShift: string | null,
-  marksRanges: MarksRange[] = []
+  marksRanges: MarksRange[] = [],
 ): ParsedQuestion {
   const warnings: string[] = [];
   const text = boundary.rawText;
 
   const type = detectQuestionType(text);
-  if (type === 'unknown') {
-    warnings.push('Could not determine question type (MCQ/MSQ/NAT)');
+  if (type === "unknown") {
+    warnings.push("Could not determine question type (MCQ/MSQ/NAT)");
   }
 
   const options = extractOptions(text, type);
-  if ((type === 'mcq' || type === 'msq') && options.length < 2) {
+  if ((type === "mcq" || type === "msq") && options.length < 2) {
     warnings.push(`Expected at least 2 options for ${type.toUpperCase()}, found ${options.length}`);
   }
 
   const answer = extractAnswer(text, type);
-  if (!answer && type !== 'unknown') {
-    warnings.push('No answer found in extracted text');
+  if (!answer && type !== "unknown") {
+    warnings.push("No answer found in extracted text");
   }
 
   const { marks, negativeMarks } = extractMarks(text, boundary.questionNumber ?? 0, marksRanges);
   if (marks === null) {
-    warnings.push('Marks not specified in question text');
+    warnings.push("Marks not specified in question text");
   }
 
   const body = cleanBodyText(text, boundary.questionNumber);
   if (body.length < 10) {
-    warnings.push('Question body appears too short');
+    warnings.push("Question body appears too short");
   }
 
   return {

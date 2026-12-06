@@ -4,21 +4,19 @@ import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/states";
 
 export const buttonVariants = cva(
-  "relative inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium select-none transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-40",
+  "relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-40",
   {
     variants: {
       variant: {
         primary:
-          "border border-primary bg-primary text-fill-ink hover:bg-primary-strong hover:border-primary-strong",
+          "border border-primary bg-primary text-fill-ink hover:border-primary-strong hover:bg-primary-strong",
         forge:
-          "border border-primary bg-primary text-fill-ink hover:bg-primary-strong hover:border-primary-strong",
+          "border border-primary bg-primary text-fill-ink hover:border-primary-strong hover:bg-primary-strong",
         secondary:
-          "border border-line bg-surface-2 text-ink hover:bg-surface-3 hover:border-line-strong",
-        danger:
-          "border border-danger/30 bg-danger-soft text-danger hover:border-danger/50",
-        ghost:
-          "border border-transparent text-secondary hover:bg-surface-2 hover:text-ink",
-        link: "h-auto min-h-0 px-0 py-0 text-ink hover:text-secondary hover:underline underline-offset-4",
+          "border border-line bg-surface-2 text-ink hover:border-line-strong hover:bg-surface-3",
+        danger: "border border-danger/30 bg-danger-soft text-danger hover:border-danger/50",
+        ghost: "border border-transparent text-secondary hover:bg-surface-2 hover:text-ink",
+        link: "h-auto min-h-0 px-0 py-0 text-ink underline-offset-4 hover:text-secondary hover:underline",
       },
       size: {
         sm: "min-h-9 rounded-md2 px-3 text-xs",
@@ -35,22 +33,12 @@ export const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
+  extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   loading?: boolean;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  {
-    className,
-    variant,
-    size,
-    loading = false,
-    disabled,
-    children,
-    type = "button",
-    ...props
-  },
+  { className, variant, size, loading = false, disabled, children, type = "button", ...props },
   ref,
 ) {
   return (
@@ -67,12 +55,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
           <Spinner size="sm" />
         </span>
       )}
-      <span
-        className={cn(
-          "inline-flex items-center justify-center gap-2",
-          loading && "invisible",
-        )}
-      >
+      <span className={cn("inline-flex items-center justify-center gap-2", loading && "invisible")}>
         {children}
       </span>
     </button>

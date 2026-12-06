@@ -27,7 +27,7 @@ export function rateLimiter(options: {
       lastSweep = now;
     }
 
-    const key = options.keyFn ? options.keyFn(req) : req.principal?.id ?? req.ip ?? "anonymous";
+    const key = options.keyFn ? options.keyFn(req) : (req.principal?.id ?? req.ip ?? "anonymous");
     const bucket = buckets.get(key);
     if (!bucket || bucket.resetAt <= now) {
       const maxKeys = options.maxKeys ?? 10_000;

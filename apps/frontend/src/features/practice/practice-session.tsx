@@ -226,7 +226,10 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
   useEffect(() => {
     const timer = window.setTimeout(() => void bootstrap(), 0);
-    void studentService.allBookmarks().then(setBookmarksByQuestion).catch(() => undefined);
+    void studentService
+      .allBookmarks()
+      .then(setBookmarksByQuestion)
+      .catch(() => undefined);
     return () => window.clearTimeout(timer);
   }, [bootstrap]);
 
@@ -265,9 +268,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     return Math.max(0, Math.floor((serverNow - new Date(state.started_at).getTime()) / 1000));
   }, [state, now, clockOffsetMs]);
 
-  const timeUp = Boolean(
-    isLiveSession && state?.timed && state.expires_at && displaySeconds <= 0,
-  );
+  const timeUp = Boolean(isLiveSession && state?.timed && state.expires_at && displaySeconds <= 0);
 
   // ── Persist helpers ───────────────────────────────────────────────────────
   const persistQuestion = useCallback(
@@ -376,52 +377,55 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     };
   }, [bankActiveTime, persistQuestion]);
 
-  const onComplete = useCallback(async (opts: { auto?: boolean } = {}) => {
-    if (!state) return;
-    setCompleting(true);
-    try {
-      let flush = await flushAllDirty();
-      if (flush.failed.length > 0 && !flush.notLive) {
-        // One quick retry absorbs transient network blips.
-        flush = await flushAllDirty();
-      }
-      if (flush.failed.length > 0 && !flush.notLive && !opts.auto) {
-        // Never complete over unsaved answers on a manual submit — the student
-        // would silently lose them. Keep the dialog open so they can retry.
-        notify(
-          `${flush.failed.length} answer${flush.failed.length === 1 ? "" : "s"} could not be saved. Check your connection and submit again.`,
-          "error",
-        );
-        setCompleting(false);
-        return;
-      }
-      if (flush.failed.length > 0 && opts.auto) {
-        notify("Time's up — some answers could not be saved before the deadline.", "error");
-      }
-      await practiceService.complete(state.id);
-      router.push(`/results/${state.id}`);
-    } catch (error) {
-      if (error instanceof ApiError && error.code === "SESSION_ALREADY_COMPLETED") {
+  const onComplete = useCallback(
+    async (opts: { auto?: boolean } = {}) => {
+      if (!state) return;
+      setCompleting(true);
+      try {
+        let flush = await flushAllDirty();
+        if (flush.failed.length > 0 && !flush.notLive) {
+          // One quick retry absorbs transient network blips.
+          flush = await flushAllDirty();
+        }
+        if (flush.failed.length > 0 && !flush.notLive && !opts.auto) {
+          // Never complete over unsaved answers on a manual submit — the student
+          // would silently lose them. Keep the dialog open so they can retry.
+          notify(
+            `${flush.failed.length} answer${flush.failed.length === 1 ? "" : "s"} could not be saved. Check your connection and submit again.`,
+            "error",
+          );
+          setCompleting(false);
+          return;
+        }
+        if (flush.failed.length > 0 && opts.auto) {
+          notify("Time's up — some answers could not be saved before the deadline.", "error");
+        }
+        await practiceService.complete(state.id);
         router.push(`/results/${state.id}`);
-        return;
-      }
-      if (isNotLiveError(error)) {
-        // Session expired or was finalized elsewhere — result may exist.
-        try {
-          await practiceService.result(state.id);
+      } catch (error) {
+        if (error instanceof ApiError && error.code === "SESSION_ALREADY_COMPLETED") {
           router.push(`/results/${state.id}`);
           return;
-        } catch {
-          setNotLive("completed");
-          setConfirmOpen(false);
         }
-      } else {
-        notify(error instanceof ApiError ? error.message : "Could not submit session.", "error");
+        if (isNotLiveError(error)) {
+          // Session expired or was finalized elsewhere — result may exist.
+          try {
+            await practiceService.result(state.id);
+            router.push(`/results/${state.id}`);
+            return;
+          } catch {
+            setNotLive("completed");
+            setConfirmOpen(false);
+          }
+        } else {
+          notify(error instanceof ApiError ? error.message : "Could not submit session.", "error");
+        }
+        setCompleting(false);
+        autoSubmittedRef.current = false;
       }
-      setCompleting(false);
-      autoSubmittedRef.current = false;
-    }
-  }, [flushAllDirty, notify, router, state]);
+    },
+    [flushAllDirty, notify, router, state],
+  );
 
   // Timed auto-submit exactly once at zero.
   useEffect(() => {
@@ -518,7 +522,10 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       } else if (e.key.toLowerCase() === "m" && !e.altKey) {
         e.preventDefault();
         toggleMark();
-      } else if ((question.type_code === "mcq" || question.type_code === "msq") && /^[1-6]$/.test(e.key)) {
+      } else if (
+        (question.type_code === "mcq" || question.type_code === "msq") &&
+        /^[1-6]$/.test(e.key)
+      ) {
         const opt = question.options[Number(e.key) - 1];
         if (opt) {
           e.preventDefault();
@@ -689,7 +696,9 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const answeredCount = questions.filter((item) =>
     dirtyIds.has(item.id) ? Boolean(drafts[item.id]) : Boolean(results[item.id]),
   ).length;
-  const pendingCount = questions.filter((item) => dirtyIds.has(item.id) && Boolean(drafts[item.id])).length;
+  const pendingCount = questions.filter(
+    (item) => dirtyIds.has(item.id) && Boolean(drafts[item.id]),
+  ).length;
   const unansweredCount = questions.length - answeredCount;
   const totalDurationSec =
     state?.timed && state.expires_at
@@ -739,14 +748,17 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                 href="/history"
                 aria-label="Exit to practice history"
                 title="Save & exit to history"
-                className="flex h-10 w-10 shrink-0 items-center justify-center sm:h-9 sm:w-9 rounded-md2 border border-line bg-surface text-secondary transition-colors hover:border-line-strong hover:text-ink"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md2 border border-line bg-surface text-secondary transition-colors hover:border-line-strong hover:text-ink sm:h-9 sm:w-9"
               >
                 <Icon name="arrow-left" size={16} />
               </Link>
               <BrandMark size={30} className="hidden sm:inline-flex" />
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <p aria-live="polite" className="whitespace-nowrap text-sm font-semibold text-ink">
+                  <p
+                    aria-live="polite"
+                    className="whitespace-nowrap text-sm font-semibold text-ink"
+                  >
                     <span className="sm:hidden">
                       Q{current + 1} / {questions.length}
                     </span>
@@ -795,11 +807,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                 )}
               >
                 <span key={bookmarkPulse} className={bookmarkPulse > 0 ? "anm5-pulse" : undefined}>
-                  <Icon
-                    name="bookmark"
-                    size={17}
-                    fill={isBookmarked ? "currentColor" : "none"}
-                  />
+                  <Icon name="bookmark" size={17} fill={isBookmarked ? "currentColor" : "none"} />
                 </span>
               </button>
 
@@ -900,7 +908,11 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                     : "border-danger/30 bg-danger-soft text-danger",
                 )}
               >
-                <Icon name={graded.is_correct ? "check-circle" : "x-circle"} size={18} className="mt-0.5 shrink-0" />
+                <Icon
+                  name={graded.is_correct ? "check-circle" : "x-circle"}
+                  size={18}
+                  className="mt-0.5 shrink-0"
+                />
                 <div>
                   {graded.is_correct ? (
                     <p>Correct — +{formatMarks(graded.marks)} marks</p>
@@ -909,7 +921,8 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                   ) : (
                     <p>
                       Incorrect — {formatMarks(graded.marks)} marks
-                      {question.type_code === "mcq" && ` (net −${formatMarks(question.negative_marks ?? question.marks / 3)})`}
+                      {question.type_code === "mcq" &&
+                        ` (net −${formatMarks(question.negative_marks ?? question.marks / 3)})`}
                     </p>
                   )}
                 </div>
@@ -933,7 +946,10 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                 "disabled:pointer-events-none disabled:opacity-40",
               )}
             >
-              <span key={markPulse} className={cn("inline-flex items-center gap-2", markPulse > 0 && "anm5-pulse")}>
+              <span
+                key={markPulse}
+                className={cn("inline-flex items-center gap-2", markPulse > 0 && "anm5-pulse")}
+              >
                 <Icon name="flag" size={16} fill={isMarked ? "currentColor" : "none"} />
                 {isMarked ? "Marked for review" : "Mark for review"}
               </span>
@@ -970,7 +986,8 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
             </Button>
             <p className="hidden items-center gap-2 text-[11px] text-muted lg:flex">
               <span className="kbd">1</span>–<span className="kbd">4</span> select ·{" "}
-              <span className="kbd">M</span> mark · <span className="kbd">Alt</span>+<span className="kbd">←</span>/<span className="kbd">→</span> navigate
+              <span className="kbd">M</span> mark · <span className="kbd">Alt</span>+
+              <span className="kbd">←</span>/<span className="kbd">→</span> navigate
             </p>
             {current < questions.length - 1 ? (
               <Button onClick={() => goTo(current + 1)}>
@@ -987,76 +1004,92 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
         {/* Sticky desktop palette */}
         {isDesktop && (
-        <aside className="hidden xl:block">
-          <div className="sticky top-24 rounded-lg2 border border-line bg-surface p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-xs font-medium text-secondary">Question palette</h2>
-              <span className="font-mono text-xs tabular-nums text-muted">
-                {answeredCount}/{questions.length}
-              </span>
+          <aside className="hidden xl:block">
+            <div className="sticky top-24 rounded-lg2 border border-line bg-surface p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-xs font-medium text-secondary">Question palette</h2>
+                <span className="font-mono text-xs tabular-nums text-muted">
+                  {answeredCount}/{questions.length}
+                </span>
+              </div>
+              {paletteNode}
+              <PaletteLegend timed={Boolean(state?.timed)} />
+              <div className="mt-4 border-t border-line-subtle pt-4">
+                <Button
+                  className="w-full"
+                  onClick={() => setConfirmOpen(true)}
+                  disabled={completing}
+                >
+                  Finish &amp; submit
+                </Button>
+                <p className="mt-2 text-center text-[11px] text-muted">
+                  {unansweredCount > 0 ? `${unansweredCount} unanswered` : "All questions answered"}
+                </p>
+              </div>
             </div>
-            {paletteNode}
-            <PaletteLegend timed={Boolean(state?.timed)} />
-            <div className="mt-4 border-t border-line-subtle pt-4">
-              <Button className="w-full" onClick={() => setConfirmOpen(true)} disabled={completing}>
-                Finish &amp; submit
-              </Button>
-              <p className="mt-2 text-center text-[11px] text-muted">
-                {unansweredCount > 0 ? `${unansweredCount} unanswered` : "All questions answered"}
-              </p>
-            </div>
-          </div>
-        </aside>
+          </aside>
         )}
       </div>
 
       {/* Mobile / tablet bottom bar */}
       {!isDesktop && (
-      <nav
-        aria-label="Question navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-navbar px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] xl:hidden"
-      >
-        <div className="mx-auto flex max-w-2xl items-center gap-2">
-          <Button variant="secondary" size="sm" disabled={current === 0} onClick={() => goTo(current - 1)} aria-label="Previous question">
-            <Icon name="arrow-left" size={16} />
-            <span className="hidden sm:inline">Prev</span>
-          </Button>
-          <button
-            type="button"
-            onClick={() => setPaletteOpen(true)}
-            className="flex h-10 flex-1 items-center justify-center gap-2 rounded-md2 border border-line bg-surface text-xs font-medium text-ink transition-colors hover:bg-surface-2"
-          >
-            <Icon name="dashboard" size={15} className="text-secondary" />
-            {current + 1} / {questions.length} · Palette
-          </button>
-          {current < questions.length - 1 ? (
-            <Button size="sm" onClick={() => goTo(current + 1)}>
-              Next
-              <Icon name="arrow-right" size={15} />
+        <nav
+          aria-label="Question navigation"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-navbar px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] xl:hidden"
+        >
+          <div className="mx-auto flex max-w-2xl items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={current === 0}
+              onClick={() => goTo(current - 1)}
+              aria-label="Previous question"
+            >
+              <Icon name="arrow-left" size={16} />
+              <span className="hidden sm:inline">Prev</span>
             </Button>
-          ) : (
-            <Button size="sm" onClick={() => setConfirmOpen(true)} disabled={completing}>
-              Finish ✓
-            </Button>
-          )}
-        </div>
-      </nav>
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="flex h-10 flex-1 items-center justify-center gap-2 rounded-md2 border border-line bg-surface text-xs font-medium text-ink transition-colors hover:bg-surface-2"
+            >
+              <Icon name="dashboard" size={15} className="text-secondary" />
+              {current + 1} / {questions.length} · Palette
+            </button>
+            {current < questions.length - 1 ? (
+              <Button size="sm" onClick={() => goTo(current + 1)}>
+                Next
+                <Icon name="arrow-right" size={15} />
+              </Button>
+            ) : (
+              <Button size="sm" onClick={() => setConfirmOpen(true)} disabled={completing}>
+                Finish ✓
+              </Button>
+            )}
+          </div>
+        </nav>
       )}
 
       {/* Mobile palette sheet */}
       {!isDesktop && (
-      <Modal
-        open={paletteOpen}
-        title="Question palette"
-        description={`${answeredCount} of ${questions.length} answered`}
-        onClose={() => setPaletteOpen(false)}
-      >
-        {paletteNode}
-        <PaletteLegend timed={Boolean(state?.timed)} />
-        <Button className="mt-5 w-full" onClick={() => { setPaletteOpen(false); setConfirmOpen(true); }}>
-          Review &amp; submit
-        </Button>
-      </Modal>
+        <Modal
+          open={paletteOpen}
+          title="Question palette"
+          description={`${answeredCount} of ${questions.length} answered`}
+          onClose={() => setPaletteOpen(false)}
+        >
+          {paletteNode}
+          <PaletteLegend timed={Boolean(state?.timed)} />
+          <Button
+            className="mt-5 w-full"
+            onClick={() => {
+              setPaletteOpen(false);
+              setConfirmOpen(true);
+            }}
+          >
+            Review &amp; submit
+          </Button>
+        </Modal>
       )}
 
       {/* Submit confirmation */}
@@ -1068,8 +1101,16 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       >
         <div className="grid grid-cols-3 gap-2.5">
           <SummaryTile label="Answered" value={answeredCount} tone="text-ink" />
-          <SummaryTile label="Unanswered" value={unansweredCount} tone={unansweredCount > 0 ? "text-warning" : "text-muted"} />
-          <SummaryTile label="Marked" value={marked.size} tone={marked.size > 0 ? "text-warning" : "text-muted"} />
+          <SummaryTile
+            label="Unanswered"
+            value={unansweredCount}
+            tone={unansweredCount > 0 ? "text-warning" : "text-muted"}
+          />
+          <SummaryTile
+            label="Marked"
+            value={marked.size}
+            tone={marked.size > 0 ? "text-warning" : "text-muted"}
+          />
         </div>
         <p className="mt-4 text-sm text-secondary">
           You answered <strong className="text-ink">{answeredCount}</strong> of{" "}
@@ -1077,8 +1118,8 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
           {unansweredCount > 0 && (
             <>
               {" "}
-              <strong className="text-warning">{unansweredCount} unanswered</strong> — they
-              will be skipped with zero penalty.
+              <strong className="text-warning">{unansweredCount} unanswered</strong> — they will be
+              skipped with zero penalty.
             </>
           )}
         </p>
@@ -1090,8 +1131,9 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
             <strong className="text-ink">
               {pendingCount} selection{pendingCount === 1 ? " is" : "s are"} not saved yet.
             </strong>{" "}
-            {pendingCount === 1 ? "It" : "They"} will be saved and graded when you submit — including
-            negative marking for wrong MCQ answers. Clear a selection first if you want to skip it.
+            {pendingCount === 1 ? "It" : "They"} will be saved and graded when you submit —
+            including negative marking for wrong MCQ answers. Clear a selection first if you want to
+            skip it.
           </p>
         )}
         <div className="mt-6 flex justify-end gap-2">
@@ -1126,17 +1168,31 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         <p className="mt-1 text-right text-xs text-muted">{noteDraft.length} / 1000</p>
         <div className="mt-4 flex justify-between gap-2">
           {hasNote ? (
-            <Button variant="ghost" className="text-danger hover:bg-danger-soft" onClick={() => void deleteNote()} disabled={noteSaving}>
+            <Button
+              variant="ghost"
+              className="text-danger hover:bg-danger-soft"
+              onClick={() => void deleteNote()}
+              disabled={noteSaving}
+            >
               Delete
             </Button>
           ) : (
             <span />
           )}
           <div className="flex gap-2">
-            <Button variant="secondary" onClick={() => setNoteModalOpen(false)} disabled={noteSaving}>
+            <Button
+              variant="secondary"
+              onClick={() => setNoteModalOpen(false)}
+              disabled={noteSaving}
+            >
               Cancel
             </Button>
-            <Button data-testid="note-save-button" onClick={() => void saveNote()} loading={noteSaving} disabled={noteDraft.trim().length === 0}>
+            <Button
+              data-testid="note-save-button"
+              onClick={() => void saveNote()}
+              loading={noteSaving}
+              disabled={noteDraft.trim().length === 0}
+            >
               Save
             </Button>
           </div>
@@ -1156,10 +1212,18 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
     );
   }
   if (status === "dirty") {
-    return <span className="mt-0.5 block whitespace-nowrap text-[11px] text-warning">Unsaved changes</span>;
+    return (
+      <span className="mt-0.5 block whitespace-nowrap text-[11px] text-warning">
+        Unsaved changes
+      </span>
+    );
   }
   if (status === "error") {
-    return <span className="mt-0.5 block whitespace-nowrap text-[11px] text-danger">Save failed — tap Save to retry</span>;
+    return (
+      <span className="mt-0.5 block whitespace-nowrap text-[11px] text-danger">
+        Save failed — tap Save to retry
+      </span>
+    );
   }
   if (status === "saved") {
     return <span className="mt-0.5 block whitespace-nowrap text-[11px] text-muted">Saved ✓</span>;
@@ -1230,11 +1294,7 @@ function Palette({
   onGo: (index: number) => void;
 }) {
   return (
-    <ol
-      className="grid grid-cols-5 gap-2"
-      aria-label="Question palette"
-      data-testid="palette"
-    >
+    <ol className="grid grid-cols-5 gap-2" aria-label="Question palette" data-testid="palette">
       {ids.map((id, index) => {
         const itemResult = isGraded(id);
         const flagged = isMarked(id);
@@ -1286,7 +1346,11 @@ function Palette({
 }
 
 /** Server-minus-device clock offset (ms) using the request midpoint; 0 if unknown. */
-function estimateClockOffset(serverTime: string | undefined, sentAt: number, receivedAt: number): number {
+function estimateClockOffset(
+  serverTime: string | undefined,
+  sentAt: number,
+  receivedAt: number,
+): number {
   if (!serverTime) return 0;
   const server = Date.parse(serverTime);
   if (Number.isNaN(server)) return 0;

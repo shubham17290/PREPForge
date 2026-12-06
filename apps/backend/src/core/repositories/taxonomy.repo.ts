@@ -69,7 +69,12 @@ export async function topicInfoMap(): Promise<Map<string, TopicInfo>> {
   });
   const map = new Map<string, TopicInfo>();
   for (const topic of topics) {
-    map.set(topic.id, { id: topic.id, name: topic.name, subjectId: topic.subjectId, subjectName: topic.subject.name });
+    map.set(topic.id, {
+      id: topic.id,
+      name: topic.name,
+      subjectId: topic.subjectId,
+      subjectName: topic.subject.name,
+    });
   }
   return map;
 }
@@ -97,7 +102,12 @@ export interface SubjectWriteInput {
 
 export async function createSubject(input: SubjectWriteInput) {
   return prisma.subject.create({
-    data: { code: input.code, name: input.name, sortOrder: input.sortOrder ?? 0, isActive: input.isActive ?? true },
+    data: {
+      code: input.code,
+      name: input.name,
+      sortOrder: input.sortOrder ?? 0,
+      isActive: input.isActive ?? true,
+    },
   });
 }
 
@@ -125,7 +135,11 @@ export interface TopicWriteInput {
   isActive?: boolean;
 }
 
-export async function adminListTopics(subjectId: string | undefined, page: number, pageSize: number) {
+export async function adminListTopics(
+  subjectId: string | undefined,
+  page: number,
+  pageSize: number,
+) {
   const where: Prisma.TopicWhereInput = subjectId ? { subjectId } : {};
   const [items, total] = await prisma.$transaction([
     prisma.topic.findMany({
@@ -147,7 +161,10 @@ export async function createTopic(input: TopicWriteInput) {
     subject: { connect: { id: input.subjectId } },
     ...(input.chapterId ? { chapter: { connect: { id: input.chapterId } } } : {}),
   };
-  return prisma.topic.create({ data, include: { subject: { select: { code: true, name: true } } } });
+  return prisma.topic.create({
+    data,
+    include: { subject: { select: { code: true, name: true } } },
+  });
 }
 
 export async function updateTopic(id: string, patch: Partial<TopicWriteInput>) {
@@ -156,9 +173,14 @@ export async function updateTopic(id: string, patch: Partial<TopicWriteInput>) {
   if (patch.sortOrder !== undefined) data.sortOrder = patch.sortOrder;
   if (patch.isActive !== undefined) data.isActive = patch.isActive;
   if (patch.chapterId !== undefined) {
-    data.chapter = patch.chapterId === null ? { disconnect: true } : { connect: { id: patch.chapterId } };
+    data.chapter =
+      patch.chapterId === null ? { disconnect: true } : { connect: { id: patch.chapterId } };
   }
-  return prisma.topic.update({ where: { id }, data, include: { subject: { select: { code: true, name: true } } } });
+  return prisma.topic.update({
+    where: { id },
+    data,
+    include: { subject: { select: { code: true, name: true } } },
+  });
 }
 
 export async function deactivateTopic(id: string): Promise<void> {
@@ -171,16 +193,36 @@ export async function deactivateTopic(id: string): Promise<void> {
  * must fail pre-flight when the configured type is not resolvable rather than
  * inventing reference data.
  */
-export async function findQuestionTypeByCode(code: string): Promise<{ id: string; code: string } | null> {
+export async function findQuestionTypeByCode(
+  code: string,
+): Promise<{ id: string; code: string } | null> {
   return prisma.questionType.findUnique({ where: { code }, select: { id: true, code: true } });
 }
 
 /** Question-type lookup get-or-create (Phase 3 §13.2: extensible sets need no DDL). */
 export async function ensureQuestionType(code: string): Promise<{ id: string; code: string }> {
-  const defaults: Record<string, { name: string; has_options: boolean; has_numeric: boolean; supports_multiple: boolean }> = {
-    mcq: { name: "Multiple Choice (Single Correct)", has_options: true, has_numeric: false, supports_multiple: false },
-    msq: { name: "Multiple Select (Multiple Correct)", has_options: true, has_numeric: false, supports_multiple: true },
-    nat: { name: "Numerical Answer", has_options: false, has_numeric: true, supports_multiple: false },
+  const defaults: Record<
+    string,
+    { name: string; has_options: boolean; has_numeric: boolean; supports_multiple: boolean }
+  > = {
+    mcq: {
+      name: "Multiple Choice (Single Correct)",
+      has_options: true,
+      has_numeric: false,
+      supports_multiple: false,
+    },
+    msq: {
+      name: "Multiple Select (Multiple Correct)",
+      has_options: true,
+      has_numeric: false,
+      supports_multiple: true,
+    },
+    nat: {
+      name: "Numerical Answer",
+      has_options: false,
+      has_numeric: true,
+      supports_multiple: false,
+    },
   };
   const existing = await prisma.questionType.findUnique({ where: { code } });
   if (existing) return existing;
@@ -215,7 +257,9 @@ export async function findActiveChapterInSubject(id: string, subjectId: string) 
   });
 }
 
-export async function subjectNamesByIds(ids: string[]): Promise<Map<string, { id: string; code: string; name: string }>> {
+export async function subjectNamesByIds(
+  ids: string[],
+): Promise<Map<string, { id: string; code: string; name: string }>> {
   if (ids.length === 0) return new Map();
   const rows = await prisma.subject.findMany({
     where: { id: { in: ids } },

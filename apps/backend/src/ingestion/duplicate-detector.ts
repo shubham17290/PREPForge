@@ -1,4 +1,4 @@
-import type { ParsedQuestion } from './question-parser.js';
+import type { ParsedQuestion } from "./question-parser.js";
 
 export interface DuplicateCheckResult {
   isDuplicate: boolean;
@@ -14,23 +14,23 @@ export function buildSourceIdentity(
   examYear: number,
   paperNumber: string | null,
   shift: string | null,
-  questionNumber: number | null
+  questionNumber: number | null,
 ): string {
-  const paper = paperNumber ?? 'NA';
-  const shiftStr = shift ?? 'NA';
+  const paper = paperNumber ?? "NA";
+  const shiftStr = shift ?? "NA";
   const qNum = questionNumber ?? 0;
   return `${examYear}|${paper}|${shiftStr}|${qNum}`;
 }
 
 export function checkDuplicateInBatch(
   question: ParsedQuestion,
-  previousQuestions: ParsedQuestion[]
+  previousQuestions: ParsedQuestion[],
 ): DuplicateCheckResult {
   const identity = buildSourceIdentity(
     question.gateYear ?? 0,
     question.paperNumber,
     question.shift,
-    question.questionNumber
+    question.questionNumber,
   );
 
   for (const prev of previousQuestions) {
@@ -38,7 +38,7 @@ export function checkDuplicateInBatch(
       prev.gateYear ?? 0,
       prev.paperNumber,
       prev.shift,
-      prev.questionNumber
+      prev.questionNumber,
     );
     if (prevIdentity === identity) {
       return {
@@ -63,12 +63,7 @@ export function checkAllDuplicates(questions: ParsedQuestion[]): Map<string, num
     const q = questions[i];
     if (q.questionNumber === null || q.gateYear === null) continue;
 
-    const identity = buildSourceIdentity(
-      q.gateYear,
-      q.paperNumber,
-      q.shift,
-      q.questionNumber
-    );
+    const identity = buildSourceIdentity(q.gateYear, q.paperNumber, q.shift, q.questionNumber);
 
     if (!identityMap.has(identity)) {
       identityMap.set(identity, []);

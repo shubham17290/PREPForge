@@ -9,7 +9,10 @@ function normalizeUrl(raw: string | undefined): string | undefined {
   const trimmed = raw.trim();
   if (trimmed.length === 0) return undefined;
   // Strip surrounding quotes if present (e.g., DATABASE_URL="postgres://...")
-  if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
     return trimmed.slice(1, -1).trim();
   }
   return trimmed;

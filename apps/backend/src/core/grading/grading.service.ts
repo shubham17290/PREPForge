@@ -36,7 +36,12 @@ export interface GradingResult {
  */
 const FLOAT_SLACK = 1e-9;
 
-export function withinTolerance(student: number, expected: number, toleranceAbs: number, toleranceRel: number): boolean {
+export function withinTolerance(
+  student: number,
+  expected: number,
+  toleranceAbs: number,
+  toleranceRel: number,
+): boolean {
   if (!Number.isFinite(student) || !Number.isFinite(expected)) return false;
   const absDiff = Math.abs(student - expected);
   const slack = FLOAT_SLACK * Math.max(1, Math.abs(student), Math.abs(expected));
@@ -69,13 +74,20 @@ export function getNumericAnswers(snapshot: Record<string, unknown>): Array<{
     getSnapshotValue<Record<string, unknown>[]>(snapshot, "numericAnswers") ??
     getSnapshotValue<Record<string, unknown>[]>(snapshot, "numeric_answers");
   if (!numericAnswers) return [];
-  return numericAnswers.map((na) => ({
-    value: Number((na.numericValue ?? (na as Record<string, unknown>).numeric_value) as unknown),
-    toleranceAbs: Number((na.toleranceAbs ?? (na as Record<string, unknown>).tolerance_abs ?? 0) as unknown),
-    toleranceRel: Number((na.toleranceRel ?? (na as Record<string, unknown>).tolerance_rel ?? 0) as unknown),
-    unit: na.unit ? String(na.unit) : undefined,
-    precision: na.precision !== undefined && na.precision !== null ? Number(na.precision) : undefined,
-  })).filter((na) => Number.isFinite(na.value));
+  return numericAnswers
+    .map((na) => ({
+      value: Number((na.numericValue ?? (na as Record<string, unknown>).numeric_value) as unknown),
+      toleranceAbs: Number(
+        (na.toleranceAbs ?? (na as Record<string, unknown>).tolerance_abs ?? 0) as unknown,
+      ),
+      toleranceRel: Number(
+        (na.toleranceRel ?? (na as Record<string, unknown>).tolerance_rel ?? 0) as unknown,
+      ),
+      unit: na.unit ? String(na.unit) : undefined,
+      precision:
+        na.precision !== undefined && na.precision !== null ? Number(na.precision) : undefined,
+    }))
+    .filter((na) => Number.isFinite(na.value));
 }
 
 export function roundMarks(value: number): number {
@@ -99,7 +111,8 @@ export function gradePracticeAnswer(input: GradingInput): GradingResult {
   const isNAT = questionTypeCode === "nat";
 
   // Unanswered check
-  const isUnanswered = (!studentAnswer.selectedAnswers || studentAnswer.selectedAnswers.length === 0) &&
+  const isUnanswered =
+    (!studentAnswer.selectedAnswers || studentAnswer.selectedAnswers.length === 0) &&
     (studentAnswer.numericAnswer === undefined || studentAnswer.numericAnswer === null);
 
   if (isUnanswered) {
@@ -116,7 +129,8 @@ export function gradePracticeAnswer(input: GradingInput): GradingResult {
     const correctOptionIds = getCorrectOptionIds(snapshot);
     const studentSelected = studentAnswer.selectedAnswers || [];
 
-    const isCorrect = studentSelected.length === 1 &&
+    const isCorrect =
+      studentSelected.length === 1 &&
       correctOptionIds.length === 1 &&
       studentSelected[0] === correctOptionIds[0];
 
@@ -143,7 +157,8 @@ export function gradePracticeAnswer(input: GradingInput): GradingResult {
     // Exact set equality (duplicates in the submission are ignored).
     const correctSet = new Set(correctOptionIds);
     const selectedSet = new Set(studentSelected);
-    const isCorrect = correctSet.size > 0 &&
+    const isCorrect =
+      correctSet.size > 0 &&
       correctSet.size === selectedSet.size &&
       [...correctSet].every((id) => selectedSet.has(id));
 

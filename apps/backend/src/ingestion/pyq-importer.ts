@@ -19,14 +19,14 @@
 //     mapped verbatim; null stays null; no answer key is invented; nothing is
 //     published and no QuestionVersion snapshot is written.
 
-import { readStagingFile, type StagingOutput, type StagedQuestion } from './staging.js';
-import { validateQuestionInput } from '../core/services/content.service.js';
+import { readStagingFile, type StagingOutput, type StagedQuestion } from "./staging.js";
+import { validateQuestionInput } from "../core/services/content.service.js";
 import {
   findQuestionTypeByCode,
   findSubjectById,
   listActiveSubjects,
-} from '../core/repositories/taxonomy.repo.js';
-import { findUserByEmail, findUserById } from '../core/repositories/users.repo.js';
+} from "../core/repositories/taxonomy.repo.js";
+import { findUserByEmail, findUserById } from "../core/repositories/users.repo.js";
 import {
   createQuestion,
   createQuestionWithSource,
@@ -37,7 +37,7 @@ import {
   recordPyqImportAudit,
   type OptionWrite,
   type QuestionWriteInput,
-} from '../core/repositories/questions.repo.js';
+} from "../core/repositories/questions.repo.js";
 
 // ─── Bounded database retry (Phase 12F.2-T3) ─────────────────────────────────
 
@@ -76,7 +76,10 @@ export interface PyqRetryOptions {
  * error — and the original error once attempts are exhausted — is rethrown
  * untouched. Never used to wrap a whole paper: callers apply it per operation.
  */
-export async function withDbRetry<T>(operation: () => Promise<T>, options: PyqRetryOptions = {}): Promise<T> {
+export async function withDbRetry<T>(
+  operation: () => Promise<T>,
+  options: PyqRetryOptions = {},
+): Promise<T> {
   const maxAttempts = Math.max(1, options.maxAttempts ?? 4);
   const backoffMs = options.backoffMs ?? 250;
   let lastError: unknown;
@@ -95,20 +98,20 @@ export async function withDbRetry<T>(operation: () => Promise<T>, options: PyqRe
 
 // ─── Public types ────────────────────────────────────────────────────────────
 
-export const PYQ_IMPORTABLE_TYPES = ['mcq', 'msq', 'nat'] as const;
+export const PYQ_IMPORTABLE_TYPES = ["mcq", "msq", "nat"] as const;
 export type PyqType = (typeof PYQ_IMPORTABLE_TYPES)[number];
 
-export const PYQ_DIFFICULTIES = ['easy', 'medium', 'hard'] as const;
+export const PYQ_DIFFICULTIES = ["easy", "medium", "hard"] as const;
 export type PyqDifficulty = (typeof PYQ_DIFFICULTIES)[number];
 
 /** Error codes thrown for pre-flight/config failures (no writes performed). */
 export const PYQ_IMPORT_ERRORS = {
-  STAGING_FILE_NOT_FOUND: 'PYQ_IMPORT_STAGING_FILE_NOT_FOUND',
-  CONFIG_INVALID: 'PYQ_IMPORT_CONFIG_INVALID',
-  SUBJECT_UNRESOLVED: 'PYQ_IMPORT_SUBJECT_UNRESOLVED',
-  USER_UNRESOLVED: 'PYQ_IMPORT_USER_UNRESOLVED',
-  TYPE_UNRESOLVED: 'PYQ_IMPORT_TYPE_UNRESOLVED',
-  EXAM_YEAR_INVALID: 'PYQ_IMPORT_EXAM_YEAR_INVALID',
+  STAGING_FILE_NOT_FOUND: "PYQ_IMPORT_STAGING_FILE_NOT_FOUND",
+  CONFIG_INVALID: "PYQ_IMPORT_CONFIG_INVALID",
+  SUBJECT_UNRESOLVED: "PYQ_IMPORT_SUBJECT_UNRESOLVED",
+  USER_UNRESOLVED: "PYQ_IMPORT_USER_UNRESOLVED",
+  TYPE_UNRESOLVED: "PYQ_IMPORT_TYPE_UNRESOLVED",
+  EXAM_YEAR_INVALID: "PYQ_IMPORT_EXAM_YEAR_INVALID",
 } as const;
 
 export interface PyqImportConfig {
@@ -228,7 +231,9 @@ export function buildPyqSourceName(examYear: number, questionNumber: number): st
 export function loadPyqStagingArtifact(fileName: string): StagingOutput {
   const artifact = readStagingFile(fileName);
   if (!artifact) {
-    throw new Error(`${PYQ_IMPORT_ERRORS.STAGING_FILE_NOT_FOUND}: staging artifact "${fileName}" was not found.`);
+    throw new Error(
+      `${PYQ_IMPORT_ERRORS.STAGING_FILE_NOT_FOUND}: staging artifact "${fileName}" was not found.`,
+    );
   }
   return artifact;
 }
@@ -295,7 +300,13 @@ function mapOptions(question: StagedQuestion): OptionWrite[] {
   return source.map((option, index) => ({
     body: String(option?.body ?? ""),
     isCorrect:
-      labels.length > 0 ? labels.includes(String(option?.label ?? "").trim().toUpperCase()) : explicit[index],
+      labels.length > 0
+        ? labels.includes(
+            String(option?.label ?? "")
+              .trim()
+              .toUpperCase(),
+          )
+        : explicit[index],
     sortOrder: index + 1,
   }));
 }
@@ -325,7 +336,9 @@ export function parseNumericRange(value: unknown): { min: number; max: number } 
   if (Array.isArray(value) && value.length === 2) {
     [lowRaw, highRaw] = value;
   } else if (typeof value === "string") {
-    const match = value.trim().match(/^([+-]?\d*\.?\d+(?:e[+-]?\d+)?)\s*(?:to|–|—|-|:)\s*([+-]?\d*\.?\d+(?:e[+-]?\d+)?)$/i);
+    const match = value
+      .trim()
+      .match(/^([+-]?\d*\.?\d+(?:e[+-]?\d+)?)\s*(?:to|–|—|-|:)\s*([+-]?\d*\.?\d+(?:e[+-]?\d+)?)$/i);
     if (!match) return null;
     [, lowRaw, highRaw] = match;
   } else {
@@ -337,13 +350,17 @@ export function parseNumericRange(value: unknown): { min: number; max: number } 
   return { min: Math.min(low, high), max: Math.max(low, high) };
 }
 
-export function mapNumericAnswers(question: StagedQuestion): Array<{ numericValue: number; toleranceAbs?: number }> {
+export function mapNumericAnswers(
+  question: StagedQuestion,
+): Array<{ numericValue: number; toleranceAbs?: number }> {
   const answer = question.answer;
   if (!answer) return [];
   if (answer.type === "numeric_range") {
     const range = parseNumericRange(answer.value);
     if (!range) return [];
-    return [{ numericValue: (range.min + range.max) / 2, toleranceAbs: (range.max - range.min) / 2 }];
+    return [
+      { numericValue: (range.min + range.max) / 2, toleranceAbs: (range.max - range.min) / 2 },
+    ];
   }
   if (answer.type !== "numeric") return [];
   const numericValue = finiteOrNull(answer.value);
@@ -384,7 +401,10 @@ export interface PyqPlanContext {
  * An MCQ/MSQ with fewer than two usable options is rejected by that contract and
  * therefore becomes a SKIP — no question-specific special-casing exists here.
  */
-export async function planPyqImport(artifact: StagingOutput, context: PyqPlanContext): Promise<PyqImportPlan> {
+export async function planPyqImport(
+  artifact: StagingOutput,
+  context: PyqPlanContext,
+): Promise<PyqImportPlan> {
   const examYear = Number(artifact?.source?.exam_year);
   const questions = Array.isArray(artifact?.questions) ? artifact.questions : [];
   const numbering = computeNumbering(questions);
@@ -616,7 +636,10 @@ function configError(code: string, message: string): Error {
 function normaliseDifficulty(value: PyqDifficulty | undefined): PyqDifficulty {
   const difficulty = value ?? "medium";
   if (!(PYQ_DIFFICULTIES as readonly string[]).includes(difficulty)) {
-    throw configError(PYQ_IMPORT_ERRORS.CONFIG_INVALID, `difficulty must be one of ${PYQ_DIFFICULTIES.join(", ")}.`);
+    throw configError(
+      PYQ_IMPORT_ERRORS.CONFIG_INVALID,
+      `difficulty must be one of ${PYQ_DIFFICULTIES.join(", ")}.`,
+    );
   }
   return difficulty;
 }
@@ -629,15 +652,24 @@ async function resolveSubject(config: PyqImportConfig): Promise<{ id: string; co
   const byId = config.subjectId?.trim();
   const byCode = config.subjectCode?.trim();
   if (byId && byCode) {
-    throw configError(PYQ_IMPORT_ERRORS.CONFIG_INVALID, "Provide either subjectId or subjectCode, not both.");
+    throw configError(
+      PYQ_IMPORT_ERRORS.CONFIG_INVALID,
+      "Provide either subjectId or subjectCode, not both.",
+    );
   }
   if (!byId && !byCode) {
-    throw configError(PYQ_IMPORT_ERRORS.CONFIG_INVALID, "A configured Subject is required (subjectId or subjectCode).");
+    throw configError(
+      PYQ_IMPORT_ERRORS.CONFIG_INVALID,
+      "A configured Subject is required (subjectId or subjectCode).",
+    );
   }
   if (byId) {
     const subject = await findSubjectById(byId);
     if (!subject) {
-      throw configError(PYQ_IMPORT_ERRORS.SUBJECT_UNRESOLVED, `No active Subject with id "${byId}" exists.`);
+      throw configError(
+        PYQ_IMPORT_ERRORS.SUBJECT_UNRESOLVED,
+        `No active Subject with id "${byId}" exists.`,
+      );
     }
     return { id: subject.id, code: subject.code };
   }
@@ -658,14 +690,23 @@ async function resolveAuthor(config: PyqImportConfig): Promise<{ id: string; ema
   const byId = config.createdById?.trim();
   const byEmail = config.createdByEmail?.trim();
   if (byId && byEmail) {
-    throw configError(PYQ_IMPORT_ERRORS.CONFIG_INVALID, "Provide either createdById or createdByEmail, not both.");
+    throw configError(
+      PYQ_IMPORT_ERRORS.CONFIG_INVALID,
+      "Provide either createdById or createdByEmail, not both.",
+    );
   }
   if (!byId && !byEmail) {
-    throw configError(PYQ_IMPORT_ERRORS.CONFIG_INVALID, "A configured importer User is required (createdById or createdByEmail).");
+    throw configError(
+      PYQ_IMPORT_ERRORS.CONFIG_INVALID,
+      "A configured importer User is required (createdById or createdByEmail).",
+    );
   }
   const user = byId ? await findUserById(byId) : await findUserByEmail(byEmail as string);
   if (!user) {
-    throw configError(PYQ_IMPORT_ERRORS.USER_UNRESOLVED, `No User matching ${byId ? `id "${byId}"` : `email "${byEmail}"`} exists.`);
+    throw configError(
+      PYQ_IMPORT_ERRORS.USER_UNRESOLVED,
+      `No User matching ${byId ? `id "${byId}"` : `email "${byEmail}"`} exists.`,
+    );
   }
   if (user.status !== "active" || user.deletedAt !== null) {
     throw configError(PYQ_IMPORT_ERRORS.USER_UNRESOLVED, `User "${user.email}" is not active.`);
@@ -682,7 +723,10 @@ async function resolveTypeIds(types: PyqType[]): Promise<Record<string, string>>
   for (const type of types) {
     const row = await findQuestionTypeByCode(type);
     if (!row) {
-      throw configError(PYQ_IMPORT_ERRORS.TYPE_UNRESOLVED, `QuestionType "${type}" does not exist; run migrations/seed first.`);
+      throw configError(
+        PYQ_IMPORT_ERRORS.TYPE_UNRESOLVED,
+        `QuestionType "${type}" does not exist; run migrations/seed first.`,
+      );
     }
     typeIds[type] = row.id;
   }
@@ -730,10 +774,17 @@ export interface PyqImportOptions extends PyqImportConfig {
  *   4. classify every staged question (IMPORTABLE / SKIP);
  *   5. import question-by-question, idempotently and atomically.
  */
-export async function importPyqStagingArtifact(options: PyqImportOptions): Promise<PyqImportResult> {
-  const artifact = options.artifact ?? (options.artifactFile ? loadPyqStagingArtifact(options.artifactFile) : null);
+export async function importPyqStagingArtifact(
+  options: PyqImportOptions,
+): Promise<PyqImportResult> {
+  const artifact =
+    options.artifact ??
+    (options.artifactFile ? loadPyqStagingArtifact(options.artifactFile) : null);
   if (!artifact) {
-    throw configError(PYQ_IMPORT_ERRORS.CONFIG_INVALID, "Provide an artifactFile or an in-memory artifact.");
+    throw configError(
+      PYQ_IMPORT_ERRORS.CONFIG_INVALID,
+      "Provide an artifactFile or an in-memory artifact.",
+    );
   }
   const artifactFile = options.artifactFile ?? artifact.source?.file ?? null;
   const examYear = Number(artifact.source?.exam_year);
@@ -751,14 +802,19 @@ export async function importPyqStagingArtifact(options: PyqImportOptions): Promi
     new Set(
       (artifact.questions ?? [])
         .map((question) => String(question?.type ?? "").toLowerCase())
-        .filter((type): type is PyqType => (PYQ_IMPORTABLE_TYPES as readonly string[]).includes(type)),
+        .filter((type): type is PyqType =>
+          (PYQ_IMPORTABLE_TYPES as readonly string[]).includes(type),
+        ),
     ),
   );
 
   // Pre-flight context resolution is read-only but hits the database; a Neon
   // cold start here must not masquerade as a configuration error (12F.2-T3).
   const context = await withDbRetry(() => resolvePyqImportContext(options, stagedTypes));
-  const plan = await planPyqImport(artifact, { subjectId: context.subjectId, difficulty: context.difficulty });
+  const plan = await planPyqImport(artifact, {
+    subjectId: context.subjectId,
+    difficulty: context.difficulty,
+  });
 
   const result: PyqImportResult = {
     artifactFile,
@@ -780,7 +836,11 @@ export async function importPyqStagingArtifact(options: PyqImportOptions): Promi
       success: false,
       checkedImported: 0,
       issues: [],
-      countInvariant: { expectedImportable: plan.importable.length, importedPlusExisting: 0, ok: false },
+      countInvariant: {
+        expectedImportable: plan.importable.length,
+        importedPlusExisting: 0,
+        ok: false,
+      },
     },
   };
 
@@ -848,7 +908,13 @@ export async function importPyqStagingArtifact(options: PyqImportOptions): Promi
 
       const created = await withDbRetry(() =>
         createQuestionWithSource(
-          { name: planned.sourceName, examYear, paperNumber, shift, questionNumber: planned.questionNumber },
+          {
+            name: planned.sourceName,
+            examYear,
+            paperNumber,
+            shift,
+            questionNumber: planned.questionNumber,
+          },
           planned.write,
           context.typeIds[planned.type],
           context.createdById,
@@ -880,7 +946,9 @@ export async function importPyqStagingArtifact(options: PyqImportOptions): Promi
   // imported question plus the paper-level count invariant. A failed
   // verification is reported on the result — completed per-question
   // transactions are never rolled back here.
-  result.verification = await verifyPyqImport(result, { expectedImportableCount: plan.importable.length });
+  result.verification = await verifyPyqImport(result, {
+    expectedImportableCount: plan.importable.length,
+  });
 
   return result;
 }

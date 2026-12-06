@@ -269,7 +269,7 @@ function evaluateTextQuality(text: string, pages: number): QualityReport {
 async function renderPageToPng(
   pdf: pdfjsLib.PDFDocumentProxy,
   pageNumber: number,
-  canvasFactory: NodeCanvasFactory
+  canvasFactory: NodeCanvasFactory,
 ): Promise<Buffer> {
   const page = await pdf.getPage(pageNumber);
 
@@ -365,7 +365,7 @@ async function ocrPdf(pdfPath: string): Promise<OCRResult> {
 
   if (characters < MIN_OCR_CHARACTERS) {
     throw new Error(
-      `OCR produced insufficient text (${characters} characters). Failed pages: ${failedPages}/${pdf.numPages}`
+      `OCR produced insufficient text (${characters} characters). Failed pages: ${failedPages}/${pdf.numPages}`,
     );
   }
 
@@ -581,7 +581,7 @@ async function main(): Promise<void> {
   } else {
     for (const result of textResults) {
       console.log(
-        `✓ ${result.fileName} | score ${result.quality.score}/6 | ${result.quality.characters} chars`
+        `✓ ${result.fileName} | score ${result.quality.score}/6 | ${result.quality.characters} chars`,
       );
     }
   }

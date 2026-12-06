@@ -7,12 +7,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Modal } from "@/components/ui/overlay";
 import { Icon } from "@/components/ui/icon";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import {
-  ADMIN_SECTION_NAV,
-  REVIEW_NAV,
-  WORKSPACE_NAV,
-  isActiveRoute,
-} from "@/lib/navigation";
+import { ADMIN_SECTION_NAV, REVIEW_NAV, WORKSPACE_NAV, isActiveRoute } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 const TABS = WORKSPACE_NAV;
@@ -24,9 +19,7 @@ export function MobileBar() {
   if (status !== "authenticated") return null;
 
   const isStaff = user?.role === "admin" || user?.role === "moderator";
-  const adminItems = ADMIN_SECTION_NAV.filter(
-    (item) => !item.adminOnly || user?.role === "admin",
-  );
+  const adminItems = ADMIN_SECTION_NAV.filter((item) => !item.adminOnly || user?.role === "admin");
   const moreActive =
     REVIEW_NAV.some((l) => isActiveRoute(pathname, l.href)) ||
     pathname.startsWith("/admin") ||
@@ -82,7 +75,12 @@ export function MobileBar() {
         </ul>
       </nav>
 
-      <Modal open={moreOpen} title="Menu" description={user?.email} onClose={() => setMoreOpen(false)}>
+      <Modal
+        open={moreOpen}
+        title="Menu"
+        description={user?.email}
+        onClose={() => setMoreOpen(false)}
+      >
         <div className="mb-3 flex items-center justify-between rounded-md2 border border-line bg-surface px-3.5 py-2">
           <span className="text-xs font-semibold text-muted">Appearance</span>
           <ThemeToggle />

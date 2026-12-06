@@ -22,9 +22,7 @@ export function AdminSubjectsPage() {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [confirmingDelete, setConfirmingDelete] = useState<AdminSubject | null>(
-    null,
-  );
+  const [confirmingDelete, setConfirmingDelete] = useState<AdminSubject | null>(null);
 
   async function run(action: () => Promise<unknown>, successMessage: string) {
     setBusy(true);
@@ -36,10 +34,7 @@ export function AdminSubjectsPage() {
       setCreating(false);
       setConfirmingDelete(null);
     } catch (error) {
-      notify(
-        error instanceof ApiError ? error.message : "Request failed.",
-        "error",
-      );
+      notify(error instanceof ApiError ? error.message : "Request failed.", "error");
     } finally {
       setBusy(false);
     }
@@ -52,7 +47,13 @@ export function AdminSubjectsPage() {
         eyebrow="Taxonomy"
         title="Subjects"
         description="Create and organize the GATE CS & IT subject catalog."
-        badge={list.fetching ? <Badge tone="primary" dot>Updating…</Badge> : undefined}
+        badge={
+          list.fetching ? (
+            <Badge tone="primary" dot>
+              Updating…
+            </Badge>
+          ) : undefined
+        }
         actions={
           <Button
             onClick={() => {
@@ -71,80 +72,73 @@ export function AdminSubjectsPage() {
       ) : list.error ? (
         <ErrorState error={list.error} retry={list.retry} />
       ) : (
-      <Card className="overflow-x-auto p-0">
-        <table className="w-full min-w-[640px] text-sm">
-          <thead>
-            <tr className="border-b border-line bg-surface-2/50 text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
-              <th scope="col" className="px-4 py-3">
-                Code
-              </th>
-              <th scope="col" className="px-4 py-3">
-                Name
-              </th>
-              <th scope="col" className="px-4 py-3">
-                Status
-              </th>
-              <th scope="col" className="px-4 py-3 text-right">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {(list.data?.items ?? []).map((subject) => (
-              <tr key={subject.id} className="hover:bg-surface-2/35">
-                <td className="px-4 py-3 font-mono">{subject.code}</td>
-                <td className="px-4 py-3 font-medium">{subject.name}</td>
-                <td className="px-4 py-3">
-                  <Badge tone={subject.isActive ? "success" : "danger"}>
-                    {subject.isActive ? "active" : "inactive"}
-                  </Badge>
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <button
-                    type="button"
-                    className="touch-target rounded px-2 text-sm font-medium text-ink underline-offset-4 hover:underline"
-                    onClick={() => {
-                      setEditing(subject);
-                      setName(subject.name);
-                    }}
-                  >
-                    Edit
-                  </button>
-                  {subject.isActive && (
+        <Card className="overflow-x-auto p-0">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead>
+              <tr className="border-b border-line bg-surface-2/50 text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <th scope="col" className="px-4 py-3">
+                  Code
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Name
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Status
+                </th>
+                <th scope="col" className="px-4 py-3 text-right">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {(list.data?.items ?? []).map((subject) => (
+                <tr key={subject.id} className="hover:bg-surface-2/35">
+                  <td className="px-4 py-3 font-mono">{subject.code}</td>
+                  <td className="px-4 py-3 font-medium">{subject.name}</td>
+                  <td className="px-4 py-3">
+                    <Badge tone={subject.isActive ? "success" : "danger"}>
+                      {subject.isActive ? "active" : "inactive"}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3 text-right">
                     <button
                       type="button"
-                      className="touch-target ml-2 rounded px-2 text-sm font-medium text-danger"
-                      onClick={() => setConfirmingDelete(subject)}
+                      className="touch-target rounded px-2 text-sm font-medium text-ink underline-offset-4 hover:underline"
+                      onClick={() => {
+                        setEditing(subject);
+                        setName(subject.name);
+                      }}
                     >
-                      Deactivate
+                      Edit
                     </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {(list.data?.items ?? []).length === 0 && (
-          <p className="py-8 text-center text-sm text-secondary">No subjects yet.</p>
-        )}
-      </Card>
+                    {subject.isActive && (
+                      <button
+                        type="button"
+                        className="touch-target ml-2 rounded px-2 text-sm font-medium text-danger"
+                        onClick={() => setConfirmingDelete(subject)}
+                      >
+                        Deactivate
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {(list.data?.items ?? []).length === 0 && (
+            <p className="py-8 text-center text-sm text-secondary">No subjects yet.</p>
+          )}
+        </Card>
       )}
 
       <Pagination meta={list.data?.meta} onPage={setPage} />
 
-      <Modal
-        open={creating}
-        title="Create subject"
-        onClose={() => setCreating(false)}
-      >
+      <Modal open={creating} title="Create subject" onClose={() => setCreating(false)}>
         <form
           className="flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
-            void run(
-              () => adminService.createSubject({ code, name }),
-              "Subject created",
-            );
+            void run(() => adminService.createSubject({ code, name }), "Subject created");
           }}
         >
           <Input
@@ -167,11 +161,7 @@ export function AdminSubjectsPage() {
         </form>
       </Modal>
 
-      <Modal
-        open={Boolean(editing)}
-        title="Edit subject"
-        onClose={() => setEditing(null)}
-      >
+      <Modal open={Boolean(editing)} title="Edit subject" onClose={() => setEditing(null)}>
         <form
           className="flex flex-col gap-3"
           onSubmit={(event) => {
@@ -204,8 +194,7 @@ export function AdminSubjectsPage() {
         onClose={() => setConfirmingDelete(null)}
       >
         <p className="text-sm text-muted">
-          “{confirmingDelete?.name}” will be hidden from students. Existing data
-          is preserved.
+          “{confirmingDelete?.name}” will be hidden from students. Existing data is preserved.
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setConfirmingDelete(null)}>
@@ -252,10 +241,7 @@ export function AdminTopicsPage() {
       setCreating(false);
       setConfirmingDelete(null);
     } catch (error) {
-      notify(
-        error instanceof ApiError ? error.message : "Request failed.",
-        "error",
-      );
+      notify(error instanceof ApiError ? error.message : "Request failed.", "error");
     } finally {
       setBusy(false);
     }
@@ -268,7 +254,13 @@ export function AdminTopicsPage() {
         eyebrow="Taxonomy"
         title="Topics"
         description="Granular syllabus topics mapped to their parent subject."
-        badge={list.fetching ? <Badge tone="primary" dot>Updating…</Badge> : undefined}
+        badge={
+          list.fetching ? (
+            <Badge tone="primary" dot>
+              Updating…
+            </Badge>
+          ) : undefined
+        }
         actions={
           <Button
             onClick={() => {
@@ -287,72 +279,68 @@ export function AdminTopicsPage() {
       ) : list.error ? (
         <ErrorState error={list.error} retry={list.retry} />
       ) : (
-      <Card className="overflow-x-auto p-0">
-        <table className="w-full min-w-[640px] text-sm">
-          <thead>
-            <tr className="border-b border-line bg-surface-2/50 text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
-              <th scope="col" className="px-4 py-3">
-                Topic
-              </th>
-              <th scope="col" className="px-4 py-3">
-                Subject
-              </th>
-              <th scope="col" className="px-4 py-3">
-                Status
-              </th>
-              <th scope="col" className="px-4 py-3 text-right">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {(list.data?.items ?? []).map((topic) => (
-              <tr key={topic.id} className="hover:bg-surface-2/35">
-                <td className="px-4 py-3 font-medium">{topic.name}</td>
-                <td className="px-4 py-3 text-muted">{topic.subject.name}</td>
-                <td className="px-4 py-3">
-                  <Badge tone={topic.isActive ? "success" : "danger"}>
-                    {topic.isActive ? "active" : "inactive"}
-                  </Badge>
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <button
-                    type="button"
-                    className="touch-target rounded px-2 text-sm font-medium text-ink underline-offset-4 hover:underline"
-                    onClick={() => {
-                      setEditing(topic);
-                      setName(topic.name);
-                    }}
-                  >
-                    Edit
-                  </button>
-                  {topic.isActive && (
+        <Card className="overflow-x-auto p-0">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead>
+              <tr className="border-b border-line bg-surface-2/50 text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <th scope="col" className="px-4 py-3">
+                  Topic
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Subject
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Status
+                </th>
+                <th scope="col" className="px-4 py-3 text-right">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {(list.data?.items ?? []).map((topic) => (
+                <tr key={topic.id} className="hover:bg-surface-2/35">
+                  <td className="px-4 py-3 font-medium">{topic.name}</td>
+                  <td className="px-4 py-3 text-muted">{topic.subject.name}</td>
+                  <td className="px-4 py-3">
+                    <Badge tone={topic.isActive ? "success" : "danger"}>
+                      {topic.isActive ? "active" : "inactive"}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3 text-right">
                     <button
                       type="button"
-                      className="touch-target ml-2 rounded px-2 text-sm font-medium text-danger"
-                      onClick={() => setConfirmingDelete(topic)}
+                      className="touch-target rounded px-2 text-sm font-medium text-ink underline-offset-4 hover:underline"
+                      onClick={() => {
+                        setEditing(topic);
+                        setName(topic.name);
+                      }}
                     >
-                      Deactivate
+                      Edit
                     </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {(list.data?.items ?? []).length === 0 && (
-          <p className="py-8 text-center text-sm text-secondary">No topics yet.</p>
-        )}
-      </Card>
+                    {topic.isActive && (
+                      <button
+                        type="button"
+                        className="touch-target ml-2 rounded px-2 text-sm font-medium text-danger"
+                        onClick={() => setConfirmingDelete(topic)}
+                      >
+                        Deactivate
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {(list.data?.items ?? []).length === 0 && (
+            <p className="py-8 text-center text-sm text-secondary">No topics yet.</p>
+          )}
+        </Card>
       )}
 
       <Pagination meta={list.data?.meta} onPage={setPage} />
 
-      <Modal
-        open={creating}
-        title="Create topic"
-        onClose={() => setCreating(false)}
-      >
+      <Modal open={creating} title="Create topic" onClose={() => setCreating(false)}>
         <form
           className="flex flex-col gap-3"
           onSubmit={(event) => {
@@ -388,20 +376,13 @@ export function AdminTopicsPage() {
         </form>
       </Modal>
 
-      <Modal
-        open={Boolean(editing)}
-        title="Rename topic"
-        onClose={() => setEditing(null)}
-      >
+      <Modal open={Boolean(editing)} title="Rename topic" onClose={() => setEditing(null)}>
         <form
           className="flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             if (!editing) return;
-            void run(
-              () => adminService.updateTopic(editing.id, { name }),
-              "Topic updated",
-            );
+            void run(() => adminService.updateTopic(editing.id, { name }), "Topic updated");
           }}
         >
           <Input
@@ -422,8 +403,7 @@ export function AdminTopicsPage() {
         onClose={() => setConfirmingDelete(null)}
       >
         <p className="text-sm text-muted">
-          “{confirmingDelete?.name}” will be hidden from students. Existing data
-          is preserved.
+          “{confirmingDelete?.name}” will be hidden from students. Existing data is preserved.
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setConfirmingDelete(null)}>
@@ -434,10 +414,7 @@ export function AdminTopicsPage() {
             loading={busy}
             onClick={() =>
               confirmingDelete &&
-              void run(
-                () => adminService.deactivateTopic(confirmingDelete.id),
-                "Topic deactivated",
-              )
+              void run(() => adminService.deactivateTopic(confirmingDelete.id), "Topic deactivated")
             }
           >
             Deactivate

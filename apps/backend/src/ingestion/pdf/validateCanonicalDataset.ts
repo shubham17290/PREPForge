@@ -40,19 +40,19 @@ type ValidationIssue = {
 
 const INPUT_FILE = path.resolve(
   process.cwd(),
-  "data/raw/CS/question_papers/canonical/allQuestions.json"
+  "data/raw/CS/question_papers/canonical/allQuestions.json",
 );
 
 const REPORT_FILE = path.resolve(
   process.cwd(),
-  "data/raw/CS/question_papers/canonical/canonical-validation-report.json"
+  "data/raw/CS/question_papers/canonical/canonical-validation-report.json",
 );
 
 function addIssue(
   issues: ValidationIssue[],
   severity: IssueSeverity,
   code: string,
-  message: string
+  message: string,
 ): void {
   issues.push({
     severity,
@@ -69,7 +69,7 @@ function validateQuestion(
   question: CanonicalQuestion,
   index: number,
   errors: ValidationIssue[],
-  warnings: ValidationIssue[]
+  warnings: ValidationIssue[],
 ): void {
   const label = `Question index ${index}`;
 
@@ -111,7 +111,7 @@ function validateQuestion(
 
   if (question.questionType === "MCQ" || question.questionType === "MSQ") {
     const labels = question.options.map((option) =>
-      typeof option?.label === "string" ? option.label.toUpperCase() : ""
+      typeof option?.label === "string" ? option.label.toUpperCase() : "",
     );
 
     const expected = ["A", "B", "C", "D"];
@@ -124,7 +124,7 @@ function validateQuestion(
         warnings,
         "WARNING",
         "OPTION_STRUCTURE",
-        `${question.questionId} is ${question.questionType} but does not have clean A-D options.`
+        `${question.questionId} is ${question.questionType} but does not have clean A-D options.`,
       );
     }
   }
@@ -134,7 +134,7 @@ function validateQuestion(
       warnings,
       "WARNING",
       "NAT_HAS_OPTIONS",
-      `${question.questionId} is NAT but contains options.`
+      `${question.questionId} is NAT but contains options.`,
     );
   }
 }
@@ -148,7 +148,7 @@ function validateQuestionIds(questions: CanonicalQuestion[], errors: ValidationI
         errors,
         "ERROR",
         "DUPLICATE_QUESTION_ID",
-        `Duplicate questionId: ${question.questionId}`
+        `Duplicate questionId: ${question.questionId}`,
       );
     }
 
@@ -178,7 +178,7 @@ function validateQuestionGroups(questions: CanonicalQuestion[], errors: Validati
           errors,
           "ERROR",
           "DUPLICATE_QUESTION_NUMBER_IN_PAPER",
-          `Duplicate Q${number} detected in ${group}.`
+          `Duplicate Q${number} detected in ${group}.`,
         );
       }
 
@@ -235,7 +235,7 @@ function main(): void {
       errors,
       "ERROR",
       "TOTAL_QUESTION_MISMATCH",
-      `Dataset says ${dataset.totalQuestions} questions but contains ${dataset.questions.length}.`
+      `Dataset says ${dataset.totalQuestions} questions but contains ${dataset.questions.length}.`,
     );
   }
 

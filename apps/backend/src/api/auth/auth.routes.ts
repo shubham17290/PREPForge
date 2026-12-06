@@ -7,7 +7,13 @@ import { errors } from "../../core/errors";
 import * as authService from "../../core/services/auth.service";
 import { findSubjectById } from "../../core/repositories/taxonomy.repo";
 import { findUserById } from "../../core/repositories/users.repo";
-import { asyncHandler, clearSessionCookie, clientIp, ok, setSessionCookie } from "../../core/utils/http";
+import {
+  asyncHandler,
+  clearSessionCookie,
+  clientIp,
+  ok,
+  setSessionCookie,
+} from "../../core/utils/http";
 import { Validator } from "../../core/validation/schema";
 
 export const authRouter = Router();
@@ -15,7 +21,8 @@ export const authRouter = Router();
 const loginLimiter = rateLimiter({
   windowMs: config.rateLimit.windowMs,
   max: config.rateLimit.loginPerMinute,
-  keyFn: (req) => `${req.ip ?? "ip"}:${typeof req.body?.email === "string" ? req.body.email.toLowerCase() : "-"}`,
+  keyFn: (req) =>
+    `${req.ip ?? "ip"}:${typeof req.body?.email === "string" ? req.body.email.toLowerCase() : "-"}`,
 });
 
 // Per-IP ceiling across distinct emails so one client cannot spray guesses
@@ -54,13 +61,28 @@ authRouter.post(
       const subject = await findSubjectById(targetSubjectId);
       if (!subject) {
         throw errors.validation([
-          { field: "target_subject_id", code: "VALIDATION_UNKNOWN_SUBJECT", message: "Target subject does not exist or is inactive." },
+          {
+            field: "target_subject_id",
+            code: "VALIDATION_UNKNOWN_SUBJECT",
+            message: "Target subject does not exist or is inactive.",
+          },
         ]);
       }
     }
 
-    const user = await authService.register({ email: email as string, password: password as string, fullName: fullName as string, targetSubjectId });
-    ok(res, 201, { id: user.id, email: user.email, full_name: user.fullName, role: user.role, email_verified: false });
+    const user = await authService.register({
+      email: email as string,
+      password: password as string,
+      fullName: fullName as string,
+      targetSubjectId,
+    });
+    ok(res, 201, {
+      id: user.id,
+      email: user.email,
+      full_name: user.fullName,
+      role: user.role,
+      email_verified: false,
+    });
   }),
 );
 
@@ -75,7 +97,11 @@ authRouter.post(
     const password = v.string("password", { required: true, max: 72, trim: false });
     v.finish();
 
-    const result = await authService.login({ email: email as string, password: password as string, ip: clientIp(req) });
+    const result = await authService.login({
+      email: email as string,
+      password: password as string,
+      ip: clientIp(req),
+    });
     setSessionCookie(res, result.accessToken);
     // The raw session token is delivered ONLY via the HttpOnly cookie above.
     // It must never appear in the JSON body (Backlog Item 2, H1): any XSS,
@@ -104,7 +130,8 @@ authRouter.get(
   authenticate,
   asyncHandler(async (req, res) => {
     const user = await findUserById(req.principal?.id as string);
-    if (!user || user.deletedAt !== null || user.status !== "active") throw errors.unauthenticated();
+    if (!user || user.deletedAt !== null || user.status !== "active")
+      throw errors.unauthenticated();
     ok(res, 200, {
       id: user.id,
       email: user.email,
@@ -142,7 +169,10 @@ authRouter.post(
     const token = v.string("token", { required: true, min: 10, max: 128 });
     const newPassword = v.string("new_password", { required: true, min: 8, max: 72, trim: false });
     v.finish();
-    await authService.confirmPasswordReset({ token: token as string, newPassword: newPassword as string });
+    await authService.confirmPasswordReset({
+      token: token as string,
+      newPassword: newPassword as string,
+    });
     ok(res, 200, null);
   }),
 );
