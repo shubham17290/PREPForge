@@ -1,7 +1,18 @@
 {
+  "$schema": "https://json.schemastore.org/prettierrc",
   "semi": true,
   "singleQuote": false,
   "printWidth": 100,
-  "trailingComma": "es5",
-  "tabWidth": 2
+  "trailingComma": "all",
+  "tabWidth": 2,
+  "overrides": [
+    {
+      "files": "apps/frontend/**/*.{ts,tsx,js,jsx,mjs}",
+      "options": {
+        "plugins": ["prettier-plugin-tailwindcss"],
+        "tailwindConfig": "./apps/frontend/tailwind.config.js",
+        "tailwindFunctions": ["cn", "clsx", "cva"]
+      }
+    }
+  ]
 }
