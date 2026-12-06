@@ -2,6 +2,7 @@
 // Per-type answer inputs (MCQ single, MSQ multi, NAT numeric) with graded feedback states.
 import type { AttemptResponse, PublicQuestion, SessionQuestion } from "@/types/api";
 import { CONTROL_BASE } from "@/components/ui/field";
+import { MathText } from "@/components/ui/math-text";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
@@ -118,7 +119,9 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
                     (LETTERS[index] ?? String(index + 1))
                   )}
                 </span>
-                <span className="flex-1 text-ink">{option.body}</span>
+                <span className="flex-1 text-ink">
+                  <MathText text={option.body} />
+                </span>
               </button>
             );
           })}
