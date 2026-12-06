@@ -6,6 +6,7 @@ import { useApi } from "@/hooks/use-api";
 import { notesService, questionsService, studentService } from "@/services";
 import type { NoteItem } from "@/types/api";
 import { Badge, Card, CardTitle, difficultyTone } from "@/components/ui/card";
+import { MathText } from "@/components/ui/math-text";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CONTROL_BASE } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
@@ -164,7 +165,7 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
         </div>
 
         <p className="mt-5 whitespace-pre-wrap text-[16px] font-medium leading-[1.75] text-ink">
-          {data.body}
+          <MathText text={data.body} />
         </p>
 
         {data.type_code !== "nat" && (
@@ -187,7 +188,9 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
                     >
                       {String.fromCharCode(65 + idx)}
                     </span>
-                    <span>{opt.body}</span>
+                    <span>
+                      <MathText text={opt.body} />
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -213,7 +216,7 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
               Explanation
             </p>
             <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink/90">
-              {data.explanation}
+              <MathText text={data.explanation} />
             </p>
           </div>
         )}

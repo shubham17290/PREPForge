@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api";
 import { adminService, type AdminQuestion } from "@/services";
 import type { Difficulty, QuestionTypeCode } from "@/types/api";
 import { Badge, Card, CardTitle, difficultyTone } from "@/components/ui/card";
+import { MathText, hasMath } from "@/components/ui/math-text";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CONTROL_BASE, Input, NumberInput, Select } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
@@ -476,7 +477,7 @@ function ModeratorReviewView({
         </div>
 
         <p className="whitespace-pre-wrap text-[16px] font-medium leading-relaxed text-ink">
-          {question.body}
+          <MathText text={question.body} />
         </p>
 
         {(typeCode === "mcq" || typeCode === "msq") && (
@@ -494,7 +495,9 @@ function ModeratorReviewView({
                 <span className="mt-0.5 font-mono text-xs font-bold text-muted">
                   {String.fromCharCode(65 + idx)}
                 </span>
-                <span className="flex-1">{opt.body}</span>
+                <span className="flex-1">
+                  <MathText text={opt.body} />
+                </span>
                 {opt.isCorrect && <Badge tone="success">Correct</Badge>}
               </li>
             ))}
@@ -525,7 +528,9 @@ function ModeratorReviewView({
             <p className="mb-1 text-xs font-medium uppercase tracking-wider text-secondary">
               Explanation
             </p>
-            <p className="whitespace-pre-wrap">{question.explanation}</p>
+            <p className="whitespace-pre-wrap">
+              <MathText text={question.explanation} />
+            </p>
           </div>
         )}
       </Card>
@@ -842,6 +847,21 @@ function EditorForm({
                 )}
               />
             </label>
+            <p className="mt-1.5 text-xs text-muted">
+              Math: <code className="font-mono">{"\\( … \\)"}</code> inline,{" "}
+              <code className="font-mono">{"\\[ … \\]"}</code> or{" "}
+              <code className="font-mono">{"$$ … $$"}</code> display. A single $ stays literal.
+            </p>
+            {hasMath(body) && (
+              <div className="mt-2 rounded-md2 border border-line bg-surface-2 px-3.5 py-3 text-sm leading-relaxed text-ink">
+                <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
+                  Preview
+                </p>
+                <div className="whitespace-pre-wrap">
+                  <MathText text={body} />
+                </div>
+              </div>
+            )}
             {errors["body"] && (
               <p role="alert" className="mt-1.5 text-xs text-danger">
                 {errors["body"]}

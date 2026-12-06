@@ -13,6 +13,7 @@ import type {
   SessionState,
 } from "@/types/api";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { MathText } from "@/components/ui/math-text";
 import { Badge, SegmentProgress } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { BrandMark } from "@/components/layout/brand-logo";
@@ -888,7 +889,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                 {String(current + 1).padStart(2, "0")}
               </span>
               <p className="whitespace-pre-wrap text-[16px] font-medium leading-[1.75] text-ink sm:text-[17px]">
-                {question.body}
+                <MathText text={question.body} />
               </p>
             </div>
 
