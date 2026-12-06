@@ -291,6 +291,18 @@
 .animate-toast-in {
   animation: toast-in 140ms ease-out both;
 }
+/* Route fade: starts at 0.6 (never invisible) so first paint shows content. */
+@keyframes route-in {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.animate-route-in {
+  animation: route-in 150ms ease-out both;
+}
 
 /* ===== Examination state transitions (restrained, no bounce/scale) ===== */
 .anm5-pulse {
@@ -314,6 +326,7 @@
   .animate-overlay-in,
   .animate-pop-in,
   .animate-toast-in,
+  .animate-route-in,
   .anm5-qenter,
   .skeleton {
     animation: none;

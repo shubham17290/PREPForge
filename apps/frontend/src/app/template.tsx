@@ -1,19 +1,8 @@
-"use client";
-import { motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
 
+// Route-change fade. Pure CSS (no JS dependency): content is visible as soon
+// as the stylesheet applies, never hidden behind hydration, and the
+// prefers-reduced-motion rule in globals.css disables it.
 export default function Template({ children }: { children: ReactNode }) {
-  const reduced = useReducedMotion();
-
-  if (reduced) return <>{children}</>;
-
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.15, ease: "easeOut" }}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className="animate-route-in">{children}</div>;
 }
