@@ -27,14 +27,9 @@ export function Spinner({
 
 export function PageLoading({ label = "Loading your workspace…" }: { label?: string }) {
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-muted">
-      <div className="relative flex h-12 w-12 items-center justify-center">
-        <span className="absolute inset-0 animate-ping rounded-full bg-primary/15" />
-        <span className="relative flex h-10 w-10 items-center justify-center rounded-full border border-primary/25 bg-primary-soft">
-          <Spinner size="sm" className="text-primary" />
-        </span>
-      </div>
-      <p className="text-sm font-medium">{label}</p>
+    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-secondary">
+      <Spinner size="md" className="text-ink" />
+      <p className="text-sm">{label}</p>
     </div>
   );
 }
@@ -55,7 +50,7 @@ export function SkeletonList({
       {Array.from({ length: rows }, (_, i) => (
         <div
           key={i}
-          className="rounded-lg2 border border-line bg-surface/60 p-5"
+          className="rounded-lg2 border border-line bg-surface p-5"
         >
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1 space-y-3">
@@ -88,13 +83,12 @@ export function EmptyState({
   secondaryCta,
 }: EmptyStateProps) {
   return (
-    <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-lg2 border border-dashed border-line-strong bg-surface/50 px-6 py-14 text-center">
-      <div className="pointer-events-none absolute inset-x-12 top-0 h-24 bg-primary/5 blur-3xl" />
-      <div className="relative mb-4 flex h-14 w-14 items-center justify-center rounded-lg2 border border-primary/20 bg-primary-soft text-primary shadow-glow">
-        {typeof icon === "string" ? <Icon name={icon as IconName} size={24} /> : icon}
+    <div className="flex flex-col items-center justify-center rounded-lg2 border border-dashed border-line bg-surface px-6 py-12 text-center">
+      <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-md2 border border-line bg-surface-2 text-secondary">
+        {typeof icon === "string" ? <Icon name={icon as IconName} size={18} /> : icon}
       </div>
       {title && <h3 className="mb-1.5 text-base font-semibold text-ink">{title}</h3>}
-      <p className="max-w-sm text-sm text-muted">{message}</p>
+      <p className="max-w-sm text-sm text-secondary">{message}</p>
       {(cta || secondaryCta) && (
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
           {cta && onCta && <Button onClick={onCta}>{cta}</Button>}
@@ -129,13 +123,13 @@ export function ErrorState({ error, retry, title }: ErrorStateProps) {
   return (
     <div
       role="alert"
-      className="relative flex flex-col items-center justify-center overflow-hidden rounded-lg2 border border-danger/25 bg-danger-soft/40 px-6 py-12 text-center"
+      className="flex flex-col items-center justify-center rounded-lg2 border border-danger/25 bg-surface px-6 py-12 text-center"
     >
       <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg2 border border-danger/25 bg-danger-soft text-danger">
         <Icon name={isForbidden ? "lock" : isNotFound ? "search" : "alert"} size={22} />
       </div>
       <h3 className="mb-1.5 text-base font-semibold text-ink">{heading}</h3>
-      <p className="max-w-md text-sm text-muted">{message}</p>
+      <p className="max-w-md text-sm text-secondary">{message}</p>
       {retry && !isForbidden && !isNotFound && (
         <Button variant="secondary" size="sm" className="mt-5" onClick={retry}>
           <Icon name="refresh" size={14} />

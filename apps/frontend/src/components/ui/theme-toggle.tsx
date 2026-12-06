@@ -3,9 +3,11 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
+import { THEME_STORAGE_KEY as STORAGE_KEY } from "@/lib/init-scripts";
+
+export { THEME_INIT_SCRIPT } from "@/lib/init-scripts";
 
 export type Theme = "dark" | "light";
-const STORAGE_KEY = "prepforge-theme";
 
 const listeners = new Set<() => void>();
 function subscribe(cb: () => void) {
@@ -42,7 +44,6 @@ export function useTheme() {
   return { theme, toggle, setTheme };
 }
 
-export const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("${STORAGE_KEY}");if(t!=="light"&&t!=="dark"){t="dark";}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="dark";}})();`;
 
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme, toggle } = useTheme();
@@ -54,7 +55,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
       suppressHydrationWarning
       className={cn(
-        "flex h-9 w-9 items-center justify-center rounded-md2 border border-line bg-surface-2/60 text-muted transition-all duration-200 hover:border-primary/35 hover:text-ink",
+        "flex h-10 w-10 items-center justify-center sm:h-9 sm:w-9 rounded-md2 border border-transparent text-secondary transition-colors duration-150 hover:bg-surface-2 hover:text-ink",
         className,
       )}
     >

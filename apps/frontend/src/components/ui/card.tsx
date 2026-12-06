@@ -5,27 +5,21 @@ import { Icon, type IconName } from "@/components/ui/icon";
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   interactive?: boolean;
+  /** @deprecated Decorative glows are disabled in the monochromatic system. */
   glow?: "primary" | "forge" | "iris" | "none";
 }
 
 export function Card({
   className,
   interactive = false,
-  glow = "none",
+  glow: _glow = "none",
   ...props
 }: CardProps) {
   return (
     <div
       className={cn(
-        "relative rounded-lg2 border border-line bg-surface/80 p-5 shadow-low surface-sheen backdrop-blur-sm transition-all duration-200 ease-spring",
-        interactive &&
-          "hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-med",
-        glow === "primary" &&
-          "overflow-hidden before:pointer-events-none before:absolute before:-right-20 before:-top-24 before:h-48 before:w-48 before:rounded-full before:bg-primary/15 before:blur-3xl",
-        glow === "forge" &&
-          "overflow-hidden before:pointer-events-none before:absolute before:-right-16 before:-top-20 before:h-44 before:w-44 before:rounded-full before:bg-forge/15 before:blur-3xl",
-        glow === "iris" &&
-          "overflow-hidden before:pointer-events-none before:absolute before:-right-16 before:-top-20 before:h-44 before:w-44 before:rounded-full before:bg-iris/15 before:blur-3xl",
+        "relative rounded-lg2 border border-line bg-surface p-5 transition-colors duration-150",
+        interactive && "hover:border-line-strong hover:bg-surface-2/50",
         className,
       )}
       {...props}
@@ -47,14 +41,14 @@ export function CardTitle({
     <div className="mb-4 flex items-center justify-between gap-3">
       <h3
         className={cn(
-          "flex items-center gap-2 text-[15px] font-semibold tracking-tight text-ink",
+          "flex items-center gap-2.5 text-[15px] font-semibold tracking-tight text-ink",
           className,
         )}
         {...props}
       >
         {icon && (
-          <span className="flex h-7 w-7 items-center justify-center rounded-sm2 border border-primary/20 bg-primary-soft text-primary">
-            <Icon name={icon} size={15} />
+          <span className="flex h-7 w-7 items-center justify-center rounded-md2 border border-line bg-surface-2 text-secondary">
+            <Icon name={icon} size={14} />
           </span>
         )}
         {children}
@@ -65,15 +59,15 @@ export function CardTitle({
 }
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold leading-5 tracking-wide",
+  "inline-flex items-center gap-1.5 rounded-sm2 border px-2 py-0.5 text-[11px] font-medium leading-5",
   {
     variants: {
       tone: {
-        neutral: "border-line-strong bg-surface-2/80 text-muted",
-        info: "border-info/25 bg-info-soft text-[color:var(--info)]",
-        iris: "border-iris/25 bg-iris-soft text-[color:var(--iris)]",
-        primary: "border-primary/30 bg-primary-soft text-accent-ink",
-        forge: "border-forge/30 bg-forge-soft text-[color:var(--forge)]",
+        neutral: "border-line bg-surface-2 text-secondary",
+        info: "border-line bg-surface-2 text-secondary",
+        iris: "border-line bg-surface-2 text-secondary",
+        primary: "border-line-strong bg-surface-2 text-ink",
+        forge: "border-line bg-surface-2 text-ink",
         success: "border-success/25 bg-success-soft text-[color:var(--success)]",
         warning: "border-warning/25 bg-warning-soft text-[color:var(--warning)]",
         danger: "border-danger/25 bg-danger-soft text-[color:var(--danger)]",
@@ -100,19 +94,11 @@ export function Badge({ tone, dot = false, className, children, ...props }: Badg
   );
 }
 
+/** Difficulty is syllabus metadata, not grading feedback — keep monochrome. */
 export function difficultyTone(
-  difficulty?: string | null,
+  _difficulty?: string | null,
 ): "neutral" | "success" | "warning" | "danger" {
-  switch (difficulty) {
-    case "easy":
-      return "success";
-    case "medium":
-      return "warning";
-    case "hard":
-      return "danger";
-    default:
-      return "neutral";
-  }
+  return "neutral";
 }
 
 export interface StatCardProps {
@@ -121,14 +107,15 @@ export interface StatCardProps {
   sub?: ReactNode;
   emphasis?: boolean;
   icon?: IconName;
-  accent?: "primary" | "forge" | "iris" | "success" | "warning" | "danger";
+  accent?: "primary" | "neutral" | "forge" | "iris" | "success" | "warning" | "danger";
   className?: string;
 }
 
 const STAT_ACCENTS = {
-  primary: "border-primary/20 bg-primary-soft text-primary",
-  forge: "border-forge/25 bg-forge-soft text-forge",
-  iris: "border-iris/25 bg-iris-soft text-iris",
+  primary: "border-line bg-surface-2 text-secondary",
+  neutral: "border-line bg-surface-2 text-secondary",
+  forge: "border-line bg-surface-2 text-secondary",
+  iris: "border-line bg-surface-2 text-secondary",
   success: "border-success/25 bg-success-soft text-success",
   warning: "border-warning/25 bg-warning-soft text-warning",
   danger: "border-danger/25 bg-danger-soft text-danger",
@@ -138,7 +125,7 @@ export function StatCard({
   label,
   value,
   sub,
-  emphasis = false,
+  emphasis: _emphasis = false,
   icon,
   accent = "primary",
   className,
@@ -146,34 +133,25 @@ export function StatCard({
   return (
     <Card
       className={cn(
-        "group flex flex-col justify-between gap-3 p-4 sm:p-5",
-        emphasis && "border-primary/30",
+        "flex flex-col justify-between gap-4 p-4 sm:p-5",
         className,
       )}
-      glow={emphasis ? accent === "forge" ? "forge" : accent === "iris" ? "iris" : "primary" : "none"}
     >
-      <div className="relative flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-          {label}
-        </span>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-secondary">{label}</span>
         {icon && (
           <span
             className={cn(
-              "flex h-8 w-8 items-center justify-center rounded-md2 border transition-transform duration-200 group-hover:scale-105",
+              "flex h-7 w-7 items-center justify-center rounded-md2 border",
               STAT_ACCENTS[accent],
             )}
           >
-            <Icon name={icon} size={16} />
+            <Icon name={icon} size={14} />
           </span>
         )}
       </div>
-      <div className="relative">
-        <div
-          className={cn(
-            "text-2xl font-bold tabular-nums tracking-tight sm:text-3xl",
-            emphasis ? "text-accent-ink" : "text-ink",
-          )}
-        >
+      <div>
+        <div className="text-2xl font-semibold tabular-nums tracking-tight text-ink sm:text-3xl">
           {value}
         </div>
         {sub && <div className="mt-1 text-xs text-muted">{sub}</div>}
@@ -200,7 +178,7 @@ const SEGMENT_COLORS: Record<Exclude<SegmentState, "unanswered">, string> = {
   answered: "bg-primary",
   correct: "bg-success",
   incorrect: "bg-danger",
-  marked: "bg-forge",
+  marked: "bg-warning",
 };
 
 export function SegmentProgress(props: SegmentProgressProps) {
@@ -220,7 +198,7 @@ export function SegmentProgress(props: SegmentProgressProps) {
           <span
             key={i}
             className={cn(
-              "h-full flex-1 rounded-full transition-colors duration-300",
+              "h-full flex-1 rounded-[2px] transition-colors duration-150",
               s === "unanswered" ? "bg-surface-3" : SEGMENT_COLORS[s],
             )}
           />
@@ -236,7 +214,7 @@ export function SegmentProgress(props: SegmentProgressProps) {
   return (
     <div
       className={cn(
-        "flex h-2 w-full gap-px overflow-hidden rounded-full bg-surface-3/70",
+        "flex h-1.5 w-full gap-px overflow-hidden rounded-[3px] bg-surface-3",
         className,
       )}
       role="progressbar"
@@ -245,11 +223,11 @@ export function SegmentProgress(props: SegmentProgressProps) {
       aria-valuenow={attempted}
     >
       <span
-        className="anm5-progress h-full rounded-l-full bg-gradient-to-r from-primary-strong to-primary"
+        className="anm5-progress h-full bg-primary"
         style={{ width: `${attemptedPct}%` }}
       />
       <span
-        className="anm5-progress h-full bg-forge"
+        className="anm5-progress h-full bg-warning"
         style={{ width: `${flaggedPct}%` }}
       />
     </div>
@@ -269,23 +247,23 @@ export function ProgressBar({
 }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   const toneClass = {
-    primary: "from-primary-strong to-primary",
-    success: "from-emerald-500 to-emerald-400",
-    warning: "from-amber-500 to-amber-400",
-    danger: "from-rose-500 to-rose-400",
-    forge: "from-amber-500 to-forge",
-    info: "from-indigo-500 to-iris",
+    primary: "bg-primary",
+    success: "bg-success",
+    warning: "bg-warning",
+    danger: "bg-danger",
+    forge: "bg-primary",
+    info: "bg-secondary",
   }[tone];
   return (
     <div
-      className={cn("h-2 w-full overflow-hidden rounded-full bg-surface-3/70", className)}
+      className={cn("h-1.5 w-full overflow-hidden rounded-[3px] bg-surface-3", className)}
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={max}
       aria-valuenow={value}
     >
       <div
-        className={cn("anm5-progress h-full rounded-full bg-gradient-to-r", toneClass)}
+        className={cn("anm5-progress h-full rounded-[3px]", toneClass)}
         style={{ width: `${pct}%` }}
       />
     </div>

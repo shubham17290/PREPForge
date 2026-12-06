@@ -34,13 +34,12 @@ export const BRAND = {
   name: "PREPForge",
   tagline: "Forge your GATE CS & IT prep with real previous-year questions.",
   shortName: "PF",
-  // Emerald-teal accent. Mirrors --accent tokens.
-  accent: "#2DD4BF", // emerald teal
-  accentSoft: "rgba(45, 212, 191, 0.12)", // emerald @ 12% wash
-  accentInk: "#99F6E4", // teal-200 (text on dark accent wash)
-  // Rare warm brand accent for hero CTAs / streak highlights only.
-  forge: "#D4A853",
-  forgeSoft: "rgba(212, 168, 83, 0.12)",
+  // Monochromatic brand tokens (mirror globals.css).
+  accent: "#FFFFFF",
+  accentSoft: "rgba(255, 255, 255, 0.07)",
+  accentInk: "#FFFFFF",
+  forge: "#D4D4D4",
+  forgeSoft: "rgba(255, 255, 255, 0.06)",
 } as const satisfies BrandConfig;
 
 // -----------------------------------------------------------------------------

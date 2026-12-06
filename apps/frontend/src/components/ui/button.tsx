@@ -4,26 +4,26 @@ import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/states";
 
 export const buttonVariants = cva(
-  "relative inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold select-none transition-all duration-200 ease-spring focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-45 active:scale-[0.98]",
+  "relative inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium select-none transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-40",
   {
     variants: {
       variant: {
         primary:
-          "border border-white/15 text-fill-ink shadow-[0_1px_0_rgba(255,255,255,0.25)_inset,0_8px_20px_-8px_rgb(var(--primary-rgb)/0.55)] [background:var(--gradient-primary)] hover:brightness-110 hover:shadow-[0_1px_0_rgba(255,255,255,0.3)_inset,0_10px_28px_-6px_rgb(var(--primary-rgb)/0.6)]",
+          "border border-primary bg-primary text-fill-ink hover:bg-primary-strong hover:border-primary-strong",
         forge:
-          "border border-white/20 text-[#1c1204] shadow-[0_1px_0_rgba(255,255,255,0.35)_inset,0_8px_22px_-8px_rgb(var(--forge-rgb)/0.5)] [background:var(--gradient-forge)] hover:brightness-105",
+          "border border-primary bg-primary text-fill-ink hover:bg-primary-strong hover:border-primary-strong",
         secondary:
-          "border border-line-strong bg-surface-2/70 text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] hover:border-primary/45 hover:bg-surface-3/70 hover:text-ink",
+          "border border-line bg-surface-2 text-ink hover:bg-surface-3 hover:border-line-strong",
         danger:
-          "border border-white/10 text-white shadow-[0_8px_20px_-8px_rgb(var(--danger-rgb)/0.5)] [background:var(--gradient-danger)] hover:brightness-110",
+          "border border-danger/30 bg-danger-soft text-danger hover:border-danger/50",
         ghost:
-          "border border-transparent text-muted hover:border-line hover:bg-surface-2/70 hover:text-ink",
-        link: "h-auto min-h-0 px-0 py-0 text-primary hover:text-accent-ink hover:underline underline-offset-4",
+          "border border-transparent text-secondary hover:bg-surface-2 hover:text-ink",
+        link: "h-auto min-h-0 px-0 py-0 text-ink hover:text-secondary hover:underline underline-offset-4",
       },
       size: {
-        sm: "min-h-9 rounded-sm2 px-3.5 text-xs",
-        md: "min-h-10.5 min-h-[42px] rounded-md2 px-4 text-sm",
-        lg: "min-h-12 rounded-md2 px-6 text-[15px]",
+        sm: "min-h-9 rounded-md2 px-3 text-xs",
+        md: "min-h-10 rounded-md2 px-4 text-sm",
+        lg: "min-h-11 rounded-md2 px-5 text-sm",
         icon: "h-10 w-10 rounded-md2 p-0",
       },
     },

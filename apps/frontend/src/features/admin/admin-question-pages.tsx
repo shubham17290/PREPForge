@@ -124,8 +124,8 @@ export function AdminQuestionsPage() {
                 className={cn(
                   "rounded-full border px-3 py-1.5 text-xs font-semibold capitalize transition-colors",
                   active
-                    ? "border-primary/55 bg-primary-soft text-accent-ink"
-                    : "border-line bg-surface/70 text-muted hover:text-ink",
+                    ? "border-line-strong bg-surface-3 text-ink"
+                    : "border-line bg-surface text-secondary hover:border-line-strong hover:text-ink",
                 )}
               >
                 {status ? status.replace("_", " ") : "All"}
@@ -180,7 +180,7 @@ export function AdminQuestionsPage() {
                     <td className="max-w-md px-4 py-3.5">
                       <Link
                         href={`/admin/questions/${question.id}/edit`}
-                        className="line-clamp-2 font-medium leading-snug text-ink hover:text-primary"
+                        className="line-clamp-2 font-medium leading-snug text-ink hover:text-secondary"
                       >
                         {question.body}
                       </Link>
@@ -210,7 +210,7 @@ export function AdminQuestionsPage() {
                             <Button
                               size="sm"
                               variant="secondary"
-                              className="border-success/30 text-success hover:bg-success-soft"
+                              
                               loading={busyId === question.id}
                               disabled={ownWork}
                               title={ownWork ? "Authors cannot publish their own questions" : "Publish question"}
@@ -312,7 +312,7 @@ function EditQuestion({ id }: { id: string }) {
       <div className="mx-auto max-w-xl px-4 py-8">
         <ErrorState error={detail.error ?? { message: "Question not found." }} retry={detail.retry} />
         <div className="mt-4 text-center">
-          <Link className="text-sm font-semibold text-primary" href="/admin/questions">
+          <Link className="text-sm font-medium text-ink underline-offset-4 hover:underline" href="/admin/questions">
             ← Back to questions
           </Link>
         </div>
@@ -477,8 +477,8 @@ function ModeratorReviewView({
         )}
 
         {question.explanation && (
-          <div className="rounded-md2 border border-primary/20 bg-primary-soft/40 p-4 text-sm leading-relaxed">
-            <p className="mb-1 text-xs font-bold uppercase tracking-wider text-primary">Explanation</p>
+          <div className="rounded-md2 border border-line bg-surface-2 p-4 text-sm leading-relaxed text-secondary">
+            <p className="mb-1 text-xs font-medium uppercase tracking-wider text-secondary">Explanation</p>
             <p className="whitespace-pre-wrap">{question.explanation}</p>
           </div>
         )}
@@ -738,7 +738,7 @@ function EditorForm({
           <Card>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-ink">
-                <span className="flex h-7 w-7 items-center justify-center rounded-sm2 border border-primary/20 bg-primary-soft text-primary">
+                <span className="flex h-7 w-7 items-center justify-center rounded-md2 border border-line bg-surface-2 text-secondary">
                   <Icon name="edit" size={15} />
                 </span>
                 Prompt &amp; format
@@ -975,8 +975,8 @@ function EditorForm({
                       className={cn(
                         "h-10 rounded-md2 border font-mono text-sm font-bold",
                         marks === m
-                          ? "border-primary/60 bg-primary-soft text-accent-ink"
-                          : "border-line-strong bg-bg/40 text-muted hover:text-ink",
+                          ? "border-primary bg-primary text-fill-ink"
+                          : "border-line bg-bg text-secondary hover:border-line-strong hover:text-ink",
                       )}
                     >
                       {m} mark{m === "1" ? "" : "s"}
@@ -1011,7 +1011,7 @@ function EditorForm({
             </div>
           </Card>
 
-          <Card className="border-primary/25">
+          <Card>
             <div className="flex flex-wrap gap-1.5">
               <Badge tone="info">{typeCode.toUpperCase()}</Badge>
               <Badge tone={difficultyTone(difficulty)}>{difficulty}</Badge>
@@ -1098,7 +1098,7 @@ function NumericAnswerRow({
         )}
       </div>
       <details className="mt-2.5">
-        <summary className="cursor-pointer text-[11px] font-semibold text-primary">
+        <summary className="cursor-pointer text-xs font-medium text-secondary hover:text-ink">
           Official key gives a range (X to Y)?
         </summary>
         <div className="mt-2 flex flex-wrap items-end gap-2">

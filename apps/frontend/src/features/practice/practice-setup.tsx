@@ -182,26 +182,26 @@ export function PracticeSetupPage() {
                       onClick={() => setMode(choice.value)}
                       aria-pressed={active}
                       className={cn(
-                        "group rounded-md2 border p-4 text-left transition-all duration-200",
+                        "group rounded-md2 border p-4 text-left transition-colors duration-150",
                         active
-                          ? "border-primary/60 bg-primary-soft shadow-[0_0_0_1px_rgb(var(--primary-rgb)/0.2)]"
-                          : "border-line-strong bg-bg/40 hover:border-primary/40 hover:bg-surface-2/50",
+                          ? "border-primary bg-surface-2"
+                          : "border-line bg-bg hover:border-line-strong hover:bg-surface",
                       )}
                     >
                       <span
                         className={cn(
                           "flex h-9 w-9 items-center justify-center rounded-md2 border transition-colors",
                           active
-                            ? "border-primary/40 bg-primary/15 text-primary"
-                            : "border-line bg-surface-2 text-muted group-hover:text-ink",
+                            ? "border-primary bg-primary text-fill-ink"
+                            : "border-line bg-surface-2 text-secondary group-hover:text-ink",
                         )}
                       >
                         <Icon name={choice.icon} size={17} />
                       </span>
-                      <span className={cn("mt-3 block text-sm font-semibold", active ? "text-accent-ink" : "text-ink")}>
+                      <span className="mt-3 block text-sm font-medium text-ink">
                         {choice.title}
                       </span>
-                      <span className="mt-1 block text-xs leading-relaxed text-muted">{choice.desc}</span>
+                      <span className="mt-1 block text-xs leading-relaxed text-secondary">{choice.desc}</span>
                     </button>
                   );
                 })}
@@ -210,13 +210,13 @@ export function PracticeSetupPage() {
 
             {/* Step 2 — scope */}
             {mode === "mistake" ? (
-              <Card glow="forge">
+              <Card>
                 <StepTitle step={2} title="Mistake recovery" />
-                <div className="flex items-start gap-3.5 rounded-md2 border border-forge/25 bg-forge-soft/60 p-4">
-                  <Icon name="info" size={18} className="mt-0.5 shrink-0 text-forge" />
+                <div className="flex items-start gap-3.5 rounded-md2 border border-line bg-surface-2 p-4">
+                  <Icon name="info" size={18} className="mt-0.5 shrink-0 text-secondary" />
                   <div className="text-sm">
                     <p className="font-semibold text-ink">Only unresolved mistakes are queued.</p>
-                    <p className="mt-1 text-xs leading-relaxed text-muted">
+                    <p className="mt-1 text-xs leading-relaxed text-secondary">
                       Questions you answered incorrectly in a completed session and haven&apos;t corrected since.
                       Once you answer a question correctly in practice, it leaves your mistake notebook.
                     </p>
@@ -287,8 +287,8 @@ export function PracticeSetupPage() {
                                 className={cn(
                                   "flex min-h-[44px] w-full items-center justify-between gap-3 rounded-md2 border px-3.5 py-2.5 text-left transition-colors",
                                   active
-                                    ? "border-primary/60 bg-primary-soft text-accent-ink"
-                                    : "border-line bg-bg/40 text-ink hover:border-primary/40",
+                                    ? "border-primary bg-surface-2 text-ink"
+                                    : "border-line bg-bg text-secondary hover:border-line-strong hover:text-ink",
                                 )}
                               >
                                 <span className="truncate text-[13px] font-medium">{topic.name}</span>
@@ -323,8 +323,8 @@ export function PracticeSetupPage() {
                         className={cn(
                           "h-10 min-w-[52px] rounded-md2 border px-3 font-mono text-sm font-semibold transition-colors",
                           questionCount === count
-                            ? "border-primary/60 bg-primary-soft text-accent-ink"
-                            : "border-line-strong bg-bg/40 text-muted hover:border-primary/40 hover:text-ink",
+                            ? "border-primary bg-primary text-fill-ink"
+                            : "border-line bg-bg text-secondary hover:border-line-strong hover:text-ink",
                         )}
                       >
                         {count}
@@ -348,20 +348,20 @@ export function PracticeSetupPage() {
                     onClick={() => setTimed((v) => !v)}
                     className={cn(
                       "flex w-full items-center gap-3 rounded-md2 border p-3 text-left transition-colors",
-                      timed ? "border-forge/45 bg-forge-soft/60" : "border-line bg-bg/40 hover:border-line-strong",
+                      timed ? "border-primary bg-surface-2" : "border-line bg-bg hover:border-line-strong",
                     )}
                   >
                     <span
                       className={cn(
                         "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors",
-                        timed ? "bg-forge" : "bg-surface-3",
+                        timed ? "bg-primary" : "bg-surface-3",
                       )}
                     >
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "h-4 w-4 rounded-full bg-white shadow transition-transform",
-                          timed ? "translate-x-6" : "translate-x-1",
+                          "h-4 w-4 rounded-full transition-transform",
+                          timed ? "translate-x-6 bg-fill-ink" : "translate-x-1 bg-muted",
                         )}
                       />
                     </span>
@@ -376,7 +376,7 @@ export function PracticeSetupPage() {
               </div>
 
               {/* Advanced filters */}
-              <div className="mt-5 border-t border-line pt-4">
+              <div className="mt-5 border-t border-line-subtle pt-4">
                 <button
                   type="button"
                   onClick={() => setShowFilters((v) => !v)}
@@ -424,8 +424,8 @@ export function PracticeSetupPage() {
 
           {/* Sticky launch summary */}
           <aside className="lg:sticky lg:top-24">
-            <Card glow="primary" className="border-primary/30">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-primary">Session summary</h2>
+            <Card>
+              <h2 className="text-sm font-semibold tracking-tight text-ink">Session summary</h2>
               <dl className="mt-4 space-y-3 text-sm">
                 <SummaryRow label="Format" value={MODES.find((m) => m.value === mode)?.title ?? mode} />
                 <SummaryRow label="Subject" value={mode === "mistake" ? "Unresolved mistakes" : (selectedSubject?.name ?? "—")} />
@@ -450,7 +450,7 @@ export function PracticeSetupPage() {
                 />
               </dl>
 
-              <div className="mt-5 border-t border-line pt-5">
+              <div className="mt-5 border-t border-line-subtle pt-5">
                 <Button
                   size="lg"
                   className="w-full"
@@ -474,15 +474,15 @@ export function PracticeSetupPage() {
               </div>
 
               <ul className="mt-5 space-y-2 text-xs text-muted">
-                <li className="flex items-center gap-2"><Icon name="check" size={13} className="text-primary" /> Answers auto-save on navigation</li>
-                <li className="flex items-center gap-2"><Icon name="check" size={13} className="text-primary" /> Wrong answers feed mistake review</li>
-                <li className="flex items-center gap-2"><Icon name="check" size={13} className="text-primary" /> Skipped questions never penalised</li>
+                <li className="flex items-center gap-2"><Icon name="check" size={13} className="text-secondary" /> Answers auto-save on navigation</li>
+                <li className="flex items-center gap-2"><Icon name="check" size={13} className="text-secondary" /> Wrong answers feed mistake review</li>
+                <li className="flex items-center gap-2"><Icon name="check" size={13} className="text-secondary" /> Skipped questions never penalised</li>
               </ul>
             </Card>
 
             <Link
               href="/subjects"
-              className="mt-3 flex min-h-[44px] items-center justify-center gap-1.5 rounded-md2 border border-line bg-surface/70 text-xs font-semibold text-muted transition-colors hover:border-primary/40 hover:text-ink"
+              className="mt-3 flex min-h-[44px] items-center justify-center gap-1.5 rounded-md2 border border-line bg-surface text-xs font-medium text-secondary transition-colors hover:border-line-strong hover:text-ink"
             >
               Browse subjects instead →
             </Link>
@@ -498,7 +498,7 @@ function StepTitle({ step, title }: { step: number; title: string }) {
     <div className="mb-4 flex items-center gap-2.5">
       <span
         aria-hidden="true"
-        className="grid h-6 w-6 place-items-center rounded-full border border-primary/35 bg-primary-soft font-mono text-[11px] font-bold text-primary"
+        className="grid h-6 w-6 place-items-center rounded-md2 border border-line bg-surface-2 font-mono text-[11px] font-medium text-secondary"
       >
         {step}
       </span>

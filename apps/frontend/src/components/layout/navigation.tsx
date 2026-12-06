@@ -52,7 +52,7 @@ export const Breadcrumb = memo(function Breadcrumb({ items }: BreadcrumbProps) {
               {isLink ? (
                 <Link
                   href={item.href!}
-                  className="rounded px-0.5 transition-colors duration-150 hover:text-primary"
+                  className="rounded px-0.5 transition-colors duration-150 hover:text-ink"
                 >
                   {item.label}
                 </Link>

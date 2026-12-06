@@ -9,7 +9,7 @@ import { ApiError } from "@/lib/api";
 import { env } from "@/lib/env";
 import { Button } from "@/components/ui/button";
 import { Input, PasswordInput } from "@/components/ui/field";
-import { Icon } from "@/components/ui/icon";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { BrandLockup } from "@/components/layout/brand-logo";
 import { useAuth } from "@/hooks/use-auth";
@@ -21,6 +21,24 @@ interface AuthCardProps {
   readonly children: ReactNode;
 }
 
+const ASSURANCES: ReadonlyArray<{ icon: IconName; title: string; desc: string }> = [
+  {
+    icon: "shield",
+    title: "Official GATE marking",
+    desc: "−1/3 & −2/3 on MCQs, zero negative on MSQ & NAT.",
+  },
+  {
+    icon: "target",
+    title: "Weak-topic radar",
+    desc: "See accuracy per topic and launch focused recovery sets.",
+  },
+  {
+    icon: "clock",
+    title: "Exam-realistic timed mocks",
+    desc: "Sealed verdicts, palette navigation & auto-submit.",
+  },
+];
+
 function safeNext(raw: string | null): string {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
   return raw;
@@ -28,70 +46,69 @@ function safeNext(raw: string | null): string {
 
 function AuthCard({ title, subtitle, children }: AuthCardProps) {
   return (
-    <div className="relative grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
+    <div className="grid min-h-dvh bg-bg lg:grid-cols-2">
       {/* Brand / value panel */}
-      <aside className="relative hidden overflow-hidden border-r border-line bg-surface/40 p-10 lg:flex lg:flex-col lg:justify-between xl:p-14">
-        <div className="bg-hero-ambient pointer-events-none absolute inset-0" />
-        <div className="bg-grid-fine pointer-events-none absolute inset-0 opacity-70 [mask-image:radial-gradient(80%_70%_at_30%_30%,black,transparent)]" />
-
-        <Link href="/" className="relative w-fit rounded-md2" aria-label="PREPForge home">
-          <BrandLockup markSize={40} />
+      <aside className="hidden border-r border-line-subtle bg-bg px-12 py-10 lg:flex lg:flex-col lg:justify-between xl:px-16">
+        <Link href="/" className="w-fit rounded-md2" aria-label="PREPForge home">
+          <BrandLockup markSize={32} />
         </Link>
 
-        <div className="relative max-w-md">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-forge/25 bg-forge-soft px-3 py-1 text-xs font-semibold text-forge">
-            <Icon name="sparkles" size={13} />
+        <div className="max-w-md">
+          <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
             GATE CS &amp; IT · PYQ Workspace
-          </span>
-          <h2 className="mt-5 text-3xl font-bold leading-tight tracking-tight xl:text-4xl">
-            Stop guessing what to revise.{" "}
-            <span className="text-gradient-brand">Practice with precision.</span>
+          </p>
+          <h2 className="mt-4 text-4xl font-semibold leading-[1.1] tracking-[-0.03em] text-ink xl:text-[42px]">
+            Practice deliberately. Measure honestly.
           </h2>
-          <ul className="mt-8 space-y-4">
-            {[
-              { icon: "shield" as const, title: "Official GATE marking", desc: "−1/3 & −2/3 on MCQs, zero negative on MSQ & NAT." },
-              { icon: "target" as const, title: "Weak-topic radar", desc: "See accuracy per topic and launch focused recovery sets." },
-              { icon: "clock" as const, title: "Exam-realistic timed mocks", desc: "Sealed verdicts, palette navigation & auto-submit." },
-            ].map((item) => (
+          <p className="mt-4 text-base leading-relaxed text-secondary">
+            One calm workspace for previous year questions, timed mock sessions, and focused revision.
+          </p>
+          <ul className="mt-10 space-y-5 border-t border-line-subtle pt-8">
+            {ASSURANCES.map((item) => (
               <li key={item.title} className="flex gap-3.5">
-                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md2 border border-primary/25 bg-primary-soft text-primary">
-                  <Icon name={item.icon} size={17} />
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md2 border border-line bg-surface text-secondary">
+                  <Icon name={item.icon} size={15} />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-ink">{item.title}</p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-muted">{item.desc}</p>
+                  <p className="text-sm font-medium text-ink">{item.title}</p>
+                  <p className="mt-0.5 text-sm leading-relaxed text-secondary">{item.desc}</p>
                 </div>
               </li>
             ))}
           </ul>
         </div>
 
-        <p className="relative text-xs text-muted">
+        <p className="text-xs text-muted">
           Built for aspirants, by aspirants. Your progress syncs across sessions.
         </p>
       </aside>
 
       {/* Form panel */}
-      <main className="relative flex flex-col px-4 py-6 sm:px-8 lg:px-12">
+      <main
+        id="main-content"
+        className="flex min-h-dvh flex-col px-4 py-6 sm:px-8 sm:py-8"
+      >
         <div className="flex items-center justify-between">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-sm2 text-xs font-semibold text-muted transition-colors hover:text-ink lg:invisible"
-          >
-            <Icon name="arrow-left" size={14} />
-            Back to home
+          <Link href="/" className="rounded-md2 lg:invisible" aria-label="PREPForge home">
+            <BrandLockup markSize={30} />
           </Link>
-          <ThemeToggle />
+          <div className="flex items-center gap-1">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-md2 px-2.5 py-1.5 text-xs text-secondary transition-colors hover:text-ink"
+            >
+              <Icon name="arrow-left" size={14} />
+              Home
+            </Link>
+            <ThemeToggle />
+          </div>
         </div>
 
-        <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-8">
-          <div className="mb-6 lg:hidden">
-            <BrandLockup markSize={36} />
-          </div>
-          <div className="rounded-lg2 border border-line bg-surface/80 p-6 shadow-low surface-sheen backdrop-blur-sm sm:p-8">
-            <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-            <p className="mb-6 mt-1.5 text-sm text-muted">{subtitle}</p>
-            {children}
+        <div className="flex flex-1 items-center justify-center py-10 sm:py-12">
+          <div className="w-full max-w-[400px]">
+            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">{title}</h1>
+            <p className="mt-2 text-sm leading-relaxed text-secondary">{subtitle}</p>
+            <div className="mt-7">{children}</div>
           </div>
         </div>
       </main>
@@ -135,9 +152,9 @@ function SuccessBanner({ children }: { children: ReactNode }) {
   return (
     <div
       role="status"
-      className="flex items-start gap-2.5 rounded-md2 border border-success/30 bg-success-soft px-3.5 py-3 text-sm font-medium text-success"
+      className="flex items-start gap-2.5 rounded-md2 border border-line bg-surface px-3.5 py-3 text-sm text-secondary"
     >
-      <Icon name="check-circle" size={17} className="mt-0.5 shrink-0" />
+      <Icon name="check-circle" size={17} className="mt-0.5 shrink-0 text-ink" />
       <span>{children}</span>
     </div>
   );
@@ -199,7 +216,10 @@ export function LoginPage() {
             autoComplete="current-password"
           />
           <div className="mt-2 flex justify-end">
-            <Link href="/reset-password" className="text-xs font-medium text-muted transition-colors hover:text-primary">
+            <Link
+              href="/reset-password"
+              className="text-xs font-medium text-secondary transition-colors hover:text-ink"
+            >
               Forgot password?
             </Link>
           </div>
@@ -219,23 +239,23 @@ export function LoginPage() {
             setPassword(DEMO_STUDENT.password);
             setFormError(EMPTY_FORM_ERROR);
           }}
-          className="mt-4 flex w-full items-center justify-between gap-2 rounded-md2 border border-dashed border-primary/30 bg-primary-soft/60 px-3.5 py-2.5 text-left transition-colors hover:border-primary/60"
+          className="mt-4 flex w-full items-center justify-between gap-2 rounded-md2 border border-line bg-surface px-3.5 py-2.5 text-left transition-colors hover:border-line-strong hover:bg-surface-2"
         >
           <span>
-            <span className="block text-xs font-semibold text-accent-ink">Demo seed student</span>
+            <span className="block text-xs font-medium text-ink">Demo seed student</span>
             <span className="block font-mono text-[11px] text-muted">
               {DEMO_STUDENT.email} · {DEMO_STUDENT.password}
             </span>
           </span>
-          <span className="text-xs font-semibold text-primary">Autofill →</span>
+          <span className="text-xs font-medium text-secondary">Autofill →</span>
         </button>
       )}
 
-      <p className="mt-6 border-t border-line pt-5 text-center text-sm text-muted">
+      <p className="mt-6 border-t border-line-subtle pt-5 text-center text-sm text-secondary">
         New to PREPForge?{" "}
         <Link
           href={next !== "/dashboard" ? `/register?next=${encodeURIComponent(next)}` : "/register"}
-          className="font-semibold text-primary hover:underline"
+          className="font-medium text-ink underline-offset-4 hover:underline"
         >
           Create a free account
         </Link>
@@ -290,7 +310,10 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthCard title="Create your free account" subtitle="Start tracking accuracy, streaks, and weak topics today.">
+    <AuthCard
+      title="Create your free account"
+      subtitle="Start tracking accuracy, streaks, and weak topics today."
+    >
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <Input
           label="Full name"
@@ -323,17 +346,13 @@ export function RegisterPage() {
             error={formError.fields["password"]}
             autoComplete="new-password"
           />
-          <div className="mt-2.5 flex gap-1" aria-hidden="true">
+          <div className="mt-2.5 flex gap-1.5" aria-hidden="true">
             {[1, 2, 3].map((level) => (
               <span
                 key={level}
                 className={cn(
                   "h-1 flex-1 rounded-full transition-colors",
-                  strength >= level
-                    ? strength === 3
-                      ? "bg-primary"
-                      : "bg-forge"
-                    : "bg-surface-3",
+                  strength >= level ? (strength === 3 ? "bg-primary" : "bg-muted") : "bg-surface-3",
                 )}
               />
             ))}
@@ -342,7 +361,7 @@ export function RegisterPage() {
             {checks.map((c) => (
               <li
                 key={c.label}
-                className={cn("flex items-center gap-1 text-[11px]", c.ok ? "text-success" : "text-muted")}
+                className={cn("flex items-center gap-1 text-[11px]", c.ok ? "text-ink" : "text-muted")}
               >
                 <Icon name={c.ok ? "check-circle" : "info"} size={11} />
                 {c.label}
@@ -357,11 +376,11 @@ export function RegisterPage() {
         </Button>
       </form>
 
-      <p className="mt-6 border-t border-line pt-5 text-center text-sm text-muted">
+      <p className="mt-6 border-t border-line-subtle pt-5 text-center text-sm text-secondary">
         Already have an account?{" "}
         <Link
           href={next !== "/dashboard" ? `/login?next=${encodeURIComponent(next)}` : "/login"}
-          className="font-semibold text-primary hover:underline"
+          className="font-medium text-ink underline-offset-4 hover:underline"
         >
           Log in
         </Link>
@@ -419,7 +438,10 @@ export function ResetPasswordPage() {
 
   if (token) {
     return (
-      <AuthCard title="Choose a new password" subtitle="Use 8–72 characters with at least one letter and one digit.">
+      <AuthCard
+        title="Choose a new password"
+        subtitle="Use 8–72 characters with at least one letter and one digit."
+      >
         {done ? (
           <SuccessBanner>Your password has been updated. Log in with your new password.</SuccessBanner>
         ) : (
@@ -444,8 +466,8 @@ export function ResetPasswordPage() {
             </Button>
           </form>
         )}
-        <p className="mt-6 text-center text-sm text-muted">
-          <Link href="/login" className="font-semibold text-primary hover:underline">
+        <p className="mt-6 text-center text-sm text-secondary">
+          <Link href="/login" className="font-medium text-ink underline-offset-4 hover:underline">
             Back to log in
           </Link>
         </p>
@@ -454,7 +476,10 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <AuthCard title="Reset your password" subtitle="Enter your account email and we'll send a secure reset link.">
+    <AuthCard
+      title="Reset your password"
+      subtitle="Enter your account email and we'll send a secure reset link."
+    >
       {sent ? (
         <SuccessBanner>
           If an account exists for that email, a reset link has been generated. Check your inbox.
@@ -477,8 +502,8 @@ export function ResetPasswordPage() {
           </Button>
         </form>
       )}
-      <p className="mt-6 text-center text-sm text-muted">
-        <Link href="/login" className="font-semibold text-primary hover:underline">
+      <p className="mt-6 text-center text-sm text-secondary">
+        <Link href="/login" className="font-medium text-ink underline-offset-4 hover:underline">
           Back to log in
         </Link>
       </p>

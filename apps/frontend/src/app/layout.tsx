@@ -4,8 +4,7 @@ import { AuthProvider } from "@/features/auth/auth-provider";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { ToastProvider } from "@/components/ui/overlay";
 import { AppShell } from "@/components/layout/app-shell";
-import { THEME_INIT_SCRIPT } from "@/components/ui/theme-toggle";
-import { SIDEBAR_INIT_SCRIPT } from "@/components/layout/rail";
+import { THEME_INIT_SCRIPT, SIDEBAR_INIT_SCRIPT } from "@/lib/init-scripts";
 
 export const metadata: Metadata = {
   title: {
@@ -18,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#06090f",
+  themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
 };

@@ -18,7 +18,7 @@ export function accuracyToneClass(value: number): string {
 export function AccuracyRing({
   value,
   size = 120,
-  stroke = 10,
+  stroke = 8,
   label,
   sublabel,
   color,
@@ -33,12 +33,12 @@ export function AccuracyRing({
   color?: string;
   className?: string;
 }) {
-  const id = useId();
   const pct = Math.max(0, Math.min(1, value));
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference * (1 - pct);
-  const strokeColor = color ?? accuracyColor(value);
+  // Monochrome white progress by default; callers may opt into semantic color.
+  const strokeColor = color ?? "rgb(var(--primary-rgb))";
 
   return (
     <div
@@ -48,12 +48,6 @@ export function AccuracyRing({
       aria-label={`${label ?? `${Math.round(pct * 100)}%`}${sublabel ? ` — ${sublabel}` : ""}`}
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-        <defs>
-          <linearGradient id={`ring-${id}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={strokeColor} stopOpacity={0.65} />
-            <stop offset="100%" stopColor={strokeColor} stopOpacity={1} />
-          </linearGradient>
-        </defs>
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -67,19 +61,19 @@ export function AccuracyRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={`url(#ring-${id})`}
+          stroke={strokeColor}
           strokeWidth={stroke}
-          strokeLinecap="round"
+          strokeLinecap="butt"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          style={{ transition: "stroke-dashoffset 800ms cubic-bezier(0.16, 1, 0.3, 1)" }}
+          style={{ transition: "stroke-dashoffset 500ms ease-out" }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-2xl font-bold tabular-nums tracking-tight text-ink">
+        <span className="text-2xl font-semibold tabular-nums tracking-tight text-ink">
           {label ?? `${Math.round(pct * 100)}%`}
         </span>
-        {sublabel && <span className="mt-0.5 text-[10px] font-medium text-muted">{sublabel}</span>}
+        {sublabel && <span className="mt-0.5 text-[11px] text-muted">{sublabel}</span>}
       </div>
     </div>
   );
@@ -125,18 +119,14 @@ export function TrendAreaChart({
     <div className="w-full overflow-x-auto">
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="min-w-[520px] w-full"
+        className="w-full min-w-[520px]"
         role="img"
         aria-label="Weekly accuracy trend from oldest to newest"
       >
         <defs>
           <linearGradient id={`area-${id}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="rgb(var(--primary-rgb))" stopOpacity={0.28} />
-            <stop offset="100%" stopColor="rgb(var(--primary-rgb))" stopOpacity={0.01} />
-          </linearGradient>
-          <linearGradient id={`line-${id}`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="rgb(var(--iris-rgb))" />
-            <stop offset="100%" stopColor="rgb(var(--primary-rgb))" />
+            <stop offset="0%" stopColor="rgb(var(--primary-rgb))" stopOpacity={0.08} />
+            <stop offset="100%" stopColor="rgb(var(--primary-rgb))" stopOpacity={0} />
           </linearGradient>
         </defs>
 
@@ -149,8 +139,8 @@ export function TrendAreaChart({
                 x2={W - padX}
                 y1={y}
                 y2={y}
-                stroke="rgb(var(--border-rgb) / 0.08)"
-                strokeDasharray={tick === 0 ? undefined : "4 5"}
+                stroke="var(--border-subtle)"
+                strokeDasharray={tick === 0 ? undefined : "3 4"}
               />
               <text x={padX - 8} y={y + 3.5} textAnchor="end" fontSize={10} fill="rgb(var(--muted-rgb))">
                 {Math.round(tick * 100)}%
@@ -163,23 +153,23 @@ export function TrendAreaChart({
         <path
           d={linePath}
           fill="none"
-          stroke={`url(#line-${id})`}
-          strokeWidth={2.5}
+          stroke="rgb(var(--primary-rgb))"
+          strokeWidth={1.75}
           strokeLinecap="round"
         />
 
         {coords.map((c) => (
-          <g key={c.week} className="group cursor-default">
-            <circle cx={c.x} cy={c.y} r={9} fill="transparent">
+          <g key={c.week} className="cursor-default">
+            <circle cx={c.x} cy={c.y} r={10} fill="transparent">
               <title>{`${c.week}: ${Math.round(c.accuracy * 100)}% accuracy · ${c.attempts} attempts`}</title>
             </circle>
             <circle
               cx={c.x}
               cy={c.y}
-              r={4}
-              fill="rgb(var(--surface-rgb))"
+              r={3}
+              fill="rgb(var(--bg-rgb))"
               stroke="rgb(var(--primary-rgb))"
-              strokeWidth={2}
+              strokeWidth={1.5}
             />
             <text
               x={c.x}
