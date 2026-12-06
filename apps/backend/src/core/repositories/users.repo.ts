@@ -123,12 +123,17 @@ export async function updateUserPassword(
   id: string,
   passwordHash: string,
   tx: Prisma.TransactionClient = prisma,
+  options: { keepSessionId?: string } = {},
 ) {
   const apply = async (trx: Prisma.TransactionClient) => {
     const now = new Date();
     const user = await trx.user.update({ where: { id }, data: { passwordHash } });
     await trx.session.updateMany({
-      where: { userId: id, revokedAt: null },
+      where: {
+        userId: id,
+        revokedAt: null,
+        ...(options.keepSessionId ? { id: { not: options.keepSessionId } } : {}),
+      },
       data: { revokedAt: now },
     });
     await trx.passwordResetToken.updateMany({
@@ -149,4 +154,27 @@ export async function revokeAllSessions(
     data: { revokedAt: new Date() },
   });
   return result.count;
+}
+
+export interface OwnProfilePatch {
+  fullName?: string;
+  /** `null` clears the target subject. */
+  targetSubjectId?: string | null;
+}
+
+/** Self-service profile update (name, target subject). Role/status/email are admin-only. */
+export async function updateOwnProfile(id: string, patch: OwnProfilePatch) {
+  const data: Prisma.UserUpdateInput = {};
+  if (patch.fullName !== undefined) data.fullName = patch.fullName;
+  if (patch.targetSubjectId !== undefined) {
+    data.targetSubject =
+      patch.targetSubjectId === null
+        ? { disconnect: true }
+        : { connect: { id: patch.targetSubjectId } };
+  }
+  return prisma.user.update({
+    where: { id },
+    data,
+    include: { role: { select: { code: true } } },
+  });
 }

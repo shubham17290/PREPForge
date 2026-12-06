@@ -79,6 +79,15 @@ export const authService = {
   resetPassword: (email: string) => api.post<null>("/auth/reset-password", { email }),
   confirmPasswordReset: (token: string, newPassword: string) =>
     api.post<null>("/auth/reset-password/confirm", { token, new_password: newPassword }),
+  /** Self-service profile edit. `target_subject_id: null` clears the target. */
+  updateProfile: (body: { full_name?: string; target_subject_id?: string | null }) =>
+    api.patch<CurrentUser>("/auth/me", body),
+  /** Keeps this session; signs out every other device. */
+  changePassword: (currentPassword: string, newPassword: string) =>
+    api.post<null>("/auth/change-password", {
+      current_password: currentPassword,
+      new_password: newPassword,
+    }),
 };
 
 // ─── Subjects & topics ───────────────────────────────────────────────────────

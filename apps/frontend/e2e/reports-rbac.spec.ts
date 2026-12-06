@@ -198,7 +198,9 @@ test("student reports question on result → moderator gated UI → resolve in r
   await page
     .getByRole("textbox", { name: "Full name", exact: true })
     .fill(`[QREP-STU-${RUN}] Student`);
-  await page.getByRole("textbox", { name: "Email", exact: true }).fill(`qrep-stu-${RUN}@test.local`);
+  await page
+    .getByRole("textbox", { name: "Email", exact: true })
+    .fill(`qrep-stu-${RUN}@test.local`);
   await page.locator('input[autocomplete="new-password"]:visible').fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });

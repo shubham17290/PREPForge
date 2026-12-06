@@ -3,7 +3,7 @@
 import type { FormEvent } from "react";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { safeNext } from "@/lib/redirect";
 import { Button } from "@/components/ui/button";
 import { Input, PasswordInput } from "@/components/ui/field";
@@ -14,14 +14,12 @@ import { AuthCard, ErrorBanner, SuccessBanner } from "./auth-shared";
 import { describeError, EMPTY_FORM_ERROR, type FormErrorState } from "./auth-errors";
 import { pushWithProgress } from "@/lib/route-progress-store";
 
-/** Reads ?next= (client-only) and renders the register view. */
+/** Statically prerendered — no search-params needed at render time. */
 export function RegisterPage() {
-  const params = useSearchParams();
-  return <RegisterView next={safeNext(params.get("next"))} />;
+  return <RegisterView />;
 }
 
-/** Search-param-free register view — also used as the server-rendered Suspense fallback. */
-export function RegisterView({ next = "/dashboard" }: { next?: string }) {
+export function RegisterView() {
   const { register, login } = useAuth();
   const router = useRouter();
 
@@ -52,7 +50,7 @@ export function RegisterView({ next = "/dashboard" }: { next?: string }) {
     try {
       await register({ email: trimmedEmail, password, full_name: trimmedName });
       await login({ email: trimmedEmail, password });
-      pushWithProgress(router, next);
+      pushWithProgress(router, currentNextParam());
     } catch (error) {
       setFormError(describeError(error));
     } finally {
@@ -132,10 +130,7 @@ export function RegisterView({ next = "/dashboard" }: { next?: string }) {
 
       <p className="mt-6 border-t border-line-subtle pt-5 text-center text-sm text-secondary">
         Already have an account?{" "}
-        <Link
-          href={next !== "/dashboard" ? `/login?next=${encodeURIComponent(next)}` : "/login"}
-          className="font-medium text-ink underline-offset-4 hover:underline"
-        >
+        <Link href="/login" className="font-medium text-ink underline-offset-4 hover:underline">
           Log in
         </Link>
       </p>
@@ -146,3 +141,9 @@ export function RegisterView({ next = "/dashboard" }: { next?: string }) {
 RegisterPage.displayName = "RegisterPage";
 
 // ─── Reset password ─────────────────────────────────────────────────────────
+
+/** Live ?next= at action time — immune to the prerender/hydration prop race. */
+function currentNextParam(): string {
+  if (typeof window === "undefined") return "/dashboard";
+  return safeNext(new URLSearchParams(window.location.search).get("next"));
+}

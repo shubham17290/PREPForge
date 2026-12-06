@@ -233,3 +233,49 @@ export async function confirmPasswordReset(input: {
   });
   if (!consumed) throw invalidToken();
 }
+
+/**
+ * Self-service password change. Requires the current password (brute-force
+ * guarded per user), enforces the same strength rule as registration, and
+ * revokes every other session and outstanding reset link while keeping the
+ * caller's session signed in.
+ */
+export async function changePassword(input: {
+  userId: string;
+  sessionId: string | undefined;
+  currentPassword: string;
+  newPassword: string;
+}): Promise<void> {
+  const key = `pwchange:${input.userId}`;
+  assertNotLockedOut(key);
+  const user = await usersRepo.findUserById(input.userId);
+  if (!user || user.status !== "active" || user.deletedAt !== null) {
+    throw errors.unauthenticated();
+  }
+  const currentOk = await verifyPasswordAsync(input.currentPassword, user.passwordHash);
+  if (!currentOk) {
+    recordFailure(key);
+    throw errors.validation([
+      {
+        field: "current_password",
+        code: "CURRENT_PASSWORD_INCORRECT",
+        message: "Current password is incorrect.",
+      },
+    ]);
+  }
+  clearFailures(key);
+  assertStrongPassword(input.newPassword);
+  if (input.newPassword === input.currentPassword) {
+    throw errors.validation([
+      {
+        field: "new_password",
+        code: "PASSWORD_UNCHANGED",
+        message: "New password must be different from the current one.",
+      },
+    ]);
+  }
+  const passwordHash = await hashPasswordAsync(input.newPassword);
+  await usersRepo.updateUserPassword(input.userId, passwordHash, undefined, {
+    keepSessionId: input.sessionId,
+  });
+}

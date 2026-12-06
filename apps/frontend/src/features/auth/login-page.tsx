@@ -2,9 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { env } from "@/lib/env";
+import { useRouter } from "next/navigation";
 import { safeNext } from "@/lib/redirect";
+import { env } from "@/lib/env";
 import { Button } from "@/components/ui/button";
 import { Input, PasswordInput } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
@@ -18,14 +18,13 @@ const DEMO_STUDENT = {
   password: "dev-passw0rd-1",
 } as const;
 
-/** Reads ?next= (client-only) and renders the login view. */
+/** Statically prerendered — no search-params needed at render time. */
 export function LoginPage() {
-  const params = useSearchParams();
-  return <LoginView next={safeNext(params.get("next"))} />;
+  return <LoginView />;
 }
 
-/** Search-param-free login view — also used as the server-rendered Suspense fallback. */
-export function LoginView({ next = "/dashboard" }: { next?: string }) {
+/** The only place ?next= is read: at form-submit time, always the live URL. */
+export function LoginView() {
   const { login } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -39,7 +38,7 @@ export function LoginView({ next = "/dashboard" }: { next?: string }) {
     setLoading(true);
     try {
       await login({ email: email.trim(), password });
-      pushWithProgress(router, next);
+      pushWithProgress(router, currentNextParam());
     } catch (error) {
       setFormError(describeError(error));
     } finally {
@@ -108,10 +107,7 @@ export function LoginView({ next = "/dashboard" }: { next?: string }) {
 
       <p className="mt-6 border-t border-line-subtle pt-5 text-center text-sm text-secondary">
         New to PREPForge?{" "}
-        <Link
-          href={next !== "/dashboard" ? `/register?next=${encodeURIComponent(next)}` : "/register"}
-          className="font-medium text-ink underline-offset-4 hover:underline"
-        >
+        <Link href="/register" className="font-medium text-ink underline-offset-4 hover:underline">
           Create a free account
         </Link>
       </p>
@@ -122,3 +118,9 @@ export function LoginView({ next = "/dashboard" }: { next?: string }) {
 LoginPage.displayName = "LoginPage";
 
 // ─── Register ───────────────────────────────────────────────────────────────
+
+/** Live ?next= at action time — immune to the prerender/hydration prop race. */
+function currentNextParam(): string {
+  if (typeof window === "undefined") return "/dashboard";
+  return safeNext(new URLSearchParams(window.location.search).get("next"));
+}

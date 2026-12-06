@@ -6,7 +6,7 @@ import { config } from "../../core/config/env";
 import { errors } from "../../core/errors";
 import * as authService from "../../core/services/auth.service";
 import { findSubjectById } from "../../core/repositories/taxonomy.repo";
-import { findUserById } from "../../core/repositories/users.repo";
+import { findUserById, updateOwnProfile } from "../../core/repositories/users.repo";
 import {
   asyncHandler,
   clearSessionCookie,
@@ -44,6 +44,34 @@ const resetLimiter = rateLimiter({ windowMs: 60_000, max: 3 });
 // Separate instance from resetLimiter so confirm attempts do not consume the
 // request budget (and vice versa); same 3/min pattern (Backlog Item 3, C1).
 const resetConfirmLimiter = rateLimiter({ windowMs: 60_000, max: 3 });
+
+const changePasswordLimiter = rateLimiter({
+  windowMs: 60_000,
+  max: 5,
+  keyFn: (req) => `pwchange:${req.principal?.id ?? req.ip ?? "unknown"}`,
+});
+
+// Structural minimum: both the `authenticate` snapshot (narrow select, reused to
+// save a round-trip) and freshly fetched/updated rows satisfy this.
+function serializeMe(user: {
+  id: string;
+  email: string;
+  fullName: string;
+  targetSubjectId: string | null;
+  emailVerifiedAt: Date | null;
+  createdAt: Date;
+  role: { code: string };
+}) {
+  return {
+    id: user.id,
+    email: user.email,
+    full_name: user.fullName,
+    role: user.role.code,
+    target_subject_id: user.targetSubjectId,
+    email_verified: user.emailVerifiedAt !== null,
+    created_at: user.createdAt.toISOString(),
+  };
+}
 
 authRouter.post(
   "/register",
@@ -138,15 +166,64 @@ authRouter.get(
         : await findUserById(req.principal?.id as string);
     if (!user || user.deletedAt !== null || user.status !== "active")
       throw errors.unauthenticated();
-    ok(res, 200, {
-      id: user.id,
-      email: user.email,
-      full_name: user.fullName,
-      role: user.role.code,
-      target_subject_id: user.targetSubjectId,
-      email_verified: user.emailVerifiedAt !== null,
-      created_at: user.createdAt.toISOString(),
+    ok(res, 200, serializeMe(user));
+  }),
+);
+
+authRouter.patch(
+  "/me",
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const v = new Validator(req.body);
+    v.strictKeys(["full_name", "target_subject_id"]);
+    const fullName = v.string("full_name", { min: 2, max: 80 });
+    const clearSubject =
+      typeof req.body === "object" && req.body !== null && req.body.target_subject_id === null;
+    const targetSubjectId = clearSubject ? undefined : v.uuid("target_subject_id");
+    v.finish();
+    if (fullName === undefined && targetSubjectId === undefined && !clearSubject) {
+      throw errors.validation([
+        { field: "body", code: "VALIDATION_EMPTY_PATCH", message: "Nothing to update." },
+      ]);
+    }
+    if (targetSubjectId && !(await findSubjectById(targetSubjectId))) {
+      throw errors.validation([
+        {
+          field: "target_subject_id",
+          code: "VALIDATION_UNKNOWN_SUBJECT",
+          message: "Target subject does not exist or is inactive.",
+        },
+      ]);
+    }
+    const userId = req.principal?.id as string;
+    const current = await findUserById(userId);
+    if (!current || current.deletedAt !== null || current.status !== "active")
+      throw errors.unauthenticated();
+    const updated = await updateOwnProfile(userId, {
+      fullName,
+      targetSubjectId: clearSubject ? null : targetSubjectId,
     });
+    ok(res, 200, serializeMe(updated));
+  }),
+);
+
+authRouter.post(
+  "/change-password",
+  authenticate,
+  changePasswordLimiter,
+  asyncHandler(async (req, res) => {
+    const v = new Validator(req.body);
+    v.strictKeys(["current_password", "new_password"]);
+    const currentPassword = v.string("current_password", { required: true, max: 72, trim: false });
+    const newPassword = v.string("new_password", { required: true, min: 8, max: 72, trim: false });
+    v.finish();
+    await authService.changePassword({
+      userId: req.principal?.id as string,
+      sessionId: req.sessionId,
+      currentPassword,
+      newPassword,
+    });
+    ok(res, 200, null);
   }),
 );
 

@@ -7,6 +7,7 @@ import { useApi } from "@/hooks/use-api";
 import { practiceService } from "@/services";
 import type { SessionResultQuestion } from "@/types/api";
 import { Badge, Card, CardTitle, StatCard, difficultyTone } from "@/components/ui/card";
+import { MathText } from "@/components/ui/math-text";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { PageHeader } from "@/components/layout/page-header";
@@ -362,7 +363,7 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
                     />
                   </summary>
                   <p className="mt-2 whitespace-pre-wrap rounded-md2 border border-line bg-bg p-3.5 text-sm leading-relaxed text-secondary">
-                    {entry.explanation}
+                    <MathText text={entry.explanation} />
                   </p>
                 </details>
               </li>
@@ -468,7 +469,7 @@ function QuestionReviewCard({ question }: { question: SessionResultQuestion }) {
 
       {hasBody && (
         <p className="mt-3 whitespace-pre-wrap text-[15px] font-medium leading-relaxed text-ink">
-          {question.body}
+          <MathText text={question.body} />
         </p>
       )}
 
@@ -508,7 +509,9 @@ function QuestionReviewCard({ question }: { question: SessionResultQuestion }) {
                     String.fromCharCode(65 + idx)
                   )}
                 </span>
-                <span className="flex-1">{opt.body}</span>
+                <span className="flex-1">
+                  <MathText text={opt.body} />
+                </span>
                 {opt.selected && (
                   <span className="shrink-0 text-[10px] font-medium uppercase text-secondary">
                     You
@@ -573,7 +576,7 @@ function QuestionReviewCard({ question }: { question: SessionResultQuestion }) {
       </div>
       {expanded && (question.explanation || !hasBody) && (
         <p className="mt-2 whitespace-pre-wrap rounded-md2 border border-line bg-surface-2 p-3.5 text-sm leading-relaxed text-secondary">
-          {question.explanation || "Explanation will be available soon."}
+          <MathText text={question.explanation || "Explanation will be available soon."} />
         </p>
       )}
     </li>
