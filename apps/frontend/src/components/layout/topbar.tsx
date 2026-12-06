@@ -19,6 +19,7 @@ export function Topbar() {
   const inLiveSession = /^\/practice\/[^/]+/.test(pathname);
   const summary = useApi(() => analyticsService.dashboardSummary(), [pathname], {
     enabled: status === "authenticated" && !inLiveSession,
+    cacheKey: "analytics:summary",
   });
 
   if (status !== "authenticated" || inLiveSession) return null;

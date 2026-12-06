@@ -23,10 +23,16 @@ function greeting(): string {
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const summary = useApi(() => analyticsService.dashboardSummary(), []);
-  const subjects = useApi(() => analyticsService.subjects(1), []);
-  const topics = useApi(() => analyticsService.topics(1), []);
-  const weak = useApi(() => analyticsService.dashboardWeak(5), []);
+  const summary = useApi(() => analyticsService.dashboardSummary(), [], {
+    cacheKey: "analytics:summary",
+  });
+  const subjects = useApi(() => analyticsService.subjects(1), [], {
+    cacheKey: "analytics:subjects:1",
+  });
+  const topics = useApi(() => analyticsService.topics(1), [], { cacheKey: "analytics:topics:1" });
+  const weak = useApi(() => analyticsService.dashboardWeak(5), [], {
+    cacheKey: "analytics:weak:5",
+  });
 
   const initialLoading =
     summary.initialLoading ||

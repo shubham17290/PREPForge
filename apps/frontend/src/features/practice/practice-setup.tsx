@@ -68,7 +68,7 @@ export function PracticeSetupPage() {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<ApiError | null>(null);
 
-  const subjects = useApi(() => subjectsService.list(), []);
+  const subjects = useApi(() => subjectsService.list(), [], { cacheKey: "subjects:list" });
   const topics = useApi<Paginated<TopicSummary> | null>(
     () => (subjectId ? subjectsService.topics(subjectId) : Promise.resolve(null)),
     [subjectId],

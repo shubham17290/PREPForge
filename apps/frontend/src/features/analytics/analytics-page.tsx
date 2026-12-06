@@ -15,16 +15,24 @@ import { cn } from "@/lib/utils";
 
 export function AnalyticsPage() {
   const [subjectFilter, setSubjectFilter] = useState("");
-  const overview = useApi(() => analyticsService.overview(), []);
-  const subjects = useApi(() => analyticsService.subjects(1), []);
+  const overview = useApi(() => analyticsService.overview(), [], {
+    cacheKey: "analytics:overview",
+  });
+  const subjects = useApi(() => analyticsService.subjects(1), [], {
+    cacheKey: "analytics:subjects:1",
+  });
   const topics = useApi(
     () => analyticsService.topics(1, subjectFilter ? { subject_id: subjectFilter } : {}),
     [subjectFilter],
   );
-  const weak = useApi(() => analyticsService.dashboardWeak(10), []);
-  const difficulty = useApi(() => analyticsService.difficulty(), []);
-  const types = useApi(() => analyticsService.types(), []);
-  const trend = useApi(() => analyticsService.trend(12), []);
+  const weak = useApi(() => analyticsService.dashboardWeak(10), [], {
+    cacheKey: "analytics:weak:10",
+  });
+  const difficulty = useApi(() => analyticsService.difficulty(), [], {
+    cacheKey: "analytics:difficulty",
+  });
+  const types = useApi(() => analyticsService.types(), [], { cacheKey: "analytics:types" });
+  const trend = useApi(() => analyticsService.trend(12), [], { cacheKey: "analytics:trend:12" });
 
   const initialLoading = overview.initialLoading || subjects.initialLoading || weak.initialLoading;
   const error = overview.error ?? subjects.error ?? weak.error;

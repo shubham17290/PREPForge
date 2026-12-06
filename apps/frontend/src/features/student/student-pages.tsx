@@ -135,7 +135,7 @@ export function MistakesPage() {
   const router = useRouter();
   const [page, setPage] = useState(1);
   const [subjectId, setSubjectId] = useState("");
-  const subjects = useApi(() => subjectsService.list(), []);
+  const subjects = useApi(() => subjectsService.list(), [], { cacheKey: "subjects:list" });
 
   // Backend embeds question previews in /mistakes. Fallback batch fetch only if absent.
   const details = useApi(async () => {
@@ -267,7 +267,7 @@ export function MistakesPage() {
 export function ProfilePage() {
   const { user, logout } = useAuth();
   const router = useRouter();
-  const subjects = useApi(() => subjectsService.list(), []);
+  const subjects = useApi(() => subjectsService.list(), [], { cacheKey: "subjects:list" });
   const targetSubject = user?.target_subject_id
     ? (subjects.data?.items ?? []).find((subject) => subject.id === user.target_subject_id)
     : null;

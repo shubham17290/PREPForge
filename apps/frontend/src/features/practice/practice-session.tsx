@@ -21,6 +21,7 @@ import { EmptyState, ErrorState, PageLoading } from "@/components/ui/states";
 import { Modal, useToast } from "@/components/ui/overlay";
 import { formatClock, formatMarks } from "@/utils/format";
 import { cn } from "@/lib/utils";
+import { invalidateApiCache } from "@/lib/api-cache";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { QuestionOptions } from "./question-options";
 
@@ -44,6 +45,9 @@ function isNotLiveError(error: unknown): boolean {
 export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const router = useRouter();
   const { notify } = useToast();
+
+  // Answers change XP, streaks and accuracy: drop cached analytics on the way out.
+  useEffect(() => () => invalidateApiCache("analytics:"), []);
 
   const [state, setState] = useState<SessionState | null>(null);
   const [questions, setQuestions] = useState<SessionQuestion[]>([]);
