@@ -7,6 +7,7 @@ const db = vi.hoisted(() => ({
   question: { findMany: vi.fn() },
   questionVersion: { findMany: vi.fn() },
   $transaction: vi.fn(),
+  $queryRaw: vi.fn(),
 }));
 vi.mock("../core/repositories/prisma", () => ({ prisma: db }));
 import {
@@ -27,6 +28,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   db.$transaction.mockImplementation(async (callback: (tx: typeof db) => Promise<unknown>) => callback(db));
   db.practiceSession.findFirst.mockResolvedValue({ status: "in_progress" });
+  db.$queryRaw.mockResolvedValue([{ status: "in_progress" }]);
 });
 
 describe("Practice repository compatibility", () => {
@@ -62,10 +64,11 @@ describe("Practice repository compatibility", () => {
     db.attempt.upsert.mockResolvedValue({ id: "answer-1" });
     expect(await upsertAnswer(input)).toEqual({ id: "answer-1" });
     expect(db.$transaction).toHaveBeenCalledWith(expect.any(Function));
-    expect(db.practiceSession.findFirst).toHaveBeenCalledWith({
-      where: { id: "session-1", userId: "user-1" },
-      select: { status: true },
-    });
+    // Status is re-read under a FOR SHARE row lock, scoped to id + owner.
+    expect(db.$queryRaw).toHaveBeenCalledTimes(1);
+    const [sqlParts, ...params] = db.$queryRaw.mock.calls[0] as [TemplateStringsArray, ...unknown[]];
+    expect(sqlParts.join("?")).toMatch(/FOR SHARE/);
+    expect(params).toEqual(["session-1", "user-1"]);
     expect(db.attempt.upsert).toHaveBeenCalledWith({
       where: { sessionId_questionVersionId: { sessionId: "session-1", questionVersionId: "version-1" } },
       update: {
@@ -81,7 +84,7 @@ describe("Practice repository compatibility", () => {
   });
 
   it("rejects attempt writes when the session is no longer in_progress inside the transaction", async () => {
-    db.practiceSession.findFirst.mockResolvedValue({ status: "completed" });
+    db.$queryRaw.mockResolvedValue([{ status: "completed" }]);
     await expect(upsertAnswer(input)).rejects.toMatchObject({ code: "SUBMITTED_SESSION_IMMUTABLE" });
     expect(db.attempt.upsert).not.toHaveBeenCalled();
   });

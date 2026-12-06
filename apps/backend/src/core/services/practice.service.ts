@@ -168,6 +168,8 @@ export interface PublicSessionDTO {
   status: string;
   started_at: string;
   expires_at: string | null;
+  /** Server clock at response time — lets clients correct device clock skew. */
+  server_time: string;
 }
 
 async function toSessionDTO(session: PracticeSession): Promise<SessionDTO> {
@@ -222,6 +224,7 @@ async function toPublicSessionDTO(session: PracticeSession): Promise<PublicSessi
     status: session.status,
     started_at: session.startedAt.toISOString(),
     expires_at: deadline ? deadline.toISOString() : null,
+    server_time: new Date().toISOString(),
   };
 }
 
@@ -542,6 +545,7 @@ export async function createSessionRoute(userId: string, input: RouteCreateSessi
     status: internal.status,
     started_at: internal.startedAt.toISOString(),
     expires_at: internal.deadline ?? null,
+    server_time: new Date().toISOString(),
   };
 }
 
@@ -662,6 +666,9 @@ export async function recordAttemptRoute(sessionId: string, userId: string, inpu
   });
 
   // Persist and compute XP inside the same transaction. Draft saves never earn XP.
+  // Timed in-progress sessions defer XP to completion: an immediate grant would
+  // reveal correctness through the XP summary while the verdict is sealed.
+  const deferXp = session.timed && session.status === STATUS.IN_PROGRESS;
   const attempt = await upsertAnswer({
     sessionId,
     userId,
@@ -679,6 +686,7 @@ export async function recordAttemptRoute(sessionId: string, userId: string, inpu
     negativeMarksApplied: gradingResult.negativeMarksApplied,
     isDraft: false,
     onPersisted: async (tx, persistedAttempt) => {
+      if (deferXp) return;
       const priorFacts = await listPriorAttemptFactsForQuestion(userId, input.question_id, tx);
       const priorHistory = priorFacts.filter((fact) => fact.attemptId !== persistedAttempt.id);
       const computed = computeAttemptXp({
@@ -944,22 +952,66 @@ export async function completeSession(sessionId: string, userId: string): Promis
     throw errors.conflict("INVALID_SESSION_CONFIG", "Session configuration is invalid");
   }
   const frozenPool = parseFrozenPool(parsedConfig);
-  const score = await calculateSessionScore(sessionId, frozenPool.map((item) => item.questionVersionId));
+  const frozenVersionIds = frozenPool.map((item) => item.questionVersionId);
+  const score = await calculateSessionScore(sessionId, frozenVersionIds);
   const sessionPoints = parsedConfig.mode === "mistake" ? 3 : 5;
 
-  const updated = await completeSessionRepo(sessionId, userId, score, async (tx) => {
+  const updated = await completeSessionRepo(
+    sessionId,
+    userId,
+    score,
+    async (tx) => {
+      // Timed sessions defer per-attempt XP until submit (see recordAttemptRoute),
+      // so the XP total can never leak a verdict while the clock is running.
+      if (session.timed) await grantDeferredAttemptXp(sessionId, userId, tx);
+      await grantXp(
+        {
+          userId,
+          eventType: "session_complete",
+          points: sessionPoints,
+          idempotencyKey: `session_complete:${userId}:${sessionId}`,
+          referenceId: sessionId,
+        },
+        tx as Parameters<typeof grantXp>[1],
+      );
+    },
+    (tx) => calculateSessionScore(sessionId, frozenVersionIds, tx),
+  );
+  return await toSessionDTO(updated);
+}
+
+/**
+ * Grants the per-attempt XP that timed sessions withheld while in progress.
+ * Runs inside the completion transaction; idempotency keys make it safe to
+ * replay, and history is evaluated in answer order exactly as it would have
+ * been at answer time.
+ */
+async function grantDeferredAttemptXp(sessionId: string, userId: string, tx: Prisma.TransactionClient): Promise<void> {
+  const attempts = await tx.attempt.findMany({
+    where: { sessionId, userId, isCorrect: true },
+    orderBy: { answeredAt: "asc" },
+    select: { id: true, isCorrect: true, answeredAt: true, selectedAnswers: true, questionVersion: { select: { questionId: true } } },
+  });
+  for (const attempt of attempts) {
+    if (readAttemptState(attempt.selectedAnswers).__draft === true) continue;
+    const questionId = attempt.questionVersion.questionId;
+    const priorFacts = await listPriorAttemptFactsForQuestion(userId, questionId, tx);
+    const priorHistory = priorFacts.filter(
+      (fact) => fact.attemptId !== attempt.id && fact.answeredAt.getTime() <= attempt.answeredAt.getTime(),
+    );
+    const computed = computeAttemptXp({ userId, attemptId: attempt.id, questionId, isCorrect: true, priorHistory });
+    if (!computed) continue;
     await grantXp(
       {
         userId,
-        eventType: "session_complete",
-        points: sessionPoints,
-        idempotencyKey: `session_complete:${userId}:${sessionId}`,
-        referenceId: sessionId,
+        eventType: computed.eventType,
+        points: computed.points,
+        idempotencyKey: computed.idempotencyKey,
+        referenceId: attempt.id,
       },
       tx as Parameters<typeof grantXp>[1],
     );
-  });
-  return await toSessionDTO(updated);
+  }
 }
 
 // getResult — comprehensive result built from immutable frozen snapshots.

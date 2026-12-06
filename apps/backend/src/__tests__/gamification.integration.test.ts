@@ -147,6 +147,7 @@ async function createInProgressSession(
   modeCode: string,
   questionId: string,
   versionId: string,
+  opts: { timed?: boolean } = {},
 ): Promise<string> {
   const entry = {
     questionId,
@@ -169,8 +170,9 @@ async function createInProgressSession(
           shuffleSeed: 1,
           createdAt: new Date().toISOString(),
         },
+        ...(opts.timed ? { deadline: new Date(Date.now() + 10 * 60 * 1000).toISOString() } : {}),
       },
-      timed: false,
+      timed: opts.timed ?? false,
       totalQuestions: 1,
       status: "in_progress",
     },
@@ -738,5 +740,53 @@ describe("G2 gamification integration — attempt & session XP", () => {
     expect(outcome.second.granted).toBe(false);
     expect(outcome.second.reason).toBe("DUPLICATE_IDEMPOTENCY_KEY");
     expect(await db.xpEvent.count({ where: { idempotencyKey: key } })).toBe(1);
+  });
+
+  it("21. Timed in-progress session: correct attempt grants NO XP until submit (no verdict side channel)", async () => {
+    const q = await createIsolatedQuestion();
+    const correct = await optionId(q.questionId, true);
+    const sessionId = await createInProgressSession(
+      USER_A, modeTopicId, "topic", q.questionId, q.versionId1, { timed: true },
+    );
+    const result = await submitAttempt(sessionId, USER_A, q.questionId, correct);
+    expect(result.payload.is_correct).toBeNull();
+
+    const key = `first_correct:${USER_A}:${q.questionId}`;
+    expect(await db.xpEvent.count({ where: { idempotencyKey: key } })).toBe(0);
+
+    await practiceService.completeSession(sessionId, USER_A);
+    const events = await db.xpEvent.findMany({ where: { idempotencyKey: key } });
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ eventType: "first_correct", points: 2, userId: USER_A });
+    expect(await db.xpEvent.count({ where: { idempotencyKey: `session_complete:${USER_A}:${sessionId}` } })).toBe(1);
+  });
+
+  it("22. Timed session: wrong earlier + correct in timed session → deferred recovery XP at submit", async () => {
+    const q = await createIsolatedQuestion();
+    const wrong = await optionId(q.questionId, false);
+    const correct = await optionId(q.questionId, true);
+    const untimed = await createInProgressSession(USER_A, modeTopicId, "topic", q.questionId, q.versionId1);
+    const wrongResult = await submitAttempt(untimed, USER_A, q.questionId, wrong);
+    const timed = await createInProgressSession(
+      USER_A, modeTopicId, "topic", q.questionId, q.versionId1, { timed: true },
+    );
+    await submitAttempt(timed, USER_A, q.questionId, correct);
+    const recoveryKey = `recovery_correct:${USER_A}:${q.questionId}:${wrongResult.payload.attempt_id}`;
+    expect(await db.xpEvent.count({ where: { idempotencyKey: recoveryKey } })).toBe(0);
+
+    await practiceService.completeSession(timed, USER_A);
+    expect(await db.xpEvent.count({ where: { idempotencyKey: recoveryKey } })).toBe(1);
+    expect(await db.xpEvent.count({ where: { idempotencyKey: `first_correct:${USER_A}:${q.questionId}` } })).toBe(0);
+  });
+
+  it("23. Completion score is recomputed inside the completion lock", async () => {
+    const q = await createIsolatedQuestion();
+    const correct = await optionId(q.questionId, true);
+    const sessionId = await createInProgressSession(USER_A, modeTopicId, "topic", q.questionId, q.versionId1);
+    await submitAttempt(sessionId, USER_A, q.questionId, correct);
+    const completed = await practiceService.completeSession(sessionId, USER_A);
+    const row = await db.practiceSession.findUniqueOrThrow({ where: { id: sessionId } });
+    expect(Number(row.score)).toBeGreaterThan(0);
+    expect(completed.status).toBe("completed");
   });
 });
