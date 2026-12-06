@@ -199,6 +199,8 @@ export interface CreatedSession {
   readonly status: SessionStatus;
   readonly started_at: string;
   readonly expires_at: string | null;
+  /** Server clock at response time (ISO) — used to correct device clock skew. */
+  readonly server_time?: string;
 }
 
 /** Public session DTO — currently identical to `CreatedSession`. */
