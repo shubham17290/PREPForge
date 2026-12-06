@@ -45,6 +45,8 @@ export type AuthContextValue = {
   login: (credentials: LoginCredentials) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
+  /** Replace the signed-in user after a profile update (no refetch). */
+  updateUser: (me: CurrentUser) => void;
 };
 
 export type AuthProviderProps = {
@@ -130,13 +132,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setStatus("unauthenticated");
   }, []);
 
+  const updateUser = useCallback((me: CurrentUser) => {
+    setUser(toAuthUser(me));
+  }, []);
+
   // On the server (and during hydration) we keep "loading" so the guard shows
   // a spinner instead of flashing the login page.
   const effectiveStatus: AuthStatus = isClient ? status : "loading";
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, status: effectiveStatus, login, register, logout }),
-    [user, effectiveStatus, login, register, logout],
+    () => ({ user, status: effectiveStatus, login, register, logout, updateUser }),
+    [user, effectiveStatus, login, register, logout, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
