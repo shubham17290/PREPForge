@@ -162,6 +162,7 @@
   html {
     @apply bg-bg text-ink;
     font-family:
+      "Inter Variable",
       "Inter",
       -apple-system,
       BlinkMacSystemFont,

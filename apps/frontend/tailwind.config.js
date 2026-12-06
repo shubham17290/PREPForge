@@ -61,6 +61,7 @@ const config = {
       },
       fontFamily: {
         sans: [
+          "Inter Variable",
           "Inter",
           "-apple-system",
           "BlinkMacSystemFont",
@@ -71,6 +72,7 @@ const config = {
           "sans-serif",
         ],
         mono: [
+          "JetBrains Mono Variable",
           "JetBrains Mono",
           "ui-monospace",
           "SFMono-Regular",

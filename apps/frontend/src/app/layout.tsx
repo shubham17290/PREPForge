@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from "next";
+// Self-hosted variable fonts (no runtime request to Google; works offline/CI).
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
 import "@/styles/globals.css";
 import { AuthProvider } from "@/features/auth/auth-provider";
 import { ToastProvider } from "@/components/ui/overlay";
