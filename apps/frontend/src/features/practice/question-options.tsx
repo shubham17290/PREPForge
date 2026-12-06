@@ -59,23 +59,23 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
             {multi ? "Select one or more correct options" : "Select one correct option"}
           </legend>
           {multi && currentIds.size > 0 && (
-            <span className="text-xs font-semibold text-primary">{currentIds.size} selected</span>
+            <span className="text-xs font-medium text-secondary">{currentIds.size} selected</span>
           )}
         </div>
         <div role="group" className="flex flex-col gap-2.5">
           {question.options.map((option, index) => {
             const isSelected = currentIds.has(option.id);
             let stateClass =
-              "border-line-strong bg-bg/40 hover:border-primary/50 hover:bg-surface-2/50";
+              "border-line bg-surface hover:border-line-strong hover:bg-surface-2";
             if (isSelected && !revealed) {
-              stateClass = "border-primary/70 bg-primary-soft shadow-[0_0_0_1px_rgb(var(--primary-rgb)/0.25)]";
+              stateClass = "border-primary bg-surface-3";
             }
             if (revealed) {
               stateClass = isSelected
                 ? gradedResult!.is_correct
                   ? "border-success/60 bg-success-soft"
                   : "border-danger/60 bg-danger-soft"
-                : "border-line bg-bg/30 opacity-65";
+                : "border-line-subtle bg-bg text-muted opacity-60";
             }
             const feedbackClass =
               revealed && isSelected
@@ -94,7 +94,7 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
                 disabled={disabled}
                 onClick={() => toggle(option.id)}
                 className={cn(
-                  "group flex w-full items-start gap-3.5 rounded-md2 border px-4 py-3.5 text-left text-[15px] leading-relaxed transition-all duration-200 disabled:cursor-not-allowed",
+                  "group flex w-full items-start gap-3.5 rounded-md2 border px-4 py-3.5 text-left text-[15px] leading-relaxed transition-colors duration-150 disabled:cursor-not-allowed",
                   stateClass,
                   feedbackClass,
                 )}
@@ -106,11 +106,11 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
                     multi ? "rounded-[6px]" : "rounded-full",
                     revealed && isSelected
                       ? gradedResult!.is_correct
-                        ? "border-success bg-success text-fill-ink"
-                        : "border-danger bg-danger text-white"
+                        ? "border-success/70 bg-success-soft text-success"
+                        : "border-danger/70 bg-danger-soft text-danger"
                       : isSelected
                         ? "border-primary bg-primary text-fill-ink"
-                        : "border-line-strong bg-surface-2/70 text-muted group-hover:border-primary/50 group-hover:text-ink",
+                        : "border-line-strong bg-surface-2 text-secondary group-hover:border-muted group-hover:text-ink",
                   )}
                 >
                   {revealed && isSelected ? (
@@ -140,7 +140,7 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
       : null;
 
   return (
-    <div className="rounded-md2 border border-line bg-bg/40 p-4 sm:p-5">
+    <div className="rounded-md2 border border-line bg-bg p-4 sm:p-5">
       <div className="flex flex-wrap items-end gap-3">
         <label className="min-w-48 flex-1 text-xs font-semibold uppercase tracking-wider text-muted">
           Numerical answer

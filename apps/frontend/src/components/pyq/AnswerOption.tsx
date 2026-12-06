@@ -13,10 +13,10 @@ type Props = {
 };
 
 const ring: Record<State, string> = {
-  idle: "border-white/10 hover:border-white/20 hover:bg-white/[0.03]",
-  selected: "border-blue-500/60 bg-blue-500/[0.06]",
-  correct: "border-emerald-500/60 bg-emerald-500/[0.07]",
-  wrong: "border-rose-500/60 bg-rose-500/[0.06]",
+  idle: "border-line bg-surface hover:border-line-strong hover:bg-surface-2",
+  selected: "border-primary bg-surface-3",
+  correct: "border-success/60 bg-success-soft",
+  wrong: "border-danger/60 bg-danger-soft",
 };
 
 export function AnswerOption({ label, text, state, onClick }: Props) {
@@ -36,10 +36,10 @@ export function AnswerOption({ label, text, state, onClick }: Props) {
       transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
       className={`flex w-full items-start gap-3 rounded-lg border p-4 text-left text-sm transition-colors duration-200 ${ring[state]}`}
     >
-      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/10 text-xs font-semibold text-white/70">
+      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-line text-xs font-medium text-secondary">
         {label}
       </span>
-      <span className="text-white/85">{text}</span>
+      <span className="text-ink">{text}</span>
     </motion.button>
   );
 }

@@ -12,14 +12,7 @@ import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
 import { formatAccuracy } from "@/utils/format";
-import { accuracyToneClass } from "@/components/ui/charts";
 import { cn } from "@/lib/utils";
-
-const SUBJECT_HUES = [
-  "from-primary/20 to-transparent text-primary border-primary/25",
-  "from-iris/20 to-transparent text-iris border-iris/25",
-  "from-forge/20 to-transparent text-forge border-forge/25",
-];
 
 export function SubjectsPage() {
   const router = useRouter();
@@ -68,17 +61,12 @@ export function SubjectsPage() {
             <EmptyState icon="search" message={`No subjects match “${query}”.`} />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((subject, index) => (
+              {filtered.map((subject) => (
                 <Link key={subject.id} href={`/subjects/${subject.id}/topics`} className="group block h-full rounded-lg2">
                   <Card interactive className="flex h-full flex-col justify-between overflow-hidden">
                     <div>
                       <div className="flex items-start justify-between gap-3">
-                        <span
-                          className={cn(
-                            "flex h-12 w-12 items-center justify-center rounded-md2 border bg-gradient-to-br font-mono text-sm font-bold",
-                            SUBJECT_HUES[index % SUBJECT_HUES.length],
-                          )}
-                        >
+                        <span className="flex h-10 w-10 items-center justify-center rounded-md2 border border-line bg-surface-2 font-mono text-xs font-semibold text-secondary">
                           {subject.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}
                         </span>
                         {subject.accuracy !== null && subject.accuracy !== undefined && (
@@ -87,10 +75,10 @@ export function SubjectsPage() {
                           </Badge>
                         )}
                       </div>
-                      <h2 className="mt-4 text-base font-semibold text-ink transition-colors group-hover:text-accent-ink">
+                      <h2 className="mt-4 text-base font-semibold text-ink transition-colors group-hover:text-ink">
                         {subject.name}
                       </h2>
-                      <div className="mt-3 flex items-center gap-4 text-xs text-muted">
+                      <div className="mt-3 flex items-center gap-4 text-xs text-secondary">
                         <span className="flex items-center gap-1.5">
                           <Icon name="layers" size={13} />
                           {subject.questions_count} questions
@@ -101,7 +89,7 @@ export function SubjectsPage() {
                         </span>
                       </div>
                     </div>
-                    <div className="mt-5 flex items-center justify-between border-t border-line pt-3.5 text-xs font-semibold text-primary">
+                    <div className="mt-5 flex items-center justify-between border-t border-line-subtle pt-3.5 text-xs font-medium text-secondary transition-colors group-hover:text-ink">
                       <span>Explore topics</span>
                       <Icon name="arrow-right" size={15} className="transition-transform duration-200 group-hover:translate-x-1" />
                     </div>
@@ -154,7 +142,7 @@ export function TopicsPage() {
             href={`/practice?mode=subject&subject_id=${params.subjectId}`}
             className={buttonVariants({ variant: "primary" })}
           >
-            <Icon name="sparkles" size={16} />
+            <Icon name="practice" size={15} />
             Practice whole subject
           </Link>
         }
@@ -185,10 +173,10 @@ export function TopicsPage() {
                 const expanded = topic.id === previewTopicId;
                 return (
                   <li key={topic.id}>
-                    <Card className={cn("p-4 sm:p-5", expanded && "border-primary/35")}>
+                    <Card className={cn("p-4 sm:p-5", expanded && "border-line-strong")}>
                       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                         <div className="flex min-w-0 flex-1 items-center gap-3.5">
-                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md2 border border-line bg-surface-2/70 font-mono text-xs font-semibold text-muted">
+                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md2 border border-line bg-surface-2 font-mono text-xs font-medium text-secondary">
                             {String(topic.sort_order || 0).padStart(2, "0")}
                           </span>
                           <div className="min-w-0">
@@ -217,20 +205,20 @@ export function TopicsPage() {
                       </div>
 
                       {expanded && (
-                        <div className="mt-4 border-t border-line pt-4">
+                        <div className="mt-4 border-t border-line-subtle pt-4">
                           {preview.initialLoading ? (
                             <SkeletonList rows={2} />
                           ) : preview.error ? (
                             <ErrorState error={preview.error} retry={preview.retry} />
                           ) : (preview.data?.items ?? []).length === 0 ? (
-                            <p className="py-3 text-center text-sm text-muted">
+                            <p className="py-3 text-center text-sm text-secondary">
                               No published questions in this topic yet.
                             </p>
                           ) : (
                             <ul className="grid gap-2.5 md:grid-cols-3">
                               {(preview.data?.items ?? []).slice(0, 3).map((question) => (
-                                <li key={question.id} className="flex flex-col justify-between rounded-md2 border border-line bg-bg/50 p-3.5">
-                                  <p className="line-clamp-3 text-[13px] leading-relaxed text-ink/90">{question.body}</p>
+                                <li key={question.id} className="flex flex-col justify-between rounded-md2 border border-line bg-bg p-3.5">
+                                  <p className="line-clamp-3 text-[13px] leading-relaxed text-ink">{question.body}</p>
                                   <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5">
                                     <div className="flex flex-wrap gap-1.5">
                                       <Badge tone="info">{question.type_code.toUpperCase()}</Badge>
@@ -239,7 +227,7 @@ export function TopicsPage() {
                                     </div>
                                     <Link
                                       href={`/questions/${question.id}`}
-                                      className={cn("text-xs font-semibold hover:underline", accuracyToneClass(0.7))}
+                                      className="shrink-0 text-xs font-medium text-ink underline-offset-4 hover:underline"
                                     >
                                       Open →
                                     </Link>

@@ -82,18 +82,20 @@ export function BookmarksPage() {
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/questions/${bookmark.question.id}`}
-                      className="line-clamp-2 text-[15px] font-medium leading-relaxed text-ink transition-colors hover:text-primary"
+                      className="line-clamp-2 text-[15px] font-medium leading-relaxed text-ink transition-colors hover:text-secondary"
                     >
                       {bookmark.question.body}
                     </Link>
-                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                      <Badge tone="info">{bookmark.question.subject.name}</Badge>
-                      {bookmark.question.topic && <Badge tone="neutral">{bookmark.question.topic.name}</Badge>}
-                      <Badge tone={difficultyTone(bookmark.question.difficulty)} className="capitalize">
-                        {bookmark.question.difficulty}
-                      </Badge>
-                      <span className="text-xs text-muted">Saved {formatDate(bookmark.created_at)}</span>
-                    </div>
+                    <p className="mt-2 text-xs capitalize text-secondary">
+                      {[
+                        bookmark.question.subject.name,
+                        bookmark.question.topic?.name,
+                        bookmark.question.difficulty,
+                        `Saved ${formatDate(bookmark.created_at)}`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Link href={`/questions/${bookmark.question.id}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
@@ -205,9 +207,9 @@ export function MistakesPage() {
                         )}
                         {question.topic && <Badge tone="neutral">{question.topic.name}</Badge>}
                       </div>
-                      <div className="mt-3.5 flex items-center justify-between border-t border-line pt-3 text-xs">
+                      <div className="mt-3.5 flex items-center justify-between border-t border-line-subtle pt-3 text-xs">
                         <span className="text-muted">Last missed {formatDate(lastIncorrectAt)}</span>
-                        <span className="inline-flex items-center gap-1 font-semibold text-primary">
+                        <span className="inline-flex items-center gap-1 font-medium text-secondary transition-colors group-hover:text-ink">
                           Open question
                           <Icon name="arrow-right" size={13} className="transition-transform group-hover:translate-x-1" />
                         </span>
@@ -244,23 +246,23 @@ export function ProfilePage() {
       />
 
       <div className="space-y-5">
-        <Card glow="primary">
+        <Card>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <span className="grid h-16 w-16 shrink-0 place-items-center rounded-lg2 border border-primary/30 bg-gradient-to-br from-primary/30 to-iris/25 text-2xl font-bold text-accent-ink">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-lg2 border border-line bg-surface-2 text-xl font-semibold text-ink">
               {initial}
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold text-ink">{user?.full_name ?? "—"}</h2>
-                <Badge tone={user?.role === "admin" ? "forge" : user?.role === "moderator" ? "warning" : "primary"} className="capitalize">
+                <h2 className="text-lg font-semibold tracking-tight text-ink">{user?.full_name ?? "—"}</h2>
+                <Badge tone="neutral" className="capitalize">
                   {user?.role ?? "student"}
                 </Badge>
               </div>
-              <p className="mt-0.5 truncate text-sm text-muted">{user?.email ?? "—"}</p>
+              <p className="mt-0.5 truncate text-sm text-secondary">{user?.email ?? "—"}</p>
             </div>
           </div>
 
-          <dl className="mt-5 divide-y divide-line border-t border-line">
+          <dl className="mt-5 divide-y divide-line-subtle border-t border-line-subtle">
             <Row label="Target subject" value={targetSubject?.name ?? (user?.target_subject_id ? "—" : "All GATE CS & IT subjects")} />
             <Row label="Member since" value={formatDate(user?.created_at)} />
           </dl>
@@ -268,10 +270,10 @@ export function ProfilePage() {
 
         <Card>
           <h2 className="text-[15px] font-semibold text-ink">Preferences</h2>
-          <div className="mt-3 flex items-center justify-between gap-4 rounded-md2 border border-line bg-bg/40 px-4 py-3">
+          <div className="mt-3 flex items-center justify-between gap-4 rounded-md2 border border-line bg-bg px-4 py-3">
             <div>
               <p className="text-sm font-medium text-ink">Color theme</p>
-              <p className="text-xs text-muted">Obsidian dark or daylight light — saved on this device.</p>
+              <p className="text-xs text-muted">Pure-black dark or light — saved on this device.</p>
             </div>
             <ThemeToggle />
           </div>
@@ -280,7 +282,7 @@ export function ProfilePage() {
         <Card>
           <h2 className="text-[15px] font-semibold text-ink">Security</h2>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted">Need to rotate your password? Use a secure email reset link.</p>
+            <p className="text-sm text-secondary">Need to rotate your password? Use a secure email reset link.</p>
             <div className="flex gap-2">
               <Button variant="secondary" size="sm" onClick={() => router.push("/reset-password")}>
                 <Icon name="lock" size={14} />
@@ -308,8 +310,8 @@ export function ProfilePage() {
 function Row({ label, value, className }: { label: string; value: string; className?: string }) {
   return (
     <div className="flex justify-between gap-4 py-3">
-      <dt className="text-sm font-medium text-muted">{label}</dt>
-      <dd className={cn("text-right text-sm font-semibold text-ink", className)}>{value}</dd>
+      <dt className="text-sm text-secondary">{label}</dt>
+      <dd className={cn("text-right text-sm font-medium text-ink", className)}>{value}</dd>
     </div>
   );
 }

@@ -43,7 +43,7 @@ export function AppShell({ children }: { readonly children: ReactNode }) {
     <>
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md2 focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-fill-ink"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md2 focus:border focus:border-line focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-fill-ink"
       >
         Skip to content
       </a>
@@ -51,7 +51,7 @@ export function AppShell({ children }: { readonly children: ReactNode }) {
       <MobileBar />
       <div
         className={cn(
-          "min-h-dvh pb-20 transition-[padding] duration-300 ease-spring md:pb-0",
+          "min-h-dvh pb-[calc(4.5rem+env(safe-area-inset-bottom))] transition-[padding] duration-200 md:pb-0",
           status === "authenticated" && (collapsed ? "md:pl-[76px]" : "md:pl-[244px]"),
         )}
       >

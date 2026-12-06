@@ -132,7 +132,7 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
             loading={bookmarkBusy}
             aria-pressed={Boolean(bookmarkId)}
           >
-            <Icon name="bookmark" size={15} fill={bookmarkId ? "currentColor" : "none"} className={bookmarkId ? "text-forge" : undefined} />
+            <Icon name="bookmark" size={15} fill={bookmarkId ? "currentColor" : "none"} className={bookmarkId ? "text-ink" : undefined} />
             {bookmarkId ? "Bookmarked" : "Bookmark"}
           </Button>
         }
@@ -191,14 +191,14 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
 
         {data.type_code === "nat" && (
           <div className="mt-6 flex items-center gap-3 rounded-md2 border border-line bg-bg/40 px-4 py-3.5 text-sm text-muted">
-            <Icon name="info" size={17} className="shrink-0 text-primary" />
+            <Icon name="info" size={17} className="shrink-0 text-secondary" />
             Numerical answer type — enter a decimal value during practice; graded within official key tolerance.
           </div>
         )}
 
         {data.explanation && (
-          <div className="mt-6 rounded-md2 border border-primary/25 bg-primary-soft/50 p-4">
-            <p className="mb-1 text-xs font-bold uppercase tracking-wider text-primary">Explanation</p>
+          <div className="mt-6 rounded-md2 border border-line bg-surface-2 p-4">
+            <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-secondary">Explanation</p>
             <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink/90">{data.explanation}</p>
           </div>
         )}

@@ -102,7 +102,7 @@ export function AdminSubjectsPage() {
                 <td className="px-4 py-3 text-right">
                   <button
                     type="button"
-                    className="touch-target rounded px-2 text-sm font-medium text-primary"
+                    className="touch-target rounded px-2 text-sm font-medium text-ink underline-offset-4 hover:underline"
                     onClick={() => {
                       setEditing(subject);
                       setName(subject.name);
@@ -125,7 +125,7 @@ export function AdminSubjectsPage() {
           </tbody>
         </table>
         {(list.data?.items ?? []).length === 0 && (
-          <p className="py-8 text-center text-sm text-muted">No subjects yet.</p>
+          <p className="py-8 text-center text-sm text-secondary">No subjects yet.</p>
         )}
       </Card>
       )}
@@ -318,7 +318,7 @@ export function AdminTopicsPage() {
                 <td className="px-4 py-3 text-right">
                   <button
                     type="button"
-                    className="touch-target rounded px-2 text-sm font-medium text-primary"
+                    className="touch-target rounded px-2 text-sm font-medium text-ink underline-offset-4 hover:underline"
                     onClick={() => {
                       setEditing(topic);
                       setName(topic.name);
@@ -341,7 +341,7 @@ export function AdminTopicsPage() {
           </tbody>
         </table>
         {(list.data?.items ?? []).length === 0 && (
-          <p className="py-8 text-center text-sm text-muted">No topics yet.</p>
+          <p className="py-8 text-center text-sm text-secondary">No topics yet.</p>
         )}
       </Card>
       )}

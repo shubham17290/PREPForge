@@ -15,6 +15,8 @@ const config = {
           DEFAULT: rgb("--bg-rgb"),
           elevated: rgb("--bg-elevated-rgb"),
         },
+        navbar: rgb("--navbar-rgb"),
+        sidebar: rgb("--sidebar-rgb"),
         surface: {
           DEFAULT: rgb("--surface-rgb"),
           2: rgb("--surface-2-rgb"),
@@ -31,6 +33,7 @@ const config = {
           soft: "var(--accent-soft)",
           ink: "var(--accent-ink)",
         },
+        // Neutralized legacy aliases — kept so existing class names stay monochrome.
         iris: {
           DEFAULT: rgb("--iris-rgb"),
           soft: "var(--iris-soft)",
@@ -41,6 +44,7 @@ const config = {
         },
         "fill-ink": rgb("--fill-ink-rgb"),
         ink: rgb("--text-rgb"),
+        secondary: rgb("--secondary-rgb"),
         muted: {
           DEFAULT: rgb("--muted-rgb"),
           foreground: rgb("--muted-rgb"),
@@ -51,6 +55,7 @@ const config = {
         info: { DEFAULT: rgb("--info-rgb"), soft: "var(--info-soft)" },
         line: {
           DEFAULT: "var(--border)",
+          subtle: "var(--border-subtle)",
           strong: "var(--border-strong)",
         },
       },
@@ -80,11 +85,11 @@ const config = {
         lg2: "var(--radius-lg)",
       },
       boxShadow: {
-        low: "var(--shadow-low), var(--glow-card)",
-        med: "var(--shadow-med), var(--glow-card)",
-        high: "var(--shadow-high), var(--glow-card)",
-        glow: "var(--glow-primary)",
-        "glow-forge": "var(--glow-forge)",
+        low: "var(--shadow-low)",
+        med: "var(--shadow-med)",
+        high: "var(--shadow-high)",
+        glow: "none",
+        "glow-forge": "none",
       },
       maxWidth: {
         content: "76rem",

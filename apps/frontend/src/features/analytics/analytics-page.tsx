@@ -9,7 +9,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccuracyRing, TrendAreaChart, accuracyToneClass } from "@/components/ui/charts";
-import { AnimatedCounter, RevealOnScroll, useMountValue } from "@/components/motion";
 import { ErrorState, SkeletonList } from "@/components/ui/states";
 import { formatAccuracy, formatSeconds } from "@/utils/format";
 import { cn } from "@/lib/utils";
@@ -97,36 +96,25 @@ export function AnalyticsPage() {
           label="Overall accuracy"
           icon="target"
           emphasis
-          value={
-            !hasData ? formatAccuracy(null) : (
-              <AnimatedCounter
-                value={(overview.data?.accuracy ?? 0) * 100}
-                format={(n) => `${Math.round(n)}%`}
-              />
-            )
-          }
+          value={!hasData ? formatAccuracy(null) : formatAccuracy(overview.data?.accuracy ?? 0)}
         />
         <StatCard
           label="Total attempts"
           icon="layers"
           accent="iris"
-          value={<AnimatedCounter value={overview.data?.total_attempts ?? 0} format={(n) => String(Math.round(n))} />}
+          value={String(overview.data?.total_attempts ?? 0)}
         />
         <StatCard
           label="Avg time / Q"
           icon="clock"
-          accent="success"
-          value={
-            !hasData ? formatSeconds(null) : (
-              <AnimatedCounter value={overview.data?.avg_time_s ?? 0} format={(n) => formatSeconds(n)} />
-            )
-          }
+          accent="neutral"
+          value={!hasData ? formatSeconds(null) : formatSeconds(overview.data?.avg_time_s ?? 0)}
         />
         <StatCard
           label="Streak"
           icon="flame"
           accent="forge"
-          value={<AnimatedCounter value={overview.data?.streak_days ?? 0} format={(n) => `${Math.round(n)} days`} />}
+          value={`${Math.round(overview.data?.streak_days ?? 0)} days`}
         />
       </div>
 
@@ -138,7 +126,7 @@ export function AnalyticsPage() {
         ) : trend.error ? (
           <ErrorState error={trend.error} retry={trend.retry} />
         ) : (trend.data?.points ?? []).length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted">No trend data yet.</p>
+          <p className="py-8 text-center text-sm text-secondary">No trend data yet.</p>
         ) : (
           <div className="grid items-center gap-6 lg:grid-cols-[1fr_auto]">
             <TrendAreaChart points={trend.data?.points ?? []} />
@@ -160,7 +148,7 @@ export function AnalyticsPage() {
         <Card>
           <CardTitle icon="subjects">Subject-wise accuracy</CardTitle>
           <BarRows items={subjectItems} />
-          {subjectItems.length === 0 && <p className="py-4 text-center text-sm text-muted">No data yet.</p>}
+          {subjectItems.length === 0 && <p className="py-4 text-center text-sm text-secondary">No data yet.</p>}
         </Card>
 
         <Card>
@@ -189,7 +177,7 @@ export function AnalyticsPage() {
           ) : (
             <>
               <BarRows items={topicItems} />
-              {topicItems.length === 0 && <p className="py-4 text-center text-sm text-muted">No data yet.</p>}
+              {topicItems.length === 0 && <p className="py-4 text-center text-sm text-secondary">No data yet.</p>}
             </>
           )}
         </Card>
@@ -214,7 +202,7 @@ export function AnalyticsPage() {
                 }))}
               />
               {(difficulty.data?.items ?? []).length === 0 && (
-                <p className="py-4 text-center text-sm text-muted">No data yet.</p>
+                <p className="py-4 text-center text-sm text-secondary">No data yet.</p>
               )}
             </>
           )}
@@ -238,20 +226,20 @@ export function AnalyticsPage() {
                 }))}
               />
               {(types.data?.items ?? []).length === 0 && (
-                <p className="py-4 text-center text-sm text-muted">No data yet.</p>
+                <p className="py-4 text-center text-sm text-secondary">No data yet.</p>
               )}
             </>
           )}
         </Card>
       </div>
 
-      <Card glow="forge" className="border-forge/20">
-        <CardTitle icon="sparkles">Weak topics &amp; recommendations</CardTitle>
+      <Card>
+        <CardTitle icon="target">Weak topics &amp; recommendations</CardTitle>
         <ul className="grid gap-3 md:grid-cols-2">
           {(weak.data ?? []).map((topic) => (
             <li
               key={topic.topic_id}
-              className="flex flex-col justify-between gap-3 rounded-md2 border border-line bg-bg/40 p-4"
+              className="flex flex-col justify-between gap-3 rounded-md2 border border-line bg-bg p-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -271,7 +259,7 @@ export function AnalyticsPage() {
             </li>
           ))}
           {(weak.data ?? []).length === 0 && (
-            <li className="col-span-full rounded-md2 border border-dashed border-line-strong py-8 text-center text-sm text-muted">
+            <li className="col-span-full rounded-md2 border border-dashed border-line py-8 text-center text-sm text-secondary">
               No weak topics detected — keep practicing to stay sharp!
             </li>
           )}
@@ -294,20 +282,15 @@ function BarRows({
 }) {
   return (
     <ul className="flex flex-col gap-3.5" role="list">
-      {items.map((item, index) => {
+      {items.map((item) => {
         const percent = Math.round(item.accuracy * 100);
         const tone =
-          percent >= 60
-            ? "from-emerald-500 to-success"
-            : percent >= 45
-              ? "from-amber-500 to-warning"
-              : "from-rose-500 to-danger";
+          percent >= 60 ? "bg-success" : percent >= 45 ? "bg-warning" : "bg-danger";
         return (
           <li key={item.id}>
-            <RevealOnScroll delay={Math.min(index * 0.04, 0.3)}>
               <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
                 <span className="min-w-0 truncate font-medium text-ink">{item.label}</span>
-                <span className="shrink-0 text-xs tabular-nums text-muted">
+                <span className="shrink-0 text-xs tabular-nums text-secondary">
                   <span className={cn("font-semibold", accuracyToneClass(item.accuracy))}>{percent}%</span>
                   {item.extra ? ` · ${item.extra}` : ""}
                 </span>
@@ -315,14 +298,13 @@ function BarRows({
               <div
                 role="img"
                 aria-label={`${item.label}: ${percent}% accuracy`}
-                className="h-2 overflow-hidden rounded-full bg-surface-3/70"
+                className="h-1.5 overflow-hidden rounded-full bg-surface-3"
               >
                 <BarFill
                   percent={Math.max(percent, item.attempts > 0 ? 2 : 0)}
-                  tone={cn("bg-gradient-to-r", tone)}
+                  tone={tone}
                 />
               </div>
-            </RevealOnScroll>
           </li>
         );
       })}
@@ -331,11 +313,10 @@ function BarRows({
 }
 
 function BarFill({ percent, tone }: { percent: number; tone: string }) {
-  const width = useMountValue(percent);
   return (
     <div
-      className={cn("h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none", tone)}
-      style={{ width: `${width}%` }}
+      className={cn("h-full rounded-full", tone)}
+      style={{ width: `${percent}%` }}
     />
   );
 }

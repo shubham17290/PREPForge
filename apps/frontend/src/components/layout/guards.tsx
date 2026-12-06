@@ -19,13 +19,13 @@ function AccessDenied({ adminOnly = false }: { adminOnly?: boolean }) {
       <div
         role="alert"
         aria-live="assertive"
-        className="w-full rounded-lg2 border border-line-strong bg-surface/80 p-8 shadow-low surface-sheen"
+        className="w-full rounded-lg2 border border-line bg-surface p-8"
       >
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-lg2 border border-forge/30 bg-forge-soft text-forge">
-          <Icon name="lock" size={24} />
+        <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-md2 border border-line bg-surface-2 text-secondary">
+          <Icon name="lock" size={20} />
         </div>
-        <h1 className="text-xl font-bold tracking-tight">You don&apos;t have access</h1>
-        <p className="mt-2 text-sm text-muted">
+        <h1 className="text-xl font-semibold tracking-tight">You don&apos;t have access</h1>
+        <p className="mt-2 text-sm text-secondary">
           {adminOnly
             ? "This area is restricted to administrators. Moderators can review and publish questions and resolve student reports from the question studio."
             : "This area is restricted to moderators and admins. If you believe this is a mistake, please contact an administrator."}

@@ -31,7 +31,7 @@ export function Hero() {
       <motion.div variants={container} initial="hidden" animate={animate}>
         <motion.span
           variants={item}
-          className="inline-flex items-center rounded-full border border-blue-500/25 bg-blue-500/5 px-3 py-1 text-xs font-medium tracking-wide text-blue-300/90"
+          className="inline-flex items-center rounded-md2 border border-line bg-surface px-3 py-1 text-xs text-secondary"
         >
           Built for GATE CS & IT
         </motion.span>
@@ -42,12 +42,12 @@ export function Hero() {
         >
           Practice smarter.
           <br />
-          <span className="text-blue-400">Crack GATE.</span>
+          <span className="text-ink">Crack GATE.</span>
         </motion.h1>
 
         <motion.p
           variants={item}
-          className="mt-6 max-w-xl text-lg text-white/65"
+          className="mt-6 max-w-xl text-lg text-secondary"
         >
           Structured PYQs, subject-wise analytics, and a study system that
           actually tells you what to fix next.
@@ -58,7 +58,7 @@ export function Hero() {
           className="mt-8 flex flex-wrap items-center gap-4"
         >
           <MagneticButton
-            className="group inline-flex items-center gap-2 rounded-lg bg-blue-500 px-5 py-3 text-sm font-semibold text-black transition-colors duration-200 hover:bg-blue-400"
+            className="group inline-flex items-center gap-2 rounded-md2 border border-primary bg-primary px-5 py-3 text-sm font-medium text-fill-ink transition-colors duration-150 hover:bg-primary-strong"
             onClick={() => {
               /* existing handler */
             }}
@@ -69,7 +69,7 @@ export function Hero() {
             </span>
           </MagneticButton>
 
-          <button className="rounded-lg border border-white/10 px-5 py-3 text-sm font-medium text-white/80 transition duration-200 hover:-translate-y-[2px] hover:border-white/20 hover:bg-white/[0.04]">
+          <button className="rounded-md2 border border-line bg-surface px-5 py-3 text-sm font-medium text-secondary transition-colors duration-150 hover:border-line-strong hover:bg-surface-2 hover:text-ink">
             Create free account
           </button>
         </motion.div>

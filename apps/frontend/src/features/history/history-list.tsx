@@ -71,13 +71,13 @@ export function HistoryList() {
         badge={fetching ? <Badge tone="primary" dot>Updating…</Badge> : undefined}
         actions={
           <Link href="/practice" className={buttonVariants({ variant: "primary" })}>
-            <Icon name="sparkles" size={16} />
+            <Icon name="practice" size={15} />
             New session
           </Link>
         }
       />
 
-      <div className="mb-6 space-y-3 rounded-lg2 border border-line bg-surface/60 p-4">
+      <div className="mb-6 space-y-3 rounded-lg2 border border-line bg-surface p-4">
         <FilterRow label="Status" items={STATUS_FILTERS} value={status} testPrefix="filter-status" onChange={(v) => { setStatus(v); setPage(1); }} />
         <FilterRow label="Mode" items={MODE_FILTERS} value={mode} testPrefix="filter-mode" onChange={(v) => { setMode(v); setPage(1); }} />
       </div>
@@ -105,7 +105,7 @@ export function HistoryList() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Badge tone={statusTone(session.status)} dot>{statusLabel(session.status)}</Badge>
                         <Badge tone="info" className="capitalize">{session.mode}</Badge>
-                        {session.timed && <Badge tone="warning">Timed</Badge>}
+                        {session.timed && <Badge tone="neutral">Timed</Badge>}
                         <Badge tone="neutral">{session.total_questions} Qs</Badge>
                       </div>
                       <p className="mt-2.5 text-xs text-muted">
@@ -115,7 +115,7 @@ export function HistoryList() {
                       {session.summary ? (
                         <p className="mt-1.5 text-sm">
                           <span className="font-semibold text-success">{session.summary.correct} correct</span>
-                          <span className="text-muted"> · {session.summary.incorrect} incorrect · {session.summary.skipped} skipped</span>
+                          <span className="text-secondary"> · {session.summary.incorrect} incorrect · {session.summary.skipped} skipped</span>
                         </p>
                       ) : (
                         <p className="mt-1.5 text-sm font-medium text-warning">In progress — resume to continue</p>
@@ -173,7 +173,7 @@ function FilterRow({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="w-14 shrink-0 text-[11px] font-bold uppercase tracking-wider text-muted">{label}</span>
+      <span className="w-14 shrink-0 text-xs font-medium text-secondary">{label}</span>
       {items.map((f) => {
         const active = value === f.value;
         return (
@@ -184,10 +184,10 @@ function FilterRow({
             aria-pressed={active}
             data-testid={`${testPrefix}-${f.value || "all"}`}
             className={cn(
-              "rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+              "rounded-md2 border px-3 py-1.5 text-xs font-medium transition-colors",
               active
-                ? "border-primary/55 bg-primary-soft text-accent-ink"
-                : "border-line bg-bg/40 text-muted hover:border-primary/35 hover:text-ink",
+                ? "border-line-strong bg-surface-3 text-ink"
+                : "border-line bg-bg text-secondary hover:border-line-strong hover:text-ink",
             )}
           >
             {f.label}

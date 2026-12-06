@@ -13,7 +13,7 @@ import type {
   SessionState,
 } from "@/types/api";
 import { Button } from "@/components/ui/button";
-import { Badge, difficultyTone, SegmentProgress } from "@/components/ui/card";
+import { Badge, SegmentProgress } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { BrandMark } from "@/components/layout/brand-logo";
 import { CONTROL_BASE } from "@/components/ui/field";
@@ -584,16 +584,16 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   if (notLive) {
     return (
       <div className="mx-auto flex min-h-[80dvh] max-w-md flex-col justify-center px-4 py-16 text-center">
-        <div className="rounded-lg2 border border-line bg-surface/80 p-8 shadow-low surface-sheen">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-lg2 border border-primary/25 bg-primary-soft text-primary">
+        <div className="rounded-lg2 border border-line bg-surface p-8">
+          <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-md2 border border-line bg-surface-2 text-ink">
             <Icon name={notLive === "abandoned" ? "clock" : "check-circle"} size={26} />
           </div>
-          <h1 className="text-xl font-bold">
+          <h1 className="text-xl font-semibold tracking-tight text-ink">
             {notLive === "abandoned"
               ? "This session was abandoned"
               : "This session is already completed"}
           </h1>
-          <p className="mt-2 text-sm text-muted">
+          <p className="mt-2 text-sm text-secondary">
             Review your score, per-topic breakdown, and detailed explanations.
           </p>
           <div className="mt-6 flex flex-col justify-center gap-2.5 sm:flex-row">
@@ -630,7 +630,19 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const isLocked = state?.status !== "in_progress" || timeUp;
   const answeredCount = Object.keys(results).length;
   const unansweredCount = questions.length - answeredCount;
-  const urgentTimer = Boolean(state?.timed && displaySeconds <= 300);
+  const totalDurationSec =
+    state?.timed && state.expires_at
+      ? Math.max(
+          1,
+          (new Date(state.expires_at).getTime() - new Date(state.started_at).getTime()) / 1000,
+        )
+      : 0;
+  const urgentTimer = Boolean(
+    state?.timed && displaySeconds <= Math.min(300, totalDurationSec * 0.2),
+  );
+  const criticalTimer = Boolean(
+    state?.timed && displaySeconds <= Math.min(60, totalDurationSec * 0.1),
+  );
 
   const statesForProgress = questions.map((item) => {
     if (marked.has(item.id)) return "marked" as const;
@@ -658,7 +670,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   return (
     <div className="min-h-dvh pb-24 xl:pb-10">
       {/* ── Focus HUD ─────────────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-30 border-b border-line bg-[color:var(--surface-glass-strong)] backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-line-subtle bg-navbar">
         <div className="mx-auto max-w-[88rem] px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
@@ -666,17 +678,22 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                 href="/history"
                 aria-label="Exit to practice history"
                 title="Save & exit to history"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md2 border border-line bg-surface-2/60 text-muted transition-colors hover:text-ink"
+                className="flex h-10 w-10 shrink-0 items-center justify-center sm:h-9 sm:w-9 rounded-md2 border border-line bg-surface text-secondary transition-colors hover:border-line-strong hover:text-ink"
               >
                 <Icon name="arrow-left" size={16} />
               </Link>
               <BrandMark size={30} className="hidden sm:inline-flex" />
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <p aria-live="polite" className="truncate text-sm font-bold text-ink">
-                    Question {current + 1} of {questions.length}
+                  <p aria-live="polite" className="whitespace-nowrap text-sm font-semibold text-ink">
+                    <span className="sm:hidden">
+                      Q{current + 1} / {questions.length}
+                    </span>
+                    <span className="hidden sm:inline">
+                      Question {current + 1} of {questions.length}
+                    </span>
                   </p>
-                  <Badge tone={state?.timed ? "warning" : "primary"} className="hidden sm:inline-flex">
+                  <Badge tone="neutral" className="hidden sm:inline-flex">
                     {state?.timed ? "Timed" : "Practice"}
                   </Badge>
                 </div>
@@ -688,12 +705,14 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
               <span
                 data-testid="timer"
                 className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-md2 border px-3 font-mono text-sm font-bold tabular-nums",
+                  "inline-flex h-9 items-center gap-1.5 rounded-md2 border px-3 font-mono text-sm font-semibold tabular-nums",
                   state?.timed
-                    ? urgentTimer
-                      ? "border-danger/45 bg-danger-soft text-danger"
-                      : "border-warning/35 bg-warning-soft text-warning"
-                    : "border-line bg-surface-2/70 text-ink",
+                    ? criticalTimer
+                      ? "border-danger/50 bg-danger-soft text-danger"
+                      : urgentTimer
+                        ? "border-warning/50 bg-warning-soft text-warning"
+                        : "border-line bg-surface-2 text-ink"
+                    : "border-line bg-surface-2 text-ink",
                 )}
               >
                 <Icon name="clock" size={15} />
@@ -708,10 +727,10 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                 aria-pressed={isBookmarked}
                 title={isBookmarked ? "Remove bookmark" : "Bookmark question"}
                 className={cn(
-                  "flex h-9 w-9 items-center justify-center rounded-md2 border transition-colors",
+                  "flex h-10 w-10 items-center justify-center rounded-md2 border transition-colors sm:h-9 sm:w-9",
                   isBookmarked
-                    ? "border-forge/45 bg-forge-soft text-forge"
-                    : "border-line bg-surface-2/50 text-muted hover:text-ink",
+                    ? "border-line-strong bg-surface-3 text-ink"
+                    : "border-line bg-surface text-muted hover:border-line-strong hover:text-ink",
                 )}
               >
                 <span key={bookmarkPulse} className={bookmarkPulse > 0 ? "anm5-pulse" : undefined}>
@@ -731,10 +750,10 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                 aria-pressed={hasNote}
                 title={hasNote ? "Edit note" : "Add note"}
                 className={cn(
-                  "flex h-9 w-9 items-center justify-center rounded-md2 border transition-colors",
+                  "flex h-10 w-10 items-center justify-center rounded-md2 border transition-colors sm:h-9 sm:w-9",
                   hasNote
-                    ? "border-iris/45 bg-iris-soft text-iris"
-                    : "border-line bg-surface-2/50 text-muted hover:text-ink",
+                    ? "border-line-strong bg-surface-3 text-ink"
+                    : "border-line bg-surface text-muted hover:border-line-strong hover:text-ink",
                 )}
               >
                 <Icon name="notes" size={17} />
@@ -761,31 +780,38 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       <div className="mx-auto grid max-w-[88rem] gap-6 px-4 pt-6 sm:px-6 lg:px-8 xl:grid-cols-[minmax(0,1fr)_272px]">
         <div className="min-w-0">
           {/* Metadata strip */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {question.subject && <Badge tone="info">{question.subject.name}</Badge>}
-            {question.topic && <Badge tone="neutral">{question.topic.name}</Badge>}
-            <Badge tone="neutral">GATE {question.gate_year}</Badge>
-            <Badge tone={difficultyTone(question.difficulty)} className="capitalize">
-              {question.difficulty}
-            </Badge>
-            <Badge tone="primary">{question.type_code.toUpperCase()}</Badge>
-            <Badge tone="forge">+{formatMarks(question.marks)}</Badge>
-            <Badge tone={question.type_code === "mcq" ? "danger" : "success"}>{penaltyText}</Badge>
-            {graded && graded.is_correct !== null && graded.is_correct !== undefined && (
-              <Badge tone={graded.is_correct ? "success" : "danger"}>
-                {graded.is_correct ? "✓ Correct" : "✗ Incorrect"}
-              </Badge>
-            )}
-            {isMarked && <Badge tone="warning">⚑ Marked</Badge>}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className="text-xs text-secondary">
+              {[
+                question.subject?.name,
+                question.topic?.name,
+                `GATE ${question.gate_year}`,
+                question.difficulty,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="neutral">{question.type_code.toUpperCase()}</Badge>
+              <span className="font-mono text-xs text-secondary">
+                +{formatMarks(question.marks)} <span className="text-muted">/ {penaltyText}</span>
+              </span>
+              {graded && graded.is_correct !== null && graded.is_correct !== undefined && (
+                <Badge tone={graded.is_correct ? "success" : "danger"}>
+                  {graded.is_correct ? "✓ Correct" : "✗ Incorrect"}
+                </Badge>
+              )}
+              {isMarked && <Badge tone="warning">⚑ Marked</Badge>}
+            </div>
           </div>
 
           {/* Question card */}
           <section
             key={question.id}
-            className="anm5-qenter mt-4 rounded-lg2 border border-line bg-surface/85 p-5 shadow-low surface-sheen sm:p-7"
+            className="mt-4 rounded-lg2 border border-line bg-surface p-5 sm:p-7"
           >
             <div className="flex items-start gap-4">
-              <span className="hidden h-8 w-8 shrink-0 place-items-center rounded-md2 border border-primary/25 bg-primary-soft font-mono text-xs font-bold text-primary sm:grid">
+              <span className="hidden h-8 w-8 shrink-0 place-items-center rounded-md2 border border-line bg-surface-2 font-mono text-xs font-semibold text-secondary sm:grid">
                 {String(current + 1).padStart(2, "0")}
               </span>
               <p className="whitespace-pre-wrap text-[16px] font-medium leading-[1.75] text-ink sm:text-[17px]">
@@ -838,10 +864,10 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
               onClick={toggleMark}
               aria-pressed={isMarked}
               className={cn(
-                "inline-flex min-h-[42px] items-center justify-center gap-2 rounded-md2 border px-4 text-sm font-semibold transition-colors",
+                "inline-flex min-h-11 items-center justify-center gap-2 rounded-md2 border px-4 text-sm font-semibold transition-colors",
                 isMarked
-                  ? "border-forge/45 bg-forge-soft text-forge"
-                  : "border-line-strong bg-surface/70 text-muted hover:text-ink",
+                  ? "border-warning/50 bg-warning-soft text-warning"
+                  : "border-line bg-surface text-secondary hover:border-line-strong hover:text-ink",
               )}
             >
               <span key={markPulse} className={cn("inline-flex items-center gap-2", markPulse > 0 && "anm5-pulse")}>
@@ -868,7 +894,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
           </div>
 
           {/* Desktop prev/next */}
-          <div className="mt-6 hidden items-center justify-between border-t border-line pt-5 xl:flex">
+          <div className="mt-6 hidden items-center justify-between border-t border-line-subtle pt-5 xl:flex">
             <Button variant="secondary" disabled={current === 0} onClick={() => goTo(current - 1)}>
               <Icon name="arrow-left" size={16} />
               Previous
@@ -893,16 +919,16 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         {/* Sticky desktop palette */}
         {isDesktop && (
         <aside className="hidden xl:block">
-          <div className="sticky top-24 rounded-lg2 border border-line bg-surface/80 p-4 shadow-low surface-sheen">
+          <div className="sticky top-24 rounded-lg2 border border-line bg-surface p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-muted">Question palette</h2>
-              <span className="text-xs font-semibold tabular-nums text-primary">
+              <h2 className="text-xs font-medium text-secondary">Question palette</h2>
+              <span className="font-mono text-xs tabular-nums text-muted">
                 {answeredCount}/{questions.length}
               </span>
             </div>
             {paletteNode}
             <PaletteLegend timed={Boolean(state?.timed)} />
-            <div className="mt-4 border-t border-line pt-4">
+            <div className="mt-4 border-t border-line-subtle pt-4">
               <Button className="w-full" onClick={() => setConfirmOpen(true)} disabled={completing}>
                 Finish &amp; submit
               </Button>
@@ -919,7 +945,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       {!isDesktop && (
       <nav
         aria-label="Question navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-[color:var(--surface-glass-strong)] px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-xl xl:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-navbar px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] xl:hidden"
       >
         <div className="mx-auto flex max-w-2xl items-center gap-2">
           <Button variant="secondary" size="sm" disabled={current === 0} onClick={() => goTo(current - 1)} aria-label="Previous question">
@@ -929,9 +955,9 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="flex h-10 flex-1 items-center justify-center gap-2 rounded-md2 border border-line-strong bg-surface-2/60 text-xs font-semibold text-ink"
+            className="flex h-10 flex-1 items-center justify-center gap-2 rounded-md2 border border-line bg-surface text-xs font-medium text-ink transition-colors hover:bg-surface-2"
           >
-            <Icon name="dashboard" size={15} className="text-primary" />
+            <Icon name="dashboard" size={15} className="text-secondary" />
             {current + 1} / {questions.length} · Palette
           </button>
           {current < questions.length - 1 ? (
@@ -972,11 +998,11 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         onClose={() => setConfirmOpen(false)}
       >
         <div className="grid grid-cols-3 gap-2.5">
-          <SummaryTile label="Answered" value={answeredCount} tone="text-primary" />
+          <SummaryTile label="Answered" value={answeredCount} tone="text-ink" />
           <SummaryTile label="Unanswered" value={unansweredCount} tone={unansweredCount > 0 ? "text-warning" : "text-muted"} />
-          <SummaryTile label="Marked" value={marked.size} tone="text-forge" />
+          <SummaryTile label="Marked" value={marked.size} tone={marked.size > 0 ? "text-warning" : "text-muted"} />
         </div>
-        <p className="mt-4 text-sm text-muted">
+        <p className="mt-4 text-sm text-secondary">
           You answered <strong className="text-ink">{answeredCount}</strong> of{" "}
           <strong className="text-ink">{questions.length}</strong> questions.
           {unansweredCount > 0 && (
@@ -1042,28 +1068,32 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 function SaveIndicator({ status }: { status: SaveStatus }) {
   if (status === "saving") {
     return (
-      <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted">
-        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+      <span className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-[11px] text-muted">
+        <span className="h-1.5 w-1.5 rounded-full bg-muted" />
         Saving…
       </span>
     );
   }
   if (status === "dirty") {
-    return <span className="mt-0.5 block text-[11px] text-forge">Unsaved changes</span>;
+    return <span className="mt-0.5 block whitespace-nowrap text-[11px] text-warning">Unsaved changes</span>;
   }
   if (status === "error") {
-    return <span className="mt-0.5 block text-[11px] text-danger">Save failed — will retry</span>;
+    return <span className="mt-0.5 block whitespace-nowrap text-[11px] text-danger">Save failed — retrying</span>;
   }
   if (status === "saved") {
-    return <span className="mt-0.5 block text-[11px] text-success">All changes saved</span>;
+    return <span className="mt-0.5 block whitespace-nowrap text-[11px] text-muted">Saved ✓</span>;
   }
-  return <span className="mt-0.5 block text-[11px] text-muted">Answers auto-save on navigation</span>;
+  return (
+    <span className="mt-0.5 hidden whitespace-nowrap text-[11px] text-muted sm:block">
+      Answers auto-save on navigation
+    </span>
+  );
 }
 
 function SummaryTile({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
-    <div className="rounded-md2 border border-line bg-bg/50 px-3 py-3 text-center">
-      <p className={cn("text-xl font-bold tabular-nums", tone)}>{value}</p>
+    <div className="rounded-md2 border border-line bg-bg px-3 py-3 text-center">
+      <p className={cn("text-xl font-semibold tabular-nums", tone)}>{value}</p>
       <p className="mt-0.5 text-[11px] font-medium text-muted">{label}</p>
     </div>
   );
@@ -1071,24 +1101,35 @@ function SummaryTile({ label, value, tone }: { label: string; value: number; ton
 
 function PaletteLegend({ timed }: { timed: boolean }) {
   return (
-    <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 text-[11px] text-muted">
+    <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2.5 text-[11px] text-secondary">
       <span className="flex items-center gap-2">
-        <span className="h-3 w-3 rounded-[4px] border border-primary/50 bg-primary-soft" />
+        <span
+          className={cn(
+            "h-3 w-3 shrink-0 rounded-[3px] border",
+            timed ? "border-primary bg-primary" : "border-success/60 bg-success-soft",
+          )}
+        />
         {timed ? "Answered" : "Correct"}
+      </span>
+      <span className="flex items-center gap-2">
+        <span className="h-3 w-3 shrink-0 rounded-[3px] border border-line bg-bg" />
+        Unanswered
       </span>
       {!timed && (
         <span className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-[4px] border border-danger/50 bg-danger-soft" />
+          <span className="h-3 w-3 shrink-0 rounded-[3px] border border-danger/60 bg-danger-soft" />
           Incorrect
         </span>
       )}
       <span className="flex items-center gap-2">
-        <span className="h-3 w-3 rounded-[4px] border border-forge/60 bg-forge-soft" />
+        <span className="relative h-3 w-3 shrink-0 rounded-[3px] border border-line bg-bg">
+          <span className="absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full bg-warning" />
+        </span>
         Marked
       </span>
       <span className="flex items-center gap-2">
-        <span className="h-3 w-3 rounded-[4px] border border-line-strong bg-surface-2" />
-        Unanswered
+        <span className="h-3 w-3 shrink-0 rounded-[3px] border border-line bg-bg outline-1 outline-offset-1 outline-primary" />
+        Current
       </span>
     </div>
   );
@@ -1118,11 +1159,11 @@ function Palette({
         const flagged = isMarked(id);
         const stateClass = itemResult
           ? itemResult.is_correct === null || itemResult.is_correct === undefined
-            ? "border-primary/55 bg-primary-soft text-primary"
+            ? "border-primary bg-primary text-fill-ink"
             : itemResult.is_correct
-              ? "border-success/55 bg-success-soft text-success"
-              : "border-danger/55 bg-danger-soft text-danger"
-          : "border-line-strong bg-surface-2/50 text-muted hover:border-primary/40 hover:text-ink";
+              ? "border-success/60 bg-success-soft text-success"
+              : "border-danger/60 bg-danger-soft text-danger"
+          : "border-line bg-bg text-secondary hover:border-line-strong hover:text-ink";
 
         return (
           <li key={id} className="relative">
@@ -1143,16 +1184,16 @@ function Palette({
               }`}
               aria-current={index === current || undefined}
               className={cn(
-                "relative h-10 w-full rounded-md2 border font-mono text-xs font-bold tabular-nums transition-all duration-150",
+                "relative h-10 w-full rounded-md2 border font-mono text-xs font-semibold tabular-nums transition-colors duration-150",
                 stateClass,
-                index === current && "ring-2 ring-primary ring-offset-2 ring-offset-[color:var(--surface-rgb)]",
+                index === current && "outline-2 outline-offset-2 outline-primary",
               )}
             >
               {index + 1}
               {flagged && (
                 <span
                   aria-hidden="true"
-                  className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border border-[color:var(--surface-rgb)] bg-forge"
+                  className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border border-[color:var(--surface-rgb)] bg-warning"
                 />
               )}
             </button>

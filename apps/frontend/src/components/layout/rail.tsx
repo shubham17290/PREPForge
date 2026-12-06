@@ -16,8 +16,10 @@ import {
   type NavEntry,
 } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+import { SIDEBAR_COLLAPSE_KEY as COLLAPSE_KEY } from "@/lib/init-scripts";
 
-const COLLAPSE_KEY = "prepforge-sidebar-collapsed";
+export { SIDEBAR_INIT_SCRIPT } from "@/lib/init-scripts";
+
 const collapseListeners = new Set<() => void>();
 
 function subscribeCollapse(cb: () => void) {
@@ -56,7 +58,6 @@ export function useSidebarCollapsed(): [boolean, () => void] {
   return [collapsed, toggle];
 }
 
-export const SIDEBAR_INIT_SCRIPT = `(function(){try{if(localStorage.getItem("${COLLAPSE_KEY}")==="1"){document.documentElement.dataset.sidebar="collapsed";}}catch(e){}})();`;
 
 // Backward-compatible exports for existing imports.
 const ICON_BY_HREF: Record<string, IconName> = Object.fromEntries(
@@ -95,7 +96,7 @@ function SidebarSection({
   return (
     <div className="mb-5">
       {!collapsed && (
-        <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted/70">
+        <p className="mb-1.5 px-3 text-[11px] font-medium text-muted">
           {title}
         </p>
       )}
@@ -111,25 +112,19 @@ function SidebarSection({
                 title={collapsed ? item.label : undefined}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group relative flex items-center gap-3 rounded-md2 px-3 py-2.5 text-[13.5px] font-medium transition-all duration-200",
-                  collapsed && "justify-center px-0",
+                  "group relative flex items-center gap-3 rounded-md2 px-3 py-2 text-[13.5px] font-medium transition-colors duration-150",
+                  collapsed && "justify-center px-0 py-2.5",
                   active
-                    ? "border border-primary/25 bg-primary-soft text-accent-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
-                    : "border border-transparent text-muted hover:bg-surface-2/80 hover:text-ink",
+                    ? "border border-line bg-surface-2 text-ink"
+                    : "border border-transparent text-secondary hover:bg-surface hover:text-ink",
                 )}
               >
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute -left-[9px] top-2 bottom-2 w-[3px] rounded-full bg-primary shadow-[0_0_10px_rgb(var(--primary-rgb)/0.7)]"
-                  />
-                )}
                 <Icon
                   name={item.icon}
-                  size={18}
+                  size={17}
                   className={cn(
                     "shrink-0 transition-colors",
-                    active ? "text-primary" : "text-muted group-hover:text-ink",
+                    active ? "text-ink" : "text-muted group-hover:text-ink",
                   )}
                 />
                 {!collapsed && <span className="truncate">{item.label}</span>}
@@ -175,7 +170,7 @@ function AccountBlock({ collapsed }: { collapsed: boolean }) {
         <div
           role="menu"
           aria-label="Account"
-          className="animate-pop-in absolute bottom-full left-0 z-40 mb-2 w-60 rounded-md2 border border-line-strong bg-[color:var(--surface-glass-strong)] p-1.5 shadow-high backdrop-blur-xl"
+          className="animate-pop-in absolute bottom-full left-0 z-40 mb-2 w-60 rounded-md2 border border-line bg-surface-2 p-1.5 shadow-high"
         >
           <div className="border-b border-line px-3 py-2.5">
             <p className="truncate text-sm font-semibold text-ink">{displayName}</p>
@@ -185,7 +180,7 @@ function AccountBlock({ collapsed }: { collapsed: boolean }) {
             role="menuitem"
             href="/profile"
             onClick={close}
-            className="mt-1 flex items-center gap-2.5 rounded-sm2 px-3 py-2 text-sm font-medium text-ink hover:bg-surface-2"
+            className="mt-1 flex items-center gap-2.5 rounded-sm2 px-3 py-2 text-sm font-medium text-ink hover:bg-surface-3"
           >
             <Icon name="user" size={16} className="text-muted" />
             Profile &amp; preferences
@@ -197,7 +192,7 @@ function AccountBlock({ collapsed }: { collapsed: boolean }) {
               close();
               void logout();
             }}
-            className="flex w-full items-center gap-2.5 rounded-sm2 px-3 py-2 text-sm font-medium text-danger hover:bg-danger-soft"
+            className="flex w-full items-center gap-2.5 rounded-sm2 px-3 py-2 text-sm font-medium text-danger hover:bg-surface-3"
           >
             <Icon name="logout" size={16} />
             Log out
@@ -212,11 +207,11 @@ function AccountBlock({ collapsed }: { collapsed: boolean }) {
         aria-expanded={open}
         title={collapsed ? displayName : undefined}
         className={cn(
-          "flex w-full items-center gap-3 rounded-md2 border border-line bg-surface-2/50 p-2 text-left transition-colors hover:border-line-strong hover:bg-surface-2",
+          "flex w-full items-center gap-3 rounded-md2 border border-transparent p-2 text-left transition-colors hover:bg-surface-2",
           collapsed && "justify-center border-transparent bg-transparent p-1 hover:bg-surface-2",
         )}
       >
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md2 border border-primary/25 bg-gradient-to-br from-primary/25 to-iris/20 text-sm font-bold text-accent-ink">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md2 border border-line bg-surface-2 text-xs font-semibold text-ink">
           {initial}
         </span>
         {!collapsed && (
@@ -249,13 +244,13 @@ export function Rail() {
     <aside
       aria-label="Primary"
       className={cn(
-        "fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-[color:var(--surface-glass)] backdrop-blur-xl transition-[width] duration-300 ease-spring md:flex",
+        "fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line-subtle bg-sidebar transition-[width] duration-200 md:flex",
         collapsed ? "w-[76px] px-2.5" : "w-[244px] px-3.5",
       )}
     >
       <div
         className={cn(
-          "flex h-16 shrink-0 items-center border-b border-line",
+          "flex h-16 shrink-0 items-center border-b border-line-subtle",
           collapsed ? "justify-center" : "justify-between px-1.5",
         )}
       >
@@ -264,7 +259,7 @@ export function Rail() {
           aria-label="PREPForge home"
           className="rounded-md2 focus-visible:outline-primary"
         >
-          <BrandLockup compact={collapsed} markSize={36} />
+          <BrandLockup compact={collapsed} markSize={30} />
         </Link>
       </div>
 
@@ -273,13 +268,13 @@ export function Rail() {
           <Link
             href="/practice"
             className={cn(
-              "flex items-center justify-center gap-2 rounded-md2 border border-white/15 text-fill-ink shadow-[0_8px_20px_-10px_rgb(var(--primary-rgb)/0.6)] [background:var(--gradient-primary)] transition-all hover:brightness-110",
-              collapsed ? "h-11 w-11" : "h-10 w-full px-4 text-sm font-semibold",
+              "flex items-center justify-center gap-2 rounded-md2 border border-primary bg-primary text-fill-ink transition-colors hover:bg-primary-strong",
+              collapsed ? "h-11 w-11" : "h-10 w-full px-4 text-sm font-medium",
             )}
             aria-label="New practice session"
             title="New practice session"
           >
-            <Icon name="sparkles" size={16} />
+            <Icon name="practice" size={15} />
             {!collapsed && <span>New practice</span>}
           </Link>
         </div>
@@ -291,7 +286,7 @@ export function Rail() {
         )}
       </div>
 
-      <div className="shrink-0 space-y-2 border-t border-line py-3">
+      <div className="shrink-0 space-y-1 border-t border-line-subtle py-3">
         <button
           type="button"
           onClick={toggleCollapsed}

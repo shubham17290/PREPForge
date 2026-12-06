@@ -51,18 +51,18 @@ export function AdminDashboardPage() {
         eyebrow="Governance"
         title="Admin console"
         description="Platform content lifecycle, taxonomy, access control, and audit trail."
-        badge={<Badge tone="forge" className="capitalize">{user?.role}</Badge>}
+        badge={<Badge tone="neutral" className="capitalize">{user?.role}</Badge>}
       />
 
       <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
         {ADMIN_TILES.filter((t) => !t.adminOnly || user?.role === "admin").map((tile) => (
           <Link key={tile.href} href={tile.href} className="group rounded-lg2">
             <Card interactive className="h-full p-4">
-              <span className="flex h-9 w-9 items-center justify-center rounded-md2 border border-primary/25 bg-primary-soft text-primary">
+              <span className="flex h-9 w-9 items-center justify-center rounded-md2 border border-line bg-surface-2 text-secondary">
                 <Icon name={tile.icon} size={17} />
               </span>
-              <p className="mt-3 text-sm font-semibold text-ink group-hover:text-primary">{tile.label}</p>
-              <p className="mt-0.5 text-xs text-muted">{tile.desc}</p>
+              <p className="mt-3 text-sm font-semibold text-ink group-hover:text-ink">{tile.label}</p>
+              <p className="mt-0.5 text-xs text-secondary">{tile.desc}</p>
             </Card>
           </Link>
         ))}
@@ -76,7 +76,7 @@ export function AdminDashboardPage() {
           <StatCard
             label="Published"
             icon="check-circle"
-            accent="success"
+            accent="neutral"
             emphasis
             value={totalQuestions > 0 ? `${Math.round((publishedTotal / totalQuestions) * 100)}%` : "—"}
             sub={`${publishedTotal} live in practice`}
@@ -103,7 +103,7 @@ export function AdminDashboardPage() {
         <CardTitle
           icon="shield"
           action={
-            <Link href="/admin/audit" className="text-xs font-semibold text-muted hover:text-primary">
+            <Link href="/admin/audit" className="text-xs font-medium text-muted transition-colors hover:text-ink">
               View full audit log →
             </Link>
           }
@@ -111,7 +111,7 @@ export function AdminDashboardPage() {
           Latest audit activity
         </CardTitle>
         {(audit.data?.items ?? []).length === 0 ? (
-          <p className="py-4 text-center text-sm text-muted">No audit entries yet.</p>
+          <p className="py-4 text-center text-sm text-secondary">No audit entries yet.</p>
         ) : (
           <ul className="divide-y divide-line">
             {(audit.data?.items ?? []).slice(0, 6).map((entry) => (
@@ -268,7 +268,7 @@ export function AdminUsersPage() {
                     <td className="px-4 py-3">
                       <p className="font-semibold text-ink">
                         {user.full_name}
-                        {isSelf && <span className="ml-2 text-xs font-normal text-primary">(you)</span>}
+                        {isSelf && <span className="ml-2 text-xs font-normal text-muted">(you)</span>}
                       </p>
                       <p className="text-xs text-muted">{user.email}</p>
                     </td>
@@ -285,8 +285,7 @@ export function AdminUsersPage() {
                           )
                         }
                         className={cn(
-                          "rounded-sm2 border border-line bg-bg/50 px-2.5 py-1.5 text-xs font-semibold capitalize disabled:opacity-60",
-                          user.role === "admin" ? "text-forge" : user.role === "moderator" ? "text-warning" : "text-ink",
+                          "rounded-sm2 border border-line bg-bg px-2.5 py-1.5 text-xs font-medium capitalize text-ink disabled:opacity-60",
                         )}
                       >
                         <option value="student">student</option>
@@ -295,7 +294,7 @@ export function AdminUsersPage() {
                       </select>
                     </td>
                     <td className="px-4 py-3">
-                      <Badge tone={user.status === "active" ? "success" : "danger"} dot>
+                      <Badge tone={user.status === "active" ? "neutral" : "danger"} dot>
                         {user.status}
                       </Badge>
                     </td>
@@ -304,7 +303,7 @@ export function AdminUsersPage() {
                       <Button
                         size="sm"
                         variant={user.status === "active" ? "ghost" : "secondary"}
-                        className={user.status === "active" ? "text-danger hover:bg-danger-soft" : "text-success"}
+                        className={user.status === "active" ? "text-danger hover:bg-danger-soft" : "text-ink"}
                         disabled={isSelf}
                         loading={busy}
                         onClick={() =>
@@ -414,10 +413,10 @@ export function AdminReportsPage() {
                 setPage(1);
               }}
               className={cn(
-                "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
+                "rounded-md2 border px-3 py-1.5 text-xs font-medium transition-colors",
                 active
-                  ? "border-primary/55 bg-primary-soft text-accent-ink"
-                  : "border-line bg-surface/70 text-muted hover:text-ink",
+                  ? "border-line-strong bg-surface-3 text-ink"
+                  : "border-line bg-surface text-secondary hover:border-line-strong hover:text-ink",
               )}
             >
               {tab.label}
@@ -463,8 +462,8 @@ export function AdminReportsPage() {
                   </p>
                 )}
                 {report.resolution && (
-                  <p className="mt-2.5 rounded-md2 border border-success/25 bg-success-soft/50 px-3.5 py-2.5 text-sm text-ink/90">
-                    <span className="font-semibold text-success">Moderator note: </span>
+                  <p className="mt-2.5 rounded-md2 border border-line bg-surface-2 px-3.5 py-2.5 text-sm text-secondary">
+                    <span className="font-medium text-ink">Moderator note: </span>
                     {report.resolution}
                   </p>
                 )}
@@ -504,8 +503,7 @@ export function AdminReportsPage() {
                       </Button>
                       <Button
                         size="sm"
-                        variant="secondary"
-                        className="border-success/30 text-success hover:bg-success-soft"
+                        variant="primary"
                         onClick={() => {
                           setResolving({ id: report.id, target: "resolved", body: report.question.body });
                           setNote("");

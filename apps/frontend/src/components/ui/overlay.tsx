@@ -50,8 +50,8 @@ const TOAST_STYLES: Record<
   },
   info: {
     icon: "info",
-    classes: "border-info/35 text-[color:var(--info)]",
-    bar: "bg-info",
+    classes: "border-line text-ink",
+    bar: "bg-primary",
   },
 };
 
@@ -90,7 +90,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   key={toast.id}
                   role={toast.tone === "error" ? "alert" : "status"}
                   className={cn(
-                    "animate-toast-in pointer-events-auto relative flex w-full max-w-sm items-start gap-3 overflow-hidden rounded-md2 border bg-[color:var(--surface-glass-strong)] px-4 py-3.5 text-sm shadow-high backdrop-blur-xl",
+                    "animate-toast-in pointer-events-auto relative flex w-full max-w-sm items-start gap-3 overflow-hidden rounded-md2 border bg-surface-2 px-4 py-3.5 text-sm shadow-high",
                     style.classes,
                   )}
                 >
@@ -204,7 +204,7 @@ export function Modal({
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
       <div
-        className="animate-overlay-in absolute inset-0 bg-[color:var(--overlay-bg)] backdrop-blur-sm"
+        className="animate-overlay-in absolute inset-0 bg-[color:var(--overlay-bg)]"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -216,7 +216,7 @@ export function Modal({
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
         className={cn(
-          "animate-pop-in relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-lg2 border border-line-strong bg-[color:var(--surface-glass-strong)] p-6 shadow-high surface-sheen backdrop-blur-2xl sm:rounded-lg2",
+          "animate-pop-in relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-lg2 border border-line bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-high sm:rounded-lg2 sm:pb-6",
           wide ? "sm:max-w-2xl" : "sm:max-w-md",
         )}
       >
@@ -226,7 +226,7 @@ export function Modal({
               {title}
             </h2>
             {description && (
-              <p id={descId} className="mt-1 text-sm text-muted">
+              <p id={descId} className="mt-1 text-sm text-secondary">
                 {description}
               </p>
             )}
@@ -235,7 +235,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="-mr-1.5 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-sm2 border border-line bg-surface-2/60 text-muted transition-colors hover:border-line-strong hover:text-ink"
+            className="-mr-1.5 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md2 text-muted transition-colors hover:bg-surface-2 hover:text-ink"
           >
             <Icon name="x" size={16} />
           </button>

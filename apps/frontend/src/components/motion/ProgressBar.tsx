@@ -22,11 +22,11 @@ export function ProgressBar({
 
   return (
     <div className={className}>
-      <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+      <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-surface-3">
         <motion.div
           className={
             barClassName ??
-            "h-full w-full origin-left rounded-full bg-gradient-to-r from-blue-500 to-blue-300"
+            "h-full w-full origin-left rounded-full bg-primary"
           }
           initial={{ scaleX: 0 }}
           whileInView={{ scaleX: pct }}
