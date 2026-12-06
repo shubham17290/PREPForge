@@ -6,22 +6,12 @@ import Link from "next/link";
 import { useApi } from "@/hooks/use-api";
 import { ApiError } from "@/lib/api";
 import { studentService } from "@/services";
-import {
-  Card,
-  Badge,
-} from "@/components/ui/card";
-import {
-  Button,
-  buttonVariants,
-} from "@/components/ui/button";
+import { Card, Badge } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/layout/page-header";
 import { Pagination } from "@/components/layout/navigation";
-import {
-  EmptyState,
-  ErrorState,
-  SkeletonList,
-} from "@/components/ui/states";
+import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
 import { useToast } from "@/components/ui/overlay";
 import { formatDate } from "@/lib/format";
 import { pushWithProgress } from "@/lib/route-progress-store";
@@ -60,7 +50,13 @@ export function BookmarksPage() {
         eyebrow="Saved for revision"
         title="Bookmarks"
         description="Questions you pinned during practice — revisit them before your next mock."
-        badge={fetching ? <Badge tone="primary" dot>Refreshing…</Badge> : undefined}
+        badge={
+          fetching ? (
+            <Badge tone="primary" dot>
+              Refreshing…
+            </Badge>
+          ) : undefined
+        }
         actions={
           <Link href="/practice" className={buttonVariants({ variant: "primary" })}>
             <Icon name="sparkles" size={16} />
@@ -105,7 +101,10 @@ export function BookmarksPage() {
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <Link href={`/questions/${bookmark.question.id}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                    <Link
+                      href={`/questions/${bookmark.question.id}`}
+                      className={buttonVariants({ variant: "secondary", size: "sm" })}
+                    >
                       Open
                     </Link>
                     <Button

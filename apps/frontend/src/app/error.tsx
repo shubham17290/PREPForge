@@ -2,10 +2,12 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 
-export default function GlobalRouteError({
+// Route-level error boundary: a render crash shows this branded screen inside
+// the app shell instead of Next's default error page.
+export default function RouteError({
   error,
   reset,
 }: {
@@ -17,32 +19,25 @@ export default function GlobalRouteError({
   }, [error]);
 
   return (
-    <div className="mx-auto flex min-h-[70dvh] max-w-md flex-col items-center justify-center px-4 py-16 text-center">
-      <div
-        role="alert"
-        className="w-full rounded-lg2 border border-line bg-surface p-8"
-      >
-        <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-md2 border border-danger/30 bg-danger-soft text-danger">
-          <Icon name="alert" size={20} />
-        </div>
-        <h1 className="text-xl font-semibold tracking-tight text-ink">
-          Something didn&apos;t load right
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-secondary">
-          Your saved progress is safe. Retry this view, or head back to your dashboard.
-        </p>
-        {error.digest && (
-          <p className="mt-3 font-mono text-[11px] text-muted">Reference: {error.digest}</p>
-        )}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
-          <Button onClick={reset}>
-            <Icon name="refresh" size={15} />
-            Try again
-          </Button>
-          <Link href="/dashboard">
-            <Button variant="secondary">Go to dashboard</Button>
-          </Link>
-        </div>
+    <div
+      role="alert"
+      className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-4 py-24 text-center"
+    >
+      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-md2 border border-line bg-surface-2 text-secondary">
+        <Icon name="alert" size={20} />
+      </div>
+      <h1 className="text-2xl font-semibold tracking-tight text-ink">Something went wrong</h1>
+      <p className="mt-2 text-sm text-secondary">
+        This page hit an unexpected error. Your saved answers are safe on the server.
+      </p>
+      {error.digest && (
+        <p className="mt-2 font-mono text-xs text-muted">Reference: {error.digest}</p>
+      )}
+      <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+        <Button onClick={reset}>Try again</Button>
+        <Link href="/dashboard" className={buttonVariants({ variant: "secondary" })}>
+          Go to dashboard
+        </Link>
       </div>
     </div>
   );

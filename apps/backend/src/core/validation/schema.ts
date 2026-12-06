@@ -38,14 +38,23 @@ export class Validator {
   private raw(key: string, required: boolean, trim = true): { value: unknown; skip: boolean } {
     const body = this.body;
     if (typeof body !== "object" || body === null || Array.isArray(body)) {
-      this.details.push({ field: "body", code: "VALIDATION_INVALID_BODY", message: "A JSON object is required." });
+      this.details.push({
+        field: "body",
+        code: "VALIDATION_INVALID_BODY",
+        message: "A JSON object is required.",
+      });
       return { value: undefined, skip: true };
     }
     const record = body as Record<string, unknown>;
     const value = record[key];
     const emptyString = typeof value === "string" && (trim ? value.trim() === "" : value === "");
     if (value === undefined || value === null || emptyString) {
-      if (required) this.details.push({ field: key, code: "VALIDATION_REQUIRED", message: `"${key}" is required.` });
+      if (required)
+        this.details.push({
+          field: key,
+          code: "VALIDATION_REQUIRED",
+          message: `"${key}" is required.`,
+        });
       return { value: undefined, skip: true };
     }
     return { value, skip: false };
@@ -59,19 +68,35 @@ export class Validator {
     if (skip) return undefined;
     let str = typeof value === "string" ? value : undefined;
     if (str === undefined) {
-      this.details.push({ field: key, code: "VALIDATION_INVALID_STRING", message: `"${key}" must be a string.` });
+      this.details.push({
+        field: key,
+        code: "VALIDATION_INVALID_STRING",
+        message: `"${key}" must be a string.`,
+      });
       return undefined;
     }
     if (shouldTrim) str = str.trim();
     if (options.lowercase) str = str.toLowerCase();
     if (options.min !== undefined && str.length < options.min) {
-      this.details.push({ field: key, code: "VALIDATION_TOO_SHORT", message: `"${key}" must be at least ${options.min} characters.` });
+      this.details.push({
+        field: key,
+        code: "VALIDATION_TOO_SHORT",
+        message: `"${key}" must be at least ${options.min} characters.`,
+      });
     }
     if (options.max !== undefined && str.length > options.max) {
-      this.details.push({ field: key, code: "VALIDATION_TOO_LONG", message: `"${key}" must be at most ${options.max} characters.` });
+      this.details.push({
+        field: key,
+        code: "VALIDATION_TOO_LONG",
+        message: `"${key}" must be at most ${options.max} characters.`,
+      });
     }
     if (options.email && !isEmail(str)) {
-      this.details.push({ field: key, code: "VALIDATION_INVALID_EMAIL", message: `"${key}" must be a valid email address.` });
+      this.details.push({
+        field: key,
+        code: "VALIDATION_INVALID_EMAIL",
+        message: `"${key}" must be a valid email address.`,
+      });
     }
     return str;
   }
@@ -81,7 +106,11 @@ export class Validator {
   uuid(key: string, options: PrimitiveOptions = {}): string | undefined {
     const value = this.string(key, options);
     if (value !== undefined && !isUuid(value)) {
-      this.details.push({ field: key, code: "VALIDATION_INVALID_UUID", message: `"${key}" must be a UUID.` });
+      this.details.push({
+        field: key,
+        code: "VALIDATION_INVALID_UUID",
+        message: `"${key}" must be a UUID.`,
+      });
       return undefined;
     }
     return value;
@@ -92,16 +121,29 @@ export class Validator {
   int(key: string, options: IntOptions = {}): number | undefined {
     const { value, skip } = this.raw(key, options.required === true);
     if (skip) return undefined;
-    const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+    const parsed =
+      typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
     if (!Number.isInteger(parsed)) {
-      this.details.push({ field: key, code: "VALIDATION_INVALID_INT", message: `"${key}" must be an integer.` });
+      this.details.push({
+        field: key,
+        code: "VALIDATION_INVALID_INT",
+        message: `"${key}" must be an integer.`,
+      });
       return undefined;
     }
     if (options.min !== undefined && parsed < options.min) {
-      this.details.push({ field: key, code: "VALIDATION_TOO_SMALL", message: `"${key}" must be >= ${options.min}.` });
+      this.details.push({
+        field: key,
+        code: "VALIDATION_TOO_SMALL",
+        message: `"${key}" must be >= ${options.min}.`,
+      });
     }
     if (options.max !== undefined && parsed > options.max) {
-      this.details.push({ field: key, code: "VALIDATION_TOO_LARGE", message: `"${key}" must be <= ${options.max}.` });
+      this.details.push({
+        field: key,
+        code: "VALIDATION_TOO_LARGE",
+        message: `"${key}" must be <= ${options.max}.`,
+      });
     }
     return parsed;
   }
@@ -112,15 +154,27 @@ export class Validator {
     const { value, skip } = this.raw(key, options.required === true);
     if (skip) return undefined;
     if (typeof value !== "boolean") {
-      this.details.push({ field: key, code: "VALIDATION_INVALID_BOOLEAN", message: `"${key}" must be a boolean.` });
+      this.details.push({
+        field: key,
+        code: "VALIDATION_INVALID_BOOLEAN",
+        message: `"${key}" must be a boolean.`,
+      });
       return undefined;
     }
     return value;
   }
 
   enumOf<T extends string>(key: string, allowed: readonly T[], options: { required: true }): T;
-  enumOf<T extends string>(key: string, allowed: readonly T[], options?: { required?: boolean }): T | undefined;
-  enumOf<T extends string>(key: string, allowed: readonly T[], options: { required?: boolean } = {}): T | undefined {
+  enumOf<T extends string>(
+    key: string,
+    allowed: readonly T[],
+    options?: { required?: boolean },
+  ): T | undefined;
+  enumOf<T extends string>(
+    key: string,
+    allowed: readonly T[],
+    options: { required?: boolean } = {},
+  ): T | undefined {
     const value = this.string(key, options as PrimitiveOptions);
     if (value === undefined) return undefined;
     if (!(allowed as readonly string[]).includes(value)) {
@@ -134,19 +188,34 @@ export class Validator {
     return value as T;
   }
 
-  stringArray(key: string, options: { required?: boolean; minItems?: number; unique?: boolean }): string[] | undefined {
+  stringArray(
+    key: string,
+    options: { required?: boolean; minItems?: number; unique?: boolean },
+  ): string[] | undefined {
     const { value, skip } = this.raw(key, options.required === true);
     if (skip) return undefined;
     if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
-      this.details.push({ field: key, code: "VALIDATION_INVALID_ARRAY", message: `"${key}" must be an array of strings.` });
+      this.details.push({
+        field: key,
+        code: "VALIDATION_INVALID_ARRAY",
+        message: `"${key}" must be an array of strings.`,
+      });
       return undefined;
     }
     const items = value as string[];
     if (options.minItems !== undefined && items.length < options.minItems) {
-      this.details.push({ field: key, code: "VALIDATION_TOO_FEW", message: `"${key}" must contain at least ${options.minItems} item(s).` });
+      this.details.push({
+        field: key,
+        code: "VALIDATION_TOO_FEW",
+        message: `"${key}" must contain at least ${options.minItems} item(s).`,
+      });
     }
     if (options.unique && new Set(items).size !== items.length) {
-      this.details.push({ field: key, code: "VALIDATION_DUPLICATE", message: `"${key}" must not contain duplicates.` });
+      this.details.push({
+        field: key,
+        code: "VALIDATION_DUPLICATE",
+        message: `"${key}" must not contain duplicates.`,
+      });
     }
     return items;
   }
@@ -164,19 +233,36 @@ export class Validator {
     if (!(key in record)) return undefined;
     const raw = record[key];
     const parts = (Array.isArray(raw) ? raw : [raw]).flatMap((item) =>
-      typeof item === "string" ? item.split(",").map((s) => s.trim()).filter(Boolean) : [],
+      typeof item === "string"
+        ? item
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [],
     );
     if (parts.length === 0) {
-      this.details.push({ field: key, code: "VALIDATION_EMPTY_LIST", message: `"${key}" must contain at least one UUID.` });
+      this.details.push({
+        field: key,
+        code: "VALIDATION_EMPTY_LIST",
+        message: `"${key}" must contain at least one UUID.`,
+      });
       return undefined;
     }
     if (parts.length > maxItems) {
-      this.details.push({ field: key, code: "VALIDATION_TOO_MANY_ITEMS", message: `"${key}" accepts at most ${maxItems} UUIDs.` });
+      this.details.push({
+        field: key,
+        code: "VALIDATION_TOO_MANY_ITEMS",
+        message: `"${key}" accepts at most ${maxItems} UUIDs.`,
+      });
       return undefined;
     }
     const invalid = parts.find((item) => !isUuid(item));
     if (invalid !== undefined) {
-      this.details.push({ field: key, code: "VALIDATION_INVALID_UUID", message: `"${key}" must contain only valid UUIDs.` });
+      this.details.push({
+        field: key,
+        code: "VALIDATION_INVALID_UUID",
+        message: `"${key}" must contain only valid UUIDs.`,
+      });
       return undefined;
     }
     return [...new Set(parts)];
@@ -189,13 +275,20 @@ export class Validator {
     const record = body as Record<string, unknown>;
     for (const key of Object.keys(record)) {
       if (!allowed.includes(key)) {
-        this.details.push({ field: key, code: "VALIDATION_UNKNOWN_FIELD", message: `Unknown field "${key}".` });
+        this.details.push({
+          field: key,
+          code: "VALIDATION_UNKNOWN_FIELD",
+          message: `Unknown field "${key}".`,
+        });
       }
     }
   }
 
   /** Nested-object strictness helper for answer payloads etc. */
-  static subObject(parent: unknown, key: string): { ok: true; value: Record<string, unknown> } | { ok: false } {
+  static subObject(
+    parent: unknown,
+    key: string,
+  ): { ok: true; value: Record<string, unknown> } | { ok: false } {
     if (typeof parent !== "object" || parent === null) return { ok: false };
     const value = (parent as Record<string, unknown>)[key];
     if (typeof value !== "object" || value === null || Array.isArray(value)) return { ok: false };

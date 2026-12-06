@@ -1,28 +1,28 @@
 import type { MetadataRoute } from "next";
-import { env } from "@/lib/env";
+import { SITE_URL } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
-  const base = (env.appBaseUrl ?? "https://prepforge.app").replace(/\/+$/, "");
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/login", "/register", "/reset-password"],
+      allow: ["/", "/login", "/register"],
       disallow: [
+        "/admin",
         "/dashboard",
         "/practice",
         "/results",
         "/questions",
         "/history",
-        "/analytics",
-        "/subjects",
         "/bookmarks",
         "/mistakes",
+        "/analytics",
         "/notes",
         "/profile",
-        "/admin",
-        "/api/",
+        "/subjects",
+        "/reset-password",
+        "/api",
       ],
     },
-    sitemap: `${base}/sitemap.xml`,
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

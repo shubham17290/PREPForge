@@ -32,7 +32,11 @@ bookmarksRouter.get(
       return;
     }
 
-    const { items, total } = await listBookmarks(req.principal?.id as string, query.page, query.pageSize);
+    const { items, total } = await listBookmarks(
+      req.principal?.id as string,
+      query.page,
+      query.pageSize,
+    );
     ok(res, 200, {
       items: items.map((bookmark) => ({
         id: bookmark.id,
@@ -60,7 +64,10 @@ bookmarksRouter.post(
     const questionId = v.uuid("question_id", { required: true });
     v.finish();
 
-    const bookmark = await bookmarkService.addBookmark(req.principal?.id as string, questionId as string);
+    const bookmark = await bookmarkService.addBookmark(
+      req.principal?.id as string,
+      questionId as string,
+    );
     ok(res, 201, bookmark);
   }),
 );

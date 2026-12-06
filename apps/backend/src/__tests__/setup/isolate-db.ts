@@ -18,7 +18,10 @@ const UNSET_SENTINEL = "postgresql://test-database-url-not-set.invalid:5432/refu
 function clean(raw: string | undefined): string | undefined {
   if (raw === undefined) return undefined;
   let value = raw.trim();
-  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
     value = value.slice(1, -1).trim();
   }
   return value.length > 0 ? value : undefined;
@@ -31,4 +34,5 @@ if (process.env.PREPFORGE_ORIGINAL_DATABASE_URL === undefined) {
 const testUrl = clean(process.env.TEST_DATABASE_URL);
 const originalUrl = clean(process.env.PREPFORGE_ORIGINAL_DATABASE_URL);
 
-process.env.DATABASE_URL = testUrl !== undefined && testUrl !== originalUrl ? testUrl : UNSET_SENTINEL;
+process.env.DATABASE_URL =
+  testUrl !== undefined && testUrl !== originalUrl ? testUrl : UNSET_SENTINEL;

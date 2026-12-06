@@ -61,7 +61,11 @@ describe("createSingleFlightCache", () => {
 
   it("evicts failed loads so the next call can retry", async () => {
     const cache = createSingleFlightCache<string, string>({ ttlMs: 1_000 });
-    await expect(cache.get("k", async () => { throw new Error("boom"); })).rejects.toThrow("boom");
+    await expect(
+      cache.get("k", async () => {
+        throw new Error("boom");
+      }),
+    ).rejects.toThrow("boom");
     expect(cache.size).toBe(0);
     await expect(cache.get("k", async () => "ok")).resolves.toBe("ok");
   });
@@ -86,7 +90,11 @@ describe("Validator.uuidList", () => {
   });
 
   it("rejects non-UUIDs, empty lists, and oversized lists", () => {
-    for (const input of [{ question_ids: "nope" }, { question_ids: "" }, { question_ids: [U1, U2] }]) {
+    for (const input of [
+      { question_ids: "nope" },
+      { question_ids: "" },
+      { question_ids: [U1, U2] },
+    ]) {
       const v = new Validator(input);
       v.uuidList("question_ids", { maxItems: 1 });
       expect(() => v.finish()).toThrow();

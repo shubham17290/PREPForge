@@ -47,7 +47,8 @@ export function AuthCard({ title, subtitle, children }: AuthCardProps) {
             Practice deliberately. Measure honestly.
           </h2>
           <p className="mt-4 text-base leading-relaxed text-secondary">
-            One calm workspace for previous year questions, timed mock sessions, and focused revision.
+            One calm workspace for previous year questions, timed mock sessions, and focused
+            revision.
           </p>
           <ul className="mt-10 space-y-5 border-t border-line-subtle pt-8">
             {ASSURANCES.map((item) => (
@@ -70,10 +71,7 @@ export function AuthCard({ title, subtitle, children }: AuthCardProps) {
       </aside>
 
       {/* Form panel */}
-      <main
-        id="main-content"
-        className="flex min-h-dvh flex-col px-4 py-6 sm:px-8 sm:py-8"
-      >
+      <main id="main-content" className="flex min-h-dvh flex-col px-4 py-6 sm:px-8 sm:py-8">
         <div className="flex items-center justify-between">
           <Link href="/" className="rounded-md2 lg:invisible">
             <BrandLockup markSize={30} />
@@ -92,7 +90,9 @@ export function AuthCard({ title, subtitle, children }: AuthCardProps) {
 
         <div className="flex flex-1 items-center justify-center py-10 sm:py-12">
           <div className="w-full max-w-[400px]">
-            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">{title}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">
+              {title}
+            </h1>
             <p className="mt-2 text-sm leading-relaxed text-secondary">{subtitle}</p>
             <div className="mt-7">{children}</div>
           </div>

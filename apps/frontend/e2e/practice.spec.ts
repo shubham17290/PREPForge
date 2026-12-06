@@ -28,24 +28,43 @@ let correctOptionId = "";
 
 // Seed isolated fixtures in gate_pyq_test before the browser flow.
 test.beforeAll(async () => {
-  const { createTestPrismaClient, getTestDatabaseUrl } = await import("../../backend/src/__tests__/helpers/test-db");
+  const { createTestPrismaClient, getTestDatabaseUrl } =
+    await import("../../backend/src/__tests__/helpers/test-db");
   getTestDatabaseUrl(); // fail fast if missing or equals production
   const prisma = createTestPrismaClient();
 
-  await prisma.practiceMode.upsert({ where: { code: "topic" }, update: {}, create: { code: "topic", name: "Topic" } });
+  await prisma.practiceMode.upsert({
+    where: { code: "topic" },
+    update: {},
+    create: { code: "topic", name: "Topic" },
+  });
   const qtype = await prisma.questionType.upsert({
     where: { code: "mcq" },
     update: {},
-    create: { code: "mcq", name: "Multiple Choice (Single Correct)", hasOptions: true, hasNumeric: false, supportsMultiple: false },
+    create: {
+      code: "mcq",
+      name: "Multiple Choice (Single Correct)",
+      hasOptions: true,
+      hasNumeric: false,
+      supportsMultiple: false,
+    },
   });
 
-  const subject = await prisma.subject.create({ data: { code: SUBJECT_CODE, name: SUBJECT_NAME, sortOrder: 999 } });
+  const subject = await prisma.subject.create({
+    data: { code: SUBJECT_CODE, name: SUBJECT_NAME, sortOrder: 999 },
+  });
   testSubjectId = subject.id;
-  const topic = await prisma.topic.create({ data: { subjectId: testSubjectId, name: TOPIC_NAME, sortOrder: 999 } });
+  const topic = await prisma.topic.create({
+    data: { subjectId: testSubjectId, name: TOPIC_NAME, sortOrder: 999 },
+  });
   testTopicId = topic.id;
 
   const { hashPassword } = await import("../../backend/src/core/utils/crypto");
-  const role = await prisma.role.upsert({ where: { code: "student" }, update: {}, create: { code: "student", name: "Student" } });
+  const role = await prisma.role.upsert({
+    where: { code: "student" },
+    update: {},
+    create: { code: "student", name: "Student" },
+  });
   const creator = await prisma.user.create({
     data: {
       email: `t20-creator-${RUN}@test.local`,
@@ -76,9 +95,15 @@ test.beforeAll(async () => {
   });
   testQuestionId = q.id;
 
-  const optCorrect = await prisma.questionOption.create({ data: { questionId: testQuestionId, body: CORRECT_BODY, isCorrect: true, sortOrder: 0 } });
-  const optWrong1 = await prisma.questionOption.create({ data: { questionId: testQuestionId, body: WRONG1_BODY, isCorrect: false, sortOrder: 1 } });
-  await prisma.questionOption.create({ data: { questionId: testQuestionId, body: WRONG2_BODY, isCorrect: false, sortOrder: 2 } });
+  const optCorrect = await prisma.questionOption.create({
+    data: { questionId: testQuestionId, body: CORRECT_BODY, isCorrect: true, sortOrder: 0 },
+  });
+  const optWrong1 = await prisma.questionOption.create({
+    data: { questionId: testQuestionId, body: WRONG1_BODY, isCorrect: false, sortOrder: 1 },
+  });
+  await prisma.questionOption.create({
+    data: { questionId: testQuestionId, body: WRONG2_BODY, isCorrect: false, sortOrder: 2 },
+  });
   correctOptionId = optCorrect.id;
 
   const snapshot = {
@@ -95,7 +120,15 @@ test.beforeAll(async () => {
     options: [
       { id: optCorrect.id, body: CORRECT_BODY, is_correct: true },
       { id: optWrong1.id, body: WRONG1_BODY, is_correct: false },
-      { id: (await prisma.questionOption.findFirstOrThrow({ where: { questionId: testQuestionId, sortOrder: 2 } })).id, body: WRONG2_BODY, is_correct: false },
+      {
+        id: (
+          await prisma.questionOption.findFirstOrThrow({
+            where: { questionId: testQuestionId, sortOrder: 2 },
+          })
+        ).id,
+        body: WRONG2_BODY,
+        is_correct: false,
+      },
     ],
     numeric_answers: [],
   };
@@ -122,7 +155,9 @@ test.afterAll(async () => {
     const creatorEmail = `t20-creator-${RUN}`;
 
     // Find UI-registered users for this RUN
-    const e2eUsers = await prisma.user.findMany({ where: { email: { contains: e2eEmails } }, select: { id: true } }).catch(() => []);
+    const e2eUsers = await prisma.user
+      .findMany({ where: { email: { contains: e2eEmails } }, select: { id: true } })
+      .catch(() => []);
     const e2eUserIds = (e2eUsers as Array<{ id: string }>).map((u) => u.id);
 
     // Sessions/attempts for E2E users and creator
@@ -142,20 +177,30 @@ test.afterAll(async () => {
     await prisma.user.deleteMany({ where: { email: creatorEmail } }).catch(() => {});
 
     if (testQuestionId) {
-      await prisma.questionVersion.deleteMany({ where: { questionId: testQuestionId } }).catch(() => {});
-      await prisma.questionOption.deleteMany({ where: { questionId: testQuestionId } }).catch(() => {});
-      await prisma.questionNumericAnswer.deleteMany({ where: { questionId: testQuestionId } }).catch(() => {});
+      await prisma.questionVersion
+        .deleteMany({ where: { questionId: testQuestionId } })
+        .catch(() => {});
+      await prisma.questionOption
+        .deleteMany({ where: { questionId: testQuestionId } })
+        .catch(() => {});
+      await prisma.questionNumericAnswer
+        .deleteMany({ where: { questionId: testQuestionId } })
+        .catch(() => {});
       await prisma.question.deleteMany({ where: { id: testQuestionId } }).catch(() => {});
     }
     if (testTopicId) await prisma.topic.deleteMany({ where: { id: testTopicId } }).catch(() => {});
-    if (testSubjectId) await prisma.subject.deleteMany({ where: { id: testSubjectId } }).catch(() => {});
-    if (testCreatorId) await prisma.user.deleteMany({ where: { id: testCreatorId } }).catch(() => {});
+    if (testSubjectId)
+      await prisma.subject.deleteMany({ where: { id: testSubjectId } }).catch(() => {});
+    if (testCreatorId)
+      await prisma.user.deleteMany({ where: { id: testCreatorId } }).catch(() => {});
   } finally {
     await prisma.$disconnect().catch(() => {});
   }
 });
 
-test("REGISTER → PRACTICE SETUP → START → QUESTION → ANSWER → COMPLETE → RESULT", async ({ page }) => {
+test("REGISTER → PRACTICE SETUP → START → QUESTION → ANSWER → COMPLETE → RESULT", async ({
+  page,
+}) => {
   test.setTimeout(90_000);
   const email = `e2e-${RUN}@test.local`;
   const password = `T20test123${RUN}`;
@@ -168,7 +213,11 @@ test("REGISTER → PRACTICE SETUP → START → QUESTION → ANSWER → COMPLETE
     const url = req.url();
     const method = req.method();
     // Only the create endpoint (POST /practice-sessions, not /:id/*)
-    if (method === "POST" && url.includes("/practice-sessions") && !/\/practice-sessions\//.test(url)) {
+    if (
+      method === "POST" &&
+      url.includes("/practice-sessions") &&
+      !/\/practice-sessions\//.test(url)
+    ) {
       try {
         const postData = req.postDataJSON() as Record<string, unknown> | null;
         if (postData && typeof postData["question_count"] === "number") {
@@ -194,18 +243,25 @@ test("REGISTER → PRACTICE SETUP → START → QUESTION → ANSWER → COMPLETE
 
   // 2. Open PRACTICE setup
   await page.goto("/practice");
-  await expect(page.getByRole("heading", { name: "Start a practice session" })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole("heading", { name: "Start a practice session" })).toBeVisible({
+    timeout: 10000,
+  });
 
   // 3. Configure: Topic focus + Subject + Topic + smallest preset
   await page.getByRole("button", { name: /Topic focus/ }).click();
-  await expect(page.getByRole("combobox", { name: "Subject", exact: true })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole("combobox", { name: "Subject", exact: true })).toBeVisible({
+    timeout: 10000,
+  });
   await page.getByRole("combobox", { name: "Subject", exact: true }).selectOption(testSubjectId);
   await expect(page.getByRole("button", { name: TOPIC_NAME })).toBeVisible({ timeout: 10000 });
   await page.getByRole("button", { name: TOPIC_NAME }).click();
   await page.getByRole("button", { name: "5", exact: true }).click();
 
   // 4. START — capture create response
-  const createPromise = page.waitForResponse((resp) => resp.url().includes("/practice-sessions") && resp.request().method() === "POST", { timeout: 10000 });
+  const createPromise = page.waitForResponse(
+    (resp) => resp.url().includes("/practice-sessions") && resp.request().method() === "POST",
+    { timeout: 10000 },
+  );
   await page.getByRole("button", { name: /Start practice/ }).click();
   await createPromise;
 
@@ -227,10 +283,16 @@ test("REGISTER → PRACTICE SETUP → START → QUESTION → ANSWER → COMPLETE
 
   // Select known correct option
   await page.getByRole("radio", { name: CORRECT_BODY }).click();
-  await expect(page.getByRole("radio", { name: CORRECT_BODY })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radio", { name: CORRECT_BODY })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
 
   // Save answer — verify grading feedback +2
-  const attemptPromise = page.waitForResponse((resp) => resp.url().includes("/attempts") && resp.request().method() === "POST", { timeout: 10000 });
+  const attemptPromise = page.waitForResponse(
+    (resp) => resp.url().includes("/attempts") && resp.request().method() === "POST",
+    { timeout: 10000 },
+  );
   await page.getByRole("button", { name: /Save answer/ }).click();
   await attemptPromise;
   await expect(page.getByText(/Correct/).first()).toBeVisible({ timeout: 10000 });

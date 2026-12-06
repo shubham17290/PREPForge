@@ -38,14 +38,30 @@ export interface CspOptions {
   readonly isHttps: boolean;
   /** Extra connect-src origin when NEXT_PUBLIC_API_BASE_URL is an absolute URL. */
   readonly apiOrigin?: string | null;
+  /** Vercel preview deployments load the vercel.live commenting toolbar. */
+  readonly isVercelPreview?: boolean;
 }
 
-export function buildCsp({ nonce, isDev, isHttps, apiOrigin }: CspOptions): string {
-  const scriptSources = [`'self'`, `'nonce-${nonce}'`, "'strict-dynamic'"];
+export function buildCsp({
+  nonce,
+  isDev,
+  isHttps,
+  apiOrigin,
+  isVercelPreview = false,
+}: CspOptions): string {
+  // Vercel Live injects non-nonced toolbar scripts on preview deployments only;
+  // production always enforces per-request nonces + 'strict-dynamic'.
+  const scriptSources = isVercelPreview
+    ? ["'self'", "'unsafe-inline'", "https://vercel.live"]
+    : [`'self'`, `'nonce-${nonce}'`, "'strict-dynamic'"];
   if (isDev) scriptSources.push("'unsafe-eval'");
 
   const connectSources = new Set<string>(["'self'"]);
   if (apiOrigin && /^https?:\/\//.test(apiOrigin)) connectSources.add(apiOrigin);
+  if (isVercelPreview) {
+    connectSources.add("https://vercel.live");
+    connectSources.add("wss://ws-us3.pusher.com");
+  }
   if (isDev) {
     connectSources.add("ws:");
     connectSources.add("http://localhost:*");
@@ -67,6 +83,7 @@ export function buildCsp({ nonce, isDev, isHttps, apiOrigin }: CspOptions): stri
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
+    `frame-src ${isVercelPreview ? "https://vercel.live" : "'none'"}`,
     "frame-ancestors 'none'",
   ];
   if (!isDev && isHttps) directives.push("upgrade-insecure-requests");

@@ -4,10 +4,7 @@ import { useRouter } from "next/navigation";
 import { useApi } from "@/hooks/use-api";
 import { useAuth } from "@/hooks/use-auth";
 import { subjectsService } from "@/services";
-import {
-  Card,
-  Badge,
-} from "@/components/ui/card";
+import { Card, Badge } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/layout/page-header";
@@ -19,7 +16,10 @@ import { pushWithProgress } from "@/lib/route-progress-store";
 export function ProfilePage() {
   const { user, logout } = useAuth();
   const router = useRouter();
-  const subjects = useApi(() => subjectsService.list(), [], { key: "subjects:list", staleTime: 120_000 });
+  const subjects = useApi(() => subjectsService.list(), [], {
+    key: "subjects:list",
+    staleTime: 120_000,
+  });
   const targetSubject = user?.target_subject_id
     ? (subjects.data?.items ?? []).find((subject) => subject.id === user.target_subject_id)
     : null;
@@ -42,7 +42,9 @@ export function ProfilePage() {
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-semibold tracking-tight text-ink">{user?.full_name ?? "—"}</h2>
+                <h2 className="text-lg font-semibold tracking-tight text-ink">
+                  {user?.full_name ?? "—"}
+                </h2>
                 <Badge tone="neutral" className="capitalize">
                   {user?.role ?? "student"}
                 </Badge>
@@ -52,7 +54,12 @@ export function ProfilePage() {
           </div>
 
           <dl className="mt-5 divide-y divide-line-subtle border-t border-line-subtle">
-            <Row label="Target subject" value={targetSubject?.name ?? (user?.target_subject_id ? "—" : "All GATE CS & IT subjects")} />
+            <Row
+              label="Target subject"
+              value={
+                targetSubject?.name ?? (user?.target_subject_id ? "—" : "All GATE CS & IT subjects")
+              }
+            />
             <Row label="Member since" value={formatDate(user?.created_at)} />
           </dl>
         </Card>
@@ -71,9 +78,15 @@ export function ProfilePage() {
         <Card>
           <h2 className="text-[15px] font-semibold text-ink">Security</h2>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-secondary">Need to rotate your password? Use a secure email reset link.</p>
+            <p className="text-sm text-secondary">
+              Need to rotate your password? Use a secure email reset link.
+            </p>
             <div className="flex gap-2">
-              <Button variant="secondary" size="sm" onClick={() => pushWithProgress(router, "/reset-password")}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => pushWithProgress(router, "/reset-password")}
+              >
                 <Icon name="lock" size={14} />
                 Reset password
               </Button>

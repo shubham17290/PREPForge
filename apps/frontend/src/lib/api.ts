@@ -175,13 +175,13 @@ async function request<T>(
       const reason = combinedSignal.reason;
       const isTimeout =
         (reason instanceof DOMException && reason.name === "TimeoutError") ||
-        (typeof reason === "object" && reason !== null && (reason as { name?: unknown }).name === "TimeoutError");
+        (typeof reason === "object" &&
+          reason !== null &&
+          (reason as { name?: unknown }).name === "TimeoutError");
       throw new ApiError(
         0,
         isTimeout ? "TIMEOUT" : "ABORTED",
-        isTimeout
-          ? "The request took too long. Please try again."
-          : "Request was cancelled.",
+        isTimeout ? "The request took too long. Please try again." : "Request was cancelled.",
       );
     }
     throw new ApiError(
@@ -220,9 +220,7 @@ async function request<T>(
       notifyUnauthorized();
     }
     const error = payload?.error;
-    const fallbackCode = parseFailed
-      ? "INVALID_RESPONSE"
-      : `HTTP_${response.status}`;
+    const fallbackCode = parseFailed ? "INVALID_RESPONSE" : `HTTP_${response.status}`;
     throw new ApiError(
       response.status,
       error?.code ?? fallbackCode,

@@ -21,10 +21,14 @@ type ReviewFilter = "all" | "incorrect" | "correct" | "skipped";
 export function ResultPage({ sessionId }: { sessionId?: string }) {
   const params = useParams<{ sessionId: string }>();
   const id = sessionId ?? params.sessionId;
-  const { data, initialLoading, error, retry } = useApi(() => {
-    if (!id) return Promise.reject(new Error("Missing session"));
-    return practiceService.result(id);
-  }, [id], { key: `results:${id}`, staleTime: 300_000 });
+  const { data, initialLoading, error, retry } = useApi(
+    () => {
+      if (!id) return Promise.reject(new Error("Missing session"));
+      return practiceService.result(id);
+    },
+    [id],
+    { key: `results:${id}`, staleTime: 300_000 },
+  );
 
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>("all");
   const [openExplanation, setOpenExplanation] = useState<string | null>(null);
@@ -47,7 +51,10 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
   if (error || !data) {
     return (
       <div className="mx-auto max-w-xl px-4 py-8 sm:px-8">
-        <ErrorState error={error ?? { code: "UNKNOWN", message: "Result unavailable." }} retry={retry} />
+        <ErrorState
+          error={error ?? { code: "UNKNOWN", message: "Result unavailable." }}
+          retry={retry}
+        />
       </div>
     );
   }
@@ -55,7 +62,8 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
   const { summary, score } = data;
   const accuracy = summary.attempted > 0 ? summary.correct / summary.attempted : 0;
   const scoreRatio = score.max_marks > 0 ? Math.max(0, score.total_marks / score.max_marks) : 0;
-  const grossMarks = score.gross_marks ?? Math.round((score.total_marks + score.negative_marks) * 1000) / 1000;
+  const grossMarks =
+    score.gross_marks ?? Math.round((score.total_marks + score.negative_marks) * 1000) / 1000;
 
   const verdict: { title: string; icon: IconName; tone: string } =
     summary.attempted === 0
@@ -66,7 +74,11 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
           ? { title: "Well done — solid accuracy", icon: "check-circle", tone: "text-success" }
           : accuracy >= 0.45
             ? { title: "Good effort — closing the gaps", icon: "trend-up", tone: "text-warning" }
-            : { title: "Keep practicing — every miss is a map", icon: "target", tone: "text-danger" };
+            : {
+                title: "Keep practicing — every miss is a map",
+                icon: "target",
+                tone: "text-danger",
+              };
 
   const mistakeQuestions = (data.questions ?? []).filter((q) => q.attempted && !q.correct);
 
@@ -81,7 +93,11 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
         eyebrow="Session report"
         title="Result & answer review"
         description={`Started ${formatDateTime(data.started_at)}${data.ended_at ? ` · Ended ${formatDateTime(data.ended_at)}` : ""}`}
-        badge={<Badge tone="neutral">{data.timed ? "Timed" : "Untimed"} · {data.mode}</Badge>}
+        badge={
+          <Badge tone="neutral">
+            {data.timed ? "Timed" : "Untimed"} · {data.mode}
+          </Badge>
+        }
       />
 
       {/* Hero score card */}
@@ -99,7 +115,9 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
             </div>
 
             <div className="text-center lg:text-left">
-              <span className={cn("inline-flex items-center gap-2 text-sm font-semibold", verdict.tone)}>
+              <span
+                className={cn("inline-flex items-center gap-2 text-sm font-semibold", verdict.tone)}
+              >
                 <Icon name={verdict.icon} size={17} />
                 {verdict.title}
               </span>
@@ -107,15 +125,20 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
                 {formatAccuracy(accuracy)}
               </p>
               <p className="mt-1.5 text-sm text-secondary">
-                {summary.correct} correct of {summary.attempted} attempted ·{" "}
-                {summary.skipped} skipped ({summary.skipped} unanswered)
+                {summary.correct} correct of {summary.attempted} attempted · {summary.skipped}{" "}
+                skipped ({summary.skipped} unanswered)
               </p>
 
               {/* Net marks equation */}
               <div className="mt-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-md2 border border-line bg-bg px-4 py-2.5 font-mono text-xs sm:text-sm">
-                <span className="text-muted">Gross <strong className="text-success">+{formatMarks(grossMarks)}</strong></span>
+                <span className="text-muted">
+                  Gross <strong className="text-success">+{formatMarks(grossMarks)}</strong>
+                </span>
                 <span className="text-muted">−</span>
-                <span className="text-muted">Penalty <strong className="text-danger">{formatMarks(score.negative_marks)}</strong></span>
+                <span className="text-muted">
+                  Penalty{" "}
+                  <strong className="text-danger">{formatMarks(score.negative_marks)}</strong>
+                </span>
                 <span className="text-muted">=</span>
                 <span className="font-semibold text-ink">Net {formatMarks(score.total_marks)}</span>
               </div>
@@ -149,14 +172,14 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
         <StatCard
           label="Attempted"
           icon="check-circle"
-          accent="iris"
+          accent="neutral"
           value={String(summary.attempted)}
           sub={`${summary.incorrect} incorrect`}
         />
         <StatCard
           label="Mode"
           icon="clock"
-          accent="forge"
+          accent="neutral"
           value={<span className="capitalize">{data.mode}</span>}
           sub={data.timed ? "Timed" : "Untimed"}
         />
@@ -171,7 +194,8 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
           ) : (
             <ul className="flex flex-col gap-4">
               {data.per_topic.map((topic, index) => {
-                const percent = topic.attempted > 0 ? Math.round((topic.correct / topic.attempted) * 100) : 0;
+                const percent =
+                  topic.attempted > 0 ? Math.round((topic.correct / topic.attempted) * 100) : 0;
                 const ratio = topic.attempted > 0 ? topic.correct / topic.attempted : 0;
                 return (
                   <li key={topic.topic_id ?? `unassigned-${index}`}>
@@ -180,11 +204,16 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
                         <p className="truncate font-semibold text-ink">
                           {topic.topic_name ?? (topic.topic_id ? "Topic" : "Unassigned")}
                         </p>
-                        {topic.subject_name && <p className="truncate text-[11px] text-muted">{topic.subject_name}</p>}
+                        {topic.subject_name && (
+                          <p className="truncate text-[11px] text-muted">{topic.subject_name}</p>
+                        )}
                       </div>
                       <span className="shrink-0 text-xs tabular-nums text-secondary">
-                        <span className={cn("font-semibold", accuracyToneClass(ratio))}>{percent}%</span>
-                        {" · "}{topic.correct}/{topic.attempted}
+                        <span className={cn("font-semibold", accuracyToneClass(ratio))}>
+                          {percent}%
+                        </span>
+                        {" · "}
+                        {topic.correct}/{topic.attempted}
                       </span>
                     </div>
                     <div
@@ -212,7 +241,11 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
           {mistakeQuestions.length === 0 ? (
             <EmptyState
               icon="check-circle"
-              message={summary.attempted === 0 ? "No questions were attempted in this session." : "No mistakes — flawless session!"}
+              message={
+                summary.attempted === 0
+                  ? "No questions were attempted in this session."
+                  : "No mistakes — flawless session!"
+              }
             />
           ) : (
             <ul className="flex flex-col gap-2.5">
@@ -220,7 +253,8 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
                 const expanded = openExplanation === question.questionId;
                 const explanation =
                   question.explanation ??
-                  data.explanations.find((item) => item.question_id === question.questionId)?.explanation;
+                  data.explanations.find((item) => item.question_id === question.questionId)
+                    ?.explanation;
                 return (
                   <li key={question.questionId}>
                     <button
@@ -235,7 +269,9 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
                         <div className="flex flex-wrap gap-1.5">
                           <Badge tone="info">{question.questionType.toUpperCase()}</Badge>
-                          <Badge tone={difficultyTone(question.difficulty)}>{question.difficulty}</Badge>
+                          <Badge tone={difficultyTone(question.difficulty)}>
+                            {question.difficulty}
+                          </Badge>
                         </div>
                         <span className="text-xs font-medium text-secondary">
                           {expanded ? "Hide" : "Why?"} →
@@ -244,7 +280,9 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
                     </button>
                     {expanded && (
                       <div className="mt-2 rounded-md2 border border-line bg-surface-2 p-3.5 text-sm">
-                        <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-secondary">Explanation</p>
+                        <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-secondary">
+                          Explanation
+                        </p>
                         <p className="whitespace-pre-wrap leading-relaxed text-secondary">
                           {explanation || "Explanation will be available soon."}
                         </p>
@@ -264,7 +302,11 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
           <CardTitle
             icon="layers"
             action={
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter question review">
+              <div
+                className="flex flex-wrap gap-1.5"
+                role="group"
+                aria-label="Filter question review"
+              >
                 {(["all", "incorrect", "correct", "skipped"] as const).map((f) => (
                   <button
                     key={f}
@@ -303,7 +345,9 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
       <Card>
         <CardTitle icon="notes">Explanations</CardTitle>
         {data.explanations.length === 0 ? (
-          <p className="py-2 text-center text-sm text-secondary">No explanations available for this session.</p>
+          <p className="py-2 text-center text-sm text-secondary">
+            No explanations available for this session.
+          </p>
         ) : (
           <ul className="divide-y divide-line-subtle">
             {data.explanations.map((entry, index) => (
@@ -311,7 +355,11 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
                 <details open={index === 0} className="group">
                   <summary className="flex min-h-[40px] cursor-pointer list-none items-center justify-between gap-3 rounded-sm2 text-sm font-semibold text-ink hover:text-secondary">
                     <span>Explanation #{index + 1}</span>
-                    <Icon name="chevron-down" size={16} className="text-muted transition-transform group-open:rotate-180" />
+                    <Icon
+                      name="chevron-down"
+                      size={16}
+                      className="text-muted transition-transform group-open:rotate-180"
+                    />
                   </summary>
                   <p className="mt-2 whitespace-pre-wrap rounded-md2 border border-line bg-bg p-3.5 text-sm leading-relaxed text-secondary">
                     {entry.explanation}
@@ -324,7 +372,10 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
       </Card>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-        <Link href="/practice?mode=mistake" className={buttonVariants({ size: "lg", variant: "primary" })}>
+        <Link
+          href="/practice?mode=mistake"
+          className={buttonVariants({ size: "lg", variant: "primary" })}
+        >
           <Icon name="refresh" size={16} />
           Practice mistakes again
         </Link>
@@ -339,7 +390,15 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
   );
 }
 
-function MiniCount({ label, value, tone }: { label: string; value: number; tone: "success" | "danger" | "neutral" }) {
+function MiniCount({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: number;
+  tone: "success" | "danger" | "neutral";
+}) {
   const cls =
     tone === "success"
       ? "border-success/25 bg-success-soft text-success"
@@ -347,7 +406,12 @@ function MiniCount({ label, value, tone }: { label: string; value: number; tone:
         ? "border-danger/25 bg-danger-soft text-danger"
         : "border-line bg-bg text-secondary";
   return (
-    <div className={cn("flex items-center justify-between gap-2 rounded-md2 border px-3.5 py-2.5 lg:py-2", cls)}>
+    <div
+      className={cn(
+        "flex items-center justify-between gap-2 rounded-md2 border px-3.5 py-2.5 lg:py-2",
+        cls,
+      )}
+    >
       <span className="text-xs font-medium">{label}</span>
       <span className="text-lg font-semibold tabular-nums">{value}</span>
     </div>
@@ -419,7 +483,13 @@ function QuestionReviewCard({ question }: { question: SessionResultQuestion }) {
                 ? "border-danger/50 bg-danger-soft text-ink"
                 : "border-line bg-surface text-secondary";
             return (
-              <li key={opt.id} className={cn("flex items-start gap-2.5 rounded-md2 border px-3 py-2.5 text-sm", cls)}>
+              <li
+                key={opt.id}
+                className={cn(
+                  "flex items-start gap-2.5 rounded-md2 border px-3 py-2.5 text-sm",
+                  cls,
+                )}
+              >
                 <span
                   className={cn(
                     "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border font-mono text-[10px] font-bold",
@@ -430,10 +500,20 @@ function QuestionReviewCard({ question }: { question: SessionResultQuestion }) {
                         : "border-line-strong",
                   )}
                 >
-                  {isCorrect ? <Icon name="check" size={11} /> : opt.selected ? <Icon name="x" size={11} /> : String.fromCharCode(65 + idx)}
+                  {isCorrect ? (
+                    <Icon name="check" size={11} />
+                  ) : opt.selected ? (
+                    <Icon name="x" size={11} />
+                  ) : (
+                    String.fromCharCode(65 + idx)
+                  )}
                 </span>
                 <span className="flex-1">{opt.body}</span>
-                {opt.selected && <span className="shrink-0 text-[10px] font-medium uppercase text-secondary">You</span>}
+                {opt.selected && (
+                  <span className="shrink-0 text-[10px] font-medium uppercase text-secondary">
+                    You
+                  </span>
+                )}
               </li>
             );
           })}
@@ -443,14 +523,27 @@ function QuestionReviewCard({ question }: { question: SessionResultQuestion }) {
       {/* NAT review */}
       {question.questionType.toLowerCase() === "nat" && (
         <div className="mt-3.5 grid gap-2.5 sm:grid-cols-2">
-          <div className={cn("rounded-md2 border px-3.5 py-2.5 text-sm", question.correct ? "border-success/35 bg-success-soft" : question.attempted ? "border-danger/35 bg-danger-soft" : "border-line bg-surface")}>
-            <p className="text-[11px] font-medium uppercase tracking-wider text-secondary">Your answer</p>
+          <div
+            className={cn(
+              "rounded-md2 border px-3.5 py-2.5 text-sm",
+              question.correct
+                ? "border-success/35 bg-success-soft"
+                : question.attempted
+                  ? "border-danger/35 bg-danger-soft"
+                  : "border-line bg-surface",
+            )}
+          >
+            <p className="text-[11px] font-medium uppercase tracking-wider text-secondary">
+              Your answer
+            </p>
             <p className="mt-0.5 font-mono font-semibold text-ink">
               {question.studentAnswer.numericAnswer ?? "—"}
             </p>
           </div>
           <div className="rounded-md2 border border-success/35 bg-success-soft px-3.5 py-2.5 text-sm">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-success">Accepted answer</p>
+            <p className="text-[11px] font-medium uppercase tracking-wider text-success">
+              Accepted answer
+            </p>
             <p className="mt-0.5 font-mono font-semibold text-ink">
               {question.correctRange
                 ? `${formatMarks(question.correctRange.min)} to ${formatMarks(question.correctRange.max)}`
@@ -465,7 +558,12 @@ function QuestionReviewCard({ question }: { question: SessionResultQuestion }) {
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           {(question.explanation || !hasBody) && (
-            <Button variant="ghost" size="sm" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setExpanded((v) => !v)}
+              aria-expanded={expanded}
+            >
               <Icon name={expanded ? "chevron-down" : "chevron-right"} size={14} />
               {expanded ? "Hide explanation" : "Show explanation"}
             </Button>

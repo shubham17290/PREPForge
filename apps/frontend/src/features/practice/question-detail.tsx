@@ -23,9 +23,14 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
     { key: `questions:${questionId}`, staleTime: 120_000 },
   );
   const { notify } = useToast();
-  const noteQuery = useApi(() => notesService.forQuestion(questionId), [questionId], { key: `notes:q:${questionId}` });
+  const noteQuery = useApi(() => notesService.forQuestion(questionId), [questionId], {
+    key: `notes:q:${questionId}`,
+  });
   const bookmarksQuery = useApi(
-    () => studentService.bookmarksForQuestions([questionId]).catch(() => ({}) as Record<string, string>),
+    () =>
+      studentService
+        .bookmarksForQuestions([questionId])
+        .catch(() => ({}) as Record<string, string>),
     [questionId],
     { key: `bookmarks:q:${questionId}` },
   );
@@ -115,7 +120,10 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
   if (error || !data) {
     return (
       <div className="mx-auto max-w-xl px-4 py-8 sm:px-8">
-        <ErrorState error={error ?? { code: "UNKNOWN", message: "Question unavailable." }} retry={retry} />
+        <ErrorState
+          error={error ?? { code: "UNKNOWN", message: "Question unavailable." }}
+          retry={retry}
+        />
       </div>
     );
   }
@@ -142,7 +150,12 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
             loading={bookmarkBusy}
             aria-pressed={Boolean(bookmarkId)}
           >
-            <Icon name="bookmark" size={15} fill={bookmarkId ? "currentColor" : "none"} className={bookmarkId ? "text-ink" : undefined} />
+            <Icon
+              name="bookmark"
+              size={15}
+              fill={bookmarkId ? "currentColor" : "none"}
+              className={bookmarkId ? "text-ink" : undefined}
+            />
             {bookmarkId ? "Bookmarked" : "Bookmark"}
           </Button>
         }
@@ -154,8 +167,10 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
           <Badge tone="info">{subject.name}</Badge>
           {topic && <Badge tone="neutral">{topic.name}</Badge>}
           <Badge tone="neutral">GATE {data.gate_year}</Badge>
-          <Badge tone={difficultyTone(data.difficulty)} className="capitalize">{data.difficulty}</Badge>
-          <Badge tone="forge">+{formatMarks(data.marks)}</Badge>
+          <Badge tone={difficultyTone(data.difficulty)} className="capitalize">
+            {data.difficulty}
+          </Badge>
+          <Badge className="text-ink">+{formatMarks(data.marks)}</Badge>
           <Badge tone={data.type_code === "mcq" ? "danger" : "success"}>
             {data.type_code === "mcq"
               ? `−${formatMarks(data.negative_marks ?? data.marks / 3)} if wrong`
@@ -202,14 +217,19 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
         {data.type_code === "nat" && (
           <div className="mt-6 flex items-center gap-3 rounded-md2 border border-line bg-bg/40 px-4 py-3.5 text-sm text-muted">
             <Icon name="info" size={17} className="shrink-0 text-secondary" />
-            Numerical answer type — enter a decimal value during practice; graded within official key tolerance.
+            Numerical answer type — enter a decimal value during practice; graded within official
+            key tolerance.
           </div>
         )}
 
         {data.explanation && (
           <div className="mt-6 rounded-md2 border border-line bg-surface-2 p-4">
-            <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-secondary">Explanation</p>
-            <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink/90">{data.explanation}</p>
+            <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-secondary">
+              Explanation
+            </p>
+            <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink/90">
+              {data.explanation}
+            </p>
           </div>
         )}
       </Card>
@@ -222,12 +242,14 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
         ) : noteEditing || !note ? (
           <>
             <label htmlFor="question-note-body" className="text-[13px] font-semibold text-ink">
-              {note ? "Edit your note (plain text, 1–1000 chars)" : "Add a personal note for this question"}
+              {note
+                ? "Edit your note (plain text, 1–1000 chars)"
+                : "Add a personal note for this question"}
             </label>
             <textarea
               id="question-note-body"
               data-testid="note-editor"
-          data-autofocus
+              data-autofocus
               className={cn(CONTROL_BASE, "mt-2 min-h-[110px] leading-relaxed")}
               value={noteDraft}
               onChange={(e) => setNoteDraft(e.target.value)}
@@ -236,16 +258,33 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
             />
             <p className="mt-1 text-right text-xs text-muted">{noteDraft.length} / 1000</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button data-testid="note-save-button" onClick={() => void saveNote()} loading={noteSaving} disabled={noteDraft.trim().length === 0}>
+              <Button
+                data-testid="note-save-button"
+                onClick={() => void saveNote()}
+                loading={noteSaving}
+                disabled={noteDraft.trim().length === 0}
+              >
                 {note ? "Update note" : "Save note"}
               </Button>
               {noteEditing && (
-                <Button variant="secondary" onClick={() => { setNoteDraft(note?.body ?? ""); setNoteEditing(false); }} disabled={noteSaving}>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setNoteDraft(note?.body ?? "");
+                    setNoteEditing(false);
+                  }}
+                  disabled={noteSaving}
+                >
                   Cancel
                 </Button>
               )}
               {note && (
-                <Button variant="ghost" className="text-danger hover:bg-danger-soft" onClick={() => void deleteNote()} disabled={noteSaving}>
+                <Button
+                  variant="ghost"
+                  className="text-danger hover:bg-danger-soft"
+                  onClick={() => void deleteNote()}
+                  disabled={noteSaving}
+                >
                   Delete
                 </Button>
               )}
@@ -253,7 +292,10 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
           </>
         ) : (
           <>
-            <p data-testid="note-body" className="whitespace-pre-wrap rounded-md2 border border-line bg-bg/40 p-4 text-sm leading-relaxed">
+            <p
+              data-testid="note-body"
+              className="whitespace-pre-wrap rounded-md2 border border-line bg-bg/40 p-4 text-sm leading-relaxed"
+            >
               {note.body}
             </p>
             <div className="mt-3 flex gap-2">
@@ -268,7 +310,13 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
               >
                 Edit
               </Button>
-              <Button variant="ghost" size="sm" className="text-danger hover:bg-danger-soft" onClick={() => void deleteNote()} disabled={noteSaving}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-danger hover:bg-danger-soft"
+                onClick={() => void deleteNote()}
+                disabled={noteSaving}
+              >
                 Delete
               </Button>
             </div>
@@ -280,7 +328,8 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
       <Card className="mt-5 border-dashed">
         <CardTitle icon="shield">How would you answer it?</CardTitle>
         <p className="text-sm text-muted">
-          Correct answers are revealed only after you submit during practice — attempt this topic to test yourself under real marking rules.
+          Correct answers are revealed only after you submit during practice — attempt this topic to
+          test yourself under real marking rules.
         </p>
         <div className="mt-4 flex flex-wrap gap-2.5">
           {topic ? (
@@ -291,7 +340,10 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
               Practice this topic →
             </Link>
           ) : (
-            <Link href={`/practice?mode=subject&subject_id=${subject.id}`} className={buttonVariants({ variant: "primary" })}>
+            <Link
+              href={`/practice?mode=subject&subject_id=${subject.id}`}
+              className={buttonVariants({ variant: "primary" })}
+            >
               Practice this subject →
             </Link>
           )}

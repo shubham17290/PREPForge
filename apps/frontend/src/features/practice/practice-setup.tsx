@@ -21,14 +21,32 @@ import { pushWithProgress } from "@/lib/route-progress-store";
 type Mode = "topic" | "subject" | "mistake";
 
 const MODES: Array<{ value: Mode; title: string; desc: string; icon: IconName }> = [
-  { value: "topic", title: "Topic focus", desc: "Laser-target a single syllabus topic.", icon: "target" },
-  { value: "subject", title: "Subject drill", desc: "Mixed questions across a whole subject.", icon: "subjects" },
-  { value: "mistake", title: "Mistake review", desc: "Re-attempt questions you previously missed.", icon: "refresh" },
+  {
+    value: "topic",
+    title: "Topic focus",
+    desc: "Laser-target a single syllabus topic.",
+    icon: "target",
+  },
+  {
+    value: "subject",
+    title: "Subject drill",
+    desc: "Mixed questions across a whole subject.",
+    icon: "subjects",
+  },
+  {
+    value: "mistake",
+    title: "Mistake review",
+    desc: "Re-attempt questions you previously missed.",
+    icon: "refresh",
+  },
 ];
 
 const COUNT_PRESETS = [5, 10, 15, 20];
 const CURRENT_GATE_YEAR = new Date().getFullYear();
-const YEAR_OPTIONS = Array.from({ length: CURRENT_GATE_YEAR - 1989 }, (_, i) => CURRENT_GATE_YEAR - i);
+const YEAR_OPTIONS = Array.from(
+  { length: CURRENT_GATE_YEAR - 1989 },
+  (_, i) => CURRENT_GATE_YEAR - i,
+);
 
 export function PracticeSetupPage() {
   const router = useRouter();
@@ -51,7 +69,10 @@ export function PracticeSetupPage() {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<ApiError | null>(null);
 
-  const subjects = useApi(() => subjectsService.list(), [], { key: "subjects:list", staleTime: 120_000 });
+  const subjects = useApi(() => subjectsService.list(), [], {
+    key: "subjects:list",
+    staleTime: 120_000,
+  });
   const topics = useApi<Paginated<TopicSummary> | null>(
     () => (subjectId ? subjectsService.topics(subjectId) : Promise.resolve(null)),
     [subjectId],
@@ -91,14 +112,17 @@ export function PracticeSetupPage() {
     return all.filter((t) => t.name.toLowerCase().includes(q));
   }, [topics.data, topicQuery]);
 
-  const activeTopicId = (topics.data?.items ?? []).some((topic) => topic.id === topicId) ? topicId : "";
-  const selectedTopic = (topics.data?.items ?? []).find((topic) => topic.id === activeTopicId) ?? null;
+  const activeTopicId = (topics.data?.items ?? []).some((topic) => topic.id === topicId)
+    ? topicId
+    : "";
+  const selectedTopic =
+    (topics.data?.items ?? []).find((topic) => topic.id === activeTopicId) ?? null;
   const needsTopic = mode === "topic";
   const availablePool =
     mode === "topic"
-      ? selectedTopic?.questions_count ?? null
+      ? (selectedTopic?.questions_count ?? null)
       : mode === "subject"
-        ? selectedSubject?.questions_count ?? null
+        ? (selectedSubject?.questions_count ?? null)
         : null;
   const effectiveCount =
     availablePool !== null && !difficulty && !year && !typeFilter
@@ -137,7 +161,9 @@ export function PracticeSetupPage() {
       pushWithProgress(router, `/practice/${session.id}`);
     } catch (error) {
       setCreateError(
-        error instanceof ApiError ? error : new ApiError(500, "UNKNOWN", "Could not start the session."),
+        error instanceof ApiError
+          ? error
+          : new ApiError(500, "UNKNOWN", "Could not start the session."),
       );
     } finally {
       setCreating(false);
@@ -202,7 +228,9 @@ export function PracticeSetupPage() {
                       <span className="mt-3 block text-sm font-medium text-ink">
                         {choice.title}
                       </span>
-                      <span className="mt-1 block text-xs leading-relaxed text-secondary">{choice.desc}</span>
+                      <span className="mt-1 block text-xs leading-relaxed text-secondary">
+                        {choice.desc}
+                      </span>
                     </button>
                   );
                 })}
@@ -218,8 +246,9 @@ export function PracticeSetupPage() {
                   <div className="text-sm">
                     <p className="font-semibold text-ink">Only unresolved mistakes are queued.</p>
                     <p className="mt-1 text-xs leading-relaxed text-secondary">
-                      Questions you answered incorrectly in a completed session and haven&apos;t corrected since.
-                      Once you answer a question correctly in practice, it leaves your mistake notebook.
+                      Questions you answered incorrectly in a completed session and haven&apos;t
+                      corrected since. Once you answer a question correctly in practice, it leaves
+                      your mistake notebook.
                     </p>
                   </div>
                 </div>
@@ -292,7 +321,9 @@ export function PracticeSetupPage() {
                                     : "border-line bg-bg text-secondary hover:border-line-strong hover:text-ink",
                                 )}
                               >
-                                <span className="truncate text-[13px] font-medium">{topic.name}</span>
+                                <span className="truncate text-[13px] font-medium">
+                                  {topic.name}
+                                </span>
                                 <span className="shrink-0 text-[11px] tabular-nums text-muted">
                                   {topic.questions_count} Qs
                                 </span>
@@ -312,7 +343,9 @@ export function PracticeSetupPage() {
               <StepTitle step={3} title="Session settings" />
               <div className="grid gap-6 sm:grid-cols-2">
                 <fieldset>
-                  <legend className="mb-2.5 text-[13px] font-semibold text-ink">Question count</legend>
+                  <legend className="mb-2.5 text-[13px] font-semibold text-ink">
+                    Question count
+                  </legend>
                   <div className="flex flex-wrap gap-2">
                     {COUNT_PRESETS.map((count) => (
                       <button
@@ -333,7 +366,9 @@ export function PracticeSetupPage() {
                     ))}
                   </div>
                   <p className="mt-2.5 text-xs text-muted">
-                    {availablePool !== null && availablePool < questionCount && activeFilterCount === 0
+                    {availablePool !== null &&
+                    availablePool < questionCount &&
+                    activeFilterCount === 0
                       ? `Pool has ${availablePool} question${availablePool === 1 ? "" : "s"} — all ${availablePool} will be queued.`
                       : "Randomly sampled without repeats; smaller pools queue every match."}
                   </p>
@@ -348,7 +383,9 @@ export function PracticeSetupPage() {
                     onClick={() => setTimed((v) => !v)}
                     className={cn(
                       "flex w-full items-center gap-3 rounded-md2 border p-3 text-left transition-colors",
-                      timed ? "border-primary bg-surface-2" : "border-line bg-bg hover:border-line-strong",
+                      timed
+                        ? "border-primary bg-surface-2"
+                        : "border-line bg-bg hover:border-line-strong",
                     )}
                   >
                     <span
@@ -368,7 +405,9 @@ export function PracticeSetupPage() {
                     <span>
                       <span className="block text-sm font-semibold text-ink">Timed session</span>
                       <span className="block text-xs text-muted">
-                        {timed ? "Verdicts sealed until auto-submit" : "Instant feedback after each save"}
+                        {timed
+                          ? "Verdicts sealed until auto-submit"
+                          : "Instant feedback after each save"}
                       </span>
                     </span>
                   </button>
@@ -400,10 +439,16 @@ export function PracticeSetupPage() {
                       <option value="medium">Medium</option>
                       <option value="hard">Hard</option>
                     </Select>
-                    <Select label="GATE year" value={year} onChange={(e) => setYear(e.target.value)}>
+                    <Select
+                      label="GATE year"
+                      value={year}
+                      onChange={(e) => setYear(e.target.value)}
+                    >
                       <option value="">All years</option>
                       {YEAR_OPTIONS.map((y) => (
-                        <option key={y} value={y}>{y}</option>
+                        <option key={y} value={y}>
+                          {y}
+                        </option>
                       ))}
                     </Select>
                     <Select
@@ -427,13 +472,25 @@ export function PracticeSetupPage() {
             <Card>
               <h2 className="text-sm font-semibold tracking-tight text-ink">Session summary</h2>
               <dl className="mt-4 space-y-3 text-sm">
-                <SummaryRow label="Format" value={MODES.find((m) => m.value === mode)?.title ?? mode} />
-                <SummaryRow label="Subject" value={mode === "mistake" ? "Unresolved mistakes" : (selectedSubject?.name ?? "—")} />
-                {mode === "topic" && <SummaryRow label="Topic" value={selectedTopic?.name ?? "—"} />}
+                <SummaryRow
+                  label="Format"
+                  value={MODES.find((m) => m.value === mode)?.title ?? mode}
+                />
+                <SummaryRow
+                  label="Subject"
+                  value={
+                    mode === "mistake" ? "Unresolved mistakes" : (selectedSubject?.name ?? "—")
+                  }
+                />
+                {mode === "topic" && (
+                  <SummaryRow label="Topic" value={selectedTopic?.name ?? "—"} />
+                )}
                 <SummaryRow
                   label="Questions"
                   value={
-                    availablePool !== null && availablePool < questionCount && activeFilterCount === 0
+                    availablePool !== null &&
+                    availablePool < questionCount &&
+                    activeFilterCount === 0
                       ? `${availablePool} available`
                       : `Up to ${questionCount}`
                   }
@@ -445,7 +502,9 @@ export function PracticeSetupPage() {
                   value={
                     activeFilterCount === 0
                       ? "None"
-                      : [difficulty, year ? `GATE ${year}` : "", typeFilter.toUpperCase()].filter(Boolean).join(" · ")
+                      : [difficulty, year ? `GATE ${year}` : "", typeFilter.toUpperCase()]
+                          .filter(Boolean)
+                          .join(" · ")
                   }
                 />
               </dl>
@@ -461,22 +520,37 @@ export function PracticeSetupPage() {
                   {creating ? "Creating session…" : "Start practice →"}
                 </Button>
                 {validationMessage && (
-                  <p role="note" className="mt-2.5 flex items-start gap-1.5 text-xs font-medium text-warning">
+                  <p
+                    role="note"
+                    className="mt-2.5 flex items-start gap-1.5 text-xs font-medium text-warning"
+                  >
                     <Icon name="info" size={13} className="mt-0.5 shrink-0" />
                     {validationMessage}
                   </p>
                 )}
                 {createError && (
-                  <p role="alert" className="mt-2.5 rounded-md2 border border-danger/30 bg-danger-soft px-3 py-2 text-xs font-medium text-danger">
+                  <p
+                    role="alert"
+                    className="mt-2.5 rounded-md2 border border-danger/30 bg-danger-soft px-3 py-2 text-xs font-medium text-danger"
+                  >
                     {createError.message}
                   </p>
                 )}
               </div>
 
               <ul className="mt-5 space-y-2 text-xs text-muted">
-                <li className="flex items-center gap-2"><Icon name="check" size={13} className="text-secondary" /> Answers auto-save on navigation</li>
-                <li className="flex items-center gap-2"><Icon name="check" size={13} className="text-secondary" /> Wrong answers feed mistake review</li>
-                <li className="flex items-center gap-2"><Icon name="check" size={13} className="text-secondary" /> Skipped questions never penalised</li>
+                <li className="flex items-center gap-2">
+                  <Icon name="check" size={13} className="text-secondary" /> Answers auto-save on
+                  navigation
+                </li>
+                <li className="flex items-center gap-2">
+                  <Icon name="check" size={13} className="text-secondary" /> Wrong answers feed
+                  mistake review
+                </li>
+                <li className="flex items-center gap-2">
+                  <Icon name="check" size={13} className="text-secondary" /> Skipped questions never
+                  penalised
+                </li>
               </ul>
             </Card>
 
@@ -511,7 +585,9 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
       <dt className="shrink-0 text-muted">{label}</dt>
-      <dd className="truncate text-right font-semibold text-ink" title={value}>{value}</dd>
+      <dd className="truncate text-right font-semibold text-ink" title={value}>
+        {value}
+      </dd>
     </div>
   );
 }

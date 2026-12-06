@@ -1,21 +1,12 @@
 "use client";
 
 import type { FormEvent } from "react";
-import {
-  useMemo,
-  useState,
-} from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  useRouter,
-  useSearchParams,
-} from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { safeNext } from "@/lib/redirect";
 import { Button } from "@/components/ui/button";
-import {
-  Input,
-  PasswordInput,
-} from "@/components/ui/field";
+import { Input, PasswordInput } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
@@ -23,11 +14,16 @@ import { AuthCard, ErrorBanner, SuccessBanner } from "./auth-shared";
 import { describeError, EMPTY_FORM_ERROR, type FormErrorState } from "./auth-errors";
 import { pushWithProgress } from "@/lib/route-progress-store";
 
+/** Reads ?next= (client-only) and renders the register view. */
 export function RegisterPage() {
+  const params = useSearchParams();
+  return <RegisterView next={safeNext(params.get("next"))} />;
+}
+
+/** Search-param-free register view — also used as the server-rendered Suspense fallback. */
+export function RegisterView({ next = "/dashboard" }: { next?: string }) {
   const { register, login } = useAuth();
   const router = useRouter();
-  const params = useSearchParams();
-  const next = safeNext(params.get("next"));
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -116,7 +112,10 @@ export function RegisterPage() {
             {checks.map((c) => (
               <li
                 key={c.label}
-                className={cn("flex items-center gap-1 text-[11px]", c.ok ? "text-ink" : "text-muted")}
+                className={cn(
+                  "flex items-center gap-1 text-[11px]",
+                  c.ok ? "text-ink" : "text-muted",
+                )}
               >
                 <Icon name={c.ok ? "check-circle" : "info"} size={11} />
                 {c.label}

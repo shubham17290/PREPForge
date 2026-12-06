@@ -57,11 +57,12 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
 app.use((req: Request, res: Response, next: NextFunction) => {
   const origin = req.header("origin");
   const fetchSite = req.header("sec-fetch-site");
-  const originAllowed = origin
-    ? allowedOrigins.has(origin) || isSameHostOrigin(req, origin)
-    : true;
+  const originAllowed = origin ? allowedOrigins.has(origin) || isSameHostOrigin(req, origin) : true;
 
-  res.setHeader("Access-Control-Allow-Origin", origin && allowedOrigins.has(origin) ? origin : config.corsOrigin);
+  res.setHeader(
+    "Access-Control-Allow-Origin",
+    origin && allowedOrigins.has(origin) ? origin : config.corsOrigin,
+  );
   res.setHeader("Access-Control-Allow-Credentials", "true");
   res.setHeader("Vary", "Origin");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
@@ -117,8 +118,7 @@ api.get("/health", (_req: Request, res: Response) => {
 // Readiness: the database answers. Kept separate from /health so a brief DB
 // blip does not make the platform restart a healthy process.
 api.get("/health/db", (_req: Request, res: Response) => {
-  prisma
-    .$queryRaw`SELECT 1`
+  prisma.$queryRaw`SELECT 1`
     .then(() => res.json({ success: true, data: { status: "ok", database: "reachable" } }))
     .catch((error: unknown) => {
       console.error("[health] database check failed", error);
@@ -163,7 +163,9 @@ app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
   // Malformed JSON body → 400 (Phase 4 §9).
   if (errType === "entity.parse.failed") {
     const bad = errors.malformed();
-    res.status(bad.status).json({ success: false, error: { code: bad.code, message: bad.message, details: [] } });
+    res
+      .status(bad.status)
+      .json({ success: false, error: { code: bad.code, message: bad.message, details: [] } });
     return;
   }
 
@@ -191,7 +193,11 @@ app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
   const internal = errors.internal();
   res.status(internal.status).json({
     success: false,
-    error: { code: internal.code, message: internal.message, details: [{ field: "request_id", code: String(id ?? "") }] },
+    error: {
+      code: internal.code,
+      message: internal.message,
+      details: [{ field: "request_id", code: String(id ?? "") }],
+    },
   });
 });
 

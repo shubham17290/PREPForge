@@ -5,7 +5,11 @@ import { describeError } from "./auth-errors";
 describe("describeError", () => {
   it("humanizes quoted snake_case field names from backend validation messages", () => {
     const err = new ApiError(422, "VALIDATION_ERROR", "Validation failed", [
-      { field: "new_password", code: "VALIDATION_TOO_SHORT", message: '"new_password" must be at least 8 characters.' },
+      {
+        field: "new_password",
+        code: "VALIDATION_TOO_SHORT",
+        message: '"new_password" must be at least 8 characters.',
+      },
     ]);
     const out = describeError(err);
     expect(out.fields["new_password"]).toBe("Password must be at least 8 characters.");
@@ -21,7 +25,11 @@ describe("describeError", () => {
 
   it("falls back to Title Case words for unmapped field names", () => {
     const err = new ApiError(422, "VALIDATION_ERROR", "Validation failed", [
-      { field: "target_subject_id", code: "INVALID", message: '"target_subject_id" is not a valid UUID.' },
+      {
+        field: "target_subject_id",
+        code: "INVALID",
+        message: '"target_subject_id" is not a valid UUID.',
+      },
     ]);
     expect(describeError(err).message).toBe("Target subject id is not a valid UUID.");
   });

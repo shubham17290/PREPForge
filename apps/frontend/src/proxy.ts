@@ -20,7 +20,9 @@ function resolveApiOrigin(): string | null {
 export default function proxy(request: NextRequest): NextResponse {
   const nonce = createNonce();
   const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  const isHttps = forwardedProto ? forwardedProto === "https" : request.nextUrl.protocol === "https:";
+  const isHttps = forwardedProto
+    ? forwardedProto === "https"
+    : request.nextUrl.protocol === "https:";
   const isDev = process.env.NODE_ENV !== "production";
 
   const csp = buildCsp({
@@ -28,6 +30,7 @@ export default function proxy(request: NextRequest): NextResponse {
     isDev,
     isHttps,
     apiOrigin: resolveApiOrigin(),
+    isVercelPreview: process.env.VERCEL_ENV === "preview",
   });
 
   const requestHeaders = new Headers(request.headers);
@@ -53,7 +56,8 @@ export const config = {
     // Document navigations only — static assets, image optimizer, icons, and
     // proxied `/api/*` backend responses keep their own cache/content headers.
     {
-      source: "/((?!api/|_next/static|_next/image|favicon\\.ico|icon\\.svg|robots\\.txt|sitemap\\.xml).*)",
+      source:
+        "/((?!api/|_next/static|_next/image|favicon\\.ico|icon\\.svg|robots\\.txt|sitemap\\.xml).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

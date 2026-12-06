@@ -14,7 +14,11 @@ const CONTROL_CHAR_RE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/;
 function rejectControlChars(body: string): void {
   if (CONTROL_CHAR_RE.test(body)) {
     throw errors.validation([
-      { field: "body", code: "VALIDATION_INVALID_BODY", message: "Body contains invalid characters." },
+      {
+        field: "body",
+        code: "VALIDATION_INVALID_BODY",
+        message: "Body contains invalid characters.",
+      },
     ]);
   }
 }
@@ -106,7 +110,11 @@ notesRouter.get(
     const questionIds = v.uuidList("question_ids", { maxItems: 100 });
     if (questionId && questionIds) {
       throw errors.validation([
-        { field: "question_ids", code: "VALIDATION_CONFLICTING_FILTERS", message: "Pass either question_id or question_ids, not both." },
+        {
+          field: "question_ids",
+          code: "VALIDATION_CONFLICTING_FILTERS",
+          message: "Pass either question_id or question_ids, not both.",
+        },
       ]);
     }
     v.finish();

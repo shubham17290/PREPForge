@@ -5,10 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { authService } from "@/services";
 import { Button } from "@/components/ui/button";
-import {
-  Input,
-  PasswordInput,
-} from "@/components/ui/field";
+import { Input, PasswordInput } from "@/components/ui/field";
 import { AuthCard, ErrorBanner, SuccessBanner } from "./auth-shared";
 import { describeError, EMPTY_FORM_ERROR, type FormErrorState } from "./auth-errors";
 
@@ -62,7 +59,9 @@ export function ResetPasswordPage() {
         subtitle="Use 8–72 characters with at least one letter and one digit."
       >
         {done ? (
-          <SuccessBanner>Your password has been updated. Log in with your new password.</SuccessBanner>
+          <SuccessBanner>
+            Your password has been updated. Log in with your new password.
+          </SuccessBanner>
         ) : (
           <form onSubmit={onConfirmSubmit} noValidate className="flex flex-col gap-4">
             <PasswordInput

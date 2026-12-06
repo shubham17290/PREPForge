@@ -5,16 +5,9 @@ import { Icon, type IconName } from "@/components/ui/icon";
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   interactive?: boolean;
-  /** @deprecated Decorative glows are disabled in the monochromatic system. */
-  glow?: "primary" | "forge" | "iris" | "none";
 }
 
-export function Card({
-  className,
-  interactive = false,
-  glow: _glow = "none",
-  ...props
-}: CardProps) {
+export function Card({ className, interactive = false, ...props }: CardProps) {
   return (
     <div
       className={cn(
@@ -65,9 +58,7 @@ const badgeVariants = cva(
       tone: {
         neutral: "border-line bg-surface-2 text-secondary",
         info: "border-line bg-surface-2 text-secondary",
-        iris: "border-line bg-surface-2 text-secondary",
         primary: "border-line-strong bg-surface-2 text-ink",
-        forge: "border-line bg-surface-2 text-ink",
         success: "border-success/25 bg-success-soft text-[color:var(--success)]",
         warning: "border-warning/25 bg-warning-soft text-[color:var(--warning)]",
         danger: "border-danger/25 bg-danger-soft text-[color:var(--danger)]",
@@ -80,8 +71,7 @@ const badgeVariants = cva(
 );
 
 export interface BadgeProps
-  extends HTMLAttributes<HTMLSpanElement>,
-    VariantProps<typeof badgeVariants> {
+  extends HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {
   dot?: boolean;
 }
 
@@ -107,15 +97,13 @@ export interface StatCardProps {
   sub?: ReactNode;
   emphasis?: boolean;
   icon?: IconName;
-  accent?: "primary" | "neutral" | "forge" | "iris" | "success" | "warning" | "danger";
+  accent?: "primary" | "neutral" | "success" | "warning" | "danger";
   className?: string;
 }
 
 const STAT_ACCENTS = {
   primary: "border-line bg-surface-2 text-secondary",
   neutral: "border-line bg-surface-2 text-secondary",
-  forge: "border-line bg-surface-2 text-secondary",
-  iris: "border-line bg-surface-2 text-secondary",
   success: "border-success/25 bg-success-soft text-success",
   warning: "border-warning/25 bg-warning-soft text-warning",
   danger: "border-danger/25 bg-danger-soft text-danger",
@@ -131,12 +119,7 @@ export function StatCard({
   className,
 }: StatCardProps) {
   return (
-    <Card
-      className={cn(
-        "flex flex-col justify-between gap-4 p-4 sm:p-5",
-        className,
-      )}
-    >
+    <Card className={cn("flex flex-col justify-between gap-4 p-4 sm:p-5", className)}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-secondary">{label}</span>
         {icon && (
@@ -160,12 +143,7 @@ export function StatCard({
   );
 }
 
-export type SegmentState =
-  | "unanswered"
-  | "answered"
-  | "correct"
-  | "incorrect"
-  | "marked";
+export type SegmentState = "unanswered" | "answered" | "correct" | "incorrect" | "marked";
 
 export type SegmentProgressProps = {
   className?: string;
@@ -227,14 +205,8 @@ export function SegmentProgress(props: SegmentProgressProps) {
       aria-valuenow={attempted}
       aria-valuetext={`${attempted} of ${total} attempted${flagged > 0 ? `, ${flagged} marked` : ""}`}
     >
-      <span
-        className="anm5-progress h-full bg-primary"
-        style={{ width: `${attemptedPct}%` }}
-      />
-      <span
-        className="anm5-progress h-full bg-warning"
-        style={{ width: `${flaggedPct}%` }}
-      />
+      <span className="anm5-progress h-full bg-primary" style={{ width: `${attemptedPct}%` }} />
+      <span className="anm5-progress h-full bg-warning" style={{ width: `${flaggedPct}%` }} />
     </div>
   );
 }
@@ -248,7 +220,7 @@ export function ProgressBar({
 }: {
   value: number;
   max?: number;
-  tone?: "primary" | "success" | "warning" | "danger" | "forge" | "info";
+  tone?: "primary" | "success" | "warning" | "danger" | "info";
   className?: string;
   label?: string;
 }) {
@@ -258,7 +230,6 @@ export function ProgressBar({
     success: "bg-success",
     warning: "bg-warning",
     danger: "bg-danger",
-    forge: "bg-primary",
     info: "bg-secondary",
   }[tone];
   return (

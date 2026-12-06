@@ -29,7 +29,12 @@ vi.mock("../core/mail/mailer", () => ({
 }));
 
 import { requestPasswordReset, confirmPasswordReset } from "../core/services/auth.service";
-import { findUserByEmail, findUserById, updateUserPassword, revokeAllSessions } from "../core/repositories/users.repo";
+import {
+  findUserByEmail,
+  findUserById,
+  updateUserPassword,
+  revokeAllSessions,
+} from "../core/repositories/users.repo";
 import {
   createPasswordResetToken,
   findPasswordResetTokenByHash,
@@ -88,7 +93,7 @@ describe("requestPasswordReset (Backlog Item 3)", () => {
     // Default TTL is 1 hour.
     const ttlMs = stored.expiresAt.getTime() - before;
     expect(ttlMs).toBeGreaterThanOrEqual(59 * 60 * 1000);
-    expect(ttlMs).toBeLessThanOrEqual((after - before) + 61 * 60 * 1000);
+    expect(ttlMs).toBeLessThanOrEqual(after - before + 61 * 60 * 1000);
   });
 
   it("resolves generically for an unknown email: no token, no mail", async () => {
@@ -181,9 +186,7 @@ describe("confirmPasswordReset (Backlog Item 3)", () => {
 
   it("rejects a reused token and changes nothing", async () => {
     mockedFindToken.mockImplementation(async (hash: string) =>
-      hash === sha256Hex(RAW)
-        ? ({ ...RECORD, usedAt: new Date() } as never)
-        : null,
+      hash === sha256Hex(RAW) ? ({ ...RECORD, usedAt: new Date() } as never) : null,
     );
     let caught: unknown;
     try {

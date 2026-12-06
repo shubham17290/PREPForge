@@ -78,11 +78,9 @@ export type QuestionTypeCode = "mcq" | "msq" | "nat";
 
 export type Difficulty = "easy" | "medium" | "hard";
 
-export type QuestionStatus =
-  "draft" | "in_review" | "published" | "rejected" | "archived";
+export type QuestionStatus = "draft" | "in_review" | "published" | "rejected" | "archived";
 
-export type SessionStatus =
-  "in_progress" | "submitted" | "completed" | "abandoned";
+export type SessionStatus = "in_progress" | "submitted" | "completed" | "abandoned";
 
 // =============================================================================
 // Auth
@@ -199,6 +197,8 @@ export interface CreatedSession {
   readonly status: SessionStatus;
   readonly started_at: string;
   readonly expires_at: string | null;
+  /** Server clock at response time (ISO) — used to correct device clock skew. */
+  readonly server_time?: string;
 }
 
 /** Public session DTO — currently identical to `CreatedSession`. */
@@ -549,12 +549,7 @@ export interface AuditEntry {
 }
 
 export type QuestionReportReason =
-  | "wrong_answer"
-  | "ambiguous"
-  | "typo"
-  | "broken_content"
-  | "duplicate"
-  | "other";
+  "wrong_answer" | "ambiguous" | "typo" | "broken_content" | "duplicate" | "other";
 
 export type QuestionReportStatus = "open" | "reviewed" | "resolved" | "dismissed";
 

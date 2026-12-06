@@ -38,10 +38,15 @@ export async function createUser(input: CreateUserInput) {
 
 /** Lookup tables are extensible sets (Phase 3 §13.2): get-or-create by code keeps the app
  *  functional without product seed data. */
-export async function ensureRole(code: string, name?: string): Promise<{ id: string; code: string }> {
+export async function ensureRole(
+  code: string,
+  name?: string,
+): Promise<{ id: string; code: string }> {
   const existing = await prisma.role.findUnique({ where: { code } });
   if (existing) return existing;
-  return prisma.role.create({ data: { code, name: name ?? code.charAt(0).toUpperCase() + code.slice(1) } });
+  return prisma.role.create({
+    data: { code, name: name ?? code.charAt(0).toUpperCase() + code.slice(1) },
+  });
 }
 
 export interface AdminUserPatch {
@@ -56,16 +61,27 @@ export async function updateUserAsAdmin(id: string, patch: AdminUserPatch) {
     const role = await prisma.role.findUnique({ where: { code: patch.roleCode } });
     if (!role || !role.isActive) {
       throw errors.validation([
-        { field: "role_code", code: "VALIDATION_UNKNOWN_ROLE", message: "Role does not exist or is inactive." },
+        {
+          field: "role_code",
+          code: "VALIDATION_UNKNOWN_ROLE",
+          message: "Role does not exist or is inactive.",
+        },
       ]);
     }
     data.role = { connect: { id: role.id } };
   }
   try {
     return await prisma.$transaction(async (tx) => {
-      const user = await tx.user.update({ where: { id }, data, include: { role: { select: { code: true } } } });
+      const user = await tx.user.update({
+        where: { id },
+        data,
+        include: { role: { select: { code: true } } },
+      });
       if (patch.status === "disabled") {
-        await tx.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+        await tx.session.updateMany({
+          where: { userId: id, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
       }
       return user;
     });
@@ -111,8 +127,14 @@ export async function updateUserPassword(
   const apply = async (trx: Prisma.TransactionClient) => {
     const now = new Date();
     const user = await trx.user.update({ where: { id }, data: { passwordHash } });
-    await trx.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: now } });
-    await trx.passwordResetToken.updateMany({ where: { userId: id, usedAt: null }, data: { usedAt: now } });
+    await trx.session.updateMany({
+      where: { userId: id, revokedAt: null },
+      data: { revokedAt: now },
+    });
+    await trx.passwordResetToken.updateMany({
+      where: { userId: id, usedAt: null },
+      data: { usedAt: now },
+    });
     return user;
   };
   return tx === prisma ? prisma.$transaction(apply) : apply(tx);

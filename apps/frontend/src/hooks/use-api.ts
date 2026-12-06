@@ -36,8 +36,12 @@ export interface UseApiOptions {
   readonly enabled?: boolean;
   /** Stable cache key (include all params). Enables SWR caching + dedupe. */
   readonly key?: string;
+  /** Alias for `key` used by `cacheKey` call sites. */
+  readonly cacheKey?: string;
   /** Freshness window in ms before a cached value revalidates. Default 20s. */
   readonly staleTime?: number;
+  /** Alias for `staleTime` used by `staleMs` call sites. */
+  readonly staleMs?: number;
 }
 
 const DEFAULT_STALE_TIME = 20_000;
@@ -61,7 +65,11 @@ export function isCancelledRequest(err: unknown): boolean {
   );
 }
 
-function stateForKey<T>(key: string | undefined, staleTime: number, enabled: boolean): {
+function stateForKey<T>(
+  key: string | undefined,
+  staleTime: number,
+  enabled: boolean,
+): {
   state: ApiState<T>;
   hasLoaded: boolean;
 } {
@@ -78,7 +86,9 @@ export function useApi<T>(
   deps: readonly unknown[] = [],
   options: UseApiOptions = {},
 ): UseApiResult<T> {
-  const { enabled = true, key, staleTime = DEFAULT_STALE_TIME } = options;
+  const { enabled = true, staleMs } = options;
+  const key = options.key ?? options.cacheKey;
+  const staleTime = options.staleTime ?? staleMs ?? DEFAULT_STALE_TIME;
   const depsKey = key ?? `__uncached:${JSON.stringify(deps)}`;
   const identity = `${enabled ? "on" : "off"}:${depsKey}`;
 
@@ -149,7 +159,9 @@ export function useApi<T>(
       setState((prev) => ({ status: "loading", data: prev.data }));
     });
 
-    runQuery(key ?? undefined, () => fetcherRef.current(controller?.signal ?? new AbortController().signal))
+    runQuery(key ?? undefined, () =>
+      fetcherRef.current(controller?.signal ?? new AbortController().signal),
+    )
       .then((data) => {
         if (cancelled) return;
         setHasLoaded(true);

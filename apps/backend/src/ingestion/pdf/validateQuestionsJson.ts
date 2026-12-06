@@ -50,14 +50,14 @@ const QUESTIONS_DIRECTORY = path.resolve(process.cwd(), "data/raw/CS/question_pa
 
 const REPORT_PATH = path.resolve(
   process.cwd(),
-  "data/raw/CS/question_papers/json-validation-report.json"
+  "data/raw/CS/question_papers/json-validation-report.json",
 );
 
 function addIssue(
   list: ValidationIssue[],
   severity: ValidationIssue["severity"],
   code: string,
-  message: string
+  message: string,
 ): void {
   list.push({
     severity,
@@ -74,7 +74,7 @@ function validateQuestion(
   question: QuestionRecord,
   index: number,
   errors: ValidationIssue[],
-  warnings: ValidationIssue[]
+  warnings: ValidationIssue[],
 ): void {
   const questionLabel =
     question.questionNumber !== undefined ? `Q${question.questionNumber}` : `array index ${index}`;
@@ -88,7 +88,7 @@ function validateQuestion(
       errors,
       "ERROR",
       "INVALID_QUESTION_NUMBER",
-      `${questionLabel} has an invalid questionNumber.`
+      `${questionLabel} has an invalid questionNumber.`,
     );
   }
 
@@ -101,7 +101,7 @@ function validateQuestion(
       errors,
       "ERROR",
       "INVALID_QUESTION_TEXT",
-      `${questionLabel} has a non-string questionText.`
+      `${questionLabel} has a non-string questionText.`,
     );
   }
 
@@ -110,7 +110,7 @@ function validateQuestion(
       errors,
       "ERROR",
       "INVALID_QUESTION_TYPE",
-      `${questionLabel} has an invalid questionType.`
+      `${questionLabel} has an invalid questionType.`,
     );
   }
 
@@ -119,7 +119,7 @@ function validateQuestion(
       errors,
       "ERROR",
       "INVALID_OPTIONS",
-      `${questionLabel} has options that are not an array.`
+      `${questionLabel} has options that are not an array.`,
     );
 
     return;
@@ -138,7 +138,7 @@ function validateQuestion(
         errors,
         "ERROR",
         "INVALID_OPTION_OBJECT",
-        `${questionLabel} contains an invalid option object.`
+        `${questionLabel} contains an invalid option object.`,
       );
     }
   }
@@ -155,7 +155,7 @@ function validateQuestion(
         errors,
         "ERROR",
         `INVALID_${questionType}_OPTIONS`,
-        `${questionLabel} is ${questionType} but does not contain exactly A, B, C, D options.`
+        `${questionLabel} is ${questionType} but does not contain exactly A, B, C, D options.`,
       );
     }
   }
@@ -165,7 +165,7 @@ function validateQuestion(
       warnings,
       "WARNING",
       "NAT_HAS_OPTIONS",
-      `${questionLabel} is NAT but contains options.`
+      `${questionLabel} is NAT but contains options.`,
     );
   }
 }
@@ -183,7 +183,7 @@ function validateQuestionSequence(questions: QuestionRecord[], errors: Validatio
         errors,
         "ERROR",
         "DUPLICATE_QUESTION_NUMBER",
-        `Duplicate question number detected: Q${number}.`
+        `Duplicate question number detected: Q${number}.`,
       );
     }
 
@@ -201,7 +201,7 @@ function validateQuestionSequence(questions: QuestionRecord[], errors: Validatio
         errors,
         "ERROR",
         "QUESTION_SEQUENCE_GAP",
-        `Question sequence gap detected between Q${previous} and Q${current}.`
+        `Question sequence gap detected between Q${previous} and Q${current}.`,
       );
     }
   }
@@ -210,7 +210,7 @@ function validateQuestionSequence(questions: QuestionRecord[], errors: Validatio
 function validateExpectedQuestionCount(
   fileName: string,
   actualQuestions: number,
-  warnings: ValidationIssue[]
+  warnings: ValidationIssue[],
 ): number | null {
   const metadata: QuestionPaperMetadata | undefined = getQuestionPaperMetadata(fileName);
 
@@ -219,7 +219,7 @@ function validateExpectedQuestionCount(
       warnings,
       "WARNING",
       "MISSING_PAPER_METADATA",
-      `No question-paper metadata found for ${fileName}.`
+      `No question-paper metadata found for ${fileName}.`,
     );
 
     return null;
@@ -230,7 +230,7 @@ function validateExpectedQuestionCount(
       warnings,
       "WARNING",
       "QUESTION_COUNT_MISMATCH",
-      `Expected ${metadata.expectedQuestions} questions but found ${actualQuestions}.`
+      `Expected ${metadata.expectedQuestions} questions but found ${actualQuestions}.`,
     );
   }
 
@@ -267,7 +267,7 @@ function validateFile(filePath: string): ValidationResult {
         errors,
         "ERROR",
         "INVALID_JSON_STRUCTURE",
-        "Root JSON value must be a question-paper object."
+        "Root JSON value must be a question-paper object.",
       );
     } else {
       paperJson = parsed as QuestionPaperJson;
@@ -277,7 +277,7 @@ function validateFile(filePath: string): ValidationResult {
           errors,
           "ERROR",
           "MISSING_QUESTIONS_ARRAY",
-          "Question-paper JSON does not contain a valid questions array."
+          "Question-paper JSON does not contain a valid questions array.",
         );
       } else {
         questions = paperJson.questions;
@@ -288,7 +288,7 @@ function validateFile(filePath: string): ValidationResult {
       errors,
       "ERROR",
       "JSON_READ_ERROR",
-      `Unable to read or parse JSON: ${error instanceof Error ? error.message : String(error)}`
+      `Unable to read or parse JSON: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
 
@@ -363,8 +363,8 @@ function main(): void {
 
     console.log(
       `${result.status.padEnd(6)} ${result.fileName.padEnd(30)} ${String(
-        result.actualQuestions
-      ).padStart(3)}/${expected.padEnd(3)} ${result.questionRange ?? "-"}`
+        result.actualQuestions,
+      ).padStart(3)}/${expected.padEnd(3)} ${result.questionRange ?? "-"}`,
     );
   }
 

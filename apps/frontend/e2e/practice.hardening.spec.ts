@@ -42,65 +42,328 @@ let msqOptionIds: string[] = [];
 let natCorrectValue = 42;
 
 test.beforeAll(async () => {
-  const { createTestPrismaClient, getTestDatabaseUrl } = await import("../../backend/src/__tests__/helpers/test-db");
+  const { createTestPrismaClient, getTestDatabaseUrl } =
+    await import("../../backend/src/__tests__/helpers/test-db");
   getTestDatabaseUrl();
   const prisma = createTestPrismaClient();
 
-  await prisma.practiceMode.upsert({ where: { code: "topic" }, update: {}, create: { code: "topic", name: "Topic" } });
-  const qtypeMcq = await prisma.questionType.upsert({ where: { code: "mcq" }, update: {}, create: { code: "mcq", name: "Multiple Choice", hasOptions: true, hasNumeric: false, supportsMultiple: false } });
-  const qtypeMsq = await prisma.questionType.upsert({ where: { code: "msq" }, update: {}, create: { code: "msq", name: "Multiple Select", hasOptions: true, hasNumeric: false, supportsMultiple: true } });
-  const qtypeNat = await prisma.questionType.upsert({ where: { code: "nat" }, update: {}, create: { code: "nat", name: "Numerical", hasOptions: false, hasNumeric: true, supportsMultiple: false } });
+  await prisma.practiceMode.upsert({
+    where: { code: "topic" },
+    update: {},
+    create: { code: "topic", name: "Topic" },
+  });
+  const qtypeMcq = await prisma.questionType.upsert({
+    where: { code: "mcq" },
+    update: {},
+    create: {
+      code: "mcq",
+      name: "Multiple Choice",
+      hasOptions: true,
+      hasNumeric: false,
+      supportsMultiple: false,
+    },
+  });
+  const qtypeMsq = await prisma.questionType.upsert({
+    where: { code: "msq" },
+    update: {},
+    create: {
+      code: "msq",
+      name: "Multiple Select",
+      hasOptions: true,
+      hasNumeric: false,
+      supportsMultiple: true,
+    },
+  });
+  const qtypeNat = await prisma.questionType.upsert({
+    where: { code: "nat" },
+    update: {},
+    create: {
+      code: "nat",
+      name: "Numerical",
+      hasOptions: false,
+      hasNumeric: true,
+      supportsMultiple: false,
+    },
+  });
 
   const { hashPassword } = await import("../../backend/src/core/utils/crypto");
-  const role = await prisma.role.upsert({ where: { code: "student" }, update: {}, create: { code: "student", name: "Student" } });
-  const creator = await prisma.user.create({ data: { email: `t23_5-creator-${RUN}@test.local`, passwordHash: await hashPassword("T23.5Creator123"), fullName: `T23.5 Creator ${RUN}`, roleId: role.id, status: "active" } });
+  const role = await prisma.role.upsert({
+    where: { code: "student" },
+    update: {},
+    create: { code: "student", name: "Student" },
+  });
+  const creator = await prisma.user.create({
+    data: {
+      email: `t23_5-creator-${RUN}@test.local`,
+      passwordHash: await hashPassword("T23.5Creator123"),
+      fullName: `T23.5 Creator ${RUN}`,
+      roleId: role.id,
+      status: "active",
+    },
+  });
   ids.creator = creator.id;
 
   // Helper to create subject/topic
   async function makeSubject(code: string, name: string) {
     const subj = await prisma.subject.create({ data: { code, name, sortOrder: 999 } });
-    const top = await prisma.topic.create({ data: { subjectId: subj.id, name: `Topic ${name}`, sortOrder: 999 } });
+    const top = await prisma.topic.create({
+      data: { subjectId: subj.id, name: `Topic ${name}`, sortOrder: 999 },
+    });
     return { subj, top };
   }
 
   const sMcq = await makeSubject(SUBJECT_CODE_MCQ, SUBJECT_NAME_MCQ);
-  ids.subjectMcq = sMcq.subj.id; ids.topicMcq = sMcq.top.id;
+  ids.subjectMcq = sMcq.subj.id;
+  ids.topicMcq = sMcq.top.id;
   const sMsq = await makeSubject(SUBJECT_CODE_MSQ, SUBJECT_NAME_MSQ);
-  ids.subjectMsq = sMsq.subj.id; ids.topicMsq = sMsq.top.id;
+  ids.subjectMsq = sMsq.subj.id;
+  ids.topicMsq = sMsq.top.id;
   const sNat = await makeSubject(SUBJECT_CODE_NAT, SUBJECT_NAME_NAT);
-  ids.subjectNat = sNat.subj.id; ids.topicNat = sNat.top.id;
+  ids.subjectNat = sNat.subj.id;
+  ids.topicNat = sNat.top.id;
   const sBm = await makeSubject(SUBJECT_CODE_BM, SUBJECT_NAME_BM);
-  ids.subjectBm = sBm.subj.id; ids.topicBm = sBm.top.id;
+  ids.subjectBm = sBm.subj.id;
+  ids.topicBm = sBm.top.id;
 
   // MCQ for refresh (simple)
-  const qMcq = await prisma.question.create({ data: { questionTypeId: qtypeMcq.id, subjectId: ids.subjectMcq, topicId: ids.topicMcq, body: `${PREFIX} MCQ refresh — BST sorted?`, explanation: `${PREFIX} In-order`, marks: 2, negativeMarks: 0, difficulty: "easy", status: "published", version: 1, gateYear: 2099, createdById: ids.creator, reviewedById: ids.creator } });
+  const qMcq = await prisma.question.create({
+    data: {
+      questionTypeId: qtypeMcq.id,
+      subjectId: ids.subjectMcq,
+      topicId: ids.topicMcq,
+      body: `${PREFIX} MCQ refresh — BST sorted?`,
+      explanation: `${PREFIX} In-order`,
+      marks: 2,
+      negativeMarks: 0,
+      difficulty: "easy",
+      status: "published",
+      version: 1,
+      gateYear: 2099,
+      createdById: ids.creator,
+      reviewedById: ids.creator,
+    },
+  });
   ids.qMcq = qMcq.id;
-  const mOpt1 = await prisma.questionOption.create({ data: { questionId: qMcq.id, body: `${PREFIX} In-order`, isCorrect: true, sortOrder: 0 } });
-  await prisma.questionOption.create({ data: { questionId: qMcq.id, body: `${PREFIX} Pre-order`, isCorrect: false, sortOrder: 1 } });
-  await prisma.questionOption.create({ data: { questionId: qMcq.id, body: `${PREFIX} Post-order`, isCorrect: false, sortOrder: 2 } });
-  await prisma.questionVersion.create({ data: { questionId: qMcq.id, version: 1, snapshot: { question_id: qMcq.id, type_code: "mcq", body: qMcq.body, explanation: qMcq.explanation, marks: 2, negative_marks: 0, difficulty: "easy", gate_year: 2099, subject_id: ids.subjectMcq, topic_id: ids.topicMcq, options: [{ id: mOpt1.id, body: `${PREFIX} In-order`, is_correct: true }, { id: (await prisma.questionOption.findFirstOrThrow({ where: { questionId: qMcq.id, sortOrder: 1 } })).id, body: `${PREFIX} Pre-order`, is_correct: false }, { id: (await prisma.questionOption.findFirstOrThrow({ where: { questionId: qMcq.id, sortOrder: 2 } })).id, body: `${PREFIX} Post-order`, is_correct: false }], numeric_answers: [] } as any, createdById: ids.creator, reason: "T23.5 MCQ" } });
+  const mOpt1 = await prisma.questionOption.create({
+    data: { questionId: qMcq.id, body: `${PREFIX} In-order`, isCorrect: true, sortOrder: 0 },
+  });
+  await prisma.questionOption.create({
+    data: { questionId: qMcq.id, body: `${PREFIX} Pre-order`, isCorrect: false, sortOrder: 1 },
+  });
+  await prisma.questionOption.create({
+    data: { questionId: qMcq.id, body: `${PREFIX} Post-order`, isCorrect: false, sortOrder: 2 },
+  });
+  await prisma.questionVersion.create({
+    data: {
+      questionId: qMcq.id,
+      version: 1,
+      snapshot: {
+        question_id: qMcq.id,
+        type_code: "mcq",
+        body: qMcq.body,
+        explanation: qMcq.explanation,
+        marks: 2,
+        negative_marks: 0,
+        difficulty: "easy",
+        gate_year: 2099,
+        subject_id: ids.subjectMcq,
+        topic_id: ids.topicMcq,
+        options: [
+          { id: mOpt1.id, body: `${PREFIX} In-order`, is_correct: true },
+          {
+            id: (
+              await prisma.questionOption.findFirstOrThrow({
+                where: { questionId: qMcq.id, sortOrder: 1 },
+              })
+            ).id,
+            body: `${PREFIX} Pre-order`,
+            is_correct: false,
+          },
+          {
+            id: (
+              await prisma.questionOption.findFirstOrThrow({
+                where: { questionId: qMcq.id, sortOrder: 2 },
+              })
+            ).id,
+            body: `${PREFIX} Post-order`,
+            is_correct: false,
+          },
+        ],
+        numeric_answers: [],
+      } as any,
+      createdById: ids.creator,
+      reason: "T23.5 MCQ",
+    },
+  });
 
   // MSQ: 3 options, 2 correct (A and C)
-  const qMsq = await prisma.question.create({ data: { questionTypeId: qtypeMsq.id, subjectId: ids.subjectMsq, topicId: ids.topicMsq, body: `${PREFIX} MSQ — select prime numbers`, explanation: `${PREFIX} 2 and 3 are prime`, marks: 2, negativeMarks: 0.5, difficulty: "medium", status: "published", version: 1, gateYear: 2099, createdById: ids.creator, reviewedById: ids.creator } });
+  const qMsq = await prisma.question.create({
+    data: {
+      questionTypeId: qtypeMsq.id,
+      subjectId: ids.subjectMsq,
+      topicId: ids.topicMsq,
+      body: `${PREFIX} MSQ — select prime numbers`,
+      explanation: `${PREFIX} 2 and 3 are prime`,
+      marks: 2,
+      negativeMarks: 0.5,
+      difficulty: "medium",
+      status: "published",
+      version: 1,
+      gateYear: 2099,
+      createdById: ids.creator,
+      reviewedById: ids.creator,
+    },
+  });
   ids.qMsq = qMsq.id;
-  const msqA = await prisma.questionOption.create({ data: { questionId: qMsq.id, body: `${PREFIX} 2`, isCorrect: true, sortOrder: 0 } });
-  const msqB = await prisma.questionOption.create({ data: { questionId: qMsq.id, body: `${PREFIX} 4`, isCorrect: false, sortOrder: 1 } });
-  const msqC = await prisma.questionOption.create({ data: { questionId: qMsq.id, body: `${PREFIX} 3`, isCorrect: true, sortOrder: 2 } });
+  const msqA = await prisma.questionOption.create({
+    data: { questionId: qMsq.id, body: `${PREFIX} 2`, isCorrect: true, sortOrder: 0 },
+  });
+  const msqB = await prisma.questionOption.create({
+    data: { questionId: qMsq.id, body: `${PREFIX} 4`, isCorrect: false, sortOrder: 1 },
+  });
+  const msqC = await prisma.questionOption.create({
+    data: { questionId: qMsq.id, body: `${PREFIX} 3`, isCorrect: true, sortOrder: 2 },
+  });
   msqOptionIds = [msqA.id, msqC.id];
-  await prisma.questionVersion.create({ data: { questionId: qMsq.id, version: 1, snapshot: { question_id: qMsq.id, type_code: "msq", body: qMsq.body, explanation: qMsq.explanation, marks: 2, negative_marks: 0.5, difficulty: "medium", gate_year: 2099, subject_id: ids.subjectMsq, topic_id: ids.topicMsq, options: [{ id: msqA.id, body: `${PREFIX} 2`, is_correct: true }, { id: msqB.id, body: `${PREFIX} 4`, is_correct: false }, { id: msqC.id, body: `${PREFIX} 3`, is_correct: true }], numeric_answers: [] } as any, createdById: ids.creator, reason: "T23.5 MSQ" } });
+  await prisma.questionVersion.create({
+    data: {
+      questionId: qMsq.id,
+      version: 1,
+      snapshot: {
+        question_id: qMsq.id,
+        type_code: "msq",
+        body: qMsq.body,
+        explanation: qMsq.explanation,
+        marks: 2,
+        negative_marks: 0.5,
+        difficulty: "medium",
+        gate_year: 2099,
+        subject_id: ids.subjectMsq,
+        topic_id: ids.topicMsq,
+        options: [
+          { id: msqA.id, body: `${PREFIX} 2`, is_correct: true },
+          { id: msqB.id, body: `${PREFIX} 4`, is_correct: false },
+          { id: msqC.id, body: `${PREFIX} 3`, is_correct: true },
+        ],
+        numeric_answers: [],
+      } as any,
+      createdById: ids.creator,
+      reason: "T23.5 MSQ",
+    },
+  });
 
   // NAT: correct 42, tolerance 0.5
-  const qNat = await prisma.question.create({ data: { questionTypeId: qtypeNat.id, subjectId: ids.subjectNat, topicId: ids.topicNat, body: `${PREFIX} NAT — answer 42`, explanation: `${PREFIX} 42`, marks: 2, negativeMarks: 0, difficulty: "medium", status: "published", version: 1, gateYear: 2099, createdById: ids.creator, reviewedById: ids.creator } });
+  const qNat = await prisma.question.create({
+    data: {
+      questionTypeId: qtypeNat.id,
+      subjectId: ids.subjectNat,
+      topicId: ids.topicNat,
+      body: `${PREFIX} NAT — answer 42`,
+      explanation: `${PREFIX} 42`,
+      marks: 2,
+      negativeMarks: 0,
+      difficulty: "medium",
+      status: "published",
+      version: 1,
+      gateYear: 2099,
+      createdById: ids.creator,
+      reviewedById: ids.creator,
+    },
+  });
   ids.qNat = qNat.id;
-  await prisma.questionNumericAnswer.create({ data: { questionId: qNat.id, numericValue: 42, toleranceAbs: 0.5, toleranceRel: 0, unit: null, precision: null } });
-  await prisma.questionVersion.create({ data: { questionId: qNat.id, version: 1, snapshot: { question_id: qNat.id, type_code: "nat", body: qNat.body, explanation: qNat.explanation, marks: 2, negative_marks: 0, difficulty: "medium", gate_year: 2099, subject_id: ids.subjectNat, topic_id: ids.topicNat, options: [], numeric_answers: [{ numeric_value: 42, tolerance_abs: 0.5, tolerance_rel: 0, unit: null, precision: null }] } as any, createdById: ids.creator, reason: "T23.5 NAT" } });
+  await prisma.questionNumericAnswer.create({
+    data: {
+      questionId: qNat.id,
+      numericValue: 42,
+      toleranceAbs: 0.5,
+      toleranceRel: 0,
+      unit: null,
+      precision: null,
+    },
+  });
+  await prisma.questionVersion.create({
+    data: {
+      questionId: qNat.id,
+      version: 1,
+      snapshot: {
+        question_id: qNat.id,
+        type_code: "nat",
+        body: qNat.body,
+        explanation: qNat.explanation,
+        marks: 2,
+        negative_marks: 0,
+        difficulty: "medium",
+        gate_year: 2099,
+        subject_id: ids.subjectNat,
+        topic_id: ids.topicNat,
+        options: [],
+        numeric_answers: [
+          { numeric_value: 42, tolerance_abs: 0.5, tolerance_rel: 0, unit: null, precision: null },
+        ],
+      } as any,
+      createdById: ids.creator,
+      reason: "T23.5 NAT",
+    },
+  });
 
   // BM MCQ
-  const qBm = await prisma.question.create({ data: { questionTypeId: qtypeMcq.id, subjectId: ids.subjectBm, topicId: ids.topicBm, body: `${PREFIX} BM — bookmark me`, explanation: `${PREFIX} bookmark`, marks: 1, negativeMarks: 0, difficulty: "easy", status: "published", version: 1, gateYear: 2099, createdById: ids.creator, reviewedById: ids.creator } });
+  const qBm = await prisma.question.create({
+    data: {
+      questionTypeId: qtypeMcq.id,
+      subjectId: ids.subjectBm,
+      topicId: ids.topicBm,
+      body: `${PREFIX} BM — bookmark me`,
+      explanation: `${PREFIX} bookmark`,
+      marks: 1,
+      negativeMarks: 0,
+      difficulty: "easy",
+      status: "published",
+      version: 1,
+      gateYear: 2099,
+      createdById: ids.creator,
+      reviewedById: ids.creator,
+    },
+  });
   ids.qBm = qBm.id;
-  const bOpt = await prisma.questionOption.create({ data: { questionId: qBm.id, body: `${PREFIX} Yes`, isCorrect: true, sortOrder: 0 } });
-  await prisma.questionOption.create({ data: { questionId: qBm.id, body: `${PREFIX} No`, isCorrect: false, sortOrder: 1 } });
-  await prisma.questionVersion.create({ data: { questionId: qBm.id, version: 1, snapshot: { question_id: qBm.id, type_code: "mcq", body: qBm.body, explanation: qBm.explanation, marks: 1, negative_marks: 0, difficulty: "easy", gate_year: 2099, subject_id: ids.subjectBm, topic_id: ids.topicBm, options: [{ id: bOpt.id, body: `${PREFIX} Yes`, is_correct: true }, { id: (await prisma.questionOption.findFirstOrThrow({ where: { questionId: qBm.id, sortOrder: 1 } })).id, body: `${PREFIX} No`, is_correct: false }], numeric_answers: [] } as any, createdById: ids.creator, reason: "T23.5 BM" } });
+  const bOpt = await prisma.questionOption.create({
+    data: { questionId: qBm.id, body: `${PREFIX} Yes`, isCorrect: true, sortOrder: 0 },
+  });
+  await prisma.questionOption.create({
+    data: { questionId: qBm.id, body: `${PREFIX} No`, isCorrect: false, sortOrder: 1 },
+  });
+  await prisma.questionVersion.create({
+    data: {
+      questionId: qBm.id,
+      version: 1,
+      snapshot: {
+        question_id: qBm.id,
+        type_code: "mcq",
+        body: qBm.body,
+        explanation: qBm.explanation,
+        marks: 1,
+        negative_marks: 0,
+        difficulty: "easy",
+        gate_year: 2099,
+        subject_id: ids.subjectBm,
+        topic_id: ids.topicBm,
+        options: [
+          { id: bOpt.id, body: `${PREFIX} Yes`, is_correct: true },
+          {
+            id: (
+              await prisma.questionOption.findFirstOrThrow({
+                where: { questionId: qBm.id, sortOrder: 1 },
+              })
+            ).id,
+            body: `${PREFIX} No`,
+            is_correct: false,
+          },
+        ],
+        numeric_answers: [],
+      } as any,
+      createdById: ids.creator,
+      reason: "T23.5 BM",
+    },
+  });
 
   await prisma.$disconnect();
 });
@@ -110,8 +373,13 @@ test.afterAll(async () => {
   const prisma = createTestPrismaClient();
   try {
     const e2eEmails = `e2e-${RUN}`;
-    const users = await prisma.user.findMany({ where: { email: { contains: e2eEmails } }, select: { id: true } }).catch(() => []);
-    const uids = (users as any[]).map((u) => u.id).concat(ids.creator).filter(Boolean);
+    const users = await prisma.user
+      .findMany({ where: { email: { contains: e2eEmails } }, select: { id: true } })
+      .catch(() => []);
+    const uids = (users as any[])
+      .map((u) => u.id)
+      .concat(ids.creator)
+      .filter(Boolean);
     for (const uid of uids) {
       await prisma.attempt.deleteMany({ where: { userId: uid } }).catch(() => {});
       await prisma.practiceSession.deleteMany({ where: { userId: uid } }).catch(() => {});
@@ -126,12 +394,18 @@ test.afterAll(async () => {
       await prisma.questionNumericAnswer.deleteMany({ where: { questionId: qid } }).catch(() => {});
       await prisma.question.deleteMany({ where: { id: qid } }).catch(() => {});
     }
-    for (const tid of [ids.topicMcq, ids.topicMsq, ids.topicNat, ids.topicBm]) if (tid) await prisma.topic.deleteMany({ where: { id: tid } }).catch(() => {});
-    for (const sid of [ids.subjectMcq, ids.subjectMsq, ids.subjectNat, ids.subjectBm]) if (sid) await prisma.subject.deleteMany({ where: { id: sid } }).catch(() => {});
+    for (const tid of [ids.topicMcq, ids.topicMsq, ids.topicNat, ids.topicBm])
+      if (tid) await prisma.topic.deleteMany({ where: { id: tid } }).catch(() => {});
+    for (const sid of [ids.subjectMcq, ids.subjectMsq, ids.subjectNat, ids.subjectBm])
+      if (sid) await prisma.subject.deleteMany({ where: { id: sid } }).catch(() => {});
     await prisma.user.deleteMany({ where: { email: { contains: e2eEmails } } }).catch(() => {});
-    await prisma.user.deleteMany({ where: { email: `t23_5-creator-${RUN}@test.local` } }).catch(() => {});
+    await prisma.user
+      .deleteMany({ where: { email: `t23_5-creator-${RUN}@test.local` } })
+      .catch(() => {});
     if (ids.creator) await prisma.user.deleteMany({ where: { id: ids.creator } }).catch(() => {});
-  } finally { await prisma.$disconnect().catch(() => {}); }
+  } finally {
+    await prisma.$disconnect().catch(() => {});
+  }
 });
 
 async function registerAndLogin(page: import("@playwright/test").Page, run: string) {
@@ -147,15 +421,24 @@ async function registerAndLogin(page: import("@playwright/test").Page, run: stri
   return { email, password };
 }
 
-async function startSessionForTopic(page: import("@playwright/test").Page, subjectId: string, topicName: string) {
+async function startSessionForTopic(
+  page: import("@playwright/test").Page,
+  subjectId: string,
+  topicName: string,
+) {
   await page.goto("/practice");
-  await expect(page.getByRole("heading", { name: "Start a practice session" })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole("heading", { name: "Start a practice session" })).toBeVisible({
+    timeout: 10000,
+  });
   await page.getByRole("button", { name: /Topic focus/ }).click();
   await page.getByRole("combobox", { name: "Subject", exact: true }).selectOption(subjectId);
   await expect(page.getByRole("button", { name: topicName })).toBeVisible({ timeout: 10000 });
   await page.getByRole("button", { name: topicName }).click();
   await page.getByRole("button", { name: "5", exact: true }).click();
-  const createPromise = page.waitForResponse((r) => r.url().includes("/practice-sessions") && r.request().method() === "POST", { timeout: 10000 });
+  const createPromise = page.waitForResponse(
+    (r) => r.url().includes("/practice-sessions") && r.request().method() === "POST",
+    { timeout: 10000 },
+  );
   await page.getByRole("button", { name: /Start practice/ }).click();
   await createPromise;
   await expect(page).toHaveURL(/\/practice\//, { timeout: 15000 });
@@ -163,12 +446,19 @@ async function startSessionForTopic(page: import("@playwright/test").Page, subje
 }
 
 // Intercept helper to force 5→1
-async function withSingleQuestionIntercept(page: import("@playwright/test").Page, fn: () => Promise<void>) {
+async function withSingleQuestionIntercept(
+  page: import("@playwright/test").Page,
+  fn: () => Promise<void>,
+) {
   await page.route("**/practice-sessions", async (route) => {
     const req = route.request();
     const url = req.url();
     const method = req.method();
-    if (method === "POST" && url.includes("/practice-sessions") && !/\/practice-sessions\//.test(url)) {
+    if (
+      method === "POST" &&
+      url.includes("/practice-sessions") &&
+      !/\/practice-sessions\//.test(url)
+    ) {
       try {
         const data = req.postDataJSON() as Record<string, unknown> | null;
         if (data && typeof (data as Record<string, unknown>)["question_count"] === "number") {
@@ -180,10 +470,16 @@ async function withSingleQuestionIntercept(page: import("@playwright/test").Page
     }
     await route.continue();
   });
-  try { await fn(); } finally { await page.unroute("**/practice-sessions").catch(() => {}); }
+  try {
+    await fn();
+  } finally {
+    await page.unroute("**/practice-sessions").catch(() => {});
+  }
 }
 
-test("Refresh Rehydration — answer + mark + palette + timer persist after reload", async ({ page }) => {
+test("Refresh Rehydration — answer + mark + palette + timer persist after reload", async ({
+  page,
+}) => {
   test.setTimeout(90_000);
   await withSingleQuestionIntercept(page, async () => {
     await registerAndLogin(page, RUN + "ref");
@@ -195,7 +491,10 @@ test("Refresh Rehydration — answer + mark + palette + timer persist after relo
     await correctRadio.click();
     await page.getByTestId("mark-review-button").click();
     await expect(page.getByTestId("mark-review-button")).toHaveAttribute("aria-pressed", "true");
-    const attemptPromise = page.waitForResponse((r) => r.url().includes("/attempts") && r.request().method() === "POST", { timeout: 10000 });
+    const attemptPromise = page.waitForResponse(
+      (r) => r.url().includes("/attempts") && r.request().method() === "POST",
+      { timeout: 10000 },
+    );
     await page.getByTestId("save-answer-button").click();
     await attemptPromise;
     await expect(page.getByText(/Correct/).first()).toBeVisible({ timeout: 10000 });
@@ -226,12 +525,19 @@ test("Refresh Rehydration — answer + mark + palette + timer persist after relo
     await expect(page.getByText("⚑ Marked").first()).toBeVisible();
 
     // Refresh - wait for rehydration
-    const firstReloadAttempts = page.waitForResponse((r) => r.url().includes("/attempts") && r.request().method() === "GET", { timeout: 10000 }).catch(() => null);
+    const firstReloadAttempts = page
+      .waitForResponse((r) => r.url().includes("/attempts") && r.request().method() === "GET", {
+        timeout: 10000,
+      })
+      .catch(() => null);
     await page.reload();
     await expect(page.getByText(/Question 1 of 1/)).toBeVisible({ timeout: 15000 });
     await firstReloadAttempts;
     // Selected answer still visible (radio checked)
-    await expect(page.getByRole("radio", { name: `${PREFIX} In-order` })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("radio", { name: `${PREFIX} In-order` })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
     // Badge still present
     await expect(page.getByText(/Correct/).first()).toBeVisible({ timeout: 10000 });
     // Palette still correct (not unanswered)
@@ -242,7 +548,11 @@ test("Refresh Rehydration — answer + mark + palette + timer persist after relo
     expect(afterSec).toBeLessThanOrEqual(beforeSec + 5);
     expect(afterSec).toBeGreaterThanOrEqual(beforeSec - 5);
     // Idempotent second reload - wait for rehydration
-    const secondReloadAttempts = page.waitForResponse((r) => r.url().includes("/attempts") && r.request().method() === "GET", { timeout: 10000 }).catch(() => null);
+    const secondReloadAttempts = page
+      .waitForResponse((r) => r.url().includes("/attempts") && r.request().method() === "GET", {
+        timeout: 10000,
+      })
+      .catch(() => null);
     await page.reload();
     await expect(page.getByText(/Question 1 of 1/)).toBeVisible({ timeout: 15000 });
     await secondReloadAttempts;
@@ -268,7 +578,10 @@ test("MSQ — select multiple correct options → correct", async ({ page }) => 
     await expect(cb1).toHaveAttribute("aria-checked", "true");
     await expect(cb2).toHaveAttribute("aria-checked", "true");
     await expect(cbWrong).toHaveAttribute("aria-checked", "false");
-    const attemptPromise = page.waitForResponse((r) => r.url().includes("/attempts") && r.request().method() === "POST", { timeout: 10000 });
+    const attemptPromise = page.waitForResponse(
+      (r) => r.url().includes("/attempts") && r.request().method() === "POST",
+      { timeout: 10000 },
+    );
     await page.getByTestId("save-answer-button").click();
     await attemptPromise;
     await page.waitForTimeout(100);
@@ -303,7 +616,10 @@ test("NAT — within tolerance correct, outside incorrect", async ({ page }) => 
     const input = page.getByTestId("nat-input");
     await expect(input).toBeVisible();
     await input.fill("100");
-    const attemptPromise = page.waitForResponse((r) => r.url().includes("/attempts") && r.request().method() === "POST", { timeout: 10000 });
+    const attemptPromise = page.waitForResponse(
+      (r) => r.url().includes("/attempts") && r.request().method() === "POST",
+      { timeout: 10000 },
+    );
     await page.getByTestId("save-answer-button").click();
     await attemptPromise;
     await expect(page.getByText(/Incorrect/).first()).toBeVisible({ timeout: 10000 });
@@ -330,7 +646,9 @@ test("Bookmark — bookmark → refresh → still bookmarked → un-bookmark", a
     await page.goto("/bookmarks");
     await expect(page.getByRole("heading", { name: /Bookmarks/i })).toBeVisible({ timeout: 10000 });
     // Bookmark should appear in list (question body contains PREFIX)
-    await expect(page.getByText(`${PREFIX} BM — bookmark me`).first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(`${PREFIX} BM — bookmark me`).first()).toBeVisible({
+      timeout: 10000,
+    });
     await page.goto("/practice");
     // Un-bookmark from session
     // Go back to session - need to re-navigate to same session? Use history: go back to practice session via back

@@ -2,17 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import {
-  useRouter,
-  useSearchParams,
-} from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { env } from "@/lib/env";
 import { safeNext } from "@/lib/redirect";
 import { Button } from "@/components/ui/button";
-import {
-  Input,
-  PasswordInput,
-} from "@/components/ui/field";
+import { Input, PasswordInput } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { useAuth } from "@/hooks/use-auth";
 import { AuthCard, ErrorBanner } from "./auth-shared";
@@ -24,12 +18,16 @@ const DEMO_STUDENT = {
   password: "dev-passw0rd-1",
 } as const;
 
+/** Reads ?next= (client-only) and renders the login view. */
 export function LoginPage() {
+  const params = useSearchParams();
+  return <LoginView next={safeNext(params.get("next"))} />;
+}
+
+/** Search-param-free login view — also used as the server-rendered Suspense fallback. */
+export function LoginView({ next = "/dashboard" }: { next?: string }) {
   const { login } = useAuth();
   const router = useRouter();
-  const params = useSearchParams();
-  const next = safeNext(params.get("next"));
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [formError, setFormError] = useState<FormErrorState>(EMPTY_FORM_ERROR);

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "Topics",
-  robots: { index: false, follow: false },
-};
 import { TopicsPage } from "@/features/subjects/topics-page";
 import { RequireAuth } from "@/components/layout/guards";
 
-export default function Page() { return <RequireAuth><TopicsPage /></RequireAuth>; }
+export const metadata: Metadata = { title: "Topics", robots: { index: false, follow: false } };
+
+export default function Page() {
+  return (
+    <RequireAuth>
+      <TopicsPage />
+    </RequireAuth>
+  );
+}

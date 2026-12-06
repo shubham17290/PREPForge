@@ -37,7 +37,8 @@ async function resolvePrincipal(
   if (!raw) return null;
 
   const session = await findSessionWithUserByTokenHash(sha256Hex(raw));
-  if (!session || session.revokedAt !== null || session.expiresAt.getTime() <= Date.now()) return null;
+  if (!session || session.revokedAt !== null || session.expiresAt.getTime() <= Date.now())
+    return null;
   if (session.user.deletedAt !== null || session.user.status !== "active") return null;
 
   return {
@@ -47,7 +48,11 @@ async function resolvePrincipal(
   };
 }
 
-export const authenticate: RequestHandler = (req: Request, _res: Response, next: NextFunction): void => {
+export const authenticate: RequestHandler = (
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+): void => {
   resolvePrincipal(req)
     .then((resolved) => {
       if (!resolved) {
@@ -63,7 +68,11 @@ export const authenticate: RequestHandler = (req: Request, _res: Response, next:
 };
 
 /** Resolves the session when present; never rejects (public* endpoints, Phase 4 §3.1). */
-export const optionalAuthenticate: RequestHandler = (req: Request, _res: Response, next: NextFunction): void => {
+export const optionalAuthenticate: RequestHandler = (
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+): void => {
   resolvePrincipal(req)
     .then((resolved) => {
       if (resolved) {

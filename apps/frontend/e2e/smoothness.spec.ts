@@ -23,9 +23,8 @@ const ids = {
 };
 
 test.beforeAll(async () => {
-  const { createTestPrismaClient, getTestDatabaseUrl } = await import(
-    "../../backend/src/__tests__/helpers/test-db"
-  );
+  const { createTestPrismaClient, getTestDatabaseUrl } =
+    await import("../../backend/src/__tests__/helpers/test-db");
   getTestDatabaseUrl();
   const prisma = createTestPrismaClient();
   const { hashPassword } = await import("../../backend/src/core/utils/crypto");
@@ -38,7 +37,13 @@ test.beforeAll(async () => {
   const qtype = await prisma.questionType.upsert({
     where: { code: "mcq" },
     update: {},
-    create: { code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false },
+    create: {
+      code: "mcq",
+      name: "MCQ",
+      hasOptions: true,
+      hasNumeric: false,
+      supportsMultiple: false,
+    },
   });
   const role = await prisma.role.upsert({
     where: { code: "student" },
@@ -56,8 +61,12 @@ test.beforeAll(async () => {
   });
   ids.creator = creator.id;
 
-  const subj = await prisma.subject.create({ data: { code: SUBJECT_CODE, name: SUBJECT_NAME, sortOrder: 999 } });
-  const top = await prisma.topic.create({ data: { subjectId: subj.id, name: TOPIC_NAME, sortOrder: 999 } });
+  const subj = await prisma.subject.create({
+    data: { code: SUBJECT_CODE, name: SUBJECT_NAME, sortOrder: 999 },
+  });
+  const top = await prisma.topic.create({
+    data: { subjectId: subj.id, name: TOPIC_NAME, sortOrder: 999 },
+  });
   ids.subject = subj.id;
   ids.topic = top.id;
 
@@ -147,7 +156,8 @@ test.afterAll(async () => {
       await prisma.question.deleteMany({ where: { id: qid } }).catch(() => {});
     }
     if (ids.topic) await prisma.topic.deleteMany({ where: { id: ids.topic } }).catch(() => {});
-    if (ids.subject) await prisma.subject.deleteMany({ where: { id: ids.subject } }).catch(() => {});
+    if (ids.subject)
+      await prisma.subject.deleteMany({ where: { id: ids.subject } }).catch(() => {});
     if (ids.creator) await prisma.user.deleteMany({ where: { id: ids.creator } }).catch(() => {});
   } finally {
     await prisma.$disconnect().catch(() => {});
@@ -157,7 +167,9 @@ test.afterAll(async () => {
 async function registerAndLogin(page: Page, suffix: string) {
   await page.goto("/register");
   await page.getByRole("textbox", { name: "Full name", exact: true }).fill(`Smooth ${suffix}`);
-  await page.getByRole("textbox", { name: "Email", exact: true }).fill(`smooth-${RUN}-${suffix}@test.local`);
+  await page
+    .getByRole("textbox", { name: "Email", exact: true })
+    .fill(`smooth-${RUN}-${suffix}@test.local`);
   await page.locator('input[autocomplete="new-password"]:visible').fill(`SmoothTest123${RUN}`);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
@@ -189,7 +201,9 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("Cold load skips browser /auth/me, shares one summary request, and back-nav paints from cache", async ({ page }) => {
+test("Cold load skips browser /auth/me, shares one summary request, and back-nav paints from cache", async ({
+  page,
+}) => {
   await registerAndLogin(page, "cache");
 
   const meCalls: string[] = [];
@@ -221,7 +235,9 @@ test("Cold load skips browser /auth/me, shares one summary request, and back-nav
   expect(summaryCalls).toHaveLength(1);
 });
 
-test("Live exam: options keep DOM identity across timer ticks and save retains focus", async ({ page }) => {
+test("Live exam: options keep DOM identity across timer ticks and save retains focus", async ({
+  page,
+}) => {
   await registerAndLogin(page, "focus");
   await startTwoQuestionSession(page);
 
@@ -239,13 +255,15 @@ test("Live exam: options keep DOM identity across timer ticks and save retains f
   // Previously the attempt_id key remounted inputs on save, dropping focus to body.
   const focusedTestId = await page.evaluate(() =>
     document.activeElement instanceof HTMLElement
-      ? document.activeElement.dataset.testid ?? document.activeElement.tagName
+      ? (document.activeElement.dataset.testid ?? document.activeElement.tagName)
       : "NONE",
   );
   expect(focusedTestId).toBe("save-answer-button");
 });
 
-test("Mid-flight answer edit race: latest selection wins and submit paints primed result", async ({ page }) => {
+test("Mid-flight answer edit race: latest selection wins and submit paints primed result", async ({
+  page,
+}) => {
   await registerAndLogin(page, "race");
   let delayedPosts = 0;
   await page.route(/\/api\/v1\/practice-sessions\/[^/]+\/attempts$/, async (route) => {

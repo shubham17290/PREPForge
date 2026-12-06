@@ -5,17 +5,11 @@ import { useApi } from "@/hooks/use-api";
 import { useAuth } from "@/hooks/use-auth";
 import { adminService, type AdminUserRow } from "@/services";
 import { ApiError } from "@/lib/api";
-import {
-  Badge,
-  Card,
-} from "@/components/ui/card";
+import { Badge, Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { Pagination } from "@/components/layout/navigation";
-import {
-  ErrorState,
-  SkeletonList,
-} from "@/components/ui/states";
+import { ErrorState, SkeletonList } from "@/components/ui/states";
 import { formatDateTime } from "@/lib/format";
 import { useToast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
@@ -51,7 +45,13 @@ export function AdminUsersPage() {
         eyebrow="Access control"
         title="Users"
         description="Assign moderator/admin roles or disable compromised accounts. You cannot modify your own account."
-        badge={list.fetching ? <Badge tone="primary" dot>Updating…</Badge> : undefined}
+        badge={
+          list.fetching ? (
+            <Badge tone="primary" dot>
+              Updating…
+            </Badge>
+          ) : undefined
+        }
       />
 
       {list.initialLoading ? (
@@ -63,11 +63,21 @@ export function AdminUsersPage() {
           <table className="w-full min-w-[780px] text-sm">
             <thead>
               <tr className="border-b border-line bg-surface-2/50 text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
-                <th scope="col" className="px-4 py-3">User</th>
-                <th scope="col" className="px-4 py-3">Role</th>
-                <th scope="col" className="px-4 py-3">Status</th>
-                <th scope="col" className="px-4 py-3">Joined</th>
-                <th scope="col" className="px-4 py-3 text-right">Actions</th>
+                <th scope="col" className="px-4 py-3">
+                  User
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Role
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Status
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Joined
+                </th>
+                <th scope="col" className="px-4 py-3 text-right">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -79,7 +89,9 @@ export function AdminUsersPage() {
                     <td className="px-4 py-3">
                       <p className="font-semibold text-ink">
                         {user.full_name}
-                        {isSelf && <span className="ml-2 text-xs font-normal text-muted">(you)</span>}
+                        {isSelf && (
+                          <span className="ml-2 text-xs font-normal text-muted">(you)</span>
+                        )}
                       </p>
                       <p className="text-xs text-muted">{user.email}</p>
                     </td>
@@ -109,12 +121,16 @@ export function AdminUsersPage() {
                         {user.status}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-xs text-muted">{formatDateTime(user.created_at)}</td>
+                    <td className="px-4 py-3 text-xs text-muted">
+                      {formatDateTime(user.created_at)}
+                    </td>
                     <td className="px-4 py-3 text-right">
                       <Button
                         size="sm"
                         variant={user.status === "active" ? "ghost" : "secondary"}
-                        className={user.status === "active" ? "text-danger hover:bg-danger-soft" : "text-ink"}
+                        className={
+                          user.status === "active" ? "text-danger hover:bg-danger-soft" : "text-ink"
+                        }
                         disabled={isSelf}
                         loading={busy}
                         onClick={() =>

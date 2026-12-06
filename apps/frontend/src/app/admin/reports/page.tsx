@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "Question reports",
-  robots: { index: false, follow: false },
-};
 import { AdminReportsPage } from "@/features/admin/admin-reports-page";
 import { RequireAdmin } from "@/components/layout/guards";
+
+export const metadata: Metadata = {
+  title: "Reports · Admin",
+  robots: { index: false, follow: false },
+};
 
 export default function Page() {
   return (

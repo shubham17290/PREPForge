@@ -1,34 +1,26 @@
 "use client";
 
-import {
-  useMemo,
-  useState,
-} from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useApi } from "@/hooks/use-api";
 import { subjectsService } from "@/services";
-import {
-  Card,
-  Badge,
-  difficultyTone,
-} from "@/components/ui/card";
+import { Card, Badge, difficultyTone } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/layout/page-header";
-import {
-  EmptyState,
-  ErrorState,
-  SkeletonList,
-} from "@/components/ui/states";
+import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
 
 export function TopicsPage() {
   const params = useParams<{ subjectId: string }>();
   const [query, setQuery] = useState("");
   const [previewTopicId, setPreviewTopicId] = useState<string | null>(null);
-  const subject = useApi(() => subjectsService.detail(params.subjectId), [params.subjectId], { key: `subjects:detail:${params.subjectId}`, staleTime: 120_000 });
+  const subject = useApi(() => subjectsService.detail(params.subjectId), [params.subjectId], {
+    key: `subjects:detail:${params.subjectId}`,
+    staleTime: 120_000,
+  });
   const { data, initialLoading, error, retry } = useApi(
     () => subjectsService.topics(params.subjectId),
     [params.subjectId],
@@ -37,7 +29,11 @@ export function TopicsPage() {
   const preview = useApi(
     () => subjectsService.topicQuestions(params.subjectId, previewTopicId ?? ""),
     [params.subjectId, previewTopicId],
-    { key: `subjects:preview:${params.subjectId}:${previewTopicId}`, enabled: Boolean(previewTopicId), staleTime: 120_000 },
+    {
+      key: `subjects:preview:${params.subjectId}:${previewTopicId}`,
+      enabled: Boolean(previewTopicId),
+      staleTime: 120_000,
+    },
   );
 
   const filteredTopics = useMemo(() => {
@@ -101,8 +97,12 @@ export function TopicsPage() {
                             {String(topic.sort_order || 0).padStart(2, "0")}
                           </span>
                           <div className="min-w-0">
-                            <h2 className="truncate text-[15px] font-semibold text-ink">{topic.name}</h2>
-                            <p className="text-xs text-muted">{topic.questions_count} published questions</p>
+                            <h2 className="truncate text-[15px] font-semibold text-ink">
+                              {topic.name}
+                            </h2>
+                            <p className="text-xs text-muted">
+                              {topic.questions_count} published questions
+                            </p>
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
@@ -138,13 +138,20 @@ export function TopicsPage() {
                           ) : (
                             <ul className="grid gap-2.5 md:grid-cols-3">
                               {(preview.data?.items ?? []).slice(0, 3).map((question) => (
-                                <li key={question.id} className="flex flex-col justify-between rounded-md2 border border-line bg-bg p-3.5">
-                                  <p className="line-clamp-3 text-[13px] leading-relaxed text-ink">{question.body}</p>
+                                <li
+                                  key={question.id}
+                                  className="flex flex-col justify-between rounded-md2 border border-line bg-bg p-3.5"
+                                >
+                                  <p className="line-clamp-3 text-[13px] leading-relaxed text-ink">
+                                    {question.body}
+                                  </p>
                                   <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5">
                                     <div className="flex flex-wrap gap-1.5">
                                       <Badge tone="info">{question.type_code.toUpperCase()}</Badge>
                                       <Badge tone="neutral">GATE {question.gate_year}</Badge>
-                                      <Badge tone={difficultyTone(question.difficulty)}>{question.difficulty}</Badge>
+                                      <Badge tone={difficultyTone(question.difficulty)}>
+                                        {question.difficulty}
+                                      </Badge>
                                     </div>
                                     <Link
                                       href={`/questions/${question.id}`}

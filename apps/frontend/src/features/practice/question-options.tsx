@@ -16,7 +16,13 @@ interface Props {
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
-export const QuestionOptions = memo(function QuestionOptions({ question, selected, onSelect, disabled, gradedResult }: Props) {
+export const QuestionOptions = memo(function QuestionOptions({
+  question,
+  selected,
+  onSelect,
+  disabled,
+  gradedResult,
+}: Props) {
   if (question.type_code === "mcq" || question.type_code === "msq") {
     const multi = question.type_code === "msq";
     const revealed =
@@ -27,8 +33,8 @@ export const QuestionOptions = memo(function QuestionOptions({ question, selecte
     if (question.options.length === 0) {
       return (
         <p className="rounded-md2 border border-dashed border-line-strong bg-bg/50 px-4 py-6 text-center text-sm text-muted">
-          Options for this question have not been published yet. Use the palette to
-          move to the next question.
+          Options for this question have not been published yet. Use the palette to move to the next
+          question.
         </p>
       );
     }
@@ -63,11 +69,14 @@ export const QuestionOptions = memo(function QuestionOptions({ question, selecte
             <span className="text-xs font-medium text-secondary">{currentIds.size} selected</span>
           )}
         </div>
-        <div role={multi ? "group" : "radiogroup"} aria-label={multi ? "Options (select all that apply)" : "Options (select one)"} className="flex flex-col gap-2.5">
+        <div
+          role={multi ? "group" : "radiogroup"}
+          aria-label={multi ? "Options (select all that apply)" : "Options (select one)"}
+          className="flex flex-col gap-2.5"
+        >
           {question.options.map((option, index) => {
             const isSelected = currentIds.has(option.id);
-            let stateClass =
-              "border-line bg-surface hover:border-line-strong hover:bg-surface-2";
+            let stateClass = "border-line bg-surface hover:border-line-strong hover:bg-surface-2";
             if (isSelected && !revealed) {
               stateClass = "border-primary bg-surface-3";
             }
@@ -118,7 +127,7 @@ export const QuestionOptions = memo(function QuestionOptions({ question, selecte
                   {revealed && isSelected ? (
                     <Icon name={gradedResult!.is_correct ? "check" : "x"} size={13} />
                   ) : (
-                    LETTERS[index] ?? String(index + 1)
+                    (LETTERS[index] ?? String(index + 1))
                   )}
                 </span>
                 <span className="flex-1 text-ink">{option.body}</span>
@@ -191,7 +200,8 @@ export const QuestionOptions = memo(function QuestionOptions({ question, selecte
         </label>
       </div>
       <p className="mt-2.5 text-xs font-normal normal-case tracking-normal text-muted">
-        Decimals and scientific notation accepted (e.g. 0.25, 1.5e3). Graded within official answer-key tolerance — no negative marking on NAT.
+        Decimals and scientific notation accepted (e.g. 0.25, 1.5e3). Graded within official
+        answer-key tolerance — no negative marking on NAT.
       </p>
     </div>
   );

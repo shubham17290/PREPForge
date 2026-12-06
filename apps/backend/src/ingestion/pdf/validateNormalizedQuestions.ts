@@ -114,7 +114,7 @@ function validateOptions(question: Question): QuestionIssue[] {
   const labels = options.map((option) =>
     String(option.label ?? "")
       .trim()
-      .toUpperCase()
+      .toUpperCase(),
   );
 
   const expectedLabels = ["A", "B", "C", "D"];
@@ -415,7 +415,7 @@ function main(): void {
         `questions=${String(result.totalQuestions).padStart(3)} ` +
         `issues=${String(result.questionIssues).padStart(3)} ` +
         `warnings=${String(result.warnings).padStart(3)} ` +
-        `errors=${String(result.errors).padStart(2)}`
+        `errors=${String(result.errors).padStart(2)}`,
     );
   }
 

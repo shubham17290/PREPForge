@@ -50,7 +50,13 @@ describe("Notes API HTTP integration — CRUD + IDOR + pagination + validation",
     const qtype = await testPrisma.questionType.upsert({
       where: { code: "mcq" },
       update: {},
-      create: { code: "mcq", name: "Multiple Choice (Single Correct)", hasOptions: true, hasNumeric: false, supportsMultiple: false },
+      create: {
+        code: "mcq",
+        name: "Multiple Choice (Single Correct)",
+        hasOptions: true,
+        hasNumeric: false,
+        supportsMultiple: false,
+      },
     });
 
     const subject = await testPrisma.subject.create({
@@ -63,19 +69,27 @@ describe("Notes API HTTP integration — CRUD + IDOR + pagination + validation",
     testTopicId = topic.id;
 
     // Register + login user A
-    const regA = await request(app).post("/api/v1/auth/register").send({ email: TEST_EMAIL_A, password: TEST_PASSWORD, full_name: TEST_FULL_NAME_A });
+    const regA = await request(app)
+      .post("/api/v1/auth/register")
+      .send({ email: TEST_EMAIL_A, password: TEST_PASSWORD, full_name: TEST_FULL_NAME_A });
     expect(regA.status).toBe(201);
     testUserIdA = regA.body.data.id as string;
-    const loginA = await request(app).post("/api/v1/auth/login").send({ email: TEST_EMAIL_A, password: TEST_PASSWORD });
+    const loginA = await request(app)
+      .post("/api/v1/auth/login")
+      .send({ email: TEST_EMAIL_A, password: TEST_PASSWORD });
     expect(loginA.status).toBe(200);
     authCookieA = extractCookie(loginA);
     expect(authCookieA).toContain("gate_pyq_session=");
 
     // Register + login user B
-    const regB = await request(app).post("/api/v1/auth/register").send({ email: TEST_EMAIL_B, password: TEST_PASSWORD, full_name: TEST_FULL_NAME_B });
+    const regB = await request(app)
+      .post("/api/v1/auth/register")
+      .send({ email: TEST_EMAIL_B, password: TEST_PASSWORD, full_name: TEST_FULL_NAME_B });
     expect(regB.status).toBe(201);
     testUserIdB = regB.body.data.id as string;
-    const loginB = await request(app).post("/api/v1/auth/login").send({ email: TEST_EMAIL_B, password: TEST_PASSWORD });
+    const loginB = await request(app)
+      .post("/api/v1/auth/login")
+      .send({ email: TEST_EMAIL_B, password: TEST_PASSWORD });
     expect(loginB.status).toBe(200);
     authCookieB = extractCookie(loginB);
 
@@ -139,7 +153,9 @@ describe("Notes API HTTP integration — CRUD + IDOR + pagination + validation",
       data: {
         questionId: testQuestionIdPublished,
         version: 1,
-        snapshot: { body: "snapshot" } as unknown as import("../core/repositories/prisma-client").Prisma.InputJsonValue,
+        snapshot: {
+          body: "snapshot",
+        } as unknown as import("../core/repositories/prisma-client").Prisma.InputJsonValue,
         createdById: testUserIdA,
       },
     });
@@ -147,7 +163,9 @@ describe("Notes API HTTP integration — CRUD + IDOR + pagination + validation",
       data: {
         questionId: testQuestionIdPublished2,
         version: 1,
-        snapshot: { body: "snapshot" } as unknown as import("../core/repositories/prisma-client").Prisma.InputJsonValue,
+        snapshot: {
+          body: "snapshot",
+        } as unknown as import("../core/repositories/prisma-client").Prisma.InputJsonValue,
         createdById: testUserIdA,
       },
     });
@@ -175,20 +193,34 @@ describe("Notes API HTTP integration — CRUD + IDOR + pagination + validation",
         await prisma.auditLog.deleteMany({ where: { actorId: testUserIdB } }).catch(() => {});
       }
       if (testQuestionIdPublished) {
-        await prisma.questionVersion.deleteMany({ where: { questionId: testQuestionIdPublished } }).catch(() => {});
-        await prisma.questionOption.deleteMany({ where: { questionId: testQuestionIdPublished } }).catch(() => {});
-        await prisma.questionNumericAnswer.deleteMany({ where: { questionId: testQuestionIdPublished } }).catch(() => {});
-        await prisma.question.deleteMany({ where: { id: testQuestionIdPublished } }).catch(() => {});
+        await prisma.questionVersion
+          .deleteMany({ where: { questionId: testQuestionIdPublished } })
+          .catch(() => {});
+        await prisma.questionOption
+          .deleteMany({ where: { questionId: testQuestionIdPublished } })
+          .catch(() => {});
+        await prisma.questionNumericAnswer
+          .deleteMany({ where: { questionId: testQuestionIdPublished } })
+          .catch(() => {});
+        await prisma.question
+          .deleteMany({ where: { id: testQuestionIdPublished } })
+          .catch(() => {});
       }
       if (testQuestionIdPublished2) {
-        await prisma.questionVersion.deleteMany({ where: { questionId: testQuestionIdPublished2 } }).catch(() => {});
-        await prisma.question.deleteMany({ where: { id: testQuestionIdPublished2 } }).catch(() => {});
+        await prisma.questionVersion
+          .deleteMany({ where: { questionId: testQuestionIdPublished2 } })
+          .catch(() => {});
+        await prisma.question
+          .deleteMany({ where: { id: testQuestionIdPublished2 } })
+          .catch(() => {});
       }
       if (testQuestionIdDraft) {
         await prisma.question.deleteMany({ where: { id: testQuestionIdDraft } }).catch(() => {});
       }
-      if (testTopicId) await prisma.topic.deleteMany({ where: { id: testTopicId } }).catch(() => {});
-      if (testSubjectId) await prisma.subject.deleteMany({ where: { id: testSubjectId } }).catch(() => {});
+      if (testTopicId)
+        await prisma.topic.deleteMany({ where: { id: testTopicId } }).catch(() => {});
+      if (testSubjectId)
+        await prisma.subject.deleteMany({ where: { id: testSubjectId } }).catch(() => {});
       if (testUserIdA) await prisma.user.deleteMany({ where: { id: testUserIdA } }).catch(() => {});
       if (testUserIdB) await prisma.user.deleteMany({ where: { id: testUserIdB } }).catch(() => {});
     } finally {
@@ -199,7 +231,9 @@ describe("Notes API HTTP integration — CRUD + IDOR + pagination + validation",
   }, 120_000);
 
   it("12. POST /notes unauthenticated → 401", async () => {
-    const res = await request(app).post("/api/v1/notes").send({ question_id: testQuestionIdPublished, body: "hi" });
+    const res = await request(app)
+      .post("/api/v1/notes")
+      .send({ question_id: testQuestionIdPublished, body: "hi" });
     expect(res.status).toBe(401);
     expect(res.body.success).toBe(false);
   });
@@ -262,7 +296,9 @@ describe("Notes API HTTP integration — CRUD + IDOR + pagination + validation",
       .send({ question_id: testQuestionIdPublished2, body: `${PREFIX} second note` });
     expect(create2.status).toBe(201);
 
-    const res = await request(app).get("/api/v1/notes?page=1&page_size=1").set("Cookie", authCookieA);
+    const res = await request(app)
+      .get("/api/v1/notes?page=1&page_size=1")
+      .set("Cookie", authCookieA);
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.data).toHaveProperty("items");
@@ -347,7 +383,9 @@ describe("Notes API HTTP integration — CRUD + IDOR + pagination + validation",
   });
 
   it("22. DELETE /notes/:id other user's note → 404 (D2)", async () => {
-    const res = await request(app).delete(`/api/v1/notes/${createdNoteId}`).set("Cookie", authCookieB);
+    const res = await request(app)
+      .delete(`/api/v1/notes/${createdNoteId}`)
+      .set("Cookie", authCookieB);
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe("RESOURCE_NOT_FOUND");
   });
@@ -424,7 +462,8 @@ describe("Notes API HTTP integration — CRUD + IDOR + pagination + validation",
     // Use a fresh published question for control char test
     const qFresh = await testPrisma.question.create({
       data: {
-        questionTypeId: (await testPrisma.questionType.findFirstOrThrow({ where: { code: "mcq" } })).id,
+        questionTypeId: (await testPrisma.questionType.findFirstOrThrow({ where: { code: "mcq" } }))
+          .id,
         subjectId: testSubjectId,
         topicId: testTopicId,
         body: `${PREFIX} Fresh for control char`,

@@ -50,7 +50,11 @@ export async function revokeSession(id: string): Promise<void> {
 }
 
 /** Store a new reset token and void any earlier unused ones for the same user (newest link wins). */
-export async function createPasswordResetToken(input: { userId: string; tokenHash: string; expiresAt: Date }) {
+export async function createPasswordResetToken(input: {
+  userId: string;
+  tokenHash: string;
+  expiresAt: Date;
+}) {
   const [, created] = await prisma.$transaction([
     prisma.passwordResetToken.updateMany({
       where: { userId: input.userId, usedAt: null },

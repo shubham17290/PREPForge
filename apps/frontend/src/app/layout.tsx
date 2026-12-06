@@ -1,16 +1,19 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
+// Self-hosted variable fonts (no runtime request to Google; works offline/CI).
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
 import "@/styles/globals.css";
 import { AuthProvider } from "@/features/auth/auth-provider";
-import { MotionProvider } from "@/components/motion/MotionProvider";
 import { ToastProvider } from "@/components/ui/overlay";
 import { AppShell } from "@/components/layout/app-shell";
 import { THEME_INIT_SCRIPT, SIDEBAR_INIT_SCRIPT } from "@/lib/init-scripts";
 import { resolveServerAuth } from "@/lib/server-auth";
-import { env } from "@/lib/env";
 import { extractNonceFromCsp } from "@/lib/csp";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "PREPForge — GATE CS & IT PYQ Practice",
     template: "%s · PREPForge",
@@ -18,21 +21,15 @@ export const metadata: Metadata = {
   description:
     "Forge your GATE CS & IT preparation with topic-wise PYQ practice, instant MCQ/MSQ/NAT grading, mistake recovery, and precision analytics.",
   applicationName: "PREPForge",
-  metadataBase: new URL(env.appBaseUrl ?? "https://prepforge.app"),
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: "PREPForge",
     title: "PREPForge — GATE CS & IT PYQ Practice",
     description:
-      "Topic-wise GATE CS & IT PYQs, authentic MCQ/MSQ/NAT grading, timed mocks, mistake recovery, and precision analytics.",
+      "Topic-wise GATE CS & IT previous-year questions with official negative marking, timed mocks, and analytics.",
   },
-  twitter: {
-    card: "summary",
-    title: "PREPForge — GATE CS & IT PYQ Practice",
-    description:
-      "Topic-wise GATE CS & IT PYQs, authentic grading, timed mocks, and precision analytics.",
-  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
@@ -41,15 +38,8 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default async function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [initialAuth, requestHeaders] = await Promise.all([
-    resolveServerAuth(),
-    headers(),
-  ]);
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const [initialAuth, requestHeaders] = await Promise.all([resolveServerAuth(), headers()]);
   const nonce = extractNonceFromCsp(requestHeaders.get("content-security-policy"));
 
   return (
@@ -65,9 +55,7 @@ export default async function RootLayout({
       <body>
         <AuthProvider initialAuth={initialAuth}>
           <ToastProvider>
-            <MotionProvider>
-              <AppShell>{children}</AppShell>
-            </MotionProvider>
+            <AppShell>{children}</AppShell>
           </ToastProvider>
         </AuthProvider>
       </body>

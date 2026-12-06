@@ -70,7 +70,13 @@ export function HistoryList() {
         eyebrow="Session log"
         title="Practice history"
         description="Your past practice sessions — newest first."
-        badge={fetching ? <Badge tone="primary" dot>Updating…</Badge> : undefined}
+        badge={
+          fetching ? (
+            <Badge tone="primary" dot>
+              Updating…
+            </Badge>
+          ) : undefined
+        }
         actions={
           <Link href="/practice" className={buttonVariants({ variant: "primary" })}>
             <Icon name="practice" size={15} />
@@ -80,8 +86,26 @@ export function HistoryList() {
       />
 
       <div className="mb-6 space-y-3 rounded-lg2 border border-line bg-surface p-4">
-        <FilterRow label="Status" items={STATUS_FILTERS} value={status} testPrefix="filter-status" onChange={(v) => { setStatus(v); setPage(1); }} />
-        <FilterRow label="Mode" items={MODE_FILTERS} value={mode} testPrefix="filter-mode" onChange={(v) => { setMode(v); setPage(1); }} />
+        <FilterRow
+          label="Status"
+          items={STATUS_FILTERS}
+          value={status}
+          testPrefix="filter-status"
+          onChange={(v) => {
+            setStatus(v);
+            setPage(1);
+          }}
+        />
+        <FilterRow
+          label="Mode"
+          items={MODE_FILTERS}
+          value={mode}
+          testPrefix="filter-mode"
+          onChange={(v) => {
+            setMode(v);
+            setPage(1);
+          }}
+        />
       </div>
 
       {initialLoading ? (
@@ -91,7 +115,11 @@ export function HistoryList() {
       ) : (data?.items ?? []).length === 0 ? (
         <EmptyState
           icon="history"
-          message={status || mode ? "No sessions match these filters." : "No practice sessions yet. Start one →"}
+          message={
+            status || mode
+              ? "No sessions match these filters."
+              : "No practice sessions yet. Start one →"
+          }
           cta="Start practice"
           onCta={() => pushWithProgress(router, "/practice")}
         />
@@ -105,8 +133,12 @@ export function HistoryList() {
                   <Card className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge tone={statusTone(session.status)} dot>{statusLabel(session.status)}</Badge>
-                        <Badge tone="info" className="capitalize">{session.mode}</Badge>
+                        <Badge tone={statusTone(session.status)} dot>
+                          {statusLabel(session.status)}
+                        </Badge>
+                        <Badge tone="info" className="capitalize">
+                          {session.mode}
+                        </Badge>
                         {session.timed && <Badge tone="neutral">Timed</Badge>}
                         <Badge tone="neutral">{session.total_questions} Qs</Badge>
                       </div>
@@ -116,16 +148,29 @@ export function HistoryList() {
                       </p>
                       {session.summary ? (
                         <p className="mt-1.5 text-sm">
-                          <span className="font-semibold text-success">{session.summary.correct} correct</span>
-                          <span className="text-secondary"> · {session.summary.incorrect} incorrect · {session.summary.skipped} skipped</span>
+                          <span className="font-semibold text-success">
+                            {session.summary.correct} correct
+                          </span>
+                          <span className="text-secondary">
+                            {" "}
+                            · {session.summary.incorrect} incorrect · {session.summary.skipped}{" "}
+                            skipped
+                          </span>
                         </p>
                       ) : (
-                        <p className="mt-1.5 text-sm font-medium text-warning">In progress — resume to continue</p>
+                        <p className="mt-1.5 text-sm font-medium text-warning">
+                          In progress — resume to continue
+                        </p>
                       )}
                       {session.score && (
                         <p className="mt-1 font-mono text-xs text-muted">
-                          Score <strong className="text-ink">{formatMarks(session.score.total_marks)}</strong> / {formatMarks(session.score.max_marks)}
-                          {session.score.negative_marks > 0 && ` · −${formatMarks(session.score.negative_marks)} penalty`}
+                          Score{" "}
+                          <strong className="text-ink">
+                            {formatMarks(session.score.total_marks)}
+                          </strong>{" "}
+                          / {formatMarks(session.score.max_marks)}
+                          {session.score.negative_marks > 0 &&
+                            ` · −${formatMarks(session.score.negative_marks)} penalty`}
                         </p>
                       )}
                     </div>
@@ -138,7 +183,9 @@ export function HistoryList() {
                         >
                           Resume →
                         </Link>
-                      ) : session.status === "completed" || session.status === "submitted" || session.status === "abandoned" ? (
+                      ) : session.status === "completed" ||
+                        session.status === "submitted" ||
+                        session.status === "abandoned" ? (
                         <Link
                           href={`/results/${session.id}`}
                           data-testid={`view-result-${session.id}`}

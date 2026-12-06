@@ -15,10 +15,7 @@ export interface ExamShortcutHandlers {
   readonly onSelectOptionIndex: (index: number) => void;
 }
 
-export type ExamShortcutHandlersMap = Omit<
-  ExamShortcutHandlers,
-  "enabled" | "blockedByModal"
->;
+export type ExamShortcutHandlersMap = Omit<ExamShortcutHandlers, "enabled" | "blockedByModal">;
 
 export interface ShortcutKeyEvent {
   readonly key: string;

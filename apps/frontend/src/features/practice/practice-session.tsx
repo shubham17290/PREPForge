@@ -44,6 +44,7 @@ import {
   type PaletteCellState,
 } from "./exam-parts";
 import { pushWithProgress } from "@/lib/route-progress-store";
+import { invalidateQueries } from "@/lib/query-cache";
 
 const NOT_LIVE_CODES = new Set([
   "CONFLICT_SESSION_NOT_LIVE",
@@ -68,6 +69,9 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
   const [current, setCurrent] = useState(0);
   const [drafts, setDrafts] = useState<Record<string, AnswerDraft>>({});
+
+  // Answers change XP, streaks and accuracy: revalidate analytics on the way out.
+  useEffect(() => () => invalidateQueries("analytics:"), []);
   const [results, setResults] = useState<Record<string, AttemptResponse>>({});
   const [marked, setMarked] = useState<Set<string>>(new Set());
   const [bookmarksByQuestion, setBookmarksByQuestion] = useState<Record<string, string>>({});
@@ -85,6 +89,10 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const [completing, setCompleting] = useState(false);
   const [notLive, setNotLive] = useState<"completed" | "abandoned" | null>(null);
   const [timeUp, setTimeUp] = useState(false);
+  // Server clock minus device clock (ms): skewed device clocks can neither
+  // submit early nor keep inputs live past the server deadline.
+  const [clockOffsetMs, setClockOffsetMs] = useState(0);
+  const [unsavedAnsweredCount, setUnsavedAnsweredCount] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
   const online = useOnlineStatus();
   const isDesktop = useMediaQuery("(min-width: 1280px)");
@@ -103,6 +111,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const explicitSavesRef = useRef<Set<string>>(new Set());
   const bookmarkBusyRef = useRef<Set<string>>(new Set());
   const autosaveTimerRef = useRef<number | undefined>(undefined);
+  const lastSavedDraftsRef = useRef<Record<string, AnswerDraft>>({});
   const timeUpRef = useRef(false);
   const retryableErrorRef = useRef(false);
   const wasOfflineRef = useRef(false);
@@ -167,61 +176,69 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const saveQueueRef = useRef<ExamSaveQueue | null>(null);
   useEffect(() => {
     const queue = new ExamSaveQueue({
-        save: async (qid, snapshot) => {
-          const currentState = stateRef.current;
-          if (!currentState || currentState.status !== "in_progress") return null;
-          if (snapshot.draft) {
-            return practiceService.attempt(currentState.id, {
-              question_id: qid,
-              answer: snapshot.draft,
-              time_taken_seconds: snapshot.timeTakenSeconds,
-              marked_for_review: snapshot.markedForReview,
-            });
-          }
-          await practiceService.saveDraft(currentState.id, {
+      save: async (qid, snapshot) => {
+        const currentState = stateRef.current;
+        if (!currentState || currentState.status !== "in_progress") return null;
+        if (snapshot.draft) {
+          return practiceService.attempt(currentState.id, {
             question_id: qid,
-            answer: null,
-            time_taken_seconds: 0,
+            answer: snapshot.draft,
+            time_taken_seconds: snapshot.timeTakenSeconds,
             marked_for_review: snapshot.markedForReview,
           });
-          return null;
-        },
-        onSaved: (qid, _snapshot, result) => {
-          const next = { ...resultsRef.current };
-          if (result) next[qid] = result;
-          else delete next[qid];
-          syncResults(next);
+        }
+        await practiceService.saveDraft(currentState.id, {
+          question_id: qid,
+          answer: null,
+          time_taken_seconds: 0,
+          marked_for_review: snapshot.markedForReview,
+        });
+        return null;
+      },
+      onSaved: (qid, snapshot, result) => {
+        lastSavedDraftsRef.current = { ...lastSavedDraftsRef.current, [qid]: snapshot.draft };
+        invalidateQueries("analytics:");
+        const next = { ...resultsRef.current };
+        if (result) next[qid] = result;
+        else delete next[qid];
+        syncResults(next);
 
-          if (explicitSavesRef.current.delete(qid) && result) {
-            const q = questionsRef.current.find((item) => item.id === qid);
-            if (result.is_correct === null || result.is_correct === undefined) {
-              notifyRef.current("Answer saved — verdict revealed after submit", "info");
-            } else if (result.is_correct) {
-              notifyRef.current(`Correct! +${formatMarks(result.marks)} marks`, "success");
-            } else {
-              notifyRef.current(
-                q?.type_code === "msq"
-                  ? "Incorrect — MSQ needs the exact set (no partial credit)"
-                  : "Saved — incorrect",
-                "error",
-              );
-            }
-          }
-        },
-        onError: (qid, error) => {
-          retryableErrorRef.current = isRetryableSaveError(error);
-          if (isNotLiveError(error)) {
-            setNotLive("completed");
-            setConfirmOpen(false);
-          } else if (explicitSavesRef.current.delete(qid)) {
+        if (explicitSavesRef.current.delete(qid) && result) {
+          const q = questionsRef.current.find((item) => item.id === qid);
+          if (result.is_correct === null || result.is_correct === undefined) {
+            notifyRef.current("Answer saved — verdict revealed after submit", "info");
+          } else if (result.is_correct) {
+            notifyRef.current(`Correct! +${formatMarks(result.marks)} marks`, "success");
+          } else {
             notifyRef.current(
-              error instanceof ApiError ? error.message : "Could not save answer.",
+              q?.type_code === "msq"
+                ? "Incorrect — MSQ needs the exact set (no partial credit)"
+                : "Saved — incorrect",
               "error",
             );
           }
-        },
-        onStatus: setSaveStatus,
-      });
+        }
+      },
+      onError: (qid, error) => {
+        retryableErrorRef.current = isRetryableSaveError(error);
+        if (isNotLiveError(error)) {
+          setNotLive("completed");
+          setConfirmOpen(false);
+        } else if (explicitSavesRef.current.delete(qid)) {
+          notifyRef.current(
+            error instanceof ApiError ? error.message : "Could not save answer.",
+            "error",
+          );
+        }
+      },
+      onStatus: (status) => {
+        setSaveStatus(status);
+        const dirty = saveQueueRef.current?.dirtyIds ?? new Set<string>();
+        let pending = 0;
+        for (const qid of dirty) if (draftsRef.current[qid]) pending += 1;
+        setUnsavedAnsweredCount(pending);
+      },
+    });
     saveQueueRef.current = queue;
     return () => {
       saveQueueRef.current = null;
@@ -237,10 +254,12 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     autoSubmittedRef.current = false;
     try {
       let sessionState: SessionState;
+      let requestStartedAt = Date.now();
       try {
         sessionState = await practiceService.start(sessionId);
       } catch (error) {
         if (error instanceof ApiError && error.status === 409) {
+          requestStartedAt = Date.now();
           sessionState = await practiceService.state(sessionId);
           if (sessionState.status !== "in_progress") {
             setNotLive(sessionState.status === "abandoned" ? "abandoned" : "completed");
@@ -252,13 +271,16 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         }
       }
 
+      const receivedAt = Date.now();
+      const offsetMs = estimateClockOffset(sessionState.server_time, requestStartedAt, receivedAt);
+      setClockOffsetMs(offsetMs);
       setState(sessionState);
       stateRef.current = sessionState;
       setTimeUp(
         Boolean(
           sessionState.timed &&
-            sessionState.expires_at &&
-            new Date(sessionState.expires_at).getTime() <= Date.now(),
+          sessionState.expires_at &&
+          new Date(sessionState.expires_at).getTime() <= receivedAt + offsetMs,
         ),
       );
 
@@ -312,6 +334,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       }
 
       syncDrafts(hydratedDrafts);
+      lastSavedDraftsRef.current = { ...hydratedDrafts };
       syncResults(hydratedResults);
       syncMarked(hydratedMarked);
       saveQueueRef.current?.hydrate(hydratedMarked);
@@ -519,6 +542,10 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     (answer: AnswerDraft) => {
       if (!question) return;
       const qid = question.id;
+      const unchanged =
+        sameDraft(answer, lastSavedDraftsRef.current[qid] ?? null) &&
+        !saveQueueRef.current?.isDirty(qid);
+      if (unchanged) return;
       syncDrafts({ ...draftsRef.current, [qid]: answer });
       saveQueueRef.current?.markAnswerChanged(qid);
       scheduleAutosave();
@@ -814,14 +841,17 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                 href="/history"
                 aria-label="Exit to practice history"
                 title="Save & exit to history"
-                className="flex h-10 w-10 shrink-0 items-center justify-center sm:h-9 sm:w-9 rounded-md2 border border-line bg-surface text-secondary transition-colors hover:border-line-strong hover:text-ink"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md2 border border-line bg-surface text-secondary transition-colors hover:border-line-strong hover:text-ink sm:h-9 sm:w-9"
               >
                 <Icon name="arrow-left" size={16} />
               </Link>
               <BrandMark size={30} className="hidden sm:inline-flex" />
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <p aria-live="polite" className="whitespace-nowrap text-sm font-semibold text-ink">
+                  <p
+                    aria-live="polite"
+                    className="whitespace-nowrap text-sm font-semibold text-ink"
+                  >
                     <span className="sm:hidden">
                       Q{current + 1} / {questions.length}
                     </span>
@@ -845,6 +875,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                   timed={Boolean(state.timed)}
                   live={Boolean(isLiveSession) && !timeUp}
                   onExpire={handleExpire}
+                  serverOffsetMs={clockOffsetMs}
                 />
               )}
 
@@ -864,11 +895,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                 )}
               >
                 <span key={bookmarkPulse} className={bookmarkPulse > 0 ? "anm5-pulse" : undefined}>
-                  <Icon
-                    name="bookmark"
-                    size={17}
-                    fill={isBookmarked ? "currentColor" : "none"}
-                  />
+                  <Icon name="bookmark" size={17} fill={isBookmarked ? "currentColor" : "none"} />
                 </span>
               </button>
 
@@ -981,7 +1008,11 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                     : "border-danger/30 bg-danger-soft text-danger",
                 )}
               >
-                <Icon name={graded.is_correct ? "check-circle" : "x-circle"} size={18} className="mt-0.5 shrink-0" />
+                <Icon
+                  name={graded.is_correct ? "check-circle" : "x-circle"}
+                  size={18}
+                  className="mt-0.5 shrink-0"
+                />
                 <div>
                   {graded.is_correct ? (
                     <p>Correct — +{formatMarks(graded.marks)} marks</p>
@@ -990,7 +1021,8 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                   ) : (
                     <p>
                       Incorrect — {formatMarks(graded.marks)} marks
-                      {question.type_code === "mcq" && ` (net −${formatMarks(question.negative_marks ?? question.marks / 3)})`}
+                      {question.type_code === "mcq" &&
+                        ` (net −${formatMarks(question.negative_marks ?? question.marks / 3)})`}
                     </p>
                   )}
                 </div>
@@ -1013,7 +1045,10 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                   : "border-line bg-surface text-secondary hover:border-line-strong hover:text-ink",
               )}
             >
-              <span key={markPulse} className={cn("inline-flex items-center gap-2", markPulse > 0 && "anm5-pulse")}>
+              <span
+                key={markPulse}
+                className={cn("inline-flex items-center gap-2", markPulse > 0 && "anm5-pulse")}
+              >
                 <Icon name="flag" size={16} fill={isMarked ? "currentColor" : "none"} />
                 {isMarked ? "Marked for review" : "Mark for review"}
               </span>
@@ -1021,7 +1056,11 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
             <div className="flex items-center gap-3">
               <span aria-live="polite" className="hidden text-xs text-muted sm:inline">
-                {saveStatus === "saved" ? "Saved ✓" : saveStatus === "dirty" ? "Unsaved change" : ""}
+                {saveStatus === "saved"
+                  ? "Saved ✓"
+                  : saveStatus === "dirty"
+                    ? "Unsaved change"
+                    : ""}
               </span>
               <Button
                 data-testid="save-answer-button"
@@ -1038,14 +1077,20 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
           {/* Desktop prev/next */}
           <div className="mt-6 hidden items-center justify-between border-t border-line-subtle pt-5 xl:flex">
-            <Button variant="secondary" aria-keyshortcuts="ArrowLeft" disabled={current === 0} onClick={() => goTo(current - 1)}>
+            <Button
+              variant="secondary"
+              aria-keyshortcuts="ArrowLeft"
+              disabled={current === 0}
+              onClick={() => goTo(current - 1)}
+            >
               <Icon name="arrow-left" size={16} />
               Previous
             </Button>
             <p className="hidden items-center gap-2 text-[11px] text-muted lg:flex">
               <span className="kbd">←</span>/<span className="kbd">→</span> navigate ·{" "}
               <span className="kbd">1</span>–<span className="kbd">6</span> select ·{" "}
-              <span className="kbd">M</span> mark · <span className="kbd">B</span> bookmark · <span className="kbd">?</span> help
+              <span className="kbd">M</span> mark · <span className="kbd">B</span> bookmark ·{" "}
+              <span className="kbd">?</span> help
             </p>
             {current < questions.length - 1 ? (
               <Button onClick={() => goTo(current + 1)}>
@@ -1062,76 +1107,92 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
         {/* Sticky desktop palette */}
         {isDesktop && (
-        <aside className="hidden xl:block">
-          <div className="sticky top-24 rounded-lg2 border border-line bg-surface p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-xs font-medium text-secondary">Question palette</h2>
-              <span className="font-mono text-xs tabular-nums text-muted">
-                {answeredCount}/{questions.length}
-              </span>
+          <aside className="hidden xl:block">
+            <div className="sticky top-24 rounded-lg2 border border-line bg-surface p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-xs font-medium text-secondary">Question palette</h2>
+                <span className="font-mono text-xs tabular-nums text-muted">
+                  {answeredCount}/{questions.length}
+                </span>
+              </div>
+              {paletteNode}
+              <PaletteLegend timed={Boolean(state?.timed)} />
+              <div className="mt-4 border-t border-line-subtle pt-4">
+                <Button
+                  className="w-full"
+                  onClick={() => setConfirmOpen(true)}
+                  disabled={completing}
+                >
+                  Finish &amp; submit
+                </Button>
+                <p className="mt-2 text-center text-[11px] text-muted">
+                  {unansweredCount > 0 ? `${unansweredCount} unanswered` : "All questions answered"}
+                </p>
+              </div>
             </div>
-            {paletteNode}
-            <PaletteLegend timed={Boolean(state?.timed)} />
-            <div className="mt-4 border-t border-line-subtle pt-4">
-              <Button className="w-full" onClick={() => setConfirmOpen(true)} disabled={completing}>
-                Finish &amp; submit
-              </Button>
-              <p className="mt-2 text-center text-[11px] text-muted">
-                {unansweredCount > 0 ? `${unansweredCount} unanswered` : "All questions answered"}
-              </p>
-            </div>
-          </div>
-        </aside>
+          </aside>
         )}
       </div>
 
       {/* Mobile / tablet bottom bar */}
       {!isDesktop && (
-      <nav
-        aria-label="Question navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-navbar px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] xl:hidden"
-      >
-        <div className="mx-auto flex max-w-2xl items-center gap-2">
-          <Button variant="secondary" size="sm" disabled={current === 0} onClick={() => goTo(current - 1)} aria-label="Previous question">
-            <Icon name="arrow-left" size={16} />
-            <span className="hidden sm:inline">Prev</span>
-          </Button>
-          <button
-            type="button"
-            onClick={() => setPaletteOpen(true)}
-            className="flex h-10 flex-1 items-center justify-center gap-2 rounded-md2 border border-line bg-surface text-xs font-medium text-ink transition-colors hover:bg-surface-2"
-          >
-            <Icon name="dashboard" size={15} className="text-secondary" />
-            {current + 1} / {questions.length} · Palette
-          </button>
-          {current < questions.length - 1 ? (
-            <Button size="sm" onClick={() => goTo(current + 1)}>
-              Next
-              <Icon name="arrow-right" size={15} />
+        <nav
+          aria-label="Question navigation"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-navbar px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] xl:hidden"
+        >
+          <div className="mx-auto flex max-w-2xl items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={current === 0}
+              onClick={() => goTo(current - 1)}
+              aria-label="Previous question"
+            >
+              <Icon name="arrow-left" size={16} />
+              <span className="hidden sm:inline">Prev</span>
             </Button>
-          ) : (
-            <Button size="sm" onClick={() => setConfirmOpen(true)} disabled={completing}>
-              Finish ✓
-            </Button>
-          )}
-        </div>
-      </nav>
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="flex h-10 flex-1 items-center justify-center gap-2 rounded-md2 border border-line bg-surface text-xs font-medium text-ink transition-colors hover:bg-surface-2"
+            >
+              <Icon name="dashboard" size={15} className="text-secondary" />
+              {current + 1} / {questions.length} · Palette
+            </button>
+            {current < questions.length - 1 ? (
+              <Button size="sm" onClick={() => goTo(current + 1)}>
+                Next
+                <Icon name="arrow-right" size={15} />
+              </Button>
+            ) : (
+              <Button size="sm" onClick={() => setConfirmOpen(true)} disabled={completing}>
+                Finish ✓
+              </Button>
+            )}
+          </div>
+        </nav>
       )}
 
       {/* Mobile palette sheet */}
       {!isDesktop && (
-      <Modal
-        open={paletteOpen}
-        title="Question palette"
-        description={`${answeredCount} of ${questions.length} answered`}
-        onClose={() => setPaletteOpen(false)}
-      >
-        {paletteNode}
-        <PaletteLegend timed={Boolean(state?.timed)} />
-        <Button className="mt-5 w-full" onClick={() => { setPaletteOpen(false); setConfirmOpen(true); }}>
-          Review &amp; submit
-        </Button>
-      </Modal>
+        <Modal
+          open={paletteOpen}
+          title="Question palette"
+          description={`${answeredCount} of ${questions.length} answered`}
+          onClose={() => setPaletteOpen(false)}
+        >
+          {paletteNode}
+          <PaletteLegend timed={Boolean(state?.timed)} />
+          <Button
+            className="mt-5 w-full"
+            onClick={() => {
+              setPaletteOpen(false);
+              setConfirmOpen(true);
+            }}
+          >
+            Review &amp; submit
+          </Button>
+        </Modal>
       )}
 
       {/* Submit confirmation */}
@@ -1143,8 +1204,16 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       >
         <div className="grid grid-cols-3 gap-2.5">
           <SummaryTile label="Answered" value={answeredCount} tone="text-ink" />
-          <SummaryTile label="Unanswered" value={unansweredCount} tone={unansweredCount > 0 ? "text-warning" : "text-muted"} />
-          <SummaryTile label="Marked" value={marked.size} tone={marked.size > 0 ? "text-warning" : "text-muted"} />
+          <SummaryTile
+            label="Unanswered"
+            value={unansweredCount}
+            tone={unansweredCount > 0 ? "text-warning" : "text-muted"}
+          />
+          <SummaryTile
+            label="Marked"
+            value={marked.size}
+            tone={marked.size > 0 ? "text-warning" : "text-muted"}
+          />
         </div>
         <p className="mt-4 text-sm text-secondary">
           You answered <strong className="text-ink">{answeredCount}</strong> of{" "}
@@ -1152,11 +1221,24 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
           {unansweredCount > 0 && (
             <>
               {" "}
-              <strong className="text-warning">{unansweredCount} unanswered</strong> — they
-              will be skipped with zero penalty.
+              <strong className="text-warning">{unansweredCount} unanswered</strong> — they will be
+              skipped with zero penalty.
             </>
           )}
         </p>
+        {unsavedAnsweredCount > 0 && (
+          <p
+            data-testid="submit-pending-notice"
+            className="mt-3 rounded-md2 border border-line bg-surface-2 px-3.5 py-2.5 text-sm text-secondary"
+          >
+            <strong className="text-ink">
+              {unsavedAnsweredCount} selection{unsavedAnsweredCount === 1 ? " is" : "s are"} not
+              saved yet.
+            </strong>{" "}
+            {unsavedAnsweredCount === 1 ? "It" : "They"} will be saved before submit — including
+            negative marking for wrong MCQ answers. Clear a selection first if you want to skip it.
+          </p>
+        )}
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setConfirmOpen(false)}>
             Keep solving
@@ -1190,7 +1272,12 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         <p className="mt-1 text-right text-xs text-muted">{noteDraft.length} / 1000</p>
         <div className="mt-4 flex justify-between gap-2">
           {hasNote ? (
-            <Button variant="ghost" className="text-danger hover:bg-danger-soft" onClick={() => void deleteNote()} disabled={noteSaving}>
+            <Button
+              variant="ghost"
+              className="text-danger hover:bg-danger-soft"
+              onClick={() => void deleteNote()}
+              disabled={noteSaving}
+            >
               Delete
             </Button>
           ) : (
@@ -1200,7 +1287,12 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
             <Button variant="secondary" onClick={requestCloseNote} disabled={noteSaving}>
               Cancel
             </Button>
-            <Button data-testid="note-save-button" onClick={() => void saveNote()} loading={noteSaving} disabled={noteDraft.trim().length === 0}>
+            <Button
+              data-testid="note-save-button"
+              onClick={() => void saveNote()}
+              loading={noteSaving}
+              disabled={noteDraft.trim().length === 0}
+            >
               Save
             </Button>
           </div>
@@ -1220,4 +1312,35 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       />
     </div>
   );
+}
+
+/**
+ * Midpoint (NTP-style) server-minus-device clock offset from a single round trip.
+ * Sub-second skew is ignored as noise; backend remains the final deadline authority.
+ */
+function estimateClockOffset(
+  serverTime: string | undefined,
+  sentAt: number,
+  receivedAt: number,
+): number {
+  if (!serverTime) return 0;
+  const server = Date.parse(serverTime);
+  if (Number.isNaN(server)) return 0;
+  const offset = server - (sentAt + receivedAt) / 2;
+  return Math.abs(offset) < 1000 ? 0 : Math.round(offset);
+}
+
+/** Structural answer equality (MSQ order-insensitive; NAT unit edits count as real edits). */
+function sameDraft(a: AnswerDraft, b: AnswerDraft): boolean {
+  if (!a || !b) return !a && !b;
+  const norm = (d: Record<string, unknown>) => {
+    const ids = d["option_ids"];
+    return JSON.stringify({
+      option_id: d["option_id"] ?? null,
+      option_ids: Array.isArray(ids) ? [...(ids as string[])].sort() : null,
+      value: d["value"] === undefined || d["value"] === null ? null : String(d["value"]),
+      unit: d["unit"] === undefined || d["unit"] === null ? null : String(d["unit"]),
+    });
+  };
+  return norm(a) === norm(b);
 }

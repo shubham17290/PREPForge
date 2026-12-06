@@ -17,11 +17,11 @@ export function Topbar() {
   const pathname = usePathname() ?? "/";
   const { status, user } = useAuth();
   const inLiveSession = /^\/practice\/[^/]+/.test(pathname);
-  const summary = useApi(
-    () => analyticsService.dashboardSummary(),
-    [],
-    { key: "dash:summary", enabled: status === "authenticated" && !inLiveSession, staleTime: 60_000 },
-  );
+  const summary = useApi(() => analyticsService.dashboardSummary(), [], {
+    enabled: status === "authenticated" && !inLiveSession,
+    key: "analytics:summary",
+    staleTime: 60_000,
+  });
 
   if (status !== "authenticated" || inLiveSession) return null;
 
@@ -32,7 +32,9 @@ export function Topbar() {
     <header className="sticky top-0 z-20 hidden h-16 items-center justify-between gap-4 border-b border-line-subtle bg-navbar px-6 md:flex lg:px-8">
       <div className="flex min-w-0 items-baseline gap-2.5">
         <p className="text-xs text-muted">{section}</p>
-        <span aria-hidden="true" className="text-line-strong">/</span>
+        <span aria-hidden="true" className="text-line-strong">
+          /
+        </span>
         <p className="truncate text-sm font-medium tracking-tight text-ink">{title}</p>
       </div>
 
@@ -86,7 +88,10 @@ export function MarketingHeader() {
         <Link href="/" className="rounded-md2">
           <BrandLockup markSize={30} />
         </Link>
-        <nav aria-label="Marketing" className="hidden items-center gap-7 text-sm text-secondary md:flex">
+        <nav
+          aria-label="Marketing"
+          className="hidden items-center gap-7 text-sm text-secondary md:flex"
+        >
           {MARKETING_LINKS.map((link) => (
             <a key={link.href} href={link.href} className="transition-colors hover:text-ink">
               {link.label}

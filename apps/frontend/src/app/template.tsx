@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
-// Pure-CSS route enter transition. Keeps framer-motion out of the root client
-// bundle entirely (no active route needs it) and respects reduced motion in CSS.
+// Route-change fade. Pure CSS (no JS dependency): content is visible as soon
+// as the stylesheet applies, never hidden behind hydration, and the
+// prefers-reduced-motion rule in globals.css disables it.
 export default function Template({ children }: { children: ReactNode }) {
-  return <div className="route-enter">{children}</div>;
+  return <div className="animate-route-in">{children}</div>;
 }

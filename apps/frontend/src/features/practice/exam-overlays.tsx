@@ -11,7 +11,8 @@ export function OfflineBanner({ online }: { readonly online: boolean }) {
       data-testid="offline-banner"
       className="border-b border-warning/30 bg-warning-soft px-4 py-2 text-center text-xs font-medium text-warning"
     >
-      You&apos;re offline — your selections stay on this page and will save automatically when you reconnect.
+      You&apos;re offline — your selections stay on this page and will save automatically when you
+      reconnect.
     </div>
   );
 }
@@ -58,7 +59,8 @@ export function ShortcutHelpDialog({
       </ul>
       <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-muted">
         <Icon name="info" size={14} className="mt-0.5 shrink-0" />
-        NAT questions use direct keyboard entry in the answer field. Verdicts in timed sessions stay sealed until you submit.
+        NAT questions use direct keyboard entry in the answer field. Verdicts in timed sessions stay
+        sealed until you submit.
       </p>
     </Modal>
   );

@@ -114,7 +114,9 @@ export function formatMarks(value: NumberInput): string {
   if (num === null) return "0";
   const rounded = Math.round((num + Number.EPSILON) * 100) / 100;
   const normalized = Object.is(rounded, -0) ? 0 : rounded;
-  return Number.isInteger(normalized) ? String(normalized) : normalized.toFixed(2).replace(/0$/, "");
+  return Number.isInteger(normalized)
+    ? String(normalized)
+    : normalized.toFixed(2).replace(/0$/, "");
 }
 
 // ─── Durations & exam clock ─────────────────────────────────────────────────

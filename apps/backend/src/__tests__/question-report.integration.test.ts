@@ -66,7 +66,13 @@ describe("Question reports + moderator RBAC integration", () => {
     const qtype = await testPrisma.questionType.upsert({
       where: { code: "mcq" },
       update: {},
-      create: { code: "mcq", name: "Multiple Choice", hasOptions: true, hasNumeric: false, supportsMultiple: false },
+      create: {
+        code: "mcq",
+        name: "Multiple Choice",
+        hasOptions: true,
+        hasNumeric: false,
+        supportsMultiple: false,
+      },
     });
     const subject = await testPrisma.subject.create({
       data: { code: `qrep_${RUN}`, name: `${PREFIX} Subject`, sortOrder: 998 },
@@ -112,7 +118,12 @@ describe("Question reports + moderator RBAC integration", () => {
       data: {
         questionId: publishedId,
         version: 1,
-        snapshot: { question_id: publishedId, type_code: "mcq", body: qPub.body, marks: 1 } as never,
+        snapshot: {
+          question_id: publishedId,
+          type_code: "mcq",
+          body: qPub.body,
+          marks: 1,
+        } as never,
         createdById: authorId,
       },
     });
@@ -187,7 +198,11 @@ describe("Question reports + moderator RBAC integration", () => {
     const created = await request(app)
       .post("/api/v1/question-reports")
       .set("Cookie", cookieStudent)
-      .send({ question_id: publishedId, reason: "wrong_answer", detail: "Key says 4 but stem asks 2+3." });
+      .send({
+        question_id: publishedId,
+        reason: "wrong_answer",
+        detail: "Key says 4 but stem asks 2+3.",
+      });
     expect(created.status).toBe(201);
     reportId = created.body.data.id as string;
     expect(created.body.data.status).toBe("open");
@@ -201,7 +216,9 @@ describe("Question reports + moderator RBAC integration", () => {
   });
 
   it("student cannot read/resolve moderator queue → 403", async () => {
-    const list = await request(app).get("/api/v1/admin/question-reports").set("Cookie", cookieStudent);
+    const list = await request(app)
+      .get("/api/v1/admin/question-reports")
+      .set("Cookie", cookieStudent);
     expect(list.status).toBe(403);
     const patch = await request(app)
       .patch(`/api/v1/admin/question-reports/${reportId}`)
@@ -215,7 +232,9 @@ describe("Question reports + moderator RBAC integration", () => {
       .get("/api/v1/admin/question-reports?status=open")
       .set("Cookie", cookieMod);
     expect(list.status).toBe(200);
-    const row = (list.body.data.items as Array<Record<string, unknown>>).find((r) => r.id === reportId);
+    const row = (list.body.data.items as Array<Record<string, unknown>>).find(
+      (r) => r.id === reportId,
+    );
     expect(row).toBeDefined();
     expect((row!.question as Record<string, unknown>).id).toBe(publishedId);
     expect(row).not.toHaveProperty("reporter");
@@ -251,14 +270,22 @@ describe("Question reports + moderator RBAC integration", () => {
   it("moderator RBAC: read/review/publish allowed; create/edit/import/taxonomy/users/audit → 403", async () => {
     const list = await request(app).get("/api/v1/admin/questions").set("Cookie", cookieMod);
     expect(list.status).toBe(200);
-    const detail = await request(app).get(`/api/v1/admin/questions/${draftId}`).set("Cookie", cookieMod);
+    const detail = await request(app)
+      .get(`/api/v1/admin/questions/${draftId}`)
+      .set("Cookie", cookieMod);
     expect(detail.status).toBe(200);
     expect(detail.body.data.subject.id).toBe(subjectId);
 
     for (const call of [
       request(app).post("/api/v1/admin/questions").set("Cookie", cookieMod).send({}),
-      request(app).put(`/api/v1/admin/questions/${draftId}`).set("Cookie", cookieMod).send({ body: "moderator edit attempt" }),
-      request(app).post("/api/v1/admin/questions/import").set("Cookie", cookieMod).send({ items: [] }),
+      request(app)
+        .put(`/api/v1/admin/questions/${draftId}`)
+        .set("Cookie", cookieMod)
+        .send({ body: "moderator edit attempt" }),
+      request(app)
+        .post("/api/v1/admin/questions/import")
+        .set("Cookie", cookieMod)
+        .send({ items: [] }),
       request(app).get("/api/v1/admin/subjects").set("Cookie", cookieMod),
       request(app).get("/api/v1/admin/topics").set("Cookie", cookieMod),
       request(app).get("/api/v1/admin/users").set("Cookie", cookieMod),
@@ -292,7 +319,9 @@ describe("Question reports + moderator RBAC integration", () => {
   });
 
   it("public question list exposes safe options without answer keys (FR-EVAL-04)", async () => {
-    const res = await request(app).get(`/api/v1/subjects/${subjectId}/topics/${topicId}/questions`).set("Cookie", cookieStudent);
+    const res = await request(app)
+      .get(`/api/v1/subjects/${subjectId}/topics/${topicId}/questions`)
+      .set("Cookie", cookieStudent);
     expect(res.status).toBe(200);
     const items = res.body.data.items as Array<Record<string, unknown>>;
     const target = items.find((q) => q.id === publishedId);

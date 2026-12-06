@@ -10,7 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { ErrorState, SkeletonList } from "@/components/ui/states";
 import { BrandLockup, BrandMark } from "@/components/layout/brand-logo";
-import { formatNumber } from "@/lib/format";
+import { formatNumber } from "@/utils/format";
 import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
@@ -74,7 +74,10 @@ const STEPS: ReadonlyArray<{
 ];
 
 export function LandingPage() {
-  const { data, initialLoading, error, retry } = useApi(() => subjectsService.list(), [], { key: "subjects:list", staleTime: 120_000 });
+  const { data, initialLoading, error, retry } = useApi(() => subjectsService.list(), [], {
+    key: "subjects:list",
+    staleTime: 120_000,
+  });
   const { status } = useAuth();
   const authenticated = status === "authenticated";
   const primaryHref = authenticated ? "/practice" : "/register?next=/practice";
@@ -108,13 +111,17 @@ export function LandingPage() {
             </h1>
 
             <p className="mx-auto mt-6 max-w-xl text-pretty text-base leading-relaxed text-secondary sm:text-lg">
-              Topic-wise previous-year questions, official negative marking, timed mocks, and performance analytics that show exactly what to study next.
+              Topic-wise previous-year questions, official negative marking, timed mocks, and
+              performance analytics that show exactly what to study next.
             </p>
 
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
                 href={primaryHref}
-                className={cn(buttonVariants({ size: "lg", variant: "primary" }), "w-full gap-2 sm:w-auto")}
+                className={cn(
+                  buttonVariants({ size: "lg", variant: "primary" }),
+                  "w-full gap-2 sm:w-auto",
+                )}
               >
                 {authenticated ? "Start practicing" : "Start practicing free"}
                 <Icon name="arrow-right" size={16} />
@@ -132,12 +139,14 @@ export function LandingPage() {
             </div>
 
             <ul className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted">
-              {["MCQ · MSQ · NAT", "Official −1/3 & −2/3 marking", "Instant explanations"].map((item) => (
-                <li key={item} className="flex items-center gap-1.5">
-                  <Icon name="check" size={13} className="text-secondary" />
-                  {item}
-                </li>
-              ))}
+              {["MCQ · MSQ · NAT", "Official −1/3 & −2/3 marking", "Instant explanations"].map(
+                (item) => (
+                  <li key={item} className="flex items-center gap-1.5">
+                    <Icon name="check" size={13} className="text-secondary" />
+                    {item}
+                  </li>
+                ),
+              )}
             </ul>
           </div>
 
@@ -146,7 +155,9 @@ export function LandingPage() {
             <div className="grid grid-cols-2 divide-x divide-y divide-line-subtle overflow-hidden rounded-lg2 border border-line bg-surface text-left sm:grid-cols-4 sm:divide-y-0">
               <MetricCell
                 label="Published questions"
-                value={initialLoading ? "—" : totals.questions > 0 ? formatNumber(totals.questions) : "—"}
+                value={
+                  initialLoading ? "—" : totals.questions > 0 ? formatNumber(totals.questions) : "—"
+                }
               />
               <MetricCell
                 label="Syllabus topics"
@@ -154,7 +165,9 @@ export function LandingPage() {
               />
               <MetricCell
                 label="Core subjects"
-                value={initialLoading ? "—" : totals.subjects > 0 ? formatNumber(totals.subjects) : "—"}
+                value={
+                  initialLoading ? "—" : totals.subjects > 0 ? formatNumber(totals.subjects) : "—"
+                }
               />
               <MetricCell label="Question formats" value="MCQ · MSQ · NAT" small />
             </div>
@@ -162,21 +175,30 @@ export function LandingPage() {
         </section>
 
         {/* ── Question bank & subjects preview ─────────────────────────────── */}
-        <section id="subjects" className="scroll-mt-20 border-b border-line-subtle px-4 py-20 sm:px-8 sm:py-24">
+        <section
+          id="subjects"
+          className="scroll-mt-20 border-b border-line-subtle px-4 py-20 sm:px-8 sm:py-24"
+        >
           <div className="mx-auto max-w-content">
             <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
               <div className="max-w-2xl">
-                <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">Question bank</p>
+                <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
+                  Question bank
+                </p>
                 <h2 className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
                   Every core subject, topic by topic.
                 </h2>
                 <p className="mt-3 text-base leading-relaxed text-secondary">
-                  Structured along the official GATE CS &amp; IT syllabus so you can move from fundamentals to full-paper readiness.
+                  Structured along the official GATE CS &amp; IT syllabus so you can move from
+                  fundamentals to full-paper readiness.
                 </p>
               </div>
               <Link
                 href={authenticated ? "/subjects" : "/register?next=/subjects"}
-                className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "shrink-0 gap-1.5 self-start sm:self-auto")}
+                className={cn(
+                  buttonVariants({ variant: "secondary", size: "sm" }),
+                  "shrink-0 gap-1.5 self-start sm:self-auto",
+                )}
               >
                 {authenticated ? "Browse all subjects" : "Sign in to explore"}
                 <Icon name="arrow-right" size={14} />
@@ -217,11 +239,20 @@ export function LandingPage() {
                           />
                         </div>
                         <div className="mt-3 flex items-center gap-3 text-sm text-secondary">
-                          <span className="tabular-nums">{formatNumber(subject.questions_count)} Qs</span>
-                          <span aria-hidden="true" className="text-line-strong">·</span>
-                          <span className="tabular-nums">{formatNumber(subject.topics_count)} topics</span>
+                          <span className="tabular-nums">
+                            {formatNumber(subject.questions_count)} Qs
+                          </span>
+                          <span aria-hidden="true" className="text-line-strong">
+                            ·
+                          </span>
+                          <span className="tabular-nums">
+                            {formatNumber(subject.topics_count)} topics
+                          </span>
                         </div>
-                        <div className="mt-5 h-1 overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
+                        <div
+                          className="mt-5 h-1 overflow-hidden rounded-full bg-surface-3"
+                          aria-hidden="true"
+                        >
                           <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
                         </div>
                       </Link>
@@ -234,7 +265,10 @@ export function LandingPage() {
         </section>
 
         {/* ── Features ─────────────────────────────────────────────────────── */}
-        <section id="features" className="scroll-mt-20 border-b border-line-subtle px-4 py-20 sm:px-8 sm:py-24">
+        <section
+          id="features"
+          className="scroll-mt-20 border-b border-line-subtle px-4 py-20 sm:px-8 sm:py-24"
+        >
           <div className="mx-auto max-w-content">
             <div className="max-w-2xl">
               <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">Features</p>
@@ -242,7 +276,8 @@ export function LandingPage() {
                 Everything you need to prepare deliberately.
               </h2>
               <p className="mt-3 text-base leading-relaxed text-secondary">
-                No distractions, no guesswork — just structured question practice, honest grading, and clear revision signals.
+                No distractions, no guesswork — just structured question practice, honest grading,
+                and clear revision signals.
               </p>
             </div>
 
@@ -261,15 +296,21 @@ export function LandingPage() {
         </section>
 
         {/* ── Workflow ─────────────────────────────────────────────────────── */}
-        <section id="workflow" className="scroll-mt-20 border-b border-line-subtle px-4 py-20 sm:px-8 sm:py-24">
+        <section
+          id="workflow"
+          className="scroll-mt-20 border-b border-line-subtle px-4 py-20 sm:px-8 sm:py-24"
+        >
           <div className="mx-auto grid max-w-content gap-12 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
             <div>
-              <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">How it works</p>
+              <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
+                How it works
+              </p>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
                 From syllabus to exam readiness.
               </h2>
               <p className="mt-3 text-base leading-relaxed text-secondary">
-                A repeatable loop for every study session, whether you have 20 minutes for a topic drill or three hours for a full paper.
+                A repeatable loop for every study session, whether you have 20 minutes for a topic
+                drill or three hours for a full paper.
               </p>
               <Link
                 href={primaryHref}
@@ -302,12 +343,16 @@ export function LandingPage() {
               Ready to start your next session?
             </h2>
             <p className="mx-auto mt-4 max-w-lg text-base leading-relaxed text-secondary">
-              Pick a subject, set your timer, and turn today&apos;s mistakes into tomorrow&apos;s marks.
+              Pick a subject, set your timer, and turn today&apos;s mistakes into tomorrow&apos;s
+              marks.
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
                 href={primaryHref}
-                className={cn(buttonVariants({ variant: "primary", size: "lg" }), "w-full gap-2 sm:w-auto")}
+                className={cn(
+                  buttonVariants({ variant: "primary", size: "lg" }),
+                  "w-full gap-2 sm:w-auto",
+                )}
               >
                 {authenticated ? "Start a practice session" : "Get started free"}
                 <Icon name="arrow-right" size={16} />
@@ -329,10 +374,19 @@ export function LandingPage() {
               © {new Date().getFullYear()} {BRAND.name} · GATE CS &amp; IT PYQ Practice Platform
             </p>
           </div>
-          <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-secondary">
-            <a href="#subjects" className="transition-colors hover:text-ink">Subjects</a>
-            <a href="#features" className="transition-colors hover:text-ink">Features</a>
-            <a href="#workflow" className="transition-colors hover:text-ink">How it works</a>
+          <nav
+            aria-label="Footer"
+            className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-secondary"
+          >
+            <a href="#subjects" className="transition-colors hover:text-ink">
+              Subjects
+            </a>
+            <a href="#features" className="transition-colors hover:text-ink">
+              Features
+            </a>
+            <a href="#workflow" className="transition-colors hover:text-ink">
+              How it works
+            </a>
             <Link
               href={authenticated ? "/dashboard" : "/login"}
               className="transition-colors hover:text-ink"
@@ -346,7 +400,15 @@ export function LandingPage() {
   );
 }
 
-function MetricCell({ label, value, small = false }: { label: string; value: string; small?: boolean }) {
+function MetricCell({
+  label,
+  value,
+  small = false,
+}: {
+  label: string;
+  value: string;
+  small?: boolean;
+}) {
   return (
     <div className="px-5 py-5 sm:px-6">
       <p className="text-xs text-muted">{label}</p>

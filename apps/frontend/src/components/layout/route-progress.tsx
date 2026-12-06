@@ -89,7 +89,8 @@ export function RouteProgress() {
       if (anchor.hasAttribute("download")) return;
       const url = new URL(anchor.href, window.location.href);
       if (url.origin !== window.location.origin) return;
-      if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+      if (url.pathname === window.location.pathname && url.search === window.location.search)
+        return;
       start(`${url.pathname}${url.search}`);
     };
 

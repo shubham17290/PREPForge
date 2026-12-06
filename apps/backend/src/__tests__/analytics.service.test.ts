@@ -7,10 +7,12 @@ vi.mock("../core/repositories/analytics.repo", () => ({
 
 vi.mock("../core/repositories/taxonomy.repo", () => ({
   topicInfoMap: vi.fn(),
-  subjectNamesByIds: vi.fn().mockResolvedValue(new Map([
-    ["subj-1", { id: "subj-1", code: "cs", name: "Computer Science" }],
-    ["subj-2", { id: "subj-2", code: "ma", name: "Mathematics" }],
-  ])),
+  subjectNamesByIds: vi.fn().mockResolvedValue(
+    new Map([
+      ["subj-1", { id: "subj-1", code: "cs", name: "Computer Science" }],
+      ["subj-2", { id: "subj-2", code: "ma", name: "Mathematics" }],
+    ]),
+  ),
 }));
 
 import {
@@ -53,10 +55,24 @@ beforeEach(() => {
 describe("Analytics service — baseline (existing)", () => {
   it("1. performanceOverview returns total_attempts, accuracy, avg_time_s, streak_days, last_session", async () => {
     attemptFactsMock.mockResolvedValue([
-      makeFact({ isCorrect: true, timeTakenSeconds: 30, answeredAt: new Date("2026-03-10T10:00:00Z") }),
-      makeFact({ isCorrect: false, timeTakenSeconds: 90, answeredAt: new Date("2026-03-10T11:00:00Z") }),
+      makeFact({
+        isCorrect: true,
+        timeTakenSeconds: 30,
+        answeredAt: new Date("2026-03-10T10:00:00Z"),
+      }),
+      makeFact({
+        isCorrect: false,
+        timeTakenSeconds: 90,
+        answeredAt: new Date("2026-03-10T11:00:00Z"),
+      }),
     ]);
-    lastSessionMock.mockResolvedValue({ id: "sess-1", status: "completed", startedAt: new Date("2026-03-10T09:00:00Z"), endedAt: new Date(), modeCode: "topic" });
+    lastSessionMock.mockResolvedValue({
+      id: "sess-1",
+      status: "completed",
+      startedAt: new Date("2026-03-10T09:00:00Z"),
+      endedAt: new Date(),
+      modeCode: "topic",
+    });
 
     const result = await performanceOverview("user-1");
 
@@ -98,19 +114,27 @@ describe("Analytics service — baseline (existing)", () => {
   it("3. performanceTopics paginated, weak flag correct for accuracy <0.45 and attempts >=5", async () => {
     const facts: AttemptFactRow[] = [];
     // topic-weak: 5 attempts, 2 correct => 0.4 -> weak true
-    for (let i = 0; i < 2; i++) facts.push(makeFact({ topicId: "topic-weak", isCorrect: true, timeTakenSeconds: 30 }));
-    for (let i = 0; i < 3; i++) facts.push(makeFact({ topicId: "topic-weak", isCorrect: false, timeTakenSeconds: 30 }));
+    for (let i = 0; i < 2; i++)
+      facts.push(makeFact({ topicId: "topic-weak", isCorrect: true, timeTakenSeconds: 30 }));
+    for (let i = 0; i < 3; i++)
+      facts.push(makeFact({ topicId: "topic-weak", isCorrect: false, timeTakenSeconds: 30 }));
     // topic-not-weak: 5 attempts, 3 correct => 0.6 -> not weak
-    for (let i = 0; i < 3; i++) facts.push(makeFact({ topicId: "topic-ok", isCorrect: true, timeTakenSeconds: 30 }));
-    for (let i = 0; i < 2; i++) facts.push(makeFact({ topicId: "topic-ok", isCorrect: false, timeTakenSeconds: 30 }));
+    for (let i = 0; i < 3; i++)
+      facts.push(makeFact({ topicId: "topic-ok", isCorrect: true, timeTakenSeconds: 30 }));
+    for (let i = 0; i < 2; i++)
+      facts.push(makeFact({ topicId: "topic-ok", isCorrect: false, timeTakenSeconds: 30 }));
     // topic-small: 2 attempts, 0 correct => 0.0 but attempts <5 -> not weak
-    for (let i = 0; i < 2; i++) facts.push(makeFact({ topicId: "topic-small", isCorrect: false, timeTakenSeconds: 30 }));
+    for (let i = 0; i < 2; i++)
+      facts.push(makeFact({ topicId: "topic-small", isCorrect: false, timeTakenSeconds: 30 }));
     attemptFactsMock.mockResolvedValue(facts);
     topicInfoMock.mockResolvedValue(
       new Map([
         ["topic-weak", { id: "topic-weak", name: "Weak", subjectId: "subj-1", subjectName: "S1" }],
         ["topic-ok", { id: "topic-ok", name: "Ok", subjectId: "subj-1", subjectName: "S1" }],
-        ["topic-small", { id: "topic-small", name: "Small", subjectId: "subj-1", subjectName: "S1" }],
+        [
+          "topic-small",
+          { id: "topic-small", name: "Small", subjectId: "subj-1", subjectName: "S1" },
+        ],
       ]),
     );
 
@@ -127,9 +151,28 @@ describe("Analytics service — baseline (existing)", () => {
   it("4. dashboardWeakTopics only weak topics, sorted by priority, capped by limit", async () => {
     const facts: AttemptFactRow[] = [];
     // make 3 weak topics with different accuracy / recency
-    for (let i = 0; i < 5; i++) facts.push(makeFact({ topicId: "t1", isCorrect: i < 1, answeredAt: new Date("2026-03-10T10:00:00Z"), timeTakenSeconds: 30 })); // 0.2
-    for (let i = 0; i < 5; i++) facts.push(makeFact({ topicId: "t2", isCorrect: i < 2, answeredAt: new Date("2026-03-09T10:00:00Z"), timeTakenSeconds: 30 })); // 0.4
-    for (let i = 0; i < 5; i++) facts.push(makeFact({ topicId: "t3", isCorrect: true, answeredAt: new Date(), timeTakenSeconds: 30 })); // 1.0 not weak
+    for (let i = 0; i < 5; i++)
+      facts.push(
+        makeFact({
+          topicId: "t1",
+          isCorrect: i < 1,
+          answeredAt: new Date("2026-03-10T10:00:00Z"),
+          timeTakenSeconds: 30,
+        }),
+      ); // 0.2
+    for (let i = 0; i < 5; i++)
+      facts.push(
+        makeFact({
+          topicId: "t2",
+          isCorrect: i < 2,
+          answeredAt: new Date("2026-03-09T10:00:00Z"),
+          timeTakenSeconds: 30,
+        }),
+      ); // 0.4
+    for (let i = 0; i < 5; i++)
+      facts.push(
+        makeFact({ topicId: "t3", isCorrect: true, answeredAt: new Date(), timeTakenSeconds: 30 }),
+      ); // 1.0 not weak
     attemptFactsMock.mockResolvedValue(facts);
     topicInfoMock.mockResolvedValue(
       new Map([

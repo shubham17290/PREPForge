@@ -62,8 +62,12 @@ export function createSession(input: {
 }) {
   const config = {
     ...input.config,
-    ...(input.frozenPoolSnapshot !== undefined ? { frozenPoolSnapshot: input.frozenPoolSnapshot } : {}),
-    ...(input.selectionMetadata !== undefined ? { selectionMetadata: input.selectionMetadata } : {}),
+    ...(input.frozenPoolSnapshot !== undefined
+      ? { frozenPoolSnapshot: input.frozenPoolSnapshot }
+      : {}),
+    ...(input.selectionMetadata !== undefined
+      ? { selectionMetadata: input.selectionMetadata }
+      : {}),
   };
   return prisma.practiceSession.create({
     data: {
@@ -81,7 +85,23 @@ export function createSession(input: {
 export async function listSessionsForUser(
   userId: string,
   params: { page: number; pageSize: number; status?: string; mode?: string },
-): Promise<{ rows: Array<{ id: string; userId: string; modeId: string; config: unknown; timed: boolean; totalQuestions: number; status: string; startedAt: Date; endedAt: Date | null; abandonedAt: Date | null; score: unknown; mode: { code: string } }>; total: number }> {
+): Promise<{
+  rows: Array<{
+    id: string;
+    userId: string;
+    modeId: string;
+    config: unknown;
+    timed: boolean;
+    totalQuestions: number;
+    status: string;
+    startedAt: Date;
+    endedAt: Date | null;
+    abandonedAt: Date | null;
+    score: unknown;
+    mode: { code: string };
+  }>;
+  total: number;
+}> {
   // Deadlines are stored as UTC `Date.toISOString()` strings in config.deadline,
   // so lexicographic comparison in Postgres is chronologically exact. Treat an
   // expired timed session as logically completed for status filtering so
@@ -136,7 +156,12 @@ export function updateSessionStatus(sessionId: string, status: string, userId: s
   return prisma.practiceSession.update({ where: { id: sessionId, userId }, data: { status } });
 }
 
-export function updateSessionForStart(sessionId: string, userId: string, startedAt: Date, config: SessionConfig) {
+export function updateSessionForStart(
+  sessionId: string,
+  userId: string,
+  startedAt: Date,
+  config: SessionConfig,
+) {
   return prisma.practiceSession.update({
     where: { id: sessionId, userId },
     data: { startedAt, config: config as unknown as Prisma.InputJsonObject },
@@ -154,6 +179,7 @@ export function completeSession(
   userId: string,
   score?: Prisma.Decimal,
   inTransaction?: (tx: Prisma.TransactionClient) => Promise<void>,
+  recomputeScore?: (tx: Prisma.TransactionClient) => Promise<Prisma.Decimal>,
 ) {
   return prisma.$transaction(async (tx) => {
     const result = await tx.practiceSession.updateMany({
@@ -166,6 +192,16 @@ export function completeSession(
     });
     if (result.count === 0) {
       throw errors.conflict("SESSION_ALREADY_COMPLETED", "Session is already completed");
+    }
+    // The UPDATE above holds the session row lock. Answer writes take a share
+    // lock on the same row (see upsertAnswerOnce), so every save that raced the
+    // pre-computed score has committed by now — re-score inside the lock so a
+    // concurrent save can never be counted as attempted but missing from score.
+    if (recomputeScore) {
+      const fresh = await recomputeScore(tx);
+      if (score === undefined || !fresh.equals(score)) {
+        await tx.practiceSession.update({ where: { id: sessionId }, data: { score: fresh } });
+      }
     }
     if (inTransaction) await inTransaction(tx);
     return tx.practiceSession.findUniqueOrThrow({ where: { id: sessionId } });
@@ -262,7 +298,10 @@ export interface AnswerUpsertInput {
   /** True for ungraded in-progress draft saves (POST /:id/draft). */
   isDraft?: boolean;
   /** Optional post-persist hook inside the attempt transaction (not part of the DB write). */
-  onPersisted?: (tx: Prisma.TransactionClient, attempt: { id: string; isCorrect: boolean }) => Promise<void>;
+  onPersisted?: (
+    tx: Prisma.TransactionClient,
+    attempt: { id: string; isCorrect: boolean },
+  ) => Promise<void>;
 }
 
 export async function upsertAnswer(input: AnswerUpsertInput) {
@@ -281,12 +320,17 @@ export async function upsertAnswer(input: AnswerUpsertInput) {
 
 function upsertAnswerOnce(input: AnswerUpsertInput) {
   return prisma.$transaction(async (tx) => {
-    const live = await tx.practiceSession.findFirst({
-      where: { id: input.sessionId, userId: input.userId },
-      select: { status: true },
-    });
+    // FOR SHARE: blocks while a completion holds the row lock and then re-reads
+    // the committed status, so no answer can land after the final score.
+    const [live] = await tx.$queryRaw<Array<{ status: string }>>`
+      SELECT status FROM practice_sessions
+      WHERE id = ${input.sessionId} AND user_id = ${input.userId}
+      FOR SHARE`;
     if (!live || live.status !== "in_progress") {
-      throw errors.conflict("SUBMITTED_SESSION_IMMUTABLE", "Cannot modify answers for a submitted, completed, or abandoned session");
+      throw errors.conflict(
+        "SUBMITTED_SESSION_IMMUTABLE",
+        "Cannot modify answers for a submitted, completed, or abandoned session",
+      );
     }
 
     const existing = await tx.attempt.findUnique({
@@ -310,7 +354,9 @@ function upsertAnswerOnce(input: AnswerUpsertInput) {
       ...(input.numericAnswer !== undefined ? { numericAnswer: input.numericAnswer } : {}),
       ...(input.answerState !== undefined ? { __answerState: input.answerState } : {}),
       ...(input.markedForReview !== undefined ? { __markedForReview: input.markedForReview } : {}),
-      ...(input.negativeMarksApplied !== undefined ? { __negativeMarksApplied: input.negativeMarksApplied } : {}),
+      ...(input.negativeMarksApplied !== undefined
+        ? { __negativeMarksApplied: input.negativeMarksApplied }
+        : {}),
       __draft: input.isDraft ?? prevObj.__draft === true,
     };
     const data = {
@@ -429,9 +475,13 @@ export function getQuestionVersionsWithSnapshotByIds(questionVersionIds: string[
   });
 }
 
-export async function calculateSessionScore(sessionId: string, frozenQuestionVersionIds: string[]) {
+export async function calculateSessionScore(
+  sessionId: string,
+  frozenQuestionVersionIds: string[],
+  db: Prisma.TransactionClient | PrismaClient = prisma,
+) {
   if (frozenQuestionVersionIds.length === 0) return new Prisma.Decimal(0);
-  const attempts = await prisma.attempt.findMany({
+  const attempts = await db.attempt.findMany({
     where: {
       sessionId,
       questionVersionId: { in: frozenQuestionVersionIds },
@@ -442,7 +492,12 @@ export async function calculateSessionScore(sessionId: string, frozenQuestionVer
   let total = new Prisma.Decimal(0);
   for (const attempt of attempts) {
     const raw = attempt.selectedAnswers;
-    if (raw !== null && typeof raw === "object" && !Array.isArray(raw) && (raw as Record<string, unknown>).__draft === true) {
+    if (
+      raw !== null &&
+      typeof raw === "object" &&
+      !Array.isArray(raw) &&
+      (raw as Record<string, unknown>).__draft === true
+    ) {
       continue;
     }
     total = total.plus(attempt.marks);
@@ -452,21 +507,31 @@ export async function calculateSessionScore(sessionId: string, frozenQuestionVer
 
 export function getMaxPossibleMarks(frozenQuestionVersionIds: string[]) {
   if (frozenQuestionVersionIds.length === 0) return new Prisma.Decimal(0);
-  return prisma.questionVersion.findMany({
-    where: { id: { in: frozenQuestionVersionIds } },
-    select: { snapshot: true },
-  }).then(versions => {
-    const total = versions.reduce((sum, v) => {
-      const snap = v.snapshot as unknown as Record<string, unknown>;
-      const marks = Number(snap?.marks ?? 0);
-      return sum + marks;
-    }, 0);
-    return new Prisma.Decimal(total);
-  });
+  return prisma.questionVersion
+    .findMany({
+      where: { id: { in: frozenQuestionVersionIds } },
+      select: { snapshot: true },
+    })
+    .then((versions) => {
+      const total = versions.reduce((sum, v) => {
+        const snap = v.snapshot as unknown as Record<string, unknown>;
+        const marks = Number(snap?.marks ?? 0);
+        return sum + marks;
+      }, 0);
+      return new Prisma.Decimal(total);
+    });
 }
 
 export function listAttemptsForSessions(sessionIds: string[]) {
-  if (sessionIds.length === 0) return Promise.resolve([] as Array<{ sessionId: string; isCorrect: boolean; marks: Prisma.Decimal; selectedAnswers: Prisma.JsonValue }>);
+  if (sessionIds.length === 0)
+    return Promise.resolve(
+      [] as Array<{
+        sessionId: string;
+        isCorrect: boolean;
+        marks: Prisma.Decimal;
+        selectedAnswers: Prisma.JsonValue;
+      }>,
+    );
   return prisma.attempt.findMany({
     where: { sessionId: { in: sessionIds } },
     select: { sessionId: true, isCorrect: true, marks: true, selectedAnswers: true },
@@ -474,7 +539,8 @@ export function listAttemptsForSessions(sessionIds: string[]) {
 }
 
 export function getQuestionVersionSnapshotsBulk(questionVersionIds: string[]) {
-  if (questionVersionIds.length === 0) return Promise.resolve([] as Array<{ id: string; snapshot: Prisma.JsonValue }>);
+  if (questionVersionIds.length === 0)
+    return Promise.resolve([] as Array<{ id: string; snapshot: Prisma.JsonValue }>);
   return prisma.questionVersion.findMany({
     where: { id: { in: questionVersionIds } },
     select: { id: true, snapshot: true },

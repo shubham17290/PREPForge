@@ -119,7 +119,10 @@ function loadMigrationsList() {
       return {
         path: name,
         migrationFile: fs.existsSync(sqlPath)
-          ? { path: "migration.sql", content: { tag: "ok", value: fs.readFileSync(sqlPath, "utf8") } }
+          ? {
+              path: "migration.sql",
+              content: { tag: "ok", value: fs.readFileSync(sqlPath, "utf8") },
+            }
           : { path: "migration.sql", content: { tag: "error", value: "migration.sql not found" } },
       };
     });

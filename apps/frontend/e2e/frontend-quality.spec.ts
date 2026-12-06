@@ -28,9 +28,8 @@ const ids = {
 };
 
 test.beforeAll(async () => {
-  const { createTestPrismaClient, getTestDatabaseUrl } = await import(
-    "../../backend/src/__tests__/helpers/test-db"
-  );
+  const { createTestPrismaClient, getTestDatabaseUrl } =
+    await import("../../backend/src/__tests__/helpers/test-db");
   getTestDatabaseUrl();
   const prisma = createTestPrismaClient();
   const { hashPassword } = await import("../../backend/src/core/utils/crypto");
@@ -43,7 +42,13 @@ test.beforeAll(async () => {
   const qtype = await prisma.questionType.upsert({
     where: { code: "mcq" },
     update: {},
-    create: { code: "mcq", name: "MCQ", hasOptions: true, hasNumeric: false, supportsMultiple: false },
+    create: {
+      code: "mcq",
+      name: "MCQ",
+      hasOptions: true,
+      hasNumeric: false,
+      supportsMultiple: false,
+    },
   });
   const adminRole = await prisma.role.upsert({
     where: { code: "admin" },
@@ -151,8 +156,12 @@ test.afterAll(async () => {
       where: { email: { startsWith: `fq-`, contains: RUN } },
       select: { id: true },
     });
-    const allUids = [...new Set([...users.map((u) => u.id), ids.creator, ids.admin].filter(Boolean))];
-    const registeredUids = users.map((u) => u.id).filter((id) => id !== ids.creator && id !== ids.admin);
+    const allUids = [
+      ...new Set([...users.map((u) => u.id), ids.creator, ids.admin].filter(Boolean)),
+    ];
+    const registeredUids = users
+      .map((u) => u.id)
+      .filter((id) => id !== ids.creator && id !== ids.admin);
     for (const uid of allUids) {
       await prisma.xpEvent.deleteMany({ where: { userId: uid } }).catch(() => {});
       await prisma.note.deleteMany({ where: { userId: uid } }).catch(() => {});
@@ -172,7 +181,8 @@ test.afterAll(async () => {
       await prisma.question.deleteMany({ where: { id: qid } }).catch(() => {});
     }
     if (ids.topic) await prisma.topic.deleteMany({ where: { id: ids.topic } }).catch(() => {});
-    if (ids.subject) await prisma.subject.deleteMany({ where: { id: ids.subject } }).catch(() => {});
+    if (ids.subject)
+      await prisma.subject.deleteMany({ where: { id: ids.subject } }).catch(() => {});
     for (const uid of [ids.creator, ids.admin].filter(Boolean)) {
       await prisma.auditLog.deleteMany({ where: { actorId: uid } }).catch(() => {});
       await prisma.user.deleteMany({ where: { id: uid } }).catch(() => {});
@@ -259,7 +269,12 @@ test("CSP nonces every script, blocks un-nonced inline scripts, and hydrates wit
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
   page.on("console", (msg) => {
-    if (msg.type() === "error" && !msg.text().toLowerCase().includes("violates the following content security policy") && !msg.text().includes("ERR_FAILED") && !msg.text().includes("404")) {
+    if (
+      msg.type() === "error" &&
+      !msg.text().toLowerCase().includes("violates the following content security policy") &&
+      !msg.text().includes("ERR_FAILED") &&
+      !msg.text().includes("404")
+    ) {
       consoleErrors.push(msg.text());
     }
   });
@@ -274,9 +289,11 @@ test("CSP nonces every script, blocks un-nonced inline scripts, and hydrates wit
   expect(csp).toContain("frame-ancestors 'none'");
   expect(response?.headers()["permissions-policy"]).toContain("camera=()");
 
-  const scriptNonces = await page.locator("script").evaluateAll((els) =>
-    els.map((el) => ({ src: el.getAttribute("src"), nonce: (el as HTMLScriptElement).nonce })),
-  );
+  const scriptNonces = await page
+    .locator("script")
+    .evaluateAll((els) =>
+      els.map((el) => ({ src: el.getAttribute("src"), nonce: (el as HTMLScriptElement).nonce })),
+    );
   expect(scriptNonces.length).toBeGreaterThan(0);
   for (const s of scriptNonces) {
     expect(s.nonce).toBe(nonce);
@@ -293,9 +310,9 @@ test("CSP nonces every script, blocks un-nonced inline scripts, and hydrates wit
     document.body.appendChild(img);
   });
   await page.waitForTimeout(300);
-  expect(await page.evaluate(() => (window as unknown as Record<string, boolean>).__cspBypassed)).toBe(
-    false,
-  );
+  expect(
+    await page.evaluate(() => (window as unknown as Record<string, boolean>).__cspBypassed),
+  ).toBe(false);
   expect(pageErrors).toEqual([]);
   expect(consoleErrors).toEqual([]);
 });
@@ -316,7 +333,9 @@ test("Rejects external/encoded open redirects and preserves ?query through guest
   const redirectedNext = new URL(page.url()).searchParams.get("next");
   expect(redirectedNext).toBe("/practice?mode=weakness&difficulty=hard");
 
-  await page.getByRole("textbox", { name: "Email", exact: true }).fill(`fq-redirect-${RUN}@test.local`);
+  await page
+    .getByRole("textbox", { name: "Email", exact: true })
+    .fill(`fq-redirect-${RUN}@test.local`);
   // Register first in a fresh flow if user doesn't exist, otherwise log in.
   await page.locator('input[autocomplete="current-password"]:visible').fill(PASSWORD);
   await page.getByRole("button", { name: /Log in/i }).click();
@@ -324,13 +343,17 @@ test("Rejects external/encoded open redirects and preserves ?query through guest
   if (page.url().includes("/login")) {
     await page.goto("/register");
     await page.getByRole("textbox", { name: "Full name", exact: true }).fill("FQ Redirect");
-    await page.getByRole("textbox", { name: "Email", exact: true }).fill(`fq-redirect-${RUN}@test.local`);
+    await page
+      .getByRole("textbox", { name: "Email", exact: true })
+      .fill(`fq-redirect-${RUN}@test.local`);
     await page.locator('input[autocomplete="new-password"]:visible').first().fill(PASSWORD);
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
     // Sign out then verify guest redirect with query lands on /practice?...
     await page.goto("/login?next=" + encodeURIComponent("/practice?mode=weakness&difficulty=hard"));
-    await page.getByRole("textbox", { name: "Email", exact: true }).fill(`fq-redirect-${RUN}@test.local`);
+    await page
+      .getByRole("textbox", { name: "Email", exact: true })
+      .fill(`fq-redirect-${RUN}@test.local`);
     await page.locator('input[autocomplete="current-password"]:visible').fill(PASSWORD);
     await page.getByRole("button", { name: /Log in/i }).click();
   }
@@ -382,16 +405,11 @@ test("Exam shortcuts, ? help, stacked note dirty guard, and offline→reconnect 
 
   // M toggles mark-for-review, B toggles bookmark.
   await page.keyboard.press("m");
-  await expect(page.getByTestId("mark-review-button")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(page.getByTestId("mark-review-button")).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("b");
-  await expect(page.getByTestId("bookmark-button")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-    { timeout: 10_000 },
-  );
+  await expect(page.getByTestId("bookmark-button")).toHaveAttribute("aria-pressed", "true", {
+    timeout: 10_000,
+  });
 
   // ? opens help; Escape closes help and must NOT trigger exam finish or lose state.
   await page.keyboard.press("?");
@@ -453,7 +471,10 @@ test("Logging out in one tab redirects other open tabs to /login (storage fallba
   await expect(tab2.getByRole("heading", { level: 1 })).toBeVisible();
 
   await tab1.bringToFront();
-  await tab1.getByRole("button", { name: /Account menu/i }).first().click();
+  await tab1
+    .getByRole("button", { name: /Account menu/i })
+    .first()
+    .click();
   await tab1.getByRole("menuitem", { name: "Log out" }).click();
   await expect(tab1).toHaveURL(/\/login/, { timeout: 10_000 });
   await expect(tab2).toHaveURL(/\/login/, { timeout: 10_000 });
@@ -506,7 +527,9 @@ test("Reset password shows concrete weak-password error, revokes old sessions, a
   await resetPage.locator('input[autocomplete="new-password"]:visible').nth(0).fill("weak");
   await resetPage.locator('input[autocomplete="new-password"]:visible').nth(1).fill("weak");
   await resetPage.getByRole("button", { name: "Reset password" }).click();
-  await expect(resetPage.locator('div[role="alert"]:not(#__next-route-announcer__)')).toContainText(/Password must be at least 8 characters/i);
+  await expect(resetPage.locator('div[role="alert"]:not(#__next-route-announcer__)')).toContainText(
+    /Password must be at least 8 characters/i,
+  );
 
   const newPassword = `NewPass456${RUN}`;
   await resetPage.locator('input[autocomplete="new-password"]:visible').nth(0).fill(newPassword);
@@ -521,10 +544,18 @@ test("Reset password shows concrete weak-password error, revokes old sessions, a
   // Token reuse is rejected.
   const reusePage = await context.newPage();
   await reusePage.goto(`/reset-password?token=${encodeURIComponent(token.raw)}`);
-  await reusePage.locator('input[autocomplete="new-password"]:visible').nth(0).fill(`Another789${RUN}`);
-  await reusePage.locator('input[autocomplete="new-password"]:visible').nth(1).fill(`Another789${RUN}`);
+  await reusePage
+    .locator('input[autocomplete="new-password"]:visible')
+    .nth(0)
+    .fill(`Another789${RUN}`);
+  await reusePage
+    .locator('input[autocomplete="new-password"]:visible')
+    .nth(1)
+    .fill(`Another789${RUN}`);
   await reusePage.getByRole("button", { name: "Reset password" }).click();
-  await expect(reusePage.locator('div[role="alert"]:not(#__next-route-announcer__)')).toContainText(/invalid or has expired/i);
+  await expect(reusePage.locator('div[role="alert"]:not(#__next-route-announcer__)')).toContainText(
+    /invalid or has expired/i,
+  );
 
   // Old password rejected; new password accepted.
   const loginPage = await context.newPage();

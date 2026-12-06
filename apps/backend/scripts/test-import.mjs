@@ -1,5 +1,5 @@
-import { listRawPDFFiles, PROJECT_ROOT } from '../src/ingestion/pdf-extractor.js';
+import { listRawPDFFiles, PROJECT_ROOT } from "../src/ingestion/pdf-extractor.js";
 
-console.log('PROJECT_ROOT:', PROJECT_ROOT);
+console.log("PROJECT_ROOT:", PROJECT_ROOT);
 const files = listRawPDFFiles();
-console.log('Files:', files);
+console.log("Files:", files);

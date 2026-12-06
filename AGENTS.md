@@ -121,16 +121,16 @@ PostgreSQL
 
 Actual commands (from `package.json` files — do not invent alternatives):
 
-| Task | Command |
-| --- | --- |
-| Backend unit + integration | `npm run test --workspace backend` (Vitest) |
-| Frontend E2E | `npm run test:e2e --workspace frontend`, or `npx playwright test` from `apps/frontend` |
-| Backend lint | `npm run lint --workspace backend` |
-| Backend typecheck | `npm run typecheck --workspace backend` |
-| Frontend lint | `npm run lint --workspace frontend` |
-| Frontend typecheck | `npm run typecheck --workspace frontend` |
-| Build (all workspaces) | `npm run build` |
-| Format check | `npm run format:check` |
+| Task                       | Command                                                                                |
+| -------------------------- | -------------------------------------------------------------------------------------- |
+| Backend unit + integration | `npm run test --workspace backend` (Vitest)                                            |
+| Frontend E2E               | `npm run test:e2e --workspace frontend`, or `npx playwright test` from `apps/frontend` |
+| Backend lint               | `npm run lint --workspace backend`                                                     |
+| Backend typecheck          | `npm run typecheck --workspace backend`                                                |
+| Frontend lint              | `npm run lint --workspace frontend`                                                    |
+| Frontend typecheck         | `npm run typecheck --workspace frontend`                                               |
+| Build (all workspaces)     | `npm run build`                                                                        |
+| Format check               | `npm run format:check`                                                                 |
 
 Notes:
 

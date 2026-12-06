@@ -21,10 +21,7 @@ export interface AttemptFactRow {
  * verdicts are withheld until session completion. No arbitrary row cap.
  */
 export const GRADED_ATTEMPT_WHERE = {
-  OR: [
-    { session: { timed: false } },
-    { session: { status: { in: ["completed", "submitted"] } } },
-  ],
+  OR: [{ session: { timed: false } }, { session: { status: { in: ["completed", "submitted"] } } }],
 } satisfies Prisma.AttemptWhereInput;
 
 const IS_TEST = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
@@ -68,16 +65,18 @@ async function loadAttemptFactsForUser(userId: string): Promise<AttemptFactRow[]
       },
     },
   });
-  return rows.filter((row) => !isDraftSelectedAnswers(row.selectedAnswers)).map((row) => ({
-    isCorrect: row.isCorrect,
-    timeTakenSeconds: row.timeTakenSeconds,
-    answeredAt: row.answeredAt,
-    subjectId: row.questionVersion.question.subjectId,
-    topicId: row.questionVersion.question.topicId,
-    questionId: row.questionVersion.question.id,
-    difficulty: row.questionVersion.question.difficulty ?? "unknown",
-    questionTypeCode: row.questionVersion.question.questionType.code ?? "unknown",
-  }));
+  return rows
+    .filter((row) => !isDraftSelectedAnswers(row.selectedAnswers))
+    .map((row) => ({
+      isCorrect: row.isCorrect,
+      timeTakenSeconds: row.timeTakenSeconds,
+      answeredAt: row.answeredAt,
+      subjectId: row.questionVersion.question.subjectId,
+      topicId: row.questionVersion.question.topicId,
+      questionId: row.questionVersion.question.id,
+      difficulty: row.questionVersion.question.difficulty ?? "unknown",
+      questionTypeCode: row.questionVersion.question.questionType.code ?? "unknown",
+    }));
 }
 
 export interface LastSessionRow {
@@ -101,7 +100,13 @@ export async function lastSessionForUser(userId: string): Promise<LastSessionRow
     },
   });
   return session
-    ? { id: session.id, status: session.status, startedAt: session.startedAt, endedAt: session.endedAt, modeCode: session.mode.code }
+    ? {
+        id: session.id,
+        status: session.status,
+        startedAt: session.startedAt,
+        endedAt: session.endedAt,
+        modeCode: session.mode.code,
+      }
     : null;
 }
 

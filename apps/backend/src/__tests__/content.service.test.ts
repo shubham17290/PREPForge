@@ -42,10 +42,18 @@ const MCQ_BASE = {
 };
 
 function expectNegativeMarksNotAllowed(error: unknown) {
-  const err = error as { status?: number; code?: string; details?: Array<{ code?: string; field?: string }> };
+  const err = error as {
+    status?: number;
+    code?: string;
+    details?: Array<{ code?: string; field?: string }>;
+  };
   expect(err.status).toBe(422);
   expect(err.code).toBe("VALIDATION_ERROR");
-  expect(err.details?.some((d) => d.code === "VALIDATION_NEGATIVE_MARKS_NOT_ALLOWED" && d.field === "negative_marks")).toBe(true);
+  expect(
+    err.details?.some(
+      (d) => d.code === "VALIDATION_NEGATIVE_MARKS_NOT_ALLOWED" && d.field === "negative_marks",
+    ),
+  ).toBe(true);
 }
 
 describe("validateQuestionInput — OD-03 negative-marks rule", () => {
@@ -71,7 +79,9 @@ describe("validateQuestionInput — OD-03 negative-marks rule", () => {
     // importQuestions funnels through validateQuestionInput with
     // allowKeylessDraft; the negative-marks rule applies identically.
     try {
-      await validateQuestionInput({ ...MSQ_BASE, negative_marks: 0.33 }, "create", { allowKeylessDraft: true });
+      await validateQuestionInput({ ...MSQ_BASE, negative_marks: 0.33 }, "create", {
+        allowKeylessDraft: true,
+      });
       throw new Error("expected validation to reject");
     } catch (error) {
       expectNegativeMarksNotAllowed(error);
@@ -100,9 +110,13 @@ describe("validateQuestionInput — OD-03 negative-marks rule", () => {
 
 describe("validateQuestionInput — strict edit / revision hardening", () => {
   it("rejects unknown top-level fields on create and edit", async () => {
-    await expect(validateQuestionInput({ ...MCQ_BASE, admin_notes: "x" }, "create")).rejects.toMatchObject({
+    await expect(
+      validateQuestionInput({ ...MCQ_BASE, admin_notes: "x" }, "create"),
+    ).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
-      details: [expect.objectContaining({ field: "admin_notes", code: "VALIDATION_UNKNOWN_FIELD" })],
+      details: [
+        expect.objectContaining({ field: "admin_notes", code: "VALIDATION_UNKNOWN_FIELD" }),
+      ],
     });
     await expect(validateQuestionInput({ is_correct: true }, "edit")).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
@@ -119,34 +133,53 @@ describe("validateQuestionInput — strict edit / revision hardening", () => {
   });
 
   it("accepts empty opposite-type collections to clear orphan rows on type switch", async () => {
-    const toNat = await validateQuestionInput({ type_code: "nat", options: [], numeric_answers: [{ numeric_value: 5 }] }, "edit");
+    const toNat = await validateQuestionInput(
+      { type_code: "nat", options: [], numeric_answers: [{ numeric_value: 5 }] },
+      "edit",
+    );
     expect(toNat.options).toEqual([]);
     expect(toNat.numericAnswers).toHaveLength(1);
 
-    const toMcq = await validateQuestionInput({ type_code: "mcq", numeric_answers: [], options: MCQ_BASE.options }, "edit");
+    const toMcq = await validateQuestionInput(
+      { type_code: "mcq", numeric_answers: [], options: MCQ_BASE.options },
+      "edit",
+    );
     expect(toMcq.numericAnswers).toEqual([]);
     expect(toMcq.options).toHaveLength(2);
   });
 
   it("parses official GATE 'X to Y' NAT range into midpoint + half-width tolerance", async () => {
-    const parsed = await validateQuestionInput({
-      ...NAT_BASE,
-      numeric_answers: [{ numeric_value: "1.20 to 1.40" }],
-    }, "create");
+    const parsed = await validateQuestionInput(
+      {
+        ...NAT_BASE,
+        numeric_answers: [{ numeric_value: "1.20 to 1.40" }],
+      },
+      "create",
+    );
     expect(parsed.numericAnswers?.[0].numericValue).toBeCloseTo(1.3, 8);
     expect(parsed.numericAnswers?.[0].toleranceAbs).toBeCloseTo(0.1, 8);
   });
 
   it("rejects negative or non-finite NAT tolerances", async () => {
-    await expect(validateQuestionInput({
-      ...NAT_BASE,
-      numeric_answers: [{ numeric_value: 4, tolerance_abs: -0.1 }],
-    }, "create")).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await expect(
+      validateQuestionInput(
+        {
+          ...NAT_BASE,
+          numeric_answers: [{ numeric_value: 4, tolerance_abs: -0.1 }],
+        },
+        "create",
+      ),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
 
-    await expect(validateQuestionInput({
-      ...NAT_BASE,
-      numeric_answers: [{ numeric_value: 4, tolerance_rel: 2 }],
-    }, "create")).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await expect(
+      validateQuestionInput(
+        {
+          ...NAT_BASE,
+          numeric_answers: [{ numeric_value: 4, tolerance_rel: 2 }],
+        },
+        "create",
+      ),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   });
 
   it("defaults omitted MCQ negative_marks to null (marks/3 at grading time)", async () => {

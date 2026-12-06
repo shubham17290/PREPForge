@@ -38,16 +38,11 @@ function url(key: string, value: string | undefined): string {
     new URL(raw);
     return raw;
   } catch {
-    throw new Error(
-      `[env] Environment variable "${key}" must be a valid URL. Got: "${raw}"`,
-    );
+    throw new Error(`[env] Environment variable "${key}" must be a valid URL. Got: "${raw}"`);
   }
 }
 
-function optionalUrl(
-  key: string,
-  value: string | undefined,
-): string | undefined {
+function optionalUrl(key: string, value: string | undefined): string | undefined {
   if (value === undefined || value.trim() === "") return undefined;
   return url(key, value);
 }
@@ -88,8 +83,7 @@ const resolvedApiBase = resolveApiBase(process.env.NEXT_PUBLIC_API_BASE_URL);
  */
 export const env = {
   /** Node environment. Injected by Next.js. */
-  nodeEnv: (process.env.NODE_ENV ?? "development") as
-    "development" | "production" | "test",
+  nodeEnv: (process.env.NODE_ENV ?? "development") as "development" | "production" | "test",
 
   /** True in production builds. */
   isProduction: process.env.NODE_ENV === "production",
@@ -107,10 +101,7 @@ export const env = {
   useSameOriginProxy: resolvedApiBase.sameOrigin,
 
   /** Public base URL of the app itself (used for share links, OG tags). */
-  appBaseUrl: optionalUrl(
-    "NEXT_PUBLIC_APP_URL",
-    process.env.NEXT_PUBLIC_APP_URL,
-  ),
+  appBaseUrl: optionalUrl("NEXT_PUBLIC_APP_URL", process.env.NEXT_PUBLIC_APP_URL),
 
   /**
    * Show the shared seed-account credentials on the login page. Off unless
@@ -120,10 +111,7 @@ export const env = {
   showDemoLogin: process.env.NEXT_PUBLIC_SHOW_DEMO_LOGIN === "true",
 
   /** PostHog / analytics key (optional — analytics disabled if unset). */
-  analyticsKey: optional(
-    "NEXT_PUBLIC_ANALYTICS_KEY",
-    process.env.NEXT_PUBLIC_ANALYTICS_KEY,
-  ),
+  analyticsKey: optional("NEXT_PUBLIC_ANALYTICS_KEY", process.env.NEXT_PUBLIC_ANALYTICS_KEY),
 } as const;
 
 export type Env = typeof env;

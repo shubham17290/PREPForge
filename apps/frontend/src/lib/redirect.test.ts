@@ -11,7 +11,15 @@ describe("safeNext", () => {
   });
 
   it("falls back to /dashboard for empty, null, or non-path inputs", () => {
-    for (const raw of [null, undefined, "", "dashboard", "https://evil.com", "javascript:alert(1)", "data:text/html,x"]) {
+    for (const raw of [
+      null,
+      undefined,
+      "",
+      "dashboard",
+      "https://evil.com",
+      "javascript:alert(1)",
+      "data:text/html,x",
+    ]) {
       expect(safeNext(raw)).toBe("/dashboard");
     }
   });

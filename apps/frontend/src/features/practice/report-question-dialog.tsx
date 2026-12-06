@@ -108,7 +108,12 @@ export function ReportQuestionDialog({
             <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary" loading={submitting} data-testid="report-submit">
+            <Button
+              type="submit"
+              variant="primary"
+              loading={submitting}
+              data-testid="report-submit"
+            >
               <Icon name="flag" size={15} />
               Send report
             </Button>

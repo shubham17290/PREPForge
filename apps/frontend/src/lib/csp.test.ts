@@ -26,7 +26,12 @@ describe("csp", () => {
   it("omits upgrade-insecure-requests on plain HTTP and allows dev HMR only in dev", () => {
     const httpProd = buildCsp({ nonce: "n1", isDev: false, isHttps: false });
     expect(httpProd).not.toContain("upgrade-insecure-requests");
-    const dev = buildCsp({ nonce: "n2", isDev: true, isHttps: false, apiOrigin: "https://api.example.com" });
+    const dev = buildCsp({
+      nonce: "n2",
+      isDev: true,
+      isHttps: false,
+      apiOrigin: "https://api.example.com",
+    });
     expect(dev).toContain("'unsafe-eval'");
     expect(dev).toContain("ws:");
     expect(dev).toContain("connect-src 'self' https://api.example.com");
@@ -36,7 +41,9 @@ describe("csp", () => {
     expect(extractNonceFromCsp("script-src 'nonce-bad value'")).toBeUndefined();
     // `script-src-elem` must not shadow the real `script-src` directive.
     expect(
-      extractNonceFromCsp("default-src 'self'; script-src-elem 'nonce-Zm9v'; script-src 'nonce-YmFy' 'strict-dynamic'"),
+      extractNonceFromCsp(
+        "default-src 'self'; script-src-elem 'nonce-Zm9v'; script-src 'nonce-YmFy' 'strict-dynamic'",
+      ),
     ).toBe("YmFy");
     expect(extractNonceFromCsp(null)).toBeUndefined();
     expect(PERMISSIONS_POLICY).toContain("camera=()");

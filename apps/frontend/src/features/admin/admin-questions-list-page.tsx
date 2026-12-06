@@ -1,36 +1,20 @@
 "use client";
 
-import {
-  useMemo,
-  useState,
-} from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApi } from "@/hooks/use-api";
 import { useAuth } from "@/hooks/use-auth";
 import { ApiError } from "@/lib/api";
 import { adminService, type AdminQuestion } from "@/services";
-import {
-  Badge,
-  Card,
-} from "@/components/ui/card";
-import {
-  Button,
-  buttonVariants,
-} from "@/components/ui/button";
+import { Badge, Card } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/layout/page-header";
 import { Pagination } from "@/components/layout/navigation";
-import {
-  Modal,
-  useToast,
-} from "@/components/ui/overlay";
-import {
-  EmptyState,
-  ErrorState,
-  SkeletonList,
-} from "@/components/ui/states";
+import { Modal, useToast } from "@/components/ui/overlay";
+import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
 import { formatMarks } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { statusTone } from "./admin-question-shared";
@@ -107,7 +91,13 @@ export function AdminQuestionsPage() {
         eyebrow="Content studio"
         title="Questions"
         description="Author, review, and publish immutable question versions. Authors cannot publish their own work."
-        badge={list.fetching ? <Badge tone="primary" dot>Updating…</Badge> : undefined}
+        badge={
+          list.fetching ? (
+            <Badge tone="primary" dot>
+              Updating…
+            </Badge>
+          ) : undefined
+        }
         actions={
           isAdmin ? (
             <Link href="/admin/questions/new" className={buttonVariants({ variant: "primary" })}>
@@ -171,19 +161,32 @@ export function AdminQuestionsPage() {
           <table className="w-full min-w-[820px] text-sm">
             <thead>
               <tr className="border-b border-line bg-surface-2/50 text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
-                <th scope="col" className="px-4 py-3">Question</th>
-                <th scope="col" className="px-4 py-3">Type</th>
-                <th scope="col" className="px-4 py-3">Marks</th>
-                <th scope="col" className="px-4 py-3">Year</th>
-                <th scope="col" className="px-4 py-3">Status</th>
-                <th scope="col" className="px-4 py-3 text-right">Actions</th>
+                <th scope="col" className="px-4 py-3">
+                  Question
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Type
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Marks
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Year
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Status
+                </th>
+                <th scope="col" className="px-4 py-3 text-right">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {filteredItems.map((question) => {
                 const reviewable = question.status === "draft" || question.status === "in_review";
                 const ownWork = Boolean(
-                  user && (question as AdminQuestion & { createdById?: string }).createdById === user.id,
+                  user &&
+                  (question as AdminQuestion & { createdById?: string }).createdById === user.id,
                 );
                 return (
                   <tr key={question.id} className="transition-colors hover:bg-surface-2/35">
@@ -205,7 +208,9 @@ export function AdminQuestionsPage() {
                     <td className="px-4 py-3.5 font-mono text-xs">{formatMarks(question.marks)}</td>
                     <td className="px-4 py-3.5 font-mono text-xs">{question.gateYear}</td>
                     <td className="px-4 py-3.5">
-                      <Badge tone={statusTone[question.status]}>{question.status.replace("_", " ")}</Badge>
+                      <Badge tone={statusTone[question.status]}>
+                        {question.status.replace("_", " ")}
+                      </Badge>
                     </td>
                     <td className="px-4 py-3.5 text-right">
                       <div className="inline-flex items-center gap-1.5">
@@ -213,17 +218,25 @@ export function AdminQuestionsPage() {
                           href={`/admin/questions/${question.id}/edit`}
                           className={buttonVariants({ variant: "ghost", size: "sm" })}
                         >
-                          {!isAdmin ? "Review" : question.status === "published" ? "Revise" : "Edit"}
+                          {!isAdmin
+                            ? "Review"
+                            : question.status === "published"
+                              ? "Revise"
+                              : "Edit"}
                         </Link>
                         {reviewable && (
                           <>
                             <Button
                               size="sm"
                               variant="secondary"
-                              
+
                               loading={busyId === question.id}
                               disabled={ownWork}
-                              title={ownWork ? "Authors cannot publish their own questions" : "Publish question"}
+                              title={
+                                ownWork
+                                  ? "Authors cannot publish their own questions"
+                                  : "Publish question"
+                              }
                               onClick={() => void publish(question)}
                             >
                               Publish

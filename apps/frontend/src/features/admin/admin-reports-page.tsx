@@ -5,29 +5,16 @@ import Link from "next/link";
 import { useApi } from "@/hooks/use-api";
 import { adminService } from "@/services";
 import { ApiError } from "@/lib/api";
-import {
-  Badge,
-  Card,
-} from "@/components/ui/card";
-import {
-  Button,
-  buttonVariants,
-} from "@/components/ui/button";
+import { Badge, Card } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { CONTROL_BASE } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/layout/page-header";
 import { Pagination } from "@/components/layout/navigation";
-import {
-  EmptyState,
-  ErrorState,
-  SkeletonList,
-} from "@/components/ui/states";
+import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
 import { formatDateTime } from "@/lib/format";
 import type { QuestionReportStatus } from "@/types/api";
-import {
-  Modal,
-  useToast,
-} from "@/components/ui/overlay";
+import { Modal, useToast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
 
 const REPORT_STATUS_TABS: Array<{ value: QuestionReportStatus | ""; label: string }> = [
@@ -99,10 +86,20 @@ export function AdminReportsPage() {
         eyebrow="Quality loop"
         title="Student question reports"
         description="Triage student-flagged issues. Resolving a report lets the student flag any new issue on the question."
-        badge={list.fetching ? <Badge tone="primary" dot>Updating…</Badge> : undefined}
+        badge={
+          list.fetching ? (
+            <Badge tone="primary" dot>
+              Updating…
+            </Badge>
+          ) : undefined
+        }
       />
 
-      <div className="mb-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter reports by status">
+      <div
+        className="mb-5 flex flex-wrap gap-1.5"
+        role="group"
+        aria-label="Filter reports by status"
+      >
         {REPORT_STATUS_TABS.map((tab) => {
           const active = status === tab.value;
           return (
@@ -134,7 +131,11 @@ export function AdminReportsPage() {
       ) : (list.data?.items ?? []).length === 0 ? (
         <EmptyState
           icon="flag"
-          message={status === "open" ? "No open reports — the queue is clear." : "No reports in this state."}
+          message={
+            status === "open"
+              ? "No open reports — the queue is clear."
+              : "No reports in this state."
+          }
         />
       ) : (
         <div className="space-y-3.5">
@@ -144,19 +145,30 @@ export function AdminReportsPage() {
               <Card key={report.id} className="p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone={report.status === "open" ? "warning" : report.status === "resolved" ? "success" : "neutral"}>
+                    <Badge
+                      tone={
+                        report.status === "open"
+                          ? "warning"
+                          : report.status === "resolved"
+                            ? "success"
+                            : "neutral"
+                      }
+                    >
                       {report.status}
                     </Badge>
                     <Badge tone="danger">{REASON_LABELS[report.reason] ?? report.reason}</Badge>
                     <span className="text-xs text-muted">
                       {report.question.subject.name}
-                      {report.question.topic ? ` · ${report.question.topic.name}` : ""} · GATE {report.question.gate_year}
+                      {report.question.topic ? ` · ${report.question.topic.name}` : ""} · GATE{" "}
+                      {report.question.gate_year}
                     </span>
                   </div>
                   <span className="text-xs text-muted">{formatDateTime(report.created_at)}</span>
                 </div>
 
-                <p className="mt-3 text-sm font-medium leading-relaxed text-ink">{report.question.body}</p>
+                <p className="mt-3 text-sm font-medium leading-relaxed text-ink">
+                  {report.question.body}
+                </p>
                 {report.detail && (
                   <p className="mt-2.5 rounded-md2 border border-line bg-bg/50 px-3.5 py-2.5 text-sm text-ink/90">
                     <span className="font-semibold text-muted">Student note: </span>
@@ -185,7 +197,11 @@ export function AdminReportsPage() {
                           size="sm"
                           variant="ghost"
                           onClick={() => {
-                            setResolving({ id: report.id, target: "reviewed", body: report.question.body });
+                            setResolving({
+                              id: report.id,
+                              target: "reviewed",
+                              body: report.question.body,
+                            });
                             setNote(report.resolution ?? "");
                           }}
                         >
@@ -197,7 +213,11 @@ export function AdminReportsPage() {
                         variant="ghost"
                         className="text-danger hover:bg-danger-soft"
                         onClick={() => {
-                          setResolving({ id: report.id, target: "dismissed", body: report.question.body });
+                          setResolving({
+                            id: report.id,
+                            target: "dismissed",
+                            body: report.question.body,
+                          });
                           setNote("");
                         }}
                       >
@@ -207,7 +227,11 @@ export function AdminReportsPage() {
                         size="sm"
                         variant="primary"
                         onClick={() => {
-                          setResolving({ id: report.id, target: "resolved", body: report.question.body });
+                          setResolving({
+                            id: report.id,
+                            target: "resolved",
+                            body: report.question.body,
+                          });
                           setNote("");
                         }}
                       >
@@ -239,7 +263,8 @@ export function AdminReportsPage() {
         <form onSubmit={(e) => void submitResolution(e)} className="flex flex-col gap-4">
           <label className="flex flex-col gap-1.5 text-sm">
             <span className="font-semibold text-ink">
-              Moderator note {resolving?.target !== "reviewed" && <span className="text-danger">*</span>}
+              Moderator note{" "}
+              {resolving?.target !== "reviewed" && <span className="text-danger">*</span>}
             </span>
             <textarea
               className={cn(CONTROL_BASE, "min-h-[100px] resize-y")}

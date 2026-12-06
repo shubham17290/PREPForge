@@ -1,10 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api";
-import {
-  ExamSaveQueue,
-  type QuestionSaveSnapshot,
-  type SaveStatus,
-} from "./exam-save-queue";
+import { ExamSaveQueue, type QuestionSaveSnapshot, type SaveStatus } from "./exam-save-queue";
 
 function snap(answer: string, marked = false): QuestionSaveSnapshot {
   return { draft: { option_ids: [answer] }, markedForReview: marked, timeTakenSeconds: 4 };
@@ -14,7 +10,9 @@ describe("ExamSaveQueue", () => {
   it("re-saves the newest snapshot when an answer changes mid-flight", async () => {
     const sent: string[] = [];
     let releaseFirst!: () => void;
-    const gate = new Promise<void>((r) => { releaseFirst = r; });
+    const gate = new Promise<void>((r) => {
+      releaseFirst = r;
+    });
     const onSaved = vi.fn();
 
     const queue = new ExamSaveQueue({
@@ -47,7 +45,9 @@ describe("ExamSaveQueue", () => {
     expect(queue.isDirty("q1")).toBe(false);
     expect(queue.hasUnsavedChanges).toBe(false);
     expect(onSaved).toHaveBeenCalledTimes(1);
-    expect((onSaved.mock.calls[0]![1].draft as { option_ids: string[] }).option_ids[0]).toBe("correct-option");
+    expect((onSaved.mock.calls[0]![1].draft as { option_ids: string[] }).option_ids[0]).toBe(
+      "correct-option",
+    );
   });
 
   it("serializes saves per question while allowing different questions in parallel", async () => {
@@ -137,8 +137,14 @@ describe("isRetryableSaveError", () => {
     expect(isRetryableSaveError(new ApiError(401, "UNAUTHORIZED", "Sign in again"))).toBe(false);
     expect(isRetryableSaveError(new ApiError(403, "FORBIDDEN", "Forbidden"))).toBe(false);
     expect(isRetryableSaveError(new ApiError(404, "NOT_FOUND", "Not found"))).toBe(false);
-    expect(isRetryableSaveError(new ApiError(409, "SESSION_EXPIRED", "Deadline passed"))).toBe(false);
-    expect(isRetryableSaveError(new ApiError(409, "SESSION_ALREADY_COMPLETED", "Completed"))).toBe(false);
-    expect(isRetryableSaveError(new ApiError(422, "VALIDATION_ERROR", "Invalid answer"))).toBe(false);
+    expect(isRetryableSaveError(new ApiError(409, "SESSION_EXPIRED", "Deadline passed"))).toBe(
+      false,
+    );
+    expect(isRetryableSaveError(new ApiError(409, "SESSION_ALREADY_COMPLETED", "Completed"))).toBe(
+      false,
+    );
+    expect(isRetryableSaveError(new ApiError(422, "VALIDATION_ERROR", "Invalid answer"))).toBe(
+      false,
+    );
   });
 });

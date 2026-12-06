@@ -3,7 +3,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
-import { THEME_STORAGE_KEY as STORAGE_KEY } from "@/lib/init-scripts";
+import { THEME_COLORS, THEME_STORAGE_KEY as STORAGE_KEY } from "@/lib/init-scripts";
 
 export { THEME_INIT_SCRIPT } from "@/lib/init-scripts";
 
@@ -28,6 +28,7 @@ function getServerSnapshot(): Theme {
 
 export function setTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLORS[theme]);
   try {
     localStorage.setItem(STORAGE_KEY, theme);
   } catch {
@@ -44,7 +45,6 @@ export function useTheme() {
   return { theme, toggle, setTheme };
 }
 
-
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme, toggle } = useTheme();
   return (
@@ -55,7 +55,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
       suppressHydrationWarning
       className={cn(
-        "flex h-10 w-10 items-center justify-center sm:h-9 sm:w-9 rounded-md2 border border-transparent text-secondary transition-colors duration-150 hover:bg-surface-2 hover:text-ink",
+        "flex h-10 w-10 items-center justify-center rounded-md2 border border-transparent text-secondary transition-colors duration-150 hover:bg-surface-2 hover:text-ink sm:h-9 sm:w-9",
         className,
       )}
     >

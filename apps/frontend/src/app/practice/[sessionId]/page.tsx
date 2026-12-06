@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "Live practice",
-  robots: { index: false, follow: false },
-};
 import { PracticeSessionPage } from "@/features/practice/practice-session";
 import { RequireAuth } from "@/components/layout/guards";
+
+export const metadata: Metadata = {
+  title: "Practice session",
+  robots: { index: false, follow: false },
+};
 
 export default async function Page({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params;

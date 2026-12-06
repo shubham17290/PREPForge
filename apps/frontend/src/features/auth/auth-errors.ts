@@ -19,10 +19,7 @@ const FIELD_LABELS: Record<string, string> = {
 /** Turns backend `"new_password" must be at least 8 characters.` into `Password must be ...`. */
 export function humanizeFieldMessage(field: string, message: string): string {
   const label =
-    FIELD_LABELS[field] ??
-    field
-      .replace(/_/g, " ")
-      .replace(/^./, (c) => c.toUpperCase());
+    FIELD_LABELS[field] ?? field.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
   return message.replace(new RegExp(`^["']${field}["']`), label);
 }
 

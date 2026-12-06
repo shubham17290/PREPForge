@@ -18,8 +18,7 @@ import { publishAuthEvent, subscribeAuthEvents } from "@/lib/auth-channel";
 import type { ServerAuthBootstrap } from "@/lib/server-auth";
 import type { CurrentUser } from "@/types/api";
 
-export type AuthStatus =
-  "loading" | "authenticated" | "unauthenticated" | "guest";
+export type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "guest";
 
 export type AuthRole = "student" | "admin" | "moderator";
 
@@ -88,11 +87,7 @@ export function AuthProvider({ children, initialAuth = DEFAULT_BOOTSTRAP }: Auth
         : "loading",
   );
 
-  const isClient = useSyncExternalStore(
-    emptySubscribe,
-    getClientSnapshot,
-    getServerSnapshot,
-  );
+  const isClient = useSyncExternalStore(emptySubscribe, getClientSnapshot, getServerSnapshot);
 
   const statusRef = useRef(status);
   // Monotonic auth generation: a slower `/auth/me` started for an earlier

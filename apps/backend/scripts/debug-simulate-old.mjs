@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // PHASE 12F.2-D — Simulate the OLD (committed) boundary detector against the 2023 text
 // to confirm the Q3-duplicate and Q65-missing symptoms.
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from "node:fs";
+import path from "node:path";
 
-const filePath = path.join(process.cwd(), 'scripts', 'debug-2023-extracted.txt');
-const text = fs.readFileSync(filePath, 'utf-8');
+const filePath = path.join(process.cwd(), "scripts", "debug-2023-extracted.txt");
+const text = fs.readFileSync(filePath, "utf-8");
 
 const QUESTION_PATTERNS = [
   /^Q\s*\.\s*(\d{1,2})\s*(?:–|:|\s)/m,
@@ -35,10 +35,10 @@ function isHeaderLine(line) {
 
 function detectQuestionBoundaries(text) {
   const boundaries = [];
-  const lines = text.split('\n');
+  const lines = text.split("\n");
   let currentStart = -1;
   let currentNumber = -1;
-  let currentText = '';
+  let currentText = "";
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -69,10 +69,10 @@ function detectQuestionBoundaries(text) {
       }
       currentStart = i;
       currentNumber = qNum;
-      currentText = line + '\n';
+      currentText = line + "\n";
     } else {
       if (currentStart !== -1) {
-        currentText += line + '\n';
+        currentText += line + "\n";
       }
     }
   }
@@ -90,31 +90,46 @@ function detectQuestionBoundaries(text) {
 }
 
 const boundaries = detectQuestionBoundaries(text);
-console.log('OLD PARSER RESULTS');
-console.log('Total boundaries:', boundaries.length);
-console.log('Question numbers in order:', boundaries.map(b => b.questionNumber).join(', '));
-console.log('');
+console.log("OLD PARSER RESULTS");
+console.log("Total boundaries:", boundaries.length);
+console.log("Question numbers in order:", boundaries.map((b) => b.questionNumber).join(", "));
+console.log("");
 
 const numCount = new Map();
 for (const b of boundaries) {
   numCount.set(b.questionNumber, (numCount.get(b.questionNumber) || 0) + 1);
 }
-console.log('Duplicate numbers:', [...numCount.entries()].filter(([, c]) => c > 1));
+console.log(
+  "Duplicate numbers:",
+  [...numCount.entries()].filter(([, c]) => c > 1),
+);
 const missing = [];
-const present = new Set(boundaries.map(b => b.questionNumber));
+const present = new Set(boundaries.map((b) => b.questionNumber));
 for (let n = 1; n <= 65; n++) if (!present.has(n)) missing.push(n);
-console.log('Missing from 1..65:', missing);
-console.log('');
-console.log('First boundary:', JSON.stringify(boundaries[0]?.questionNumber), 'startIndex', boundaries[0]?.startIndex);
-console.log('Last boundary:', JSON.stringify(boundaries[boundaries.length - 1]?.questionNumber), 'startIndex', boundaries[boundaries.length-1]?.startIndex);
-console.log('');
+console.log("Missing from 1..65:", missing);
+console.log("");
+console.log(
+  "First boundary:",
+  JSON.stringify(boundaries[0]?.questionNumber),
+  "startIndex",
+  boundaries[0]?.startIndex,
+);
+console.log(
+  "Last boundary:",
+  JSON.stringify(boundaries[boundaries.length - 1]?.questionNumber),
+  "startIndex",
+  boundaries[boundaries.length - 1]?.startIndex,
+);
+console.log("");
 // Show where each duplicate/missing is anchored
 for (const [n, c] of numCount) {
   if (c > 1) {
     console.log(`--- #${n} appears ${c}x at:`);
     boundaries.forEach((b, i) => {
       if (b.questionNumber === n) {
-        console.log(`  idx ${i}: start=${b.startIndex} len=${b.rawText.length} preview=${JSON.stringify(b.rawText.slice(0, 60))}`);
+        console.log(
+          `  idx ${i}: start=${b.startIndex} len=${b.rawText.length} preview=${JSON.stringify(b.rawText.slice(0, 60))}`,
+        );
       }
     });
   }

@@ -29,9 +29,11 @@ function SkipLink() {
 /** Respect metered connections (Data Saver / 2G) instead of warming 5 routes on slow networks. */
 function canIdlePrefetch(): boolean {
   if (typeof navigator === "undefined") return false;
-  const conn = (navigator as Navigator & {
-    connection?: { saveData?: boolean; effectiveType?: string };
-  }).connection;
+  const conn = (
+    navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }
+  ).connection;
   if (!conn) return true;
   return !conn.saveData && !/(^|-)2g$/.test(conn.effectiveType ?? "");
 }

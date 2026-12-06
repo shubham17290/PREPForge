@@ -1,11 +1,10 @@
 import type { MetadataRoute } from "next";
-import { env } from "@/lib/env";
+import { PUBLIC_ROUTES, SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = (env.appBaseUrl ?? "https://prepforge.app").replace(/\/+$/, "");
-  return [
-    { url: `${base}/`, changeFrequency: "weekly", priority: 1 },
-    { url: `${base}/login`, changeFrequency: "yearly", priority: 0.3 },
-    { url: `${base}/register`, changeFrequency: "yearly", priority: 0.6 },
-  ];
+  return PUBLIC_ROUTES.map((route) => ({
+    url: `${SITE_URL}${route === "/" ? "" : route}`,
+    changeFrequency: route === "/" ? "weekly" : "monthly",
+    priority: route === "/" ? 1 : 0.5,
+  }));
 }

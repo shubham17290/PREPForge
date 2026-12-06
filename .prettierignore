@@ -1,6 +1,16 @@
+# Single repo-wide Prettier config lives in /.prettierrc — run from the repo root.
 docs/
 node_modules/
 dist/
+build/
 .next/
+.vercel/
 coverage/
+playwright-report/
+test-results/
 *.tsbuildinfo
+package-lock.json
+apps/backend/src/generated/
+apps/backend/data/
+apps/frontend/next-env.d.ts
+.agents/

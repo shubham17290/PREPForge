@@ -25,10 +25,7 @@ export interface QuestionSaveSnapshot {
 export type SnapshotReader = (questionId: string) => QuestionSaveSnapshot;
 
 export interface ExamSaveTransport {
-  save: (
-    questionId: string,
-    snapshot: QuestionSaveSnapshot,
-  ) => Promise<AttemptResponse | null>;
+  save: (questionId: string, snapshot: QuestionSaveSnapshot) => Promise<AttemptResponse | null>;
   onSaved: (
     questionId: string,
     snapshot: QuestionSaveSnapshot,
@@ -81,6 +78,11 @@ export class ExamSaveQueue {
     return this.dirty.has(questionId);
   }
 
+  /** Snapshot of question IDs with unsaved local edits (read inside status callbacks). */
+  get dirtyIds(): ReadonlySet<string> {
+    return new Set(this.dirty);
+  }
+
   get hasUnsavedChanges(): boolean {
     return this.dirty.size > 0 || this.activeCount > 0;
   }
@@ -96,9 +98,7 @@ export class ExamSaveQueue {
    */
   flush(questionId: string, readSnapshot: SnapshotReader): Promise<boolean> {
     const previous = this.tails.get(questionId) ?? Promise.resolve(true);
-    const next = previous
-      .catch(() => false)
-      .then(() => this.drain(questionId, readSnapshot));
+    const next = previous.catch(() => false).then(() => this.drain(questionId, readSnapshot));
     this.tails.set(questionId, next);
     return next;
   }

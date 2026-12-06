@@ -249,7 +249,7 @@ function selectQuestionBoundaries(text: string, expectedTotal: number | null): Q
 
     const afterMarker = text.slice(
       candidate.markerEnd,
-      Math.min(text.length, candidate.markerEnd + 250)
+      Math.min(text.length, candidate.markerEnd + 250),
     );
 
     if (isInstructionReference(afterMarker)) {
@@ -539,13 +539,13 @@ function printSourceDiagnostic(selectedFile: string, questions: Question[]): voi
 
   if (textStats) {
     console.log(
-      `  Text source     : ${pair.textFile} | chars=${textStats.chars} | score=${textStats.score} | expected=${textStats.expected ?? "?"}`
+      `  Text source     : ${pair.textFile} | chars=${textStats.chars} | score=${textStats.score} | expected=${textStats.expected ?? "?"}`,
     );
   }
 
   if (ocrStats) {
     console.log(
-      `  OCR source      : ${pair.ocrFile} | chars=${ocrStats.chars} | score=${ocrStats.score} | expected=${ocrStats.expected ?? "?"}`
+      `  OCR source      : ${pair.ocrFile} | chars=${ocrStats.chars} | score=${ocrStats.score} | expected=${ocrStats.expected ?? "?"}`,
     );
   }
 

@@ -62,7 +62,13 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     const qtype = await testPrisma.questionType.upsert({
       where: { code: "mcq" },
       update: {},
-      create: { code: "mcq", name: "Multiple Choice (Single Correct)", hasOptions: true, hasNumeric: false, supportsMultiple: false },
+      create: {
+        code: "mcq",
+        name: "Multiple Choice (Single Correct)",
+        hasOptions: true,
+        hasNumeric: false,
+        supportsMultiple: false,
+      },
     });
 
     // Isolated subject/topic
@@ -116,13 +122,28 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     testQuestionId = q.id;
 
     const optCorrect = await testPrisma.questionOption.create({
-      data: { questionId: testQuestionId, body: `${PREFIX} In-order`, isCorrect: true, sortOrder: 0 },
+      data: {
+        questionId: testQuestionId,
+        body: `${PREFIX} In-order`,
+        isCorrect: true,
+        sortOrder: 0,
+      },
     });
     const optWrong1 = await testPrisma.questionOption.create({
-      data: { questionId: testQuestionId, body: `${PREFIX} Pre-order`, isCorrect: false, sortOrder: 1 },
+      data: {
+        questionId: testQuestionId,
+        body: `${PREFIX} Pre-order`,
+        isCorrect: false,
+        sortOrder: 1,
+      },
     });
     await testPrisma.questionOption.create({
-      data: { questionId: testQuestionId, body: `${PREFIX} Post-order`, isCorrect: false, sortOrder: 2 },
+      data: {
+        questionId: testQuestionId,
+        body: `${PREFIX} Post-order`,
+        isCorrect: false,
+        sortOrder: 2,
+      },
     });
     correctOptionId = optCorrect.id;
 
@@ -142,7 +163,15 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
         { id: optCorrect.id, body: optCorrect.body, is_correct: true },
         { id: optWrong1.id, body: optWrong1.body, is_correct: false },
         // third option fetched similarly
-        { id: (await testPrisma.questionOption.findFirstOrThrow({ where: { questionId: testQuestionId, sortOrder: 2 } })).id, body: `${PREFIX} Post-order`, is_correct: false },
+        {
+          id: (
+            await testPrisma.questionOption.findFirstOrThrow({
+              where: { questionId: testQuestionId, sortOrder: 2 },
+            })
+          ).id,
+          body: `${PREFIX} Post-order`,
+          is_correct: false,
+        },
       ],
       numeric_answers: [],
     };
@@ -151,7 +180,8 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
       data: {
         questionId: testQuestionId,
         version: 1,
-        snapshot: snapshot as unknown as import("../core/repositories/prisma-client").Prisma.InputJsonValue,
+        snapshot:
+          snapshot as unknown as import("../core/repositories/prisma-client").Prisma.InputJsonValue,
         createdById: testUserId,
         reason: "T19 seed",
       },
@@ -181,13 +211,21 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
         await prisma.auditLog.deleteMany({ where: { actorId: testUserId } }).catch(() => {});
       }
       if (testQuestionId) {
-        await prisma.questionVersion.deleteMany({ where: { questionId: testQuestionId } }).catch(() => {});
-        await prisma.questionOption.deleteMany({ where: { questionId: testQuestionId } }).catch(() => {});
-        await prisma.questionNumericAnswer.deleteMany({ where: { questionId: testQuestionId } }).catch(() => {});
+        await prisma.questionVersion
+          .deleteMany({ where: { questionId: testQuestionId } })
+          .catch(() => {});
+        await prisma.questionOption
+          .deleteMany({ where: { questionId: testQuestionId } })
+          .catch(() => {});
+        await prisma.questionNumericAnswer
+          .deleteMany({ where: { questionId: testQuestionId } })
+          .catch(() => {});
         await prisma.question.deleteMany({ where: { id: testQuestionId } }).catch(() => {});
       }
-      if (testTopicId) await prisma.topic.deleteMany({ where: { id: testTopicId } }).catch(() => {});
-      if (testSubjectId) await prisma.subject.deleteMany({ where: { id: testSubjectId } }).catch(() => {});
+      if (testTopicId)
+        await prisma.topic.deleteMany({ where: { id: testTopicId } }).catch(() => {});
+      if (testSubjectId)
+        await prisma.subject.deleteMany({ where: { id: testSubjectId } }).catch(() => {});
       if (testUserId) await prisma.user.deleteMany({ where: { id: testUserId } }).catch(() => {});
     } finally {
       await prisma.$disconnect().catch(() => {});
@@ -234,7 +272,10 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     expect(dbSess?.totalQuestions).toBe(1);
 
     // ---------- START ----------
-    const startRes = await request(app).post(`/api/v1/practice-sessions/${testSessionId}/start`).set("Cookie", authCookie).send({});
+    const startRes = await request(app)
+      .post(`/api/v1/practice-sessions/${testSessionId}/start`)
+      .set("Cookie", authCookie)
+      .send({});
     expect(startRes.status).toBe(200);
     expect(startRes.body.success).toBe(true);
     const startData = startRes.body.data as Record<string, unknown>;
@@ -245,7 +286,9 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     expect(typeof startData.started_at).toBe("string");
 
     // ---------- QUESTIONS ----------
-    const qRes = await request(app).get(`/api/v1/practice-sessions/${testSessionId}/questions`).set("Cookie", authCookie);
+    const qRes = await request(app)
+      .get(`/api/v1/practice-sessions/${testSessionId}/questions`)
+      .set("Cookie", authCookie);
     expect(qRes.status).toBe(200);
     expect(qRes.body.success).toBe(true);
     const questions = qRes.body.data as Array<Record<string, unknown>>;
@@ -254,7 +297,7 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     const q0 = questions[0];
     expect(q0.id).toBe(testQuestionId);
     expect(typeof q0.body).toBe("string");
-    expect((q0.body as string)).toContain(PREFIX);
+    expect(q0.body as string).toContain(PREFIX);
     expect(q0.type_code).toBe("mcq");
     expect(q0.marks).toBe(2);
     expect(q0.difficulty).toBe("easy");
@@ -286,7 +329,11 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     const attemptRes = await request(app)
       .post(`/api/v1/practice-sessions/${testSessionId}/attempts`)
       .set("Cookie", authCookie)
-      .send({ question_id: testQuestionId, answer: { option_id: correctOptionId }, time_taken_seconds: 42 });
+      .send({
+        question_id: testQuestionId,
+        answer: { option_id: correctOptionId },
+        time_taken_seconds: 42,
+      });
     expect([200, 201]).toContain(attemptRes.status);
     expect(attemptRes.body.success).toBe(true);
     const payload = attemptRes.body.data as Record<string, unknown>;
@@ -300,7 +347,9 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     expect(attRaw).not.toMatch(/is_correct.*true.*is_correct/); // at least not leaking correct set
     expect(attRaw).not.toMatch(/tolerance/);
     // persistence check via testPrisma
-    const attemptRow = await testPrisma.attempt.findFirst({ where: { sessionId: testSessionId, questionVersionId: testQuestionVersionId } });
+    const attemptRow = await testPrisma.attempt.findFirst({
+      where: { sessionId: testSessionId, questionVersionId: testQuestionVersionId },
+    });
     expect(attemptRow).not.toBeNull();
     expect(attemptRow?.isCorrect).toBe(true);
     expect(Number(attemptRow?.marks)).toBe(2);
@@ -308,7 +357,10 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     expect(attemptRow?.userId).toBe(testUserId);
 
     // ---------- COMPLETE ----------
-    const compRes = await request(app).post(`/api/v1/practice-sessions/${testSessionId}/complete`).set("Cookie", authCookie).send({});
+    const compRes = await request(app)
+      .post(`/api/v1/practice-sessions/${testSessionId}/complete`)
+      .set("Cookie", authCookie)
+      .send({});
     expect(compRes.status).toBe(200);
     expect(compRes.body.success).toBe(true);
     const compData = compRes.body.data as Record<string, unknown>;
@@ -347,7 +399,9 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     expect(completed?.endedAt).toBeTruthy();
 
     // ---------- RESULT ----------
-    const resRes = await request(app).get(`/api/v1/practice-sessions/${testSessionId}/result`).set("Cookie", authCookie);
+    const resRes = await request(app)
+      .get(`/api/v1/practice-sessions/${testSessionId}/result`)
+      .set("Cookie", authCookie);
     expect(resRes.status).toBe(200);
     expect(resRes.body.success).toBe(true);
     const result = resRes.body.data as Record<string, unknown>;
@@ -393,7 +447,9 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     expect(resultRaw).not.toMatch(/Explanation will be available soon/);
     // complete and result should be compatible
     expect(compData.session_id).toBe(result.session_id);
-    expect((compData.score as Record<string, unknown>).total_marks).toBe((result.score as Record<string, unknown>).total_marks);
+    expect((compData.score as Record<string, unknown>).total_marks).toBe(
+      (result.score as Record<string, unknown>).total_marks,
+    );
   }, 120_000);
 
   // Item 5 — Timed auto-submit: the server finalises an expired timed
@@ -415,7 +471,10 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     expect(timedSessionId).toBeTruthy();
 
     // ---------- START (anchors the deadline) ----------
-    const startRes = await request(app).post(`/api/v1/practice-sessions/${timedSessionId}/start`).set("Cookie", authCookie).send({});
+    const startRes = await request(app)
+      .post(`/api/v1/practice-sessions/${timedSessionId}/start`)
+      .set("Cookie", authCookie)
+      .send({});
     expect(startRes.status).toBe(200);
     const startData = startRes.body.data as Record<string, unknown>;
     expect(startData.status).toBe("in_progress");
@@ -425,12 +484,18 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     const attemptRes = await request(app)
       .post(`/api/v1/practice-sessions/${timedSessionId}/attempts`)
       .set("Cookie", authCookie)
-      .send({ question_id: testQuestionId, answer: { option_id: correctOptionId }, time_taken_seconds: 10 });
+      .send({
+        question_id: testQuestionId,
+        answer: { option_id: correctOptionId },
+        time_taken_seconds: 10,
+      });
     expect(attemptRes.status).toBe(201);
     expect((attemptRes.body.data as Record<string, unknown>).is_correct).toBeNull();
 
     // ---------- Force the deadline into the past (test-only DB edit) ----------
-    const row = await testPrisma.practiceSession.findUniqueOrThrow({ where: { id: timedSessionId } });
+    const row = await testPrisma.practiceSession.findUniqueOrThrow({
+      where: { id: timedSessionId },
+    });
     const config = row.config as unknown as Record<string, unknown>;
     await testPrisma.practiceSession.update({
       where: { id: timedSessionId },
@@ -441,24 +506,34 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     const lateRes = await request(app)
       .post(`/api/v1/practice-sessions/${timedSessionId}/attempts`)
       .set("Cookie", authCookie)
-      .send({ question_id: testQuestionId, answer: { option_id: correctOptionId }, time_taken_seconds: 10 });
+      .send({
+        question_id: testQuestionId,
+        answer: { option_id: correctOptionId },
+        time_taken_seconds: 10,
+      });
     expect(lateRes.status).toBe(409);
     expect(lateRes.body.success).toBe(false);
     expect((lateRes.body.error as Record<string, unknown>).code).toBe("SESSION_EXPIRED");
 
     // ---------- GET state → the server has finalised the session ----------
-    const stateRes = await request(app).get(`/api/v1/practice-sessions/${timedSessionId}`).set("Cookie", authCookie);
+    const stateRes = await request(app)
+      .get(`/api/v1/practice-sessions/${timedSessionId}`)
+      .set("Cookie", authCookie);
     expect(stateRes.status).toBe(200);
     expect((stateRes.body.data as Record<string, unknown>).status).toBe("completed");
 
     // ---------- DB: completed, score = pre-deadline attempt only (2 marks) ----------
-    const dbSess = await testPrisma.practiceSession.findUniqueOrThrow({ where: { id: timedSessionId } });
+    const dbSess = await testPrisma.practiceSession.findUniqueOrThrow({
+      where: { id: timedSessionId },
+    });
     expect(dbSess.status).toBe("completed");
     expect(Number(dbSess.score)).toBe(2);
     expect(dbSess.endedAt).toBeTruthy();
 
     // ---------- GET result → 200 (not RESULT_NOT_READY) ----------
-    const resRes = await request(app).get(`/api/v1/practice-sessions/${timedSessionId}/result`).set("Cookie", authCookie);
+    const resRes = await request(app)
+      .get(`/api/v1/practice-sessions/${timedSessionId}/result`)
+      .set("Cookie", authCookie);
     expect(resRes.status).toBe(200);
     const result = resRes.body.data as Record<string, unknown>;
     expect(result.status).toBe("completed");
@@ -467,7 +542,10 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     // ---------- POST /complete on the already-finalised session → 409 ----------
     // (This is the contract the client relies on: a racing auto-submit
     // treats SESSION_ALREADY_COMPLETED as success and shows the result.)
-    const compRes = await request(app).post(`/api/v1/practice-sessions/${timedSessionId}/complete`).set("Cookie", authCookie).send({});
+    const compRes = await request(app)
+      .post(`/api/v1/practice-sessions/${timedSessionId}/complete`)
+      .set("Cookie", authCookie)
+      .send({});
     expect(compRes.status).toBe(409);
     expect((compRes.body.error as Record<string, unknown>).code).toBe("SESSION_ALREADY_COMPLETED");
   }, 120_000);
@@ -484,7 +562,10 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
       });
     expect(createRes.status).toBe(201);
     const expiredId = createRes.body.data.id as string;
-    const startRes = await request(app).post(`/api/v1/practice-sessions/${expiredId}/start`).set("Cookie", authCookie).send({});
+    const startRes = await request(app)
+      .post(`/api/v1/practice-sessions/${expiredId}/start`)
+      .set("Cookie", authCookie)
+      .send({});
     expect(startRes.status).toBe(200);
 
     const row = await testPrisma.practiceSession.findUniqueOrThrow({ where: { id: expiredId } });
@@ -496,9 +577,13 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
 
     // First contact is the history list (previously threw on `row.mode.code`
     // because finalizeExpiredSession reloads without the mode relation).
-    const listRes = await request(app).get("/api/v1/practice-sessions?status=completed").set("Cookie", authCookie);
+    const listRes = await request(app)
+      .get("/api/v1/practice-sessions?status=completed")
+      .set("Cookie", authCookie);
     expect(listRes.status).toBe(200);
-    const item = (listRes.body.data.items as Array<Record<string, unknown>>).find((i) => i.id === expiredId);
+    const item = (listRes.body.data.items as Array<Record<string, unknown>>).find(
+      (i) => i.id === expiredId,
+    );
     expect(item).toBeDefined();
     expect(item?.status).toBe("completed");
     expect(item?.mode).toBe("topic");
@@ -522,7 +607,9 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
       .get("/api/v1/practice-sessions?status=in_progress&page_size=50")
       .set("Cookie", authCookie);
     expect(inProgRes.status).toBe(200);
-    const inProgIds = (inProgRes.body.data.items as Array<Record<string, unknown>>).map((i) => i.id);
+    const inProgIds = (inProgRes.body.data.items as Array<Record<string, unknown>>).map(
+      (i) => i.id,
+    );
     expect(inProgIds).not.toContain(expiredId);
     expect(inProgIds).toContain(unstartedId);
   }, 120_000);
@@ -537,17 +624,24 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     it("12. GET /practice-sessions as user A sees only A's sessions (IDOR)", async () => {
       // create second user B
       const emailB = `t19-b-${RUN}-${Date.now()}@test.local`;
-      const regB = await request(app).post("/api/v1/auth/register").send({ email: emailB, password: TEST_PASSWORD, full_name: `T19 B ${RUN}` });
+      const regB = await request(app)
+        .post("/api/v1/auth/register")
+        .send({ email: emailB, password: TEST_PASSWORD, full_name: `T19 B ${RUN}` });
       expect(regB.status).toBe(201);
-      const loginB = await request(app).post("/api/v1/auth/login").send({ email: emailB, password: TEST_PASSWORD });
+      const loginB = await request(app)
+        .post("/api/v1/auth/login")
+        .send({ email: emailB, password: TEST_PASSWORD });
       const cookieB = extractCookie(loginB);
       // create session for B
-      const createB = await request(app).post("/api/v1/practice-sessions").set("Cookie", cookieB).send({
-        mode: "topic",
-        filters: { subject_id: testSubjectId, topic_id: testTopicId, question_types: ["mcq"] },
-        timed: false,
-        question_count: 1,
-      });
+      const createB = await request(app)
+        .post("/api/v1/practice-sessions")
+        .set("Cookie", cookieB)
+        .send({
+          mode: "topic",
+          filters: { subject_id: testSubjectId, topic_id: testTopicId, question_types: ["mcq"] },
+          timed: false,
+          question_count: 1,
+        });
       expect(createB.status).toBe(201);
       const bSessionId = createB.body.data.id as string;
       // list as A
@@ -571,7 +665,9 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     });
 
     it("13. Response envelope + snake_case field names", async () => {
-      const res = await request(app).get("/api/v1/practice-sessions?page=1&page_size=1").set("Cookie", authCookie);
+      const res = await request(app)
+        .get("/api/v1/practice-sessions?page=1&page_size=1")
+        .set("Cookie", authCookie);
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
       expect(res.body.data).toHaveProperty("items");
@@ -594,7 +690,9 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     });
 
     it("14. Pagination meta shape {page, page_size, total}", async () => {
-      const res = await request(app).get("/api/v1/practice-sessions?page=1&page_size=1").set("Cookie", authCookie);
+      const res = await request(app)
+        .get("/api/v1/practice-sessions?page=1&page_size=1")
+        .set("Cookie", authCookie);
       expect(res.status).toBe(200);
       const meta = res.body.data.meta as Record<string, unknown>;
       expect(meta).toHaveProperty("page");
@@ -609,11 +707,17 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     });
 
     it("422 on invalid status/mode and 200 empty for new user", async () => {
-      const badStatus = await request(app).get("/api/v1/practice-sessions?status=invalid").set("Cookie", authCookie);
+      const badStatus = await request(app)
+        .get("/api/v1/practice-sessions?status=invalid")
+        .set("Cookie", authCookie);
       expect(badStatus.status).toBe(422);
-      const badMode = await request(app).get("/api/v1/practice-sessions?mode=invalid").set("Cookie", authCookie);
+      const badMode = await request(app)
+        .get("/api/v1/practice-sessions?mode=invalid")
+        .set("Cookie", authCookie);
       expect(badMode.status).toBe(422);
-      const unknown = await request(app).get("/api/v1/practice-sessions?unknown=1").set("Cookie", authCookie);
+      const unknown = await request(app)
+        .get("/api/v1/practice-sessions?unknown=1")
+        .set("Cookie", authCookie);
       expect(unknown.status).toBe(422);
     });
   });
@@ -658,7 +762,12 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
           },
         });
         const opt = await testPrisma.questionOption.create({
-          data: { questionId: q.id, body: `${PREFIX} Shuffle opt ${n}`, isCorrect: true, sortOrder: 0 },
+          data: {
+            questionId: q.id,
+            body: `${PREFIX} Shuffle opt ${n}`,
+            isCorrect: true,
+            sortOrder: 0,
+          },
         });
         await testPrisma.questionVersion.create({
           data: {
@@ -703,7 +812,11 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
           .set("Cookie", authCookie)
           .send({
             mode: "topic",
-            filters: { subject_id: shuffleSubjectId, topic_id: shuffleTopicId, question_types: ["mcq"] },
+            filters: {
+              subject_id: shuffleSubjectId,
+              topic_id: shuffleTopicId,
+              question_types: ["mcq"],
+            },
             timed: false,
             question_count: SHUFFLE_SELECT,
           });
@@ -713,16 +826,23 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
       }
 
       async function frozenPool(sessionId: string): Promise<{ ids: string[]; seed: number }> {
-        const row = await testPrisma.practiceSession.findUniqueOrThrow({ where: { id: sessionId } });
+        const row = await testPrisma.practiceSession.findUniqueOrThrow({
+          where: { id: sessionId },
+        });
         const config = row.config as unknown as {
           frozenPoolSnapshot: Array<{ questionId: string }>;
           selectionMetadata: { shuffleSeed: number };
         };
-        return { ids: config.frozenPoolSnapshot.map((f) => f.questionId), seed: config.selectionMetadata.shuffleSeed };
+        return {
+          ids: config.frozenPoolSnapshot.map((f) => f.questionId),
+          seed: config.selectionMetadata.shuffleSeed,
+        };
       }
 
       async function questionIds(sessionId: string): Promise<string[]> {
-        const res = await request(app).get(`/api/v1/practice-sessions/${sessionId}/questions`).set("Cookie", authCookie);
+        const res = await request(app)
+          .get(`/api/v1/practice-sessions/${sessionId}/questions`)
+          .set("Cookie", authCookie);
         expect(res.status).toBe(200);
         return (res.body.data as Array<{ id: string }>).map((q) => q.id);
       }
@@ -744,7 +864,10 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
       // Frozen within a session: start, then the questions endpoint returns
       // the same order on repeated reads.
       for (const sessionId of [sessionA, sessionB]) {
-        const start = await request(app).post(`/api/v1/practice-sessions/${sessionId}/start`).set("Cookie", authCookie).send({});
+        const start = await request(app)
+          .post(`/api/v1/practice-sessions/${sessionId}/start`)
+          .set("Cookie", authCookie)
+          .send({});
         expect(start.status).toBe(200);
       }
       const poolAIds = await frozenPool(sessionA).then((p) => p.ids);
@@ -753,10 +876,18 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
 
       // Best-effort cleanup of this block's fixtures (throwaway test DB;
       // the outer afterAll already removes the test user's sessions).
-      await testPrisma.practiceSession.deleteMany({ where: { id: { in: [sessionA, sessionB] } } }).catch(() => {});
-      await testPrisma.questionVersion.deleteMany({ where: { questionId: { in: shuffleQuestionIds } } }).catch(() => {});
-      await testPrisma.questionOption.deleteMany({ where: { questionId: { in: shuffleQuestionIds } } }).catch(() => {});
-      await testPrisma.question.deleteMany({ where: { id: { in: shuffleQuestionIds } } }).catch(() => {});
+      await testPrisma.practiceSession
+        .deleteMany({ where: { id: { in: [sessionA, sessionB] } } })
+        .catch(() => {});
+      await testPrisma.questionVersion
+        .deleteMany({ where: { questionId: { in: shuffleQuestionIds } } })
+        .catch(() => {});
+      await testPrisma.questionOption
+        .deleteMany({ where: { questionId: { in: shuffleQuestionIds } } })
+        .catch(() => {});
+      await testPrisma.question
+        .deleteMany({ where: { id: { in: shuffleQuestionIds } } })
+        .catch(() => {});
       await testPrisma.topic.deleteMany({ where: { id: shuffleTopicId } }).catch(() => {});
       await testPrisma.subject.deleteMany({ where: { id: shuffleSubjectId } }).catch(() => {});
     }, 120_000);

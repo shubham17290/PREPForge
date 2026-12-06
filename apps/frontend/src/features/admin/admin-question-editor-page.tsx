@@ -7,38 +7,15 @@ import { useApi } from "@/hooks/use-api";
 import { useAuth } from "@/hooks/use-auth";
 import { ApiError } from "@/lib/api";
 import { adminService, type AdminQuestion } from "@/services";
-import type {
-  Difficulty,
-  QuestionTypeCode,
-} from "@/types/api";
-import {
-  Badge,
-  Card,
-  CardTitle,
-  difficultyTone,
-} from "@/components/ui/card";
-import {
-  Button,
-  buttonVariants,
-} from "@/components/ui/button";
-import {
-  CONTROL_BASE,
-  Input,
-  NumberInput,
-  Select,
-} from "@/components/ui/field";
+import type { Difficulty, QuestionTypeCode } from "@/types/api";
+import { Badge, Card, CardTitle, difficultyTone } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { CONTROL_BASE, Input, NumberInput, Select } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/layout/page-header";
-import {
-  ConfirmDialog,
-  Modal,
-  useToast,
-} from "@/components/ui/overlay";
+import { ConfirmDialog, Modal, useToast } from "@/components/ui/overlay";
 import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
-import {
-  ErrorState,
-  SkeletonList,
-} from "@/components/ui/states";
+import { ErrorState, SkeletonList } from "@/components/ui/states";
 import { formatMarks } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { statusTone } from "./admin-question-shared";
@@ -67,7 +44,6 @@ interface EditorFields {
   readonly numericAnswers: readonly NumericDraft[];
 }
 
-
 export function AdminQuestionEditorPage({ editId }: { editId?: string }) {
   return editId ? <EditQuestion id={editId} /> : <NewQuestion />;
 }
@@ -91,9 +67,15 @@ function EditQuestion({ id }: { id: string }) {
   if (detail.error || !existing) {
     return (
       <div className="mx-auto max-w-xl px-4 py-8">
-        <ErrorState error={detail.error ?? { message: "Question not found." }} retry={detail.retry} />
+        <ErrorState
+          error={detail.error ?? { message: "Question not found." }}
+          retry={detail.retry}
+        />
         <div className="mt-4 text-center">
-          <Link className="text-sm font-medium text-ink underline-offset-4 hover:underline" href="/admin/questions">
+          <Link
+            className="text-sm font-medium text-ink underline-offset-4 hover:underline"
+            href="/admin/questions"
+          >
             ← Back to questions
           </Link>
         </div>
@@ -203,8 +185,9 @@ function ModeratorReviewView({
         }
       />
       {ownWork && reviewable && (
-        <p className="rounded-md2 border border-warning/30 bg-warning-soft/50 px-4 py-2.5 text-sm text-ink">
-          You authored this question — four-eyes review requires another moderator or admin to publish it.
+        <p className="bg-warning-soft/50 rounded-md2 border border-warning/30 px-4 py-2.5 text-sm text-ink">
+          You authored this question — four-eyes review requires another moderator or admin to
+          publish it.
         </p>
       )}
 
@@ -220,7 +203,9 @@ function ModeratorReviewView({
           </span>
         </div>
 
-        <p className="whitespace-pre-wrap text-[16px] font-medium leading-relaxed text-ink">{question.body}</p>
+        <p className="whitespace-pre-wrap text-[16px] font-medium leading-relaxed text-ink">
+          {question.body}
+        </p>
 
         {(typeCode === "mcq" || typeCode === "msq") && (
           <ul className="grid gap-2 sm:grid-cols-2">
@@ -229,7 +214,9 @@ function ModeratorReviewView({
                 key={opt.id}
                 className={cn(
                   "flex items-start gap-2.5 rounded-md2 border px-3.5 py-2.5 text-sm",
-                  opt.isCorrect ? "border-success/45 bg-success-soft text-ink" : "border-line bg-bg/40 text-ink/85",
+                  opt.isCorrect
+                    ? "border-success/45 bg-success-soft text-ink"
+                    : "border-line bg-bg/40 text-ink/85",
                 )}
               >
                 <span className="mt-0.5 font-mono text-xs font-bold text-muted">
@@ -244,12 +231,16 @@ function ModeratorReviewView({
 
         {typeCode === "nat" && (
           <div className="rounded-md2 border border-line bg-bg/40 p-4 text-sm">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Accepted numeric answers</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
+              Accepted numeric answers
+            </p>
             <ul className="space-y-1 font-mono">
               {(question.numericAnswers ?? []).map((ans, idx) => (
                 <li key={idx}>
                   {String(ans.numericValue)}
-                  {ans.toleranceAbs != null && Number(ans.toleranceAbs) > 0 ? ` ± ${String(ans.toleranceAbs)}` : ""}
+                  {ans.toleranceAbs != null && Number(ans.toleranceAbs) > 0
+                    ? ` ± ${String(ans.toleranceAbs)}`
+                    : ""}
                   {ans.unit ? ` ${ans.unit}` : ""}
                 </li>
               ))}
@@ -259,7 +250,9 @@ function ModeratorReviewView({
 
         {question.explanation && (
           <div className="rounded-md2 border border-line bg-surface-2 p-4 text-sm leading-relaxed text-secondary">
-            <p className="mb-1 text-xs font-medium uppercase tracking-wider text-secondary">Explanation</p>
+            <p className="mb-1 text-xs font-medium uppercase tracking-wider text-secondary">
+              Explanation
+            </p>
             <p className="whitespace-pre-wrap">{question.explanation}</p>
           </div>
         )}
@@ -306,7 +299,10 @@ function EditorForm({
 }) {
   const router = useRouter();
   const { notify } = useToast();
-  const subjects = useApi(() => adminService.subjects(1), [], { key: "admin:subjects:1", staleTime: 60_000 });
+  const subjects = useApi(() => adminService.subjects(1), [], {
+    key: "admin:subjects:1",
+    staleTime: 60_000,
+  });
 
   // Fix: use the subject UUID (`subject.id`), falling back to code lookup for legacy DTOs.
   const resolvedSubjectId =
@@ -316,7 +312,8 @@ function EditorForm({
   const [formSubjectId, setFormSubjectId] = useState(resolvedSubjectId);
 
   const topics = useApi(
-    () => (formSubjectId ? adminService.topics({ subject_id: formSubjectId }) : Promise.resolve(null)),
+    () =>
+      formSubjectId ? adminService.topics({ subject_id: formSubjectId }) : Promise.resolve(null),
     [formSubjectId],
     { key: `admin:topics:${formSubjectId}`, enabled: Boolean(formSubjectId), staleTime: 60_000 },
   );
@@ -395,7 +392,8 @@ function EditorForm({
   const nonSubjectDirty =
     JSON.stringify({ ...currentFields, formSubjectId: "" }) !==
     JSON.stringify({ ...initialFields, formSubjectId: "" });
-  const isFormDirty = !submitted && (nonSubjectDirty || Boolean(initial && formSubjectId !== initial.subject.id));
+  const isFormDirty =
+    !submitted && (nonSubjectDirty || Boolean(initial && formSubjectId !== initial.subject.id));
   const dirtyGuard = useUnsavedChangesGuard(isFormDirty && !saving);
 
   const isRevision = initial?.status === "published";
@@ -425,7 +423,11 @@ function EditorForm({
     if (body.trim().length < 5) found["body"] = "At least 5 characters.";
     if (!formSubjectId) found["subject"] = "Pick a subject.";
     const yearNumber = Number(gateYear);
-    if (!Number.isInteger(yearNumber) || yearNumber < 1990 || yearNumber > new Date().getFullYear() + 1) {
+    if (
+      !Number.isInteger(yearNumber) ||
+      yearNumber < 1990 ||
+      yearNumber > new Date().getFullYear() + 1
+    ) {
       found["gate_year"] = `Enter a valid year (1990–${new Date().getFullYear() + 1}).`;
     }
     const marksNumber = Number(marks);
@@ -544,341 +546,408 @@ function EditorForm({
 
   return (
     <>
-    <div className="mx-auto max-w-content px-4 py-6 sm:px-8 sm:py-8">
-      <PageHeader
-        breadcrumbs={[
-          { label: "Admin", href: "/admin" },
-          { label: "Questions", href: "/admin/questions" },
-          { label: title },
-        ]}
-        eyebrow={initial ? `Version ${initial.version}` : "Question studio"}
-        title={title}
-        description="Published snapshots stay immutable — revisions go through review before going live."
-        badge={initial && <Badge tone={statusTone[initial.status]}>{initial.status.replace("_", " ")}</Badge>}
-      />
+      <div className="mx-auto max-w-content px-4 py-6 sm:px-8 sm:py-8">
+        <PageHeader
+          breadcrumbs={[
+            { label: "Admin", href: "/admin" },
+            { label: "Questions", href: "/admin/questions" },
+            { label: title },
+          ]}
+          eyebrow={initial ? `Version ${initial.version}` : "Question studio"}
+          title={title}
+          description="Published snapshots stay immutable — revisions go through review before going live."
+          badge={
+            initial && (
+              <Badge tone={statusTone[initial.status]}>{initial.status.replace("_", " ")}</Badge>
+            )
+          }
+        />
 
-      {isRevision && (
-        <div className="mb-5 flex items-start gap-3 rounded-lg2 border border-info/30 bg-info-soft/70 px-4 py-3.5 text-sm">
-          <Icon name="info" size={18} className="mt-0.5 shrink-0 text-info" />
-          <div>
-            <p className="font-semibold text-ink">Creating a new revision from published v{initial?.version}</p>
-            <p className="mt-0.5 text-xs text-muted">
-              Active and completed sessions continue to use the published snapshot. Saving stages your edits for review; publishing creates v{(initial?.version ?? 1) + 1}.
-            </p>
+        {isRevision && (
+          <div className="bg-info-soft/70 mb-5 flex items-start gap-3 rounded-lg2 border border-info/30 px-4 py-3.5 text-sm">
+            <Icon name="info" size={18} className="mt-0.5 shrink-0 text-info" />
+            <div>
+              <p className="font-semibold text-ink">
+                Creating a new revision from published v{initial?.version}
+              </p>
+              <p className="mt-0.5 text-xs text-muted">
+                Active and completed sessions continue to use the published snapshot. Saving stages
+                your edits for review; publishing creates v{(initial?.version ?? 1) + 1}.
+              </p>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <form onSubmit={onSave} noValidate className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex flex-col gap-5">
-          {/* Prompt */}
-          <Card>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-ink">
-                <span className="flex h-7 w-7 items-center justify-center rounded-md2 border border-line bg-surface-2 text-secondary">
-                  <Icon name="edit" size={15} />
-                </span>
-                Prompt &amp; format
-              </h2>
-              <div className="flex rounded-md2 border border-line bg-bg/50 p-1" role="group" aria-label="Question type">
-                {(["mcq", "msq", "nat"] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => changeType(t)}
-                    aria-pressed={typeCode === t}
-                    className={cn(
-                      "rounded-[8px] px-3 py-1 text-xs font-bold uppercase transition-colors",
-                      typeCode === t ? "bg-primary text-fill-ink" : "text-muted hover:text-ink",
-                    )}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <label className="block text-[13px] font-semibold text-ink">
-              Question text
-              <textarea
-                required
-                rows={5}
-                value={body}
-                onChange={(event) => setBody(event.target.value)}
-                aria-invalid={Boolean(errors["body"])}
-                placeholder="Paste or type the exact question stem…"
-                className={cn(CONTROL_BASE, "mt-2 leading-relaxed", errors["body"] && "border-danger/70")}
-              />
-            </label>
-            {errors["body"] && <p role="alert" className="mt-1.5 text-xs text-danger">{errors["body"]}</p>}
-            {errors["subject"] && <p role="alert" className="mt-2 text-xs text-danger">{errors["subject"]}</p>}
-          </Card>
-
-          {/* Options / NAT key */}
-          {typeCode !== "nat" ? (
+        <form
+          onSubmit={onSave}
+          noValidate
+          className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
+        >
+          <div className="flex flex-col gap-5">
+            {/* Prompt */}
             <Card>
-              <CardTitle
-                icon="check-circle"
-                action={
-                  <Badge tone={typeCode === "mcq" ? "primary" : "iris"}>
-                    {typeCode === "mcq" ? "Exactly 1 correct" : "1 or more correct"}
-                  </Badge>
-                }
-              >
-                Answer options
-              </CardTitle>
-              {errors["options"] && (
-                <p role="alert" className="mb-3 rounded-sm2 bg-danger-soft px-3 py-2 text-xs font-medium text-danger">
-                  {errors["options"]}
-                </p>
-              )}
-              <ul className="flex flex-col gap-2.5">
-                {options.map((option, index) => (
-                  <li
-                    key={index}
-                    className={cn(
-                      "flex items-center gap-2.5 rounded-md2 border p-2 transition-colors",
-                      option.is_correct ? "border-success/45 bg-success-soft/50" : "border-line bg-bg/40",
-                    )}
-                  >
-                    <input
-                      type={typeCode === "mcq" ? "radio" : "checkbox"}
-                      name="correct-option"
-                      aria-label={`Option ${index + 1} is correct`}
-                      title="Mark as correct"
-                      checked={option.is_correct}
-                      onChange={() =>
-                        setOptions((curr) =>
-                          curr.map((item, pos) =>
-                            typeCode === "mcq"
-                              ? { ...item, is_correct: pos === index }
-                              : pos === index
-                                ? { ...item, is_correct: !item.is_correct }
-                                : item,
-                          ),
-                        )
-                      }
-                      className="ml-1 h-4 w-4 shrink-0 accent-[color:var(--primary)]"
-                    />
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line-strong font-mono text-xs font-bold text-muted">
-                      {String.fromCharCode(65 + index)}
-                    </span>
-                    <input
-                      value={option.body}
-                      onChange={(event) =>
-                        setOptions((curr) =>
-                          curr.map((item, pos) => (pos === index ? { ...item, body: event.target.value } : item)),
-                        )
-                      }
-                      placeholder={`Option ${index + 1}`}
-                      aria-label={`Option ${index + 1} text`}
-                      className={cn(CONTROL_BASE, "border-transparent bg-transparent shadow-none focus:bg-[color:var(--input-bg)]")}
-                    />
-                    {options.length > 2 && (
-                      <button
-                        type="button"
-                        aria-label={`Remove option ${index + 1}`}
-                        onClick={() => setOptions((curr) => curr.filter((_, pos) => pos !== index))}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm2 text-muted transition-colors hover:bg-danger-soft hover:text-danger"
-                      >
-                        <Icon name="trash" size={15} />
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                className="mt-3"
-                onClick={() => setOptions((curr) => [...curr, { body: "", is_correct: false }])}
-              >
-                + Add option
-              </Button>
-            </Card>
-          ) : (
-            <Card>
-              <CardTitle icon="target">Accepted numeric answers</CardTitle>
-              {errors["numeric_answers"] && (
-                <p role="alert" className="mb-3 rounded-sm2 bg-danger-soft px-3 py-2 text-xs font-medium text-danger">
-                  {errors["numeric_answers"]}
-                </p>
-              )}
-              <ul className="flex flex-col gap-3">
-                {numericAnswers.map((key, index) => (
-                  <NumericAnswerRow
-                    key={index}
-                    index={index}
-                    value={key}
-                    removable={numericAnswers.length > 1}
-                    onChange={(next) =>
-                      setNumericAnswers((curr) => curr.map((item, pos) => (pos === index ? next : item)))
-                    }
-                    onRemove={() => setNumericAnswers((curr) => curr.filter((_, pos) => pos !== index))}
-                  />
-                ))}
-              </ul>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                className="mt-3"
-                onClick={() => setNumericAnswers((curr) => [...curr, { numeric_value: "", tolerance_abs: "0", unit: "" }])}
-              >
-                + Add accepted value
-              </Button>
-            </Card>
-          )}
-
-          {/* Explanation */}
-          <Card>
-            <CardTitle icon="sparkles">Explanation</CardTitle>
-            <label className="block text-[13px] font-semibold text-ink">
-              Shown after submission
-              <textarea
-                rows={4}
-                value={explanation}
-                onChange={(event) => setExplanation(event.target.value)}
-                placeholder="Step-by-step reasoning referencing the official answer key…"
-                className={cn(CONTROL_BASE, "mt-2 font-normal leading-relaxed")}
-              />
-            </label>
-          </Card>
-        </div>
-
-        {/* Metadata rail */}
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
-          <Card>
-            <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-muted">Classification</h2>
-            <div className="flex flex-col gap-4">
-              <Select
-                label="Subject"
-                required
-                value={formSubjectId}
-                onChange={(event) => {
-                  setFormSubjectId(event.target.value);
-                  setTopicId("");
-                }}
-                error={errors["subject"]}
-              >
-                <option value="">Select subject…</option>
-                {(subjects.data?.items ?? []).map((subject) => (
-                  <option key={subject.id} value={subject.id}>{subject.name}</option>
-                ))}
-              </Select>
-              <Select
-                label="Topic"
-                value={topicId}
-                onChange={(event) => setTopicId(event.target.value)}
-                disabled={!formSubjectId || topics.initialLoading}
-                hint={topics.initialLoading ? "Loading topics…" : undefined}
-              >
-                <option value="">None (subject-level)</option>
-                {(topics.data?.items ?? []).map((topic) => (
-                  <option key={topic.id} value={topic.id}>{topic.name}</option>
-                ))}
-              </Select>
-              <Select
-                label="Difficulty"
-                value={difficulty}
-                onChange={(event) => setDifficulty(event.target.value as Difficulty)}
-              >
-                <option value="easy">Easy</option>
-                <option value="medium">Medium</option>
-                <option value="hard">Hard</option>
-              </Select>
-              <NumberInput
-                label="GATE year"
-                required
-                value={gateYear}
-                onChange={(event) => setGateYear(event.target.value.replace(/\D/g, "").slice(0, 4))}
-                error={errors["gate_year"]}
-              />
-            </div>
-          </Card>
-
-          <Card>
-            <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-muted">Marking scheme</h2>
-            <div className="flex flex-col gap-4">
-              <div>
-                <p className="mb-1.5 text-[13px] font-semibold text-ink">Marks</p>
-                <div className="grid grid-cols-2 gap-2">
-                  {["1", "2"].map((m) => (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-ink">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-md2 border border-line bg-surface-2 text-secondary">
+                    <Icon name="edit" size={15} />
+                  </span>
+                  Prompt &amp; format
+                </h2>
+                <div
+                  className="flex rounded-md2 border border-line bg-bg/50 p-1"
+                  role="group"
+                  aria-label="Question type"
+                >
+                  {(["mcq", "msq", "nat"] as const).map((t) => (
                     <button
-                      key={m}
+                      key={t}
                       type="button"
-                      onClick={() => setMarks(m)}
-                      aria-pressed={marks === m}
+                      onClick={() => changeType(t)}
+                      aria-pressed={typeCode === t}
                       className={cn(
-                        "h-10 rounded-md2 border font-mono text-sm font-bold",
-                        marks === m
-                          ? "border-primary bg-primary text-fill-ink"
-                          : "border-line bg-bg text-secondary hover:border-line-strong hover:text-ink",
+                        "rounded-[8px] px-3 py-1 text-xs font-bold uppercase transition-colors",
+                        typeCode === t ? "bg-primary text-fill-ink" : "text-muted hover:text-ink",
                       )}
                     >
-                      {m} mark{m === "1" ? "" : "s"}
+                      {t}
                     </button>
                   ))}
                 </div>
-                <Input
-                  aria-label="Custom marks"
-                  inputMode="decimal"
-                  value={marks}
-                  onChange={(e) => setMarks(e.target.value)}
-                  error={errors["marks"]}
-                  className="mt-2 h-9 py-1.5 font-mono text-xs"
+              </div>
+              <label className="block text-[13px] font-semibold text-ink">
+                Question text
+                <textarea
+                  required
+                  rows={5}
+                  value={body}
+                  onChange={(event) => setBody(event.target.value)}
+                  aria-invalid={Boolean(errors["body"])}
+                  placeholder="Paste or type the exact question stem…"
+                  className={cn(
+                    CONTROL_BASE,
+                    "mt-2 leading-relaxed",
+                    errors["body"] && "border-danger/70",
+                  )}
+                />
+              </label>
+              {errors["body"] && (
+                <p role="alert" className="mt-1.5 text-xs text-danger">
+                  {errors["body"]}
+                </p>
+              )}
+              {errors["subject"] && (
+                <p role="alert" className="mt-2 text-xs text-danger">
+                  {errors["subject"]}
+                </p>
+              )}
+            </Card>
+
+            {/* Options / NAT key */}
+            {typeCode !== "nat" ? (
+              <Card>
+                <CardTitle
+                  icon="check-circle"
+                  action={
+                    <Badge tone={typeCode === "mcq" ? "primary" : "neutral"}>
+                      {typeCode === "mcq" ? "Exactly 1 correct" : "1 or more correct"}
+                    </Badge>
+                  }
+                >
+                  Answer options
+                </CardTitle>
+                {errors["options"] && (
+                  <p
+                    role="alert"
+                    className="mb-3 rounded-sm2 bg-danger-soft px-3 py-2 text-xs font-medium text-danger"
+                  >
+                    {errors["options"]}
+                  </p>
+                )}
+                <ul className="flex flex-col gap-2.5">
+                  {options.map((option, index) => (
+                    <li
+                      key={index}
+                      className={cn(
+                        "flex items-center gap-2.5 rounded-md2 border p-2 transition-colors",
+                        option.is_correct
+                          ? "bg-success-soft/50 border-success/45"
+                          : "border-line bg-bg/40",
+                      )}
+                    >
+                      <input
+                        type={typeCode === "mcq" ? "radio" : "checkbox"}
+                        name="correct-option"
+                        aria-label={`Option ${index + 1} is correct`}
+                        title="Mark as correct"
+                        checked={option.is_correct}
+                        onChange={() =>
+                          setOptions((curr) =>
+                            curr.map((item, pos) =>
+                              typeCode === "mcq"
+                                ? { ...item, is_correct: pos === index }
+                                : pos === index
+                                  ? { ...item, is_correct: !item.is_correct }
+                                  : item,
+                            ),
+                          )
+                        }
+                        className="ml-1 h-4 w-4 shrink-0 accent-[color:var(--primary)]"
+                      />
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line-strong font-mono text-xs font-bold text-muted">
+                        {String.fromCharCode(65 + index)}
+                      </span>
+                      <input
+                        value={option.body}
+                        onChange={(event) =>
+                          setOptions((curr) =>
+                            curr.map((item, pos) =>
+                              pos === index ? { ...item, body: event.target.value } : item,
+                            ),
+                          )
+                        }
+                        placeholder={`Option ${index + 1}`}
+                        aria-label={`Option ${index + 1} text`}
+                        className={cn(
+                          CONTROL_BASE,
+                          "border-transparent bg-transparent shadow-none focus:bg-[color:var(--input-bg)]",
+                        )}
+                      />
+                      {options.length > 2 && (
+                        <button
+                          type="button"
+                          aria-label={`Remove option ${index + 1}`}
+                          onClick={() =>
+                            setOptions((curr) => curr.filter((_, pos) => pos !== index))
+                          }
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm2 text-muted transition-colors hover:bg-danger-soft hover:text-danger"
+                        >
+                          <Icon name="trash" size={15} />
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  className="mt-3"
+                  onClick={() => setOptions((curr) => [...curr, { body: "", is_correct: false }])}
+                >
+                  + Add option
+                </Button>
+              </Card>
+            ) : (
+              <Card>
+                <CardTitle icon="target">Accepted numeric answers</CardTitle>
+                {errors["numeric_answers"] && (
+                  <p
+                    role="alert"
+                    className="mb-3 rounded-sm2 bg-danger-soft px-3 py-2 text-xs font-medium text-danger"
+                  >
+                    {errors["numeric_answers"]}
+                  </p>
+                )}
+                <ul className="flex flex-col gap-3">
+                  {numericAnswers.map((key, index) => (
+                    <NumericAnswerRow
+                      key={index}
+                      index={index}
+                      value={key}
+                      removable={numericAnswers.length > 1}
+                      onChange={(next) =>
+                        setNumericAnswers((curr) =>
+                          curr.map((item, pos) => (pos === index ? next : item)),
+                        )
+                      }
+                      onRemove={() =>
+                        setNumericAnswers((curr) => curr.filter((_, pos) => pos !== index))
+                      }
+                    />
+                  ))}
+                </ul>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  className="mt-3"
+                  onClick={() =>
+                    setNumericAnswers((curr) => [
+                      ...curr,
+                      { numeric_value: "", tolerance_abs: "0", unit: "" },
+                    ])
+                  }
+                >
+                  + Add accepted value
+                </Button>
+              </Card>
+            )}
+
+            {/* Explanation */}
+            <Card>
+              <CardTitle icon="sparkles">Explanation</CardTitle>
+              <label className="block text-[13px] font-semibold text-ink">
+                Shown after submission
+                <textarea
+                  rows={4}
+                  value={explanation}
+                  onChange={(event) => setExplanation(event.target.value)}
+                  placeholder="Step-by-step reasoning referencing the official answer key…"
+                  className={cn(CONTROL_BASE, "mt-2 font-normal leading-relaxed")}
+                />
+              </label>
+            </Card>
+          </div>
+
+          {/* Metadata rail */}
+          <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
+            <Card>
+              <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-muted">
+                Classification
+              </h2>
+              <div className="flex flex-col gap-4">
+                <Select
+                  label="Subject"
+                  required
+                  value={formSubjectId}
+                  onChange={(event) => {
+                    setFormSubjectId(event.target.value);
+                    setTopicId("");
+                  }}
+                  error={errors["subject"]}
+                >
+                  <option value="">Select subject…</option>
+                  {(subjects.data?.items ?? []).map((subject) => (
+                    <option key={subject.id} value={subject.id}>
+                      {subject.name}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  label="Topic"
+                  value={topicId}
+                  onChange={(event) => setTopicId(event.target.value)}
+                  disabled={!formSubjectId || topics.initialLoading}
+                  hint={topics.initialLoading ? "Loading topics…" : undefined}
+                >
+                  <option value="">None (subject-level)</option>
+                  {(topics.data?.items ?? []).map((topic) => (
+                    <option key={topic.id} value={topic.id}>
+                      {topic.name}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  label="Difficulty"
+                  value={difficulty}
+                  onChange={(event) => setDifficulty(event.target.value as Difficulty)}
+                >
+                  <option value="easy">Easy</option>
+                  <option value="medium">Medium</option>
+                  <option value="hard">Hard</option>
+                </Select>
+                <NumberInput
+                  label="GATE year"
+                  required
+                  value={gateYear}
+                  onChange={(event) =>
+                    setGateYear(event.target.value.replace(/\D/g, "").slice(0, 4))
+                  }
+                  error={errors["gate_year"]}
                 />
               </div>
+            </Card>
 
-              <Input
-                label="Negative marks"
-                inputMode="decimal"
-                mono
-                disabled={typeCode !== "mcq"}
-                value={typeCode === "mcq" ? negativeMarks : ""}
-                onChange={(event) => setNegativeMarks(event.target.value)}
-                error={errors["negative_marks"]}
-                placeholder={typeCode === "mcq" ? `Default: ${formatMarks(defaultPenalty)}` : "Not applicable"}
-                hint={
-                  typeCode === "mcq"
-                    ? `Leave blank to apply official −⅓ (−${formatMarks(defaultPenalty)}).`
-                    : "MSQ & NAT carry zero negative marking."
-                }
-              />
-            </div>
-          </Card>
+            <Card>
+              <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-muted">
+                Marking scheme
+              </h2>
+              <div className="flex flex-col gap-4">
+                <div>
+                  <p className="mb-1.5 text-[13px] font-semibold text-ink">Marks</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {["1", "2"].map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setMarks(m)}
+                        aria-pressed={marks === m}
+                        className={cn(
+                          "h-10 rounded-md2 border font-mono text-sm font-bold",
+                          marks === m
+                            ? "border-primary bg-primary text-fill-ink"
+                            : "border-line bg-bg text-secondary hover:border-line-strong hover:text-ink",
+                        )}
+                      >
+                        {m} mark{m === "1" ? "" : "s"}
+                      </button>
+                    ))}
+                  </div>
+                  <Input
+                    aria-label="Custom marks"
+                    inputMode="decimal"
+                    value={marks}
+                    onChange={(e) => setMarks(e.target.value)}
+                    error={errors["marks"]}
+                    className="mt-2 h-9 py-1.5 font-mono text-xs"
+                  />
+                </div>
 
-          <Card>
-            <div className="flex flex-wrap gap-1.5">
-              <Badge tone="info">{typeCode.toUpperCase()}</Badge>
-              <Badge tone={difficultyTone(difficulty)}>{difficulty}</Badge>
-              <Badge tone="forge">+{formatMarks(Number(marks) || 0)}</Badge>
-            </div>
-            <div className="mt-4 flex flex-col gap-2">
-              <Button type="submit" loading={saving} className="w-full">
-                {isRevision ? "Save as new revision" : "Save question"}
-              </Button>
-              <button
-                type="button"
-                onClick={() => dirtyGuard.requestNavigation(() => pushWithProgress(router, "/admin/questions"))}
-                className={cn(buttonVariants({ variant: "secondary" }), "w-full")}
-              >
-                Cancel
-              </button>
-            </div>
-          </Card>
-        </aside>
-      </form>
-    </div>
-    <ConfirmDialog
-      open={dirtyGuard.confirmOpen}
-      title="Discard unsaved question?"
-      description="You have unsaved edits in this question. Leaving now will discard them."
-      confirmLabel="Discard edits"
-      cancelLabel="Keep editing"
-      onCancel={dirtyGuard.cancelNavigation}
-      onConfirm={dirtyGuard.confirmNavigation}
-    />
+                <Input
+                  label="Negative marks"
+                  inputMode="decimal"
+                  mono
+                  disabled={typeCode !== "mcq"}
+                  value={typeCode === "mcq" ? negativeMarks : ""}
+                  onChange={(event) => setNegativeMarks(event.target.value)}
+                  error={errors["negative_marks"]}
+                  placeholder={
+                    typeCode === "mcq"
+                      ? `Default: ${formatMarks(defaultPenalty)}`
+                      : "Not applicable"
+                  }
+                  hint={
+                    typeCode === "mcq"
+                      ? `Leave blank to apply official −⅓ (−${formatMarks(defaultPenalty)}).`
+                      : "MSQ & NAT carry zero negative marking."
+                  }
+                />
+              </div>
+            </Card>
+
+            <Card>
+              <div className="flex flex-wrap gap-1.5">
+                <Badge tone="info">{typeCode.toUpperCase()}</Badge>
+                <Badge tone={difficultyTone(difficulty)}>{difficulty}</Badge>
+                <Badge className="text-ink">+{formatMarks(Number(marks) || 0)}</Badge>
+              </div>
+              <div className="mt-4 flex flex-col gap-2">
+                <Button type="submit" loading={saving} className="w-full">
+                  {isRevision ? "Save as new revision" : "Save question"}
+                </Button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    dirtyGuard.requestNavigation(() => pushWithProgress(router, "/admin/questions"))
+                  }
+                  className={cn(buttonVariants({ variant: "secondary" }), "w-full")}
+                >
+                  Cancel
+                </button>
+              </div>
+            </Card>
+          </aside>
+        </form>
+      </div>
+      <ConfirmDialog
+        open={dirtyGuard.confirmOpen}
+        title="Discard unsaved question?"
+        description="You have unsaved edits in this question. Leaving now will discard them."
+        confirmLabel="Discard edits"
+        cancelLabel="Keep editing"
+        onCancel={dirtyGuard.cancelNavigation}
+        onConfirm={dirtyGuard.confirmNavigation}
+      />
     </>
   );
 }
@@ -953,9 +1022,23 @@ function NumericAnswerRow({
           Official key gives a range (X to Y)?
         </summary>
         <div className="mt-2 flex flex-wrap items-end gap-2">
-          <Input aria-label="Range minimum" mono placeholder="Min (X)" value={rangeMin} onChange={(e) => setRangeMin(e.target.value)} className="w-28" />
+          <Input
+            aria-label="Range minimum"
+            mono
+            placeholder="Min (X)"
+            value={rangeMin}
+            onChange={(e) => setRangeMin(e.target.value)}
+            className="w-28"
+          />
           <span className="pb-2.5 text-xs text-muted">to</span>
-          <Input aria-label="Range maximum" mono placeholder="Max (Y)" value={rangeMax} onChange={(e) => setRangeMax(e.target.value)} className="w-28" />
+          <Input
+            aria-label="Range maximum"
+            mono
+            placeholder="Max (Y)"
+            value={rangeMax}
+            onChange={(e) => setRangeMax(e.target.value)}
+            className="w-28"
+          />
           <Button type="button" size="sm" variant="secondary" onClick={applyRange}>
             Convert to value ± tolerance
           </Button>

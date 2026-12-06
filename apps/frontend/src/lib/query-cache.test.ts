@@ -37,7 +37,12 @@ describe("query-cache", () => {
 
   it("deduplicates concurrent in-flight requests for the same key", async () => {
     let resolve!: (v: string) => void;
-    const fetcher = vi.fn(() => new Promise<string>((r) => { resolve = r; }));
+    const fetcher = vi.fn(
+      () =>
+        new Promise<string>((r) => {
+          resolve = r;
+        }),
+    );
     const p1 = runQuery("dash:summary", fetcher);
     const p2 = runQuery("dash:summary", fetcher);
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -97,10 +102,12 @@ describe("query-cache", () => {
 
   it("never repopulates cleared user data when a pre-logout in-flight request resolves", async () => {
     let resolveOld!: (v: { owner: string }) => void;
-    const oldRequest = runQuery("dash:summary", () =>
-      new Promise<{ owner: string }>((resolve) => {
-        resolveOld = resolve;
-      }),
+    const oldRequest = runQuery(
+      "dash:summary",
+      () =>
+        new Promise<{ owner: string }>((resolve) => {
+          resolveOld = resolve;
+        }),
     );
 
     // User A logs out (or switches account) while User A's query is still in flight.
@@ -111,7 +118,9 @@ describe("query-cache", () => {
     expect(peekQuery("dash:summary", 60_000)).toBeNull();
 
     // User B's subsequent query caches normally in the new epoch.
-    await expect(runQuery("dash:summary", () => Promise.resolve({ owner: "user-B" }))).resolves.toEqual({
+    await expect(
+      runQuery("dash:summary", () => Promise.resolve({ owner: "user-B" })),
+    ).resolves.toEqual({
       owner: "user-B",
     });
     expect(peekQuery("dash:summary", 60_000)?.data).toEqual({ owner: "user-B" });

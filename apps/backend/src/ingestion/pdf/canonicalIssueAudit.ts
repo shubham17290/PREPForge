@@ -39,12 +39,12 @@ type IssueRecord = {
 
 const INPUT_FILE = path.resolve(
   process.cwd(),
-  "data/raw/CS/question_papers/canonical/allQuestions.json"
+  "data/raw/CS/question_papers/canonical/allQuestions.json",
 );
 
 const REPORT_FILE = path.resolve(
   process.cwd(),
-  "data/raw/CS/question_papers/canonical/canonical-issue-audit.json"
+  "data/raw/CS/question_papers/canonical/canonical-issue-audit.json",
 );
 
 const SHORT_TEXT_THRESHOLD = 30;
@@ -76,7 +76,7 @@ function addIssue(
   issues: IssueRecord[],
   question: CanonicalQuestion,
   issue: string,
-  details: string
+  details: string,
 ): void {
   issues.push({
     questionId: question.questionId,
@@ -105,7 +105,7 @@ function auditQuestion(question: CanonicalQuestion, issues: IssueRecord[]): void
       issues,
       question,
       "VERY_SHORT_TEXT",
-      `questionText has only ${text.trim().length} characters.`
+      `questionText has only ${text.trim().length} characters.`,
     );
   }
 
@@ -118,7 +118,7 @@ function auditQuestion(question: CanonicalQuestion, issues: IssueRecord[]): void
       issues,
       question,
       "NO_OPTIONS",
-      `Question type is ${question.questionType} and no options are present.`
+      `Question type is ${question.questionType} and no options are present.`,
     );
   }
 
@@ -132,7 +132,7 @@ function auditQuestion(question: CanonicalQuestion, issues: IssueRecord[]): void
         issues,
         question,
         "INVALID_OPTION_STRUCTURE",
-        `Expected A-D options but found: ${labels.join(", ")}.`
+        `Expected A-D options but found: ${labels.join(", ")}.`,
       );
     }
   }

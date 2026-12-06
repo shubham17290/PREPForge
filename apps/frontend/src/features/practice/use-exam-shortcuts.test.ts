@@ -38,7 +38,9 @@ describe("isEditableTarget", () => {
     expect(isEditableTarget({ tagName: "INPUT" } as unknown as HTMLElement)).toBe(true);
     expect(isEditableTarget({ tagName: "TEXTAREA" } as unknown as HTMLElement)).toBe(true);
     expect(isEditableTarget({ tagName: "SELECT" } as unknown as HTMLElement)).toBe(true);
-    expect(isEditableTarget({ tagName: "DIV", isContentEditable: true } as unknown as HTMLElement)).toBe(true);
+    expect(
+      isEditableTarget({ tagName: "DIV", isContentEditable: true } as unknown as HTMLElement),
+    ).toBe(true);
     expect(isEditableTarget({ tagName: "BUTTON" } as unknown as HTMLElement)).toBe(false);
   });
 });
@@ -51,8 +53,12 @@ describe("dispatchExamShortcut", () => {
       { tagName: "TEXTAREA" },
       { tagName: "DIV", isContentEditable: true },
     ]) {
-      expect(dispatchExamShortcut(keyEvent("1", { target: target as unknown as HTMLElement }), h)).toBe(false);
-      expect(dispatchExamShortcut(keyEvent("?", { target: target as unknown as HTMLElement }), h)).toBe(false);
+      expect(
+        dispatchExamShortcut(keyEvent("1", { target: target as unknown as HTMLElement }), h),
+      ).toBe(false);
+      expect(
+        dispatchExamShortcut(keyEvent("?", { target: target as unknown as HTMLElement }), h),
+      ).toBe(false);
     }
     expect(h.onSelectOptionIndex).not.toHaveBeenCalled();
     expect(h.onToggleHelp).not.toHaveBeenCalled();

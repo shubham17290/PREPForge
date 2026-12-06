@@ -23,12 +23,15 @@ export const ExamClock = memo(function ExamClock({
   timed,
   live,
   onExpire,
+  serverOffsetMs = 0,
 }: {
   startedAt: string;
   expiresAt: string | null;
   timed: boolean;
   live: boolean;
   onExpire: () => void;
+  /** Server clock minus device clock (ms), estimated from `server_time` on load. */
+  serverOffsetMs?: number;
 }) {
   const [now, setNow] = useState(() => Date.now());
   const expiredNotifiedRef = useRef(false);
@@ -58,15 +61,14 @@ export const ExamClock = memo(function ExamClock({
     };
   }, [live, startedMs, expiresMs]);
 
+  const serverNow = now + serverOffsetMs;
   const displaySeconds =
     expiresMs !== null
-      ? Math.max(0, Math.ceil((expiresMs - now) / 1000))
-      : Math.max(0, Math.floor((now - startedMs) / 1000));
+      ? Math.max(0, Math.ceil((expiresMs - serverNow) / 1000))
+      : Math.max(0, Math.floor((serverNow - startedMs) / 1000));
 
-  const totalDurationSec =
-    expiresMs !== null ? Math.max(1, (expiresMs - startedMs) / 1000) : 0;
-  const urgentTimer =
-    expiresMs !== null && displaySeconds <= Math.min(300, totalDurationSec * 0.2);
+  const totalDurationSec = expiresMs !== null ? Math.max(1, (expiresMs - startedMs) / 1000) : 0;
+  const urgentTimer = expiresMs !== null && displaySeconds <= Math.min(300, totalDurationSec * 0.2);
   const criticalTimer =
     expiresMs !== null && displaySeconds <= Math.min(60, totalDurationSec * 0.1);
 
@@ -119,11 +121,19 @@ export const SaveIndicator = memo(function SaveIndicator({
     );
   }
   if (status === "dirty") {
-    return <span className="mt-0.5 block whitespace-nowrap text-[11px] text-warning">Unsaved changes</span>;
+    return (
+      <span className="mt-0.5 block whitespace-nowrap text-[11px] text-warning">
+        Unsaved changes
+      </span>
+    );
   }
   if (status === "error") {
     if (!online) {
-      return <span className="mt-0.5 block whitespace-nowrap text-[11px] text-warning">Offline — will save on reconnect</span>;
+      return (
+        <span className="mt-0.5 block whitespace-nowrap text-[11px] text-warning">
+          Offline — will save on reconnect
+        </span>
+      );
     }
     return (
       <button
@@ -145,7 +155,15 @@ export const SaveIndicator = memo(function SaveIndicator({
   );
 });
 
-export function SummaryTile({ label, value, tone }: { label: string; value: number; tone: string }) {
+export function SummaryTile({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: number;
+  tone: string;
+}) {
   return (
     <div className="rounded-md2 border border-line bg-bg px-3 py-3 text-center">
       <p className={cn("text-xl font-semibold tabular-nums", tone)}>{value}</p>
@@ -216,11 +234,7 @@ export const Palette = memo(function Palette({
   onGo: (index: number) => void;
 }) {
   return (
-    <ol
-      className="grid grid-cols-5 gap-2"
-      aria-label="Question palette"
-      data-testid="palette"
-    >
+    <ol className="grid grid-cols-5 gap-2" aria-label="Question palette" data-testid="palette">
       {ids.map((id, index) => {
         const cell = cells[index] ?? { verdict: "unanswered" as const, flagged: false };
         const { verdict, flagged } = cell;

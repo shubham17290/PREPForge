@@ -2,7 +2,10 @@
 import { Router } from "express";
 import { optionalAuthenticate, requireAuth } from "../../core/middleware/auth";
 import * as taxonomyRepo from "../../core/repositories/taxonomy.repo";
-import { listPublishedQuestions, type QuestionFilters } from "../../core/repositories/questions.repo";
+import {
+  listPublishedQuestions,
+  type QuestionFilters,
+} from "../../core/repositories/questions.repo";
 import { attemptFactsForUser } from "../../core/repositories/analytics.repo";
 import { errors } from "../../core/errors";
 import { asyncHandler, ok, pageParams, paginationMeta } from "../../core/utils/http";
@@ -40,7 +43,9 @@ subjectsRouter.get(
       for (const item of items) {
         const rows = facts.filter((fact) => fact.subjectId === item.id);
         item.accuracy =
-          rows.length === 0 ? null : Math.round((rows.filter((row) => row.isCorrect).length / rows.length) * 100) / 100;
+          rows.length === 0
+            ? null
+            : Math.round((rows.filter((row) => row.isCorrect).length / rows.length) * 100) / 100;
       }
     }
     ok(res, 200, { items });
@@ -148,7 +153,7 @@ export function publicQuestionView(question: {
       : undefined;
   const unit =
     typeCode === "nat"
-      ? question.numericAnswers?.find((na) => na.unit && na.unit.trim().length > 0)?.unit ?? null
+      ? (question.numericAnswers?.find((na) => na.unit && na.unit.trim().length > 0)?.unit ?? null)
       : null;
 
   return {

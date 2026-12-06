@@ -78,7 +78,7 @@ console.log("\n================================");
 console.log(`Questions detected: ${questions.length}`);
 
 console.log(
-  `Missing question numbers: ${missingNumbers.length > 0 ? missingNumbers.join(", ") : "None"}`
+  `Missing question numbers: ${missingNumbers.length > 0 ? missingNumbers.join(", ") : "None"}`,
 );
 
 console.log("================================");

@@ -2,12 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Prisma, type PrismaClient } from "../core/repositories/prisma-client";
 import { createTestPrismaClient } from "./helpers/test-db";
-import {
-  createXpEvent,
-  findByKey,
-  sumXpForUser,
-} from "../core/repositories/gamification.repo";
-
+import { createXpEvent, findByKey, sumXpForUser } from "../core/repositories/gamification.repo";
 
 const RUN = Date.now().toString(36).slice(-6);
 const USER_A = `g1-user-a-${RUN}`;
@@ -105,15 +100,30 @@ describe("G1 gamification.repo integration — isolated TEST_DATABASE_URL", () =
   it("11. sumXpForUser aggregates correctly across multiple events", async () => {
     const before = await sumXpForUser(USER_A, db);
     await createXpEvent(
-      { userId: USER_A, eventType: "first_correct", points: 2, idempotencyKey: `${KEY_PREFIX}:sum-1` },
+      {
+        userId: USER_A,
+        eventType: "first_correct",
+        points: 2,
+        idempotencyKey: `${KEY_PREFIX}:sum-1`,
+      },
       db,
     );
     await createXpEvent(
-      { userId: USER_A, eventType: "session_complete", points: 5, idempotencyKey: `${KEY_PREFIX}:sum-2` },
+      {
+        userId: USER_A,
+        eventType: "session_complete",
+        points: 5,
+        idempotencyKey: `${KEY_PREFIX}:sum-2`,
+      },
       db,
     );
     await createXpEvent(
-      { userId: USER_A, eventType: "daily_mission", points: 5, idempotencyKey: `${KEY_PREFIX}:sum-3` },
+      {
+        userId: USER_A,
+        eventType: "daily_mission",
+        points: 5,
+        idempotencyKey: `${KEY_PREFIX}:sum-3`,
+      },
       db,
     );
 
@@ -125,7 +135,12 @@ describe("G1 gamification.repo integration — isolated TEST_DATABASE_URL", () =
   it("12. User isolation: User A total excludes User B rows", async () => {
     const totalABefore = await sumXpForUser(USER_A, db);
     await createXpEvent(
-      { userId: USER_B, eventType: "first_correct", points: 2, idempotencyKey: `${KEY_PREFIX}:iso-b` },
+      {
+        userId: USER_B,
+        eventType: "first_correct",
+        points: 2,
+        idempotencyKey: `${KEY_PREFIX}:iso-b`,
+      },
       db,
     );
 
@@ -134,7 +149,9 @@ describe("G1 gamification.repo integration — isolated TEST_DATABASE_URL", () =
 
     expect(totalB).toBe(2);
     expect(totalA).toBe(totalABefore);
-    const bOnly = await db.xpEvent.findMany({ where: { userId: USER_B, idempotencyKey: { startsWith: KEY_PREFIX } } });
+    const bOnly = await db.xpEvent.findMany({
+      where: { userId: USER_B, idempotencyKey: { startsWith: KEY_PREFIX } },
+    });
     expect(bOnly.every((row) => row.userId === USER_B)).toBe(true);
     const aHasBKey = await db.xpEvent.findFirst({
       where: { userId: USER_A, idempotencyKey: `${KEY_PREFIX}:iso-b` },

@@ -24,7 +24,11 @@ const msqSnapshot = {
 };
 
 function nat(value: number, toleranceAbs = 0, toleranceRel = 0) {
-  return { numeric_answers: [{ numeric_value: value, tolerance_abs: toleranceAbs, tolerance_rel: toleranceRel }] };
+  return {
+    numeric_answers: [
+      { numeric_value: value, tolerance_abs: toleranceAbs, tolerance_rel: toleranceRel },
+    ],
+  };
 }
 
 describe("withinTolerance", () => {
@@ -72,7 +76,9 @@ describe("snapshot helpers", () => {
         { numericValue: "not-a-number" },
       ],
     });
-    expect(answers).toEqual([{ value: 4, toleranceAbs: 0, toleranceRel: 0, unit: undefined, precision: 0 }]);
+    expect(answers).toEqual([
+      { value: 4, toleranceAbs: 0, toleranceRel: 0, unit: undefined, precision: 0 },
+    ]);
   });
 });
 
@@ -97,7 +103,11 @@ describe("gradePracticeAnswer — MCQ", () => {
       negativeMarks: 0.66,
     });
     // Signed net marks: wrong MCQ carries -negativeMarks in marksAwarded.
-    expect(result).toMatchObject({ correct: false, marksAwarded: -0.66, negativeMarksApplied: 0.66 });
+    expect(result).toMatchObject({
+      correct: false,
+      marksAwarded: -0.66,
+      negativeMarksApplied: 0.66,
+    });
   });
 
   it("scores unanswered as zero with no penalty", () => {

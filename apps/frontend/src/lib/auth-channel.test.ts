@@ -93,7 +93,10 @@ describe("auth-channel", () => {
 
     fire("prepforge-auth-sync", "{not-json");
     fire("theme-preference", JSON.stringify({ v: 1, id: "x", event: "signed-out" }));
-    fire("prepforge-auth-sync", JSON.stringify({ v: 1, id: "x", event: "signed-out", user: "pii" , bad: true }));
+    fire(
+      "prepforge-auth-sync",
+      JSON.stringify({ v: 1, id: "x", event: "signed-out", user: "pii", bad: true }),
+    );
     fire("prepforge-auth-sync", JSON.stringify({ event: "signed-out" }));
     fire("prepforge-auth-sync", JSON.stringify({ v: 1, id: "valid-1", event: "unknown" }));
     expect(received).toEqual([]);

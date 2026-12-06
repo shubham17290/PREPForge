@@ -35,10 +35,7 @@ function isXpEventType(value: string): value is XpEventType {
   return (XP_EVENT_TYPES as readonly string[]).includes(value);
 }
 
-export async function grantXp(
-  input: GrantXpInput,
-  tx?: XpDbClient,
-): Promise<GrantXpResult> {
+export async function grantXp(input: GrantXpInput, tx?: XpDbClient): Promise<GrantXpResult> {
   if (!isXpEventType(input.eventType)) {
     throw errors.validation([
       {
@@ -60,7 +57,11 @@ export async function grantXp(
   }
   if (typeof input.idempotencyKey !== "string" || input.idempotencyKey.trim().length === 0) {
     throw errors.validation([
-      { field: "idempotencyKey", code: "XP_INVALID_IDEMPOTENCY_KEY", message: "idempotencyKey is required." },
+      {
+        field: "idempotencyKey",
+        code: "XP_INVALID_IDEMPOTENCY_KEY",
+        message: "idempotencyKey is required.",
+      },
     ]);
   }
 
@@ -97,10 +98,7 @@ export async function grantXp(
     );
     return { granted: true, event };
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return { granted: false, event: null, reason: "DUPLICATE_IDEMPOTENCY_KEY" };
     }
     throw error;

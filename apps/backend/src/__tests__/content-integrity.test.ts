@@ -54,7 +54,12 @@ async function ensureDevUser() {
 async function ensureDevSubject() {
   return prisma.subject.upsert({
     where: { id: SUBJECT_ID },
-    update: { code: "DEV-CS", name: "Development Computer Science", isActive: true, deletedAt: null },
+    update: {
+      code: "DEV-CS",
+      name: "Development Computer Science",
+      isActive: true,
+      deletedAt: null,
+    },
     create: { id: SUBJECT_ID, code: "DEV-CS", name: "Development Computer Science", sortOrder: 0 },
   });
 }
@@ -101,7 +106,9 @@ async function cleanup() {
   // service-written audit entries for both test actors BEFORE user deletion.
   await prisma.auditLog.deleteMany({ where: { actorId: { in: actorIds } } });
   await prisma.questionReport.deleteMany({
-    where: { OR: [{ reporterUserId: { in: actorIds } }, { questionId: { in: fixtureQuestionIds } }] },
+    where: {
+      OR: [{ reporterUserId: { in: actorIds } }, { questionId: { in: fixtureQuestionIds } }],
+    },
   });
   await prisma.attempt.deleteMany({
     where: {
@@ -119,7 +126,9 @@ async function cleanup() {
   });
   await prisma.practiceSession.deleteMany({ where: { userId: { in: actorIds } } });
   await prisma.questionVersion.deleteMany({ where: { questionId: { in: fixtureQuestionIds } } });
-  await prisma.questionNumericAnswer.deleteMany({ where: { questionId: { in: fixtureQuestionIds } } });
+  await prisma.questionNumericAnswer.deleteMany({
+    where: { questionId: { in: fixtureQuestionIds } },
+  });
   await prisma.questionOption.deleteMany({ where: { questionId: { in: fixtureQuestionIds } } });
   // Questions MUST be swept BEFORE sources or the FK RESTRICT blocks the source
   // sweep (keyless-policy questions at gate_year 2026 may reference sources at
@@ -128,7 +137,7 @@ async function cleanup() {
   await prisma.$queryRaw`DELETE FROM "question_sources" WHERE "exam_year" >= 2090`;
   await prisma.topic.deleteMany({ where: { subjectId: SUBJECT_ID } });
   await prisma.subject.deleteMany({ where: { id: SUBJECT_ID } });
-  await prisma.user.deleteMany({ where: { id: { in: [DEV_USER_ID, DEV_PUBLISHER_ID] } }});
+  await prisma.user.deleteMany({ where: { id: { in: [DEV_USER_ID, DEV_PUBLISHER_ID] } } });
   const role = await prisma.role.findUnique({ where: { code: "student" } });
   if (role) {
     const userCount = await prisma.user.count({ where: { roleId: role.id } });
@@ -178,20 +187,48 @@ describe("Question Number and GATE Source Identity", () => {
 
   it("Different question numbers are accepted for the same year", async () => {
     const source1 = await prisma.questionSource.create({
-      data: { name: "TEST-Q1-2091", examYear: 2091, paperNumber: "1", shift: "Morning", questionNumber: 1, isActive: true },
+      data: {
+        name: "TEST-Q1-2091",
+        examYear: 2091,
+        paperNumber: "1",
+        shift: "Morning",
+        questionNumber: 1,
+        isActive: true,
+      },
     });
     const source2 = await prisma.questionSource.create({
-      data: { name: "TEST-Q2-2091", examYear: 2091, paperNumber: "1", shift: "Morning", questionNumber: 2, isActive: true },
+      data: {
+        name: "TEST-Q2-2091",
+        examYear: 2091,
+        paperNumber: "1",
+        shift: "Morning",
+        questionNumber: 2,
+        isActive: true,
+      },
     });
     expect(source1.questionNumber).not.toBe(source2.questionNumber);
   });
 
   it("Different paper/shift identities are accepted", async () => {
     const source1 = await prisma.questionSource.create({
-      data: { name: "TEST-CS-P1-2092", examYear: 2092, paperNumber: "1", shift: "Morning", questionNumber: 1, isActive: true },
+      data: {
+        name: "TEST-CS-P1-2092",
+        examYear: 2092,
+        paperNumber: "1",
+        shift: "Morning",
+        questionNumber: 1,
+        isActive: true,
+      },
     });
     const source2 = await prisma.questionSource.create({
-      data: { name: "TEST-CS-P2-2092", examYear: 2092, paperNumber: "2", shift: "Afternoon", questionNumber: 1, isActive: true },
+      data: {
+        name: "TEST-CS-P2-2092",
+        examYear: 2092,
+        paperNumber: "2",
+        shift: "Afternoon",
+        questionNumber: 1,
+        isActive: true,
+      },
     });
     expect(source1.paperNumber).not.toBe(source2.paperNumber);
     expect(source1.shift).not.toBe(source2.shift);
@@ -210,21 +247,49 @@ describe("Duplicate Prevention", () => {
 
   it("Same GATE source identity is rejected", async () => {
     await prisma.questionSource.create({
-      data: { name: "TEST-DUP-Q1-2092", examYear: 2092, paperNumber: "1", shift: "Morning", questionNumber: 1, isActive: true },
+      data: {
+        name: "TEST-DUP-Q1-2092",
+        examYear: 2092,
+        paperNumber: "1",
+        shift: "Morning",
+        questionNumber: 1,
+        isActive: true,
+      },
     });
     await expect(
       prisma.questionSource.create({
-        data: { name: "TEST-DUP-Q2-2092", examYear: 2092, paperNumber: "1", shift: "Morning", questionNumber: 1, isActive: true },
-      })
+        data: {
+          name: "TEST-DUP-Q2-2092",
+          examYear: 2092,
+          paperNumber: "1",
+          shift: "Morning",
+          questionNumber: 1,
+          isActive: true,
+        },
+      }),
     ).rejects.toThrow();
   });
 
   it("Different question numbers are accepted", async () => {
     const source1 = await prisma.questionSource.create({
-      data: { name: "TEST-Q1-2093", examYear: 2093, paperNumber: "1", shift: "Morning", questionNumber: 1, isActive: true },
+      data: {
+        name: "TEST-Q1-2093",
+        examYear: 2093,
+        paperNumber: "1",
+        shift: "Morning",
+        questionNumber: 1,
+        isActive: true,
+      },
     });
     const source2 = await prisma.questionSource.create({
-      data: { name: "TEST-Q2-2093", examYear: 2093, paperNumber: "1", shift: "Morning", questionNumber: 2, isActive: true },
+      data: {
+        name: "TEST-Q2-2093",
+        examYear: 2093,
+        paperNumber: "1",
+        shift: "Morning",
+        questionNumber: 2,
+        isActive: true,
+      },
     });
     expect(source1.id).not.toBe(source2.id);
   });
@@ -243,7 +308,8 @@ describe("Historical Marks", () => {
   it("Version 1 marks are preserved after Version 2 is published", async () => {
     const question = await prisma.question.create({
       data: {
-        questionTypeId: (await prisma.questionType.findUniqueOrThrow({ where: { code: "mcq" } })).id,
+        questionTypeId: (await prisma.questionType.findUniqueOrThrow({ where: { code: "mcq" } }))
+          .id,
         subjectId: SUBJECT_ID,
         body: "[TEST] Historical marks question",
         explanation: "Test explanation",
@@ -254,7 +320,12 @@ describe("Historical Marks", () => {
         gateYear: 2091,
         createdById: DEV_USER_ID,
         reviewedById: DEV_USER_ID,
-        options: { create: [{ body: "Option A", isCorrect: true, sortOrder: 0 }, { body: "Option B", isCorrect: false, sortOrder: 1 }] },
+        options: {
+          create: [
+            { body: "Option A", isCorrect: true, sortOrder: 0 },
+            { body: "Option B", isCorrect: false, sortOrder: 1 },
+          ],
+        },
         numericAnswers: { create: [] },
       },
     });
@@ -276,7 +347,10 @@ describe("Historical Marks", () => {
           topic_id: null,
           question_number: null,
           source_id: null,
-          options: [{ id: "opt1", body: "Option A", is_correct: true }, { id: "opt2", body: "Option B", is_correct: false }],
+          options: [
+            { id: "opt1", body: "Option A", is_correct: true },
+            { id: "opt2", body: "Option B", is_correct: false },
+          ],
           numeric_answers: [],
         },
         reason: "Initial publish",
@@ -306,7 +380,10 @@ describe("Historical Marks", () => {
           topic_id: null,
           question_number: null,
           source_id: null,
-          options: [{ id: "opt1", body: "Option A", is_correct: true }, { id: "opt2", body: "Option B", is_correct: false }],
+          options: [
+            { id: "opt1", body: "Option A", is_correct: true },
+            { id: "opt2", body: "Option B", is_correct: false },
+          ],
           numeric_answers: [],
         },
         reason: "Updated marks",
@@ -343,7 +420,8 @@ describe("Keyless PYQ Draft Policy (Phase 12F.2-S)", () => {
     } catch (error) {
       caught = error;
     }
-    const err = caught as { status?: number; code?: string; details?: Array<{ code: string }> } | undefined;
+    const err = caught as
+      { status?: number; code?: string; details?: Array<{ code: string }> } | undefined;
     expect(err?.status).toBe(422);
     expect(err?.code).toBe("VALIDATION_ERROR");
     expect(err?.details?.some((d) => d.code === code)).toBe(true);
@@ -355,7 +433,12 @@ describe("Keyless PYQ Draft Policy (Phase 12F.2-S)", () => {
     body: "[TEST] Keyless MCQ PYQ draft",
     marks: 2,
     gate_year: 2026,
-    options: [{ body: "Option A" }, { body: "Option B" }, { body: "Option C" }, { body: "Option D" }],
+    options: [
+      { body: "Option A" },
+      { body: "Option B" },
+      { body: "Option C" },
+      { body: "Option D" },
+    ],
   };
   const keylessNat = {
     type_code: "nat",
@@ -369,7 +452,10 @@ describe("Keyless PYQ Draft Policy (Phase 12F.2-S)", () => {
     const report = await importQuestions(DEV_USER_ID, [keylessMcq]);
     expect(report.imported).toBe(1);
     expect(report.failed).toBe(0);
-    const created = await prisma.question.findFirstOrThrow({ where: { body: keylessMcq.body }, include: { options: true } });
+    const created = await prisma.question.findFirstOrThrow({
+      where: { body: keylessMcq.body },
+      include: { options: true },
+    });
     keylessTestQuestionIds.push(created.id);
     expect(created.status).toBe("draft");
     expect(created.options).toHaveLength(4);
@@ -382,7 +468,10 @@ describe("Keyless PYQ Draft Policy (Phase 12F.2-S)", () => {
     ]);
     expect(report.imported).toBe(1);
     expect(report.failed).toBe(0);
-    const created = await prisma.question.findFirstOrThrow({ where: { body: "[TEST] Keyless MSQ PYQ draft" }, include: { options: true } });
+    const created = await prisma.question.findFirstOrThrow({
+      where: { body: "[TEST] Keyless MSQ PYQ draft" },
+      include: { options: true },
+    });
     keylessTestQuestionIds.push(created.id);
     expect(created.status).toBe("draft");
     expect(created.options).toHaveLength(4);
@@ -393,43 +482,73 @@ describe("Keyless PYQ Draft Policy (Phase 12F.2-S)", () => {
     const report = await importQuestions(DEV_USER_ID, [keylessNat]);
     expect(report.imported).toBe(1);
     expect(report.failed).toBe(0);
-    const created = await prisma.question.findFirstOrThrow({ where: { body: keylessNat.body }, include: { numericAnswers: true } });
+    const created = await prisma.question.findFirstOrThrow({
+      where: { body: keylessNat.body },
+      include: { numericAnswers: true },
+    });
     keylessTestQuestionIds.push(created.id);
     expect(created.status).toBe("draft");
     expect(created.numericAnswers).toHaveLength(0);
   }, 120_000);
 
   it("D. normal create/update APIs still reject keyless questions", async () => {
-    await expectValidationError(createQuestionValidated(DEV_USER_ID, keylessMcq), "VALIDATION_MCQ_ONE_CORRECT");
-    await expectValidationError(createQuestionValidated(DEV_USER_ID, keylessNat), "VALIDATION_NAT_KEY_REQUIRED");
+    await expectValidationError(
+      createQuestionValidated(DEV_USER_ID, keylessMcq),
+      "VALIDATION_MCQ_ONE_CORRECT",
+    );
+    await expectValidationError(
+      createQuestionValidated(DEV_USER_ID, keylessNat),
+      "VALIDATION_NAT_KEY_REQUIRED",
+    );
 
-    const keylessMcqId = (await prisma.question.findFirstOrThrow({ where: { body: keylessMcq.body } })).id;
+    const keylessMcqId = (
+      await prisma.question.findFirstOrThrow({ where: { body: keylessMcq.body } })
+    ).id;
     await expectValidationError(
       updateQuestionValidated(DEV_USER_ID, keylessMcqId, {
         type_code: "mcq",
         subject_id: SUBJECT_ID,
-        options: [{ body: "Option A" }, { body: "Option B" }, { body: "Option C" }, { body: "Option D" }],
+        options: [
+          { body: "Option A" },
+          { body: "Option B" },
+          { body: "Option C" },
+          { body: "Option D" },
+        ],
       }),
       "VALIDATION_MCQ_ONE_CORRECT",
     );
   }, 120_000);
 
   it("E. keyless draft cannot be published", async () => {
-    const keylessMcqId = (await prisma.question.findFirstOrThrow({ where: { body: keylessMcq.body } })).id;
-    await expectValidationError(publishQuestionValidated(DEV_PUBLISHER_ID, keylessMcqId), "VALIDATION_KEY_REQUIRED_ON_PUBLISH");
+    const keylessMcqId = (
+      await prisma.question.findFirstOrThrow({ where: { body: keylessMcq.body } })
+    ).id;
+    await expectValidationError(
+      publishQuestionValidated(DEV_PUBLISHER_ID, keylessMcqId),
+      "VALIDATION_KEY_REQUIRED_ON_PUBLISH",
+    );
     const still = await prisma.question.findUniqueOrThrow({ where: { id: keylessMcqId } });
     expect(still.status).toBe("draft");
   }, 120_000);
 
   it("F. keyed draft can be published", async () => {
-    const keylessMcqId = (await prisma.question.findFirstOrThrow({ where: { body: keylessMcq.body } })).id;
+    const keylessMcqId = (
+      await prisma.question.findFirstOrThrow({ where: { body: keylessMcq.body } })
+    ).id;
     // updateQuestion treats an absent source_id in the patch as an explicit
     // disconnect (pre-existing repo semantics), so the keying patch must
     // re-state the source linkage — exactly what the future PYQ keying flow does.
     const source = await prisma.questionSource.upsert({
       where: { name: "TEST-KEYLESS-PUB-SRC" },
       update: {},
-      create: { name: "TEST-KEYLESS-PUB-SRC", examYear: 2094, paperNumber: "1", shift: "Morning", questionNumber: 9, isActive: true },
+      create: {
+        name: "TEST-KEYLESS-PUB-SRC",
+        examYear: 2094,
+        paperNumber: "1",
+        shift: "Morning",
+        questionNumber: 9,
+        isActive: true,
+      },
     });
     await updateQuestionValidated(DEV_USER_ID, keylessMcqId, {
       type_code: "mcq",
@@ -449,7 +568,10 @@ describe("Keyless PYQ Draft Policy (Phase 12F.2-S)", () => {
     const result = await publishQuestionValidated(DEV_PUBLISHER_ID, keylessMcqId);
     expect(result.status).toBe("published");
     expect(result.version).toBe(2);
-    const published = await prisma.question.findUniqueOrThrow({ where: { id: keylessMcqId }, include: { source: true } });
+    const published = await prisma.question.findUniqueOrThrow({
+      where: { id: keylessMcqId },
+      include: { source: true },
+    });
     expect(published.status).toBe("published");
     expect(published.source?.examYear).toBe(2094);
     expect(await prisma.questionVersion.count({ where: { questionId: keylessMcqId } })).toBe(1);
@@ -461,7 +583,10 @@ describe("Keyless PYQ Draft Policy (Phase 12F.2-S)", () => {
       subject_id: SUBJECT_ID,
       body: "[TEST] Keyed MCQ control",
       gate_year: 2026,
-      options: [{ body: "A", is_correct: false }, { body: "B", is_correct: true }],
+      options: [
+        { body: "A", is_correct: false },
+        { body: "B", is_correct: true },
+      ],
     });
     keylessTestQuestionIds.push(keyedMcq.id);
 
@@ -480,7 +605,10 @@ describe("Keyless PYQ Draft Policy (Phase 12F.2-S)", () => {
         subject_id: SUBJECT_ID,
         body: "[TEST] Two-correct MCQ control",
         gate_year: 2026,
-        options: [{ body: "A", is_correct: true }, { body: "B", is_correct: true }],
+        options: [
+          { body: "A", is_correct: true },
+          { body: "B", is_correct: true },
+        ],
       }),
       "VALIDATION_MCQ_ONE_CORRECT",
     );
@@ -491,11 +619,16 @@ describe("Keyless PYQ Draft Policy (Phase 12F.2-S)", () => {
         subject_id: SUBJECT_ID,
         body: "[TEST] Keyed MCQ via import",
         gate_year: 2026,
-        options: [{ body: "A", is_correct: false }, { body: "B", is_correct: true }],
+        options: [
+          { body: "A", is_correct: false },
+          { body: "B", is_correct: true },
+        ],
       },
     ]);
     expect(keyedImport.imported).toBe(1);
-    const keyedImported = await prisma.question.findFirstOrThrow({ where: { body: "[TEST] Keyed MCQ via import" } });
+    const keyedImported = await prisma.question.findFirstOrThrow({
+      where: { body: "[TEST] Keyed MCQ via import" },
+    });
     keylessTestQuestionIds.push(keyedImported.id);
     expect(keyedImported.status).toBe("draft");
   }, 120_000);
@@ -505,17 +638,23 @@ describe("Keyless PYQ Draft Policy (Phase 12F.2-S)", () => {
       subject_id: SUBJECT_ID,
       body: "[TEST] Revision v1 body",
       gate_year: 2026,
-      options: [{ body: "A1", is_correct: true }, { body: "B1", is_correct: false }],
+      options: [
+        { body: "A1", is_correct: true },
+        { body: "B1", is_correct: false },
+      ],
     });
     keylessTestQuestionIds.push(q.id);
     const pub1 = await publishQuestionValidated(DEV_PUBLISHER_ID, q.id);
     const firstVersion = pub1.version;
 
-    await updateQuestionValidated(
-      DEV_USER_ID,
-      q.id,
-      { body: "[TEST] Revision v2 body", options: [{ body: "A2", is_correct: false }, { body: "B2", is_correct: true }], create_revision: true },
-    );
+    await updateQuestionValidated(DEV_USER_ID, q.id, {
+      body: "[TEST] Revision v2 body",
+      options: [
+        { body: "A2", is_correct: false },
+        { body: "B2", is_correct: true },
+      ],
+      create_revision: true,
+    });
     const revised = await prisma.question.findUniqueOrThrow({ where: { id: q.id } });
     expect(revised.status).toBe("draft");
     expect(revised.version).toBe(firstVersion);
