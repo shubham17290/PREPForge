@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { PageLoading } from "@/components/ui/states";
 import { Icon } from "@/components/ui/icon";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { useRequireAuth } from "@/hooks/use-guards";
 
 interface GuardProps {
@@ -30,8 +30,11 @@ function AccessDenied({ adminOnly = false }: { adminOnly?: boolean }) {
             ? "This area is restricted to administrators. Moderators can review and publish questions and resolve student reports from the question studio."
             : "This area is restricted to moderators and admins. If you believe this is a mistake, please contact an administrator."}
         </p>
-        <Link href="/dashboard" className="mt-6 inline-block">
-          <Button variant="secondary">Back to dashboard</Button>
+        <Link
+          href="/dashboard"
+          className={buttonVariants({ variant: "secondary", className: "mt-6" })}
+        >
+          Back to dashboard
         </Link>
       </div>
     </div>

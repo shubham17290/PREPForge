@@ -9,22 +9,30 @@ import { buttonVariants } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccuracyRing, TrendAreaChart, accuracyToneClass } from "@/components/ui/charts";
-import { ErrorState, SkeletonList } from "@/components/ui/states";
+import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
 import { formatAccuracy, formatSeconds } from "@/utils/format";
 import { cn } from "@/lib/utils";
 
 export function AnalyticsPage() {
   const [subjectFilter, setSubjectFilter] = useState("");
-  const overview = useApi(() => analyticsService.overview(), []);
-  const subjects = useApi(() => analyticsService.subjects(1), []);
+  const overview = useApi(() => analyticsService.overview(), [], {
+    cacheKey: "analytics:overview",
+  });
+  const subjects = useApi(() => analyticsService.subjects(1), [], {
+    cacheKey: "analytics:subjects:1",
+  });
   const topics = useApi(
     () => analyticsService.topics(1, subjectFilter ? { subject_id: subjectFilter } : {}),
     [subjectFilter],
   );
-  const weak = useApi(() => analyticsService.dashboardWeak(10), []);
-  const difficulty = useApi(() => analyticsService.difficulty(), []);
-  const types = useApi(() => analyticsService.types(), []);
-  const trend = useApi(() => analyticsService.trend(12), []);
+  const weak = useApi(() => analyticsService.dashboardWeak(10), [], {
+    cacheKey: "analytics:weak:10",
+  });
+  const difficulty = useApi(() => analyticsService.difficulty(), [], {
+    cacheKey: "analytics:difficulty",
+  });
+  const types = useApi(() => analyticsService.types(), [], { cacheKey: "analytics:types" });
+  const trend = useApi(() => analyticsService.trend(12), [], { cacheKey: "analytics:trend:12" });
 
   const initialLoading = overview.initialLoading || subjects.initialLoading || weak.initialLoading;
   const error = overview.error ?? subjects.error ?? weak.error;
@@ -108,7 +116,7 @@ export function AnalyticsPage() {
         <StatCard
           label="Total attempts"
           icon="layers"
-          accent="iris"
+          accent="neutral"
           value={String(overview.data?.total_attempts ?? 0)}
         />
         <StatCard
@@ -120,7 +128,7 @@ export function AnalyticsPage() {
         <StatCard
           label="Streak"
           icon="flame"
-          accent="forge"
+          accent="neutral"
           value={`${Math.round(overview.data?.streak_days ?? 0)} days`}
         />
       </div>
@@ -133,7 +141,7 @@ export function AnalyticsPage() {
         ) : trend.error ? (
           <ErrorState error={trend.error} retry={trend.retry} />
         ) : (trend.data?.points ?? []).length === 0 ? (
-          <p className="py-8 text-center text-sm text-secondary">No trend data yet.</p>
+          <EmptyState compact icon="analytics" message="No trend data yet." />
         ) : (
           <div className="grid items-center gap-6 lg:grid-cols-[1fr_auto]">
             <TrendAreaChart points={trend.data?.points ?? []} />
@@ -156,7 +164,7 @@ export function AnalyticsPage() {
           <CardTitle icon="subjects">Subject-wise accuracy</CardTitle>
           <BarRows items={subjectItems} />
           {subjectItems.length === 0 && (
-            <p className="py-4 text-center text-sm text-secondary">No data yet.</p>
+            <EmptyState compact icon="analytics" message="No data yet." />
           )}
         </Card>
 
@@ -189,7 +197,7 @@ export function AnalyticsPage() {
             <>
               <BarRows items={topicItems} />
               {topicItems.length === 0 && (
-                <p className="py-4 text-center text-sm text-secondary">No data yet.</p>
+                <EmptyState compact icon="analytics" message="No data yet." />
               )}
             </>
           )}
@@ -215,7 +223,7 @@ export function AnalyticsPage() {
                 }))}
               />
               {(difficulty.data?.items ?? []).length === 0 && (
-                <p className="py-4 text-center text-sm text-secondary">No data yet.</p>
+                <EmptyState compact icon="analytics" message="No data yet." />
               )}
             </>
           )}
@@ -239,7 +247,7 @@ export function AnalyticsPage() {
                 }))}
               />
               {(types.data?.items ?? []).length === 0 && (
-                <p className="py-4 text-center text-sm text-secondary">No data yet.</p>
+                <EmptyState compact icon="analytics" message="No data yet." />
               )}
             </>
           )}

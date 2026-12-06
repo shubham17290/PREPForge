@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
+import { dedupedFetch, primeCache, readCache } from "@/lib/api-cache";
 
 // -----------------------------------------------------------------------------
 // Types
@@ -92,6 +93,15 @@ function isAbortError(err: unknown): boolean {
 export interface UseApiOptions {
   /** When false, the request is paused until enabled becomes true. */
   readonly enabled?: boolean;
+  /**
+   * Opt-in shared cache key (include every input, e.g. `subjects:${id}`).
+   * Cached data renders instantly and is revalidated in the background;
+   * concurrent hooks with the same key share one request. Use only for
+   * read-mostly data — `retry()` always bypasses the cache.
+   */
+  readonly cacheKey?: string;
+  /** With `cacheKey`: skip refetching when the entry is younger than this. Default 5 s. */
+  readonly staleMs?: number;
 }
 
 export function useApi<T>(
@@ -100,12 +110,20 @@ export function useApi<T>(
   options: UseApiOptions = {},
 ): UseApiResult<T> {
   const enabled = options.enabled ?? true;
-  const [state, setState] = useState<ApiState<T>>({
-    status: enabled ? "loading" : "success",
-    data: null as T,
+  const cacheKey = options.cacheKey;
+  const staleMs = options.staleMs ?? 5_000;
+  // Seed from the cache on mount (client navigations). The cache is empty
+  // during SSR and hydration, so this cannot cause a hydration mismatch.
+  const [state, setState] = useState<ApiState<T>>(() => {
+    const cached = cacheKey ? readCache<T>(cacheKey) : undefined;
+    if (cached) return { status: "success", data: cached.data };
+    return { status: enabled ? "loading" : "success", data: null as T };
   });
-  const [hasLoaded, setHasLoaded] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(() =>
+    cacheKey ? readCache<T>(cacheKey) !== undefined : false,
+  );
   const [tick, setTick] = useState(0);
+  const forceRef = useRef(false);
 
   // Keep the latest fetcher without restarting the request on every render.
   const fetcherRef = useRef(fetcher);
@@ -122,12 +140,34 @@ export function useApi<T>(
     // isn't tripped — the timeout is an async boundary.
     const timer = window.setTimeout(() => {
       if (cancelled) return;
+      const force = forceRef.current;
+      forceRef.current = false;
+
+      let request: Promise<T>;
+      if (cacheKey) {
+        const cached = readCache<T>(cacheKey);
+        if (!force && cached && Date.now() - cached.at < staleMs) {
+          setHasLoaded(true);
+          setState({ status: "success", data: cached.data });
+          return;
+        }
+        // Shared request: not tied to this component's AbortSignal, because
+        // other subscribers may still be waiting for it.
+        const key = cacheKey;
+        request = force
+          ? fetcherRef.current(controller.signal).then((data) => {
+              primeCache(key, data);
+              return data;
+            })
+          : dedupedFetch(key, () => fetcherRef.current(new AbortController().signal));
+      } else {
+        request = fetcherRef.current(controller.signal);
+      }
 
       // Preserve previous data during refetch (no flicker).
       setState((prev) => ({ status: "loading", data: prev.data }));
 
-      fetcherRef
-        .current(controller.signal)
+      request
         .then((data) => {
           if (cancelled) return;
           setHasLoaded(true);
@@ -150,9 +190,12 @@ export function useApi<T>(
     };
     // `deps` is caller-supplied; `tick` forces a re-run on retry().
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, tick, enabled]);
+  }, [...deps, tick, enabled, cacheKey]);
 
-  const retry = useCallback(() => setTick((value) => value + 1), []);
+  const retry = useCallback(() => {
+    forceRef.current = true;
+    setTick((value) => value + 1);
+  }, []);
 
   const loading = enabled && state.status === "loading";
 

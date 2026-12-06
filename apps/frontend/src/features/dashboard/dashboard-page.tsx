@@ -8,7 +8,7 @@ import { Badge, Card, CardTitle, StatCard } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { AccuracyRing, accuracyToneClass } from "@/components/ui/charts";
-import { ErrorState, SkeletonList } from "@/components/ui/states";
+import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
 import { formatAccuracy, formatSeconds } from "@/utils/format";
 import { cn } from "@/lib/utils";
 
@@ -23,10 +23,16 @@ function greeting(): string {
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const summary = useApi(() => analyticsService.dashboardSummary(), []);
-  const subjects = useApi(() => analyticsService.subjects(1), []);
-  const topics = useApi(() => analyticsService.topics(1), []);
-  const weak = useApi(() => analyticsService.dashboardWeak(5), []);
+  const summary = useApi(() => analyticsService.dashboardSummary(), [], {
+    cacheKey: "analytics:summary",
+  });
+  const subjects = useApi(() => analyticsService.subjects(1), [], {
+    cacheKey: "analytics:subjects:1",
+  });
+  const topics = useApi(() => analyticsService.topics(1), [], { cacheKey: "analytics:topics:1" });
+  const weak = useApi(() => analyticsService.dashboardWeak(5), [], {
+    cacheKey: "analytics:weak:5",
+  });
 
   const initialLoading =
     summary.initialLoading ||
@@ -99,7 +105,7 @@ export function DashboardPage() {
                 {lastSession && lastSession.status === "in_progress" ? (
                   <Link
                     href={`/practice/${lastSession.id}`}
-                    className={cn(buttonVariants({ size: "lg", variant: "forge" }), "group")}
+                    className={cn(buttonVariants({ size: "lg", variant: "primary" }), "group")}
                   >
                     <Icon name="clock" size={17} />
                     Resume last session
@@ -173,7 +179,7 @@ export function DashboardPage() {
         <StatCard
           label="Attempts"
           icon="layers"
-          accent="iris"
+          accent="neutral"
           value={formatCount(overview?.total_attempts ?? 0)}
           sub="Questions submitted"
         />
@@ -187,7 +193,7 @@ export function DashboardPage() {
         <StatCard
           label="Streak"
           icon="flame"
-          accent="forge"
+          accent="neutral"
           value={`${streakDays}d`}
           sub={streakDays > 0 ? "Active practice days in a row" : "Practice today to ignite"}
         />
@@ -310,7 +316,7 @@ export function DashboardPage() {
           Topic leaderboard
         </CardTitle>
         {(topics.data?.items ?? []).length === 0 ? (
-          <p className="py-6 text-center text-sm text-secondary">No topic data yet.</p>
+          <EmptyState compact icon="analytics" message="No topic data yet." />
         ) : (
           <div className="overflow-hidden rounded-md2 border border-line">
             <table className="w-full text-sm">

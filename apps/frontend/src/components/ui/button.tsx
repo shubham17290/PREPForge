@@ -10,8 +10,6 @@ export const buttonVariants = cva(
       variant: {
         primary:
           "border border-primary bg-primary text-fill-ink hover:border-primary-strong hover:bg-primary-strong",
-        forge:
-          "border border-primary bg-primary text-fill-ink hover:border-primary-strong hover:bg-primary-strong",
         secondary:
           "border border-line bg-surface-2 text-ink hover:border-line-strong hover:bg-surface-3",
         danger: "border border-danger/30 bg-danger-soft text-danger hover:border-danger/50",

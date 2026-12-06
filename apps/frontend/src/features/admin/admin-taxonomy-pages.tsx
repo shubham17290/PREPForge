@@ -11,7 +11,7 @@ import { Input, Select } from "@/components/ui/field";
 import { Modal, useToast } from "@/components/ui/overlay";
 import { PageHeader } from "@/components/layout/page-header";
 import { Pagination } from "@/components/layout/navigation";
-import { ErrorState, SkeletonList } from "@/components/ui/states";
+import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
 export function AdminSubjectsPage() {
   const { notify } = useToast();
@@ -126,7 +126,7 @@ export function AdminSubjectsPage() {
             </tbody>
           </table>
           {(list.data?.items ?? []).length === 0 && (
-            <p className="py-8 text-center text-sm text-secondary">No subjects yet.</p>
+            <EmptyState compact icon="subjects" message="No subjects yet." />
           )}
         </Card>
       )}
@@ -333,7 +333,7 @@ export function AdminTopicsPage() {
             </tbody>
           </table>
           {(list.data?.items ?? []).length === 0 && (
-            <p className="py-8 text-center text-sm text-secondary">No topics yet.</p>
+            <EmptyState compact icon="subjects" message="No topics yet." />
           )}
         </Card>
       )}

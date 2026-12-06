@@ -139,7 +139,7 @@ export function AdminDashboardPage() {
           <StatCard
             label="Open reports"
             icon="flag"
-            accent="iris"
+            accent="neutral"
             value={openReports.data?.meta?.total ?? 0}
             sub={
               isAdmin
@@ -166,7 +166,7 @@ export function AdminDashboardPage() {
             Latest audit activity
           </CardTitle>
           {(audit.data?.items ?? []).length === 0 ? (
-            <p className="py-4 text-center text-sm text-secondary">No audit entries yet.</p>
+            <EmptyState compact icon="history" message="No audit entries yet." />
           ) : (
             <ul className="divide-y divide-line">
               {(audit.data?.items ?? []).slice(0, 6).map((entry) => (

@@ -38,6 +38,50 @@ if (!configuredTarget && usesProxy) {
 
 const apiProxyTarget = configuredTarget || LOCAL_API;
 
+// Content-Security-Policy. The app loads no third-party resources: fonts are
+// self-hosted (fontsource), there are no external images, scripts or iframes.
+// script-src keeps 'unsafe-inline' because the App Router streams per-page
+// inline <script> payloads (and the theme init script); a hash would disable
+// 'unsafe-inline' and break them, and a nonce would force dynamic rendering of
+// every page. Everything else is locked down.
+const isDev = process.env.NODE_ENV !== "production";
+const isVercelPreview = process.env.VERCEL_ENV === "preview";
+const apiOrigin = (() => {
+  if (usesProxy) return null;
+  try {
+    return new URL(apiBase).origin;
+  } catch {
+    return null;
+  }
+})();
+const vercelLive = isVercelPreview ? ["https://vercel.live"] : [];
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} ${vercelLive.join(" ")}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  [
+    "connect-src 'self'",
+    apiOrigin,
+    ...vercelLive,
+    isVercelPreview ? "wss://ws-us3.pusher.com" : null,
+    isDev ? "ws: wss:" : null,
+  ]
+    .filter(Boolean)
+    .join(" "),
+  `frame-src ${isVercelPreview ? "https://vercel.live" : "'none'"}`,
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "manifest-src 'self'",
+  "worker-src 'self' blob:",
+  ...(process.env.VERCEL ? ["upgrade-insecure-requests"] : []),
+]
+  .map((directive) => directive.replace(/\s+/g, " ").trim())
+  .join("; ");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -57,6 +101,11 @@ const nextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Content-Security-Policy", value: csp },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+          },
         ],
       },
     ];

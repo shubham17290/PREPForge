@@ -74,7 +74,9 @@ const STEPS: ReadonlyArray<{
 ];
 
 export function LandingPage() {
-  const { data, initialLoading, error, retry } = useApi(() => subjectsService.list(), []);
+  const { data, initialLoading, error, retry } = useApi(() => subjectsService.list(), [], {
+    cacheKey: "subjects:list",
+  });
   const { status } = useAuth();
   const authenticated = status === "authenticated";
   const primaryHref = authenticated ? "/practice" : "/register?next=/practice";

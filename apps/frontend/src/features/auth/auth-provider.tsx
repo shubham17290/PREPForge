@@ -12,6 +12,7 @@ import {
 
 import { authService } from "@/services";
 import { ApiError } from "@/lib/api";
+import { clearApiCache } from "@/lib/api-cache";
 import type { CurrentUser } from "@/types/api";
 
 export type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "guest";
@@ -105,6 +106,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const login = useCallback(async (credentials: LoginCredentials) => {
     await authService.login(credentials);
     const me = await authService.me();
+    clearApiCache();
     setUser(toAuthUser(me));
     setStatus("authenticated");
   }, []);
@@ -123,6 +125,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } catch {
       // Ignore backend failures; clear client state regardless.
     }
+    clearApiCache();
     setUser(null);
     setStatus("unauthenticated");
   }, []);

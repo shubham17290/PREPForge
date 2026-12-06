@@ -17,7 +17,9 @@ import { cn } from "@/lib/utils";
 export function SubjectsPage() {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const { data, initialLoading, error, retry } = useApi(() => subjectsService.list(), []);
+  const { data, initialLoading, error, retry } = useApi(() => subjectsService.list(), [], {
+    cacheKey: "subjects:list",
+  });
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -134,7 +136,9 @@ export function TopicsPage() {
   const params = useParams<{ subjectId: string }>();
   const [query, setQuery] = useState("");
   const [previewTopicId, setPreviewTopicId] = useState<string | null>(null);
-  const subject = useApi(() => subjectsService.detail(params.subjectId), [params.subjectId]);
+  const subject = useApi(() => subjectsService.detail(params.subjectId), [params.subjectId], {
+    cacheKey: `subjects:detail:${params.subjectId}`,
+  });
   const { data, initialLoading, error, retry } = useApi(
     () => subjectsService.topics(params.subjectId),
     [params.subjectId],

@@ -5,16 +5,9 @@ import { Icon, type IconName } from "@/components/ui/icon";
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   interactive?: boolean;
-  /** @deprecated Decorative glows are disabled in the monochromatic system. */
-  glow?: "primary" | "forge" | "iris" | "none";
 }
 
-export function Card({
-  className,
-  interactive = false,
-  glow: _glow = "none",
-  ...props
-}: CardProps) {
+export function Card({ className, interactive = false, ...props }: CardProps) {
   return (
     <div
       className={cn(
@@ -65,9 +58,7 @@ const badgeVariants = cva(
       tone: {
         neutral: "border-line bg-surface-2 text-secondary",
         info: "border-line bg-surface-2 text-secondary",
-        iris: "border-line bg-surface-2 text-secondary",
         primary: "border-line-strong bg-surface-2 text-ink",
-        forge: "border-line bg-surface-2 text-ink",
         success: "border-success/25 bg-success-soft text-[color:var(--success)]",
         warning: "border-warning/25 bg-warning-soft text-[color:var(--warning)]",
         danger: "border-danger/25 bg-danger-soft text-[color:var(--danger)]",
@@ -106,15 +97,13 @@ export interface StatCardProps {
   sub?: ReactNode;
   emphasis?: boolean;
   icon?: IconName;
-  accent?: "primary" | "neutral" | "forge" | "iris" | "success" | "warning" | "danger";
+  accent?: "primary" | "neutral" | "success" | "warning" | "danger";
   className?: string;
 }
 
 const STAT_ACCENTS = {
   primary: "border-line bg-surface-2 text-secondary",
   neutral: "border-line bg-surface-2 text-secondary",
-  forge: "border-line bg-surface-2 text-secondary",
-  iris: "border-line bg-surface-2 text-secondary",
   success: "border-success/25 bg-success-soft text-success",
   warning: "border-warning/25 bg-warning-soft text-warning",
   danger: "border-danger/25 bg-danger-soft text-danger",
@@ -225,7 +214,7 @@ export function ProgressBar({
 }: {
   value: number;
   max?: number;
-  tone?: "primary" | "success" | "warning" | "danger" | "forge" | "info";
+  tone?: "primary" | "success" | "warning" | "danger" | "info";
   className?: string;
 }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
@@ -234,7 +223,6 @@ export function ProgressBar({
     success: "bg-success",
     warning: "bg-warning",
     danger: "bg-danger",
-    forge: "bg-primary",
     info: "bg-secondary",
   }[tone];
   return (
