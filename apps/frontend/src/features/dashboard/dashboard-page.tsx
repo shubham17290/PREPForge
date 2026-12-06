@@ -99,7 +99,7 @@ export function DashboardPage() {
                 {lastSession && lastSession.status === "in_progress" ? (
                   <Link
                     href={`/practice/${lastSession.id}`}
-                    className={cn(buttonVariants({ size: "lg", variant: "forge" }), "group")}
+                    className={cn(buttonVariants({ size: "lg", variant: "primary" }), "group")}
                   >
                     <Icon name="clock" size={17} />
                     Resume last session
@@ -173,7 +173,7 @@ export function DashboardPage() {
         <StatCard
           label="Attempts"
           icon="layers"
-          accent="iris"
+          accent="neutral"
           value={formatCount(overview?.total_attempts ?? 0)}
           sub="Questions submitted"
         />
@@ -187,7 +187,7 @@ export function DashboardPage() {
         <StatCard
           label="Streak"
           icon="flame"
-          accent="forge"
+          accent="neutral"
           value={`${streakDays}d`}
           sub={streakDays > 0 ? "Active practice days in a row" : "Practice today to ignite"}
         />

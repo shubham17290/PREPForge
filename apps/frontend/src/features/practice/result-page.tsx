@@ -168,14 +168,14 @@ export function ResultPage({ sessionId }: { sessionId?: string }) {
         <StatCard
           label="Attempted"
           icon="check-circle"
-          accent="iris"
+          accent="neutral"
           value={String(summary.attempted)}
           sub={`${summary.incorrect} incorrect`}
         />
         <StatCard
           label="Mode"
           icon="clock"
-          accent="forge"
+          accent="neutral"
           value={<span className="capitalize">{data.mode}</span>}
           sub={data.timed ? "Timed" : "Untimed"}
         />

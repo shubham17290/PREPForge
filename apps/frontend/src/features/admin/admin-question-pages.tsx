@@ -860,7 +860,7 @@ function EditorForm({
               <CardTitle
                 icon="check-circle"
                 action={
-                  <Badge tone={typeCode === "mcq" ? "primary" : "iris"}>
+                  <Badge tone={typeCode === "mcq" ? "primary" : "neutral"}>
                     {typeCode === "mcq" ? "Exactly 1 correct" : "1 or more correct"}
                   </Badge>
                 }
@@ -1125,7 +1125,7 @@ function EditorForm({
             <div className="flex flex-wrap gap-1.5">
               <Badge tone="info">{typeCode.toUpperCase()}</Badge>
               <Badge tone={difficultyTone(difficulty)}>{difficulty}</Badge>
-              <Badge tone="forge">+{formatMarks(Number(marks) || 0)}</Badge>
+              <Badge className="text-ink">+{formatMarks(Number(marks) || 0)}</Badge>
             </div>
             <div className="mt-4 flex flex-col gap-2">
               <Button type="submit" loading={saving} className="w-full">

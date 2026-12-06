@@ -33,15 +33,6 @@ const config = {
           soft: "var(--accent-soft)",
           ink: "var(--accent-ink)",
         },
-        // Neutralized legacy aliases — kept so existing class names stay monochrome.
-        iris: {
-          DEFAULT: rgb("--iris-rgb"),
-          soft: "var(--iris-soft)",
-        },
-        forge: {
-          DEFAULT: rgb("--forge-rgb"),
-          soft: "var(--forge-soft)",
-        },
         "fill-ink": rgb("--fill-ink-rgb"),
         ink: rgb("--text-rgb"),
         secondary: rgb("--secondary-rgb"),
@@ -90,8 +81,6 @@ const config = {
         low: "var(--shadow-low)",
         med: "var(--shadow-med)",
         high: "var(--shadow-high)",
-        glow: "none",
-        "glow-forge": "none",
       },
       maxWidth: {
         content: "76rem",

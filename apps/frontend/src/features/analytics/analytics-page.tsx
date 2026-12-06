@@ -108,7 +108,7 @@ export function AnalyticsPage() {
         <StatCard
           label="Total attempts"
           icon="layers"
-          accent="iris"
+          accent="neutral"
           value={String(overview.data?.total_attempts ?? 0)}
         />
         <StatCard
@@ -120,7 +120,7 @@ export function AnalyticsPage() {
         <StatCard
           label="Streak"
           icon="flame"
-          accent="forge"
+          accent="neutral"
           value={`${Math.round(overview.data?.streak_days ?? 0)} days`}
         />
       </div>

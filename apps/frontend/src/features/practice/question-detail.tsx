@@ -155,7 +155,7 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
           <Badge tone={difficultyTone(data.difficulty)} className="capitalize">
             {data.difficulty}
           </Badge>
-          <Badge tone="forge">+{formatMarks(data.marks)}</Badge>
+          <Badge className="text-ink">+{formatMarks(data.marks)}</Badge>
           <Badge tone={data.type_code === "mcq" ? "danger" : "success"}>
             {data.type_code === "mcq"
               ? `−${formatMarks(data.negative_marks ?? data.marks / 3)} if wrong`

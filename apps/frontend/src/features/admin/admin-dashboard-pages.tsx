@@ -139,7 +139,7 @@ export function AdminDashboardPage() {
           <StatCard
             label="Open reports"
             icon="flag"
-            accent="iris"
+            accent="neutral"
             value={openReports.data?.meta?.total ?? 0}
             sub={
               isAdmin
