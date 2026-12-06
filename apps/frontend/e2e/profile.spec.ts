@@ -55,5 +55,7 @@ test("edit profile name and change password", async ({ page }) => {
   await page.locator('input[type="email"]').fill(EMAIL);
   await page.locator('input[autocomplete="current-password"]').fill(NEW_PASSWORD);
   await page.getByRole("button", { name: /Sign in|Log in/i }).click();
-  await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
+  // The guard preserved ?next=/profile, so a successful sign-in returns here.
+  await expect(page).toHaveURL(/\/profile/, { timeout: 15000 });
+  await expect(page.getByRole("heading", { name: "Renamed Tester" })).toBeVisible();
 });
