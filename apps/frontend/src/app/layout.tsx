@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "@/styles/globals.css";
 import { AuthProvider } from "@/features/auth/auth-provider";
-import { MotionProvider } from "@/components/motion/MotionProvider";
 import { ToastProvider } from "@/components/ui/overlay";
 import { AppShell } from "@/components/layout/app-shell";
 import { THEME_INIT_SCRIPT, SIDEBAR_INIT_SCRIPT } from "@/lib/init-scripts";
@@ -39,9 +38,7 @@ export default function RootLayout({
       <body>
         <AuthProvider>
           <ToastProvider>
-            <MotionProvider>
-              <AppShell>{children}</AppShell>
-            </MotionProvider>
+            <AppShell>{children}</AppShell>
           </ToastProvider>
         </AuthProvider>
       </body>

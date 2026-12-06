@@ -1,81 +1,8 @@
-// PREPForge — brand constants (single source of truth for product name, nav labels, tone).
-// PG-STD-01: prototype branding layer built on top of the existing UI tokens.
+// PREPForge — product brand constants (name and tagline).
+// Navigation lives in lib/navigation.ts; colours live in styles/globals.css.
 
-// -----------------------------------------------------------------------------
-// Types
-// -----------------------------------------------------------------------------
-
-export interface NavItem {
-  readonly href: string;
-  readonly label: string;
-}
-
-export interface BrandConfig {
-  readonly name: string;
-  readonly tagline: string;
-  readonly shortName: string;
-  readonly accent: string;
-  readonly accentSoft: string;
-  readonly accentInk: string;
-  readonly forge: string;
-  readonly forgeSoft: string;
-}
-
-// -----------------------------------------------------------------------------
-// Brand
-// -----------------------------------------------------------------------------
-
-/**
- * Product-level brand constants. The accent palette mirrors the CSS tokens
- * (`--accent`, `--accent-soft`, `--accent-ink`) — keep them in sync if either
- * side changes.
- */
 export const BRAND = {
   name: "PREPForge",
   tagline: "Forge your GATE CS & IT prep with real previous-year questions.",
   shortName: "PF",
-  // Monochromatic brand tokens (mirror globals.css).
-  accent: "#FFFFFF",
-  accentSoft: "rgba(255, 255, 255, 0.07)",
-  accentInk: "#FFFFFF",
-  forge: "#D4D4D4",
-  forgeSoft: "rgba(255, 255, 255, 0.06)",
-} as const satisfies BrandConfig;
-
-// -----------------------------------------------------------------------------
-// Navigation
-// -----------------------------------------------------------------------------
-
-/** Canonical student navigation. Order matters — it drives the rail and mobile bar. */
-export const NAV = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/subjects", label: "Subjects" },
-  { href: "/practice", label: "Practice" },
-  { href: "/history", label: "History" },
-  { href: "/bookmarks", label: "Bookmarks" },
-  { href: "/mistakes", label: "Mistakes" },
-  { href: "/analytics", label: "Analytics" },
-  { href: "/notes", label: "Notes" },
-] as const satisfies readonly NavItem[];
-
-/** Single admin entry point shown in the account menu. */
-export const ADMIN_NAV = {
-  href: "/admin",
-  label: "Admin",
-} as const satisfies NavItem;
-
-// -----------------------------------------------------------------------------
-// Derived types
-// -----------------------------------------------------------------------------
-
-/** Union of every student nav href — useful for typed route helpers. */
-export type NavHref = (typeof NAV)[number]["href"];
-
-/** Union of every student nav label. */
-export type NavLabel = (typeof NAV)[number]["label"];
-
-/** Admin entry point href literal. */
-export type AdminNavHref = typeof ADMIN_NAV.href;
-
-/** Admin entry point label literal. */
-export type AdminNavLabel = typeof ADMIN_NAV.label;
+} as const;
