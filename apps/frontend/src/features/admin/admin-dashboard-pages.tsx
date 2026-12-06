@@ -285,7 +285,7 @@ export function AdminUsersPage() {
                           )
                         }
                         className={cn(
-                          "rounded-sm2 border border-line bg-bg px-2.5 py-1.5 text-xs font-medium capitalize text-ink disabled:opacity-60",
+                          "rounded-sm2 border border-[color:var(--input-border)] bg-bg px-2.5 py-1.5 text-xs font-medium capitalize text-ink hover:border-[color:var(--input-border-hover)] disabled:opacity-60",
                         )}
                       >
                         <option value="student">student</option>

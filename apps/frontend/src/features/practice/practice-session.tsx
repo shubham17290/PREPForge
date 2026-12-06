@@ -12,7 +12,7 @@ import type {
   SessionQuestion,
   SessionState,
 } from "@/types/api";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge, SegmentProgress } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { BrandMark } from "@/components/layout/brand-logo";
@@ -26,6 +26,8 @@ import { QuestionOptions } from "./question-options";
 
 type AnswerDraft = Record<string, unknown> | null;
 type SaveStatus = "idle" | "dirty" | "saving" | "saved" | "error";
+/** Outcome of persisting one question — callers decide whether to proceed. */
+type PersistOutcome = "ok" | "failed" | "not-live" | "skipped";
 
 const NOT_LIVE_CODES = new Set([
   "CONFLICT_SESSION_NOT_LIVE",
@@ -67,6 +69,11 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const [completing, setCompleting] = useState(false);
   const [notLive, setNotLive] = useState<"completed" | "abandoned" | null>(null);
   const [now, setNow] = useState(0);
+  // Server clock minus device clock (ms). The countdown runs on server time so a
+  // skewed device clock can neither submit early nor keep inputs live past the deadline.
+  const [clockOffsetMs, setClockOffsetMs] = useState(0);
+  // Render-safe mirror of dirtyRef (questions with unsaved local changes).
+  const [dirtyIds, setDirtyIds] = useState<ReadonlySet<string>>(new Set());
   const isDesktop = useMediaQuery("(min-width: 1280px)");
 
   // Refs mirror mutable state so navigation/timeout/unmount never read stale closures.
@@ -76,11 +83,23 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const resultsRef = useRef<Record<string, AttemptResponse>>({});
   const markedRef = useRef<Set<string>>(new Set());
   const savedMarksRef = useRef<Set<string>>(new Set());
+  // Last answer the server has stored per question (to tell real edits from no-ops).
+  const savedDraftsRef = useRef<Record<string, AnswerDraft>>({});
   const dirtyRef = useRef<Set<string>>(new Set());
   const timeSpentMsRef = useRef<Map<string, number>>(new Map());
   const activeSinceRef = useRef<number>(0);
   const autoSubmittedRef = useRef(false);
-  const flushInFlightRef = useRef<Map<string, Promise<boolean>>>(new Map());
+  const flushInFlightRef = useRef<Map<string, Promise<PersistOutcome>>>(new Map());
+
+  const markDirty = useCallback((qid: string, dirty: boolean) => {
+    if (dirty) dirtyRef.current.add(qid);
+    else dirtyRef.current.delete(qid);
+    setDirtyIds(new Set(dirtyRef.current));
+  }, []);
+  const clearDirty = useCallback(() => {
+    dirtyRef.current.clear();
+    setDirtyIds(new Set());
+  }, []);
 
   const syncDrafts = useCallback((next: Record<string, AnswerDraft>) => {
     draftsRef.current = next;
@@ -122,10 +141,12 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     setLoadError(null);
     try {
       let sessionState: SessionState;
+      let requestStartedAt = Date.now();
       try {
         sessionState = await practiceService.start(sessionId);
       } catch (error) {
         if (error instanceof ApiError && error.status === 409) {
+          requestStartedAt = Date.now();
           sessionState = await practiceService.state(sessionId);
           if (sessionState.status !== "in_progress") {
             setNotLive(sessionState.status === "abandoned" ? "abandoned" : "completed");
@@ -137,8 +158,10 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         }
       }
 
+      const receivedAt = Date.now();
+      setClockOffsetMs(estimateClockOffset(sessionState.server_time, requestStartedAt, receivedAt));
       setState(sessionState);
-      setNow(Date.now());
+      setNow(receivedAt);
 
       const [fetchedQuestions, persisted] = await Promise.all([
         practiceService.questions(sessionId),
@@ -188,7 +211,8 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       syncResults(hydratedResults);
       syncMarked(hydratedMarked);
       savedMarksRef.current = new Set(hydratedMarked);
-      dirtyRef.current.clear();
+      savedDraftsRef.current = { ...hydratedDrafts };
+      clearDirty();
       activeSinceRef.current = Date.now();
       setSaveStatus("idle");
     } catch (error) {
@@ -198,7 +222,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     } finally {
       setLoading(false);
     }
-  }, [sessionId, syncDrafts, syncMarked, syncResults]);
+  }, [clearDirty, sessionId, syncDrafts, syncMarked, syncResults]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void bootstrap(), 0);
@@ -234,11 +258,12 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
   const displaySeconds = useMemo(() => {
     if (!state) return 0;
+    const serverNow = now + clockOffsetMs;
     if (state.timed && state.expires_at) {
-      return Math.max(0, Math.ceil((new Date(state.expires_at).getTime() - now) / 1000));
+      return Math.max(0, Math.ceil((new Date(state.expires_at).getTime() - serverNow) / 1000));
     }
-    return Math.max(0, Math.floor((now - new Date(state.started_at).getTime()) / 1000));
-  }, [state, now]);
+    return Math.max(0, Math.floor((serverNow - new Date(state.started_at).getTime()) / 1000));
+  }, [state, now, clockOffsetMs]);
 
   const timeUp = Boolean(
     isLiveSession && state?.timed && state.expires_at && displaySeconds <= 0,
@@ -249,16 +274,16 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     async (
       qid: string,
       opts: { explicit?: boolean; silent?: boolean } = {},
-    ): Promise<boolean> => {
-      if (!state || state.status !== "in_progress") return false;
+    ): Promise<PersistOutcome> => {
+      if (!state || state.status !== "in_progress") return "not-live";
       const q = questionsRef.current.find((item) => item.id === qid);
-      if (!q) return false;
+      if (!q) return "skipped";
       const draft = draftsRef.current[qid] ?? null;
       const markedForReview = markedRef.current.has(qid);
 
       if (!draft && opts.explicit) {
         notify("Select an answer first", "error");
-        return false;
+        return "skipped";
       }
 
       const inFlight = flushInFlightRef.current.get(qid);
@@ -307,18 +332,25 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
           }
           if (markedForReview) savedMarksRef.current.add(qid);
           else savedMarksRef.current.delete(qid);
-          dirtyRef.current.delete(qid);
+          savedDraftsRef.current = { ...savedDraftsRef.current, [qid]: draft };
+          // Only clear the dirty flag if nothing changed while the request was in flight.
+          const unchanged =
+            sameDraft(draftsRef.current[qid] ?? null, draft) &&
+            markedRef.current.has(qid) === markedForReview;
+          if (unchanged) markDirty(qid, false);
           setSaveStatus(dirtyRef.current.size > 0 ? "dirty" : "saved");
-          return true;
+          return "ok";
         } catch (error) {
           setSaveStatus("error");
           if (isNotLiveError(error)) {
             setNotLive("completed");
             setConfirmOpen(false);
-          } else if (!opts.silent) {
+            return "not-live";
+          }
+          if (!opts.silent) {
             notify(error instanceof ApiError ? error.message : "Could not save answer.", "error");
           }
-          return false;
+          return "failed";
         } finally {
           flushInFlightRef.current.delete(qid);
           if (opts.explicit) setSaving(false);
@@ -328,20 +360,44 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       flushInFlightRef.current.set(qid, task);
       return task;
     },
-    [bankActiveTime, elapsedSecondsFor, notify, state, syncResults],
+    [bankActiveTime, elapsedSecondsFor, markDirty, notify, state, syncResults],
   );
 
-  const flushAllDirty = useCallback(async () => {
+  /** Persists every dirty question; reports which ones could not be saved. */
+  const flushAllDirty = useCallback(async (): Promise<{ failed: string[]; notLive: boolean }> => {
     bankActiveTime();
     const pending = [...dirtyRef.current];
-    await Promise.all(pending.map((qid) => persistQuestion(qid, { silent: true })));
+    const outcomes = await Promise.all(
+      pending.map(async (qid) => [qid, await persistQuestion(qid, { silent: true })] as const),
+    );
+    return {
+      failed: outcomes.filter(([, outcome]) => outcome === "failed").map(([qid]) => qid),
+      notLive: outcomes.some(([, outcome]) => outcome === "not-live"),
+    };
   }, [bankActiveTime, persistQuestion]);
 
-  const onComplete = useCallback(async () => {
+  const onComplete = useCallback(async (opts: { auto?: boolean } = {}) => {
     if (!state) return;
     setCompleting(true);
     try {
-      await flushAllDirty();
+      let flush = await flushAllDirty();
+      if (flush.failed.length > 0 && !flush.notLive) {
+        // One quick retry absorbs transient network blips.
+        flush = await flushAllDirty();
+      }
+      if (flush.failed.length > 0 && !flush.notLive && !opts.auto) {
+        // Never complete over unsaved answers on a manual submit — the student
+        // would silently lose them. Keep the dialog open so they can retry.
+        notify(
+          `${flush.failed.length} answer${flush.failed.length === 1 ? "" : "s"} could not be saved. Check your connection and submit again.`,
+          "error",
+        );
+        setCompleting(false);
+        return;
+      }
+      if (flush.failed.length > 0 && opts.auto) {
+        notify("Time's up — some answers could not be saved before the deadline.", "error");
+      }
       await practiceService.complete(state.id);
       router.push(`/results/${state.id}`);
     } catch (error) {
@@ -372,7 +428,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     if (!timeUp || autoSubmittedRef.current || completing) return;
     autoSubmittedRef.current = true;
     notify("Time's up — submitting your session…", "info");
-    void onComplete();
+    void onComplete({ auto: true });
   }, [timeUp, completing, notify, onComplete]);
 
   // Warn on tab close while unsaved changes exist; best-effort keepalive flush.
@@ -413,29 +469,29 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       if (!question) return;
       const qid = question.id;
       syncDrafts({ ...draftsRef.current, [qid]: answer });
-      dirtyRef.current.add(qid);
+      markDirty(qid, true);
       setSaveStatus("dirty");
     },
-    [question, syncDrafts],
+    [markDirty, question, syncDrafts],
   );
 
   const toggleMark = useCallback(() => {
-    if (!question) return;
+    if (!question || state?.status !== "in_progress" || timeUp) return;
     const qid = question.id;
     const next = new Set(markedRef.current);
     if (next.has(qid)) next.delete(qid);
     else next.add(qid);
     syncMarked(next);
     if (savedMarksRef.current.has(qid) !== next.has(qid)) {
-      dirtyRef.current.add(qid);
+      markDirty(qid, true);
       setSaveStatus("dirty");
       // Persist mark flag silently in the background so reloads never lose it.
       void persistQuestion(qid, { silent: true });
-    } else {
-      dirtyRef.current.delete(qid);
+    } else if (sameDraft(draftsRef.current[qid] ?? null, savedDraftsRef.current[qid] ?? null)) {
+      markDirty(qid, false);
     }
     setMarkPulse((k) => k + 1);
-  }, [persistQuestion, question, syncMarked]);
+  }, [markDirty, persistQuestion, question, state?.status, syncMarked, timeUp]);
 
   // Keyboard shortcuts (ignored while typing in inputs/textareas or when modals are open).
   useEffect(() => {
@@ -597,11 +653,11 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
             Review your score, per-topic breakdown, and detailed explanations.
           </p>
           <div className="mt-6 flex flex-col justify-center gap-2.5 sm:flex-row">
-            <Link href="/practice">
-              <Button variant="secondary">New session</Button>
+            <Link href="/practice" className={buttonVariants({ variant: "secondary" })}>
+              New session
             </Link>
-            <Link href={`/results/${sessionId}`}>
-              <Button>View result</Button>
+            <Link href={`/results/${sessionId}`} className={buttonVariants()}>
+              View result
             </Link>
           </div>
         </div>
@@ -628,7 +684,12 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const hasNote = Boolean(notesByQuestion[question.id]);
   const isMarked = marked.has(question.id);
   const isLocked = state?.status !== "in_progress" || timeUp;
-  const answeredCount = Object.keys(results).length;
+  // A dirty question counts by its local selection (it is persisted and graded
+  // on submit); a clean one counts by what the server has stored.
+  const answeredCount = questions.filter((item) =>
+    dirtyIds.has(item.id) ? Boolean(drafts[item.id]) : Boolean(results[item.id]),
+  ).length;
+  const pendingCount = questions.filter((item) => dirtyIds.has(item.id) && Boolean(drafts[item.id])).length;
   const unansweredCount = questions.length - answeredCount;
   const totalDurationSec =
     state?.timed && state.expires_at
@@ -862,12 +923,14 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
               type="button"
               data-testid="mark-review-button"
               onClick={toggleMark}
+              disabled={isLocked}
               aria-pressed={isMarked}
               className={cn(
                 "inline-flex min-h-11 items-center justify-center gap-2 rounded-md2 border px-4 text-sm font-semibold transition-colors",
                 isMarked
                   ? "border-warning/50 bg-warning-soft text-warning"
                   : "border-line bg-surface text-secondary hover:border-line-strong hover:text-ink",
+                "disabled:pointer-events-none disabled:opacity-40",
               )}
             >
               <span key={markPulse} className={cn("inline-flex items-center gap-2", markPulse > 0 && "anm5-pulse")}>
@@ -878,7 +941,13 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
             <div className="flex items-center gap-3">
               <span aria-live="polite" className="hidden text-xs text-muted sm:inline">
-                {saveStatus === "saved" ? "Saved ✓" : saveStatus === "dirty" ? "Unsaved change" : ""}
+                {saveStatus === "saved"
+                  ? "Saved ✓"
+                  : saveStatus === "dirty"
+                    ? "Unsaved — saves when you move on"
+                    : saveStatus === "error"
+                      ? "Save failed — tap Save to retry"
+                      : ""}
               </span>
               <Button
                 data-testid="save-answer-button"
@@ -1013,6 +1082,18 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
             </>
           )}
         </p>
+        {pendingCount > 0 && (
+          <p
+            data-testid="submit-pending-notice"
+            className="mt-3 rounded-md2 border border-line bg-surface-2 px-3.5 py-2.5 text-sm text-secondary"
+          >
+            <strong className="text-ink">
+              {pendingCount} selection{pendingCount === 1 ? " is" : "s are"} not saved yet.
+            </strong>{" "}
+            {pendingCount === 1 ? "It" : "They"} will be saved and graded when you submit — including
+            negative marking for wrong MCQ answers. Clear a selection first if you want to skip it.
+          </p>
+        )}
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setConfirmOpen(false)}>
             Keep solving
@@ -1078,7 +1159,7 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
     return <span className="mt-0.5 block whitespace-nowrap text-[11px] text-warning">Unsaved changes</span>;
   }
   if (status === "error") {
-    return <span className="mt-0.5 block whitespace-nowrap text-[11px] text-danger">Save failed — retrying</span>;
+    return <span className="mt-0.5 block whitespace-nowrap text-[11px] text-danger">Save failed — tap Save to retry</span>;
   }
   if (status === "saved") {
     return <span className="mt-0.5 block whitespace-nowrap text-[11px] text-muted">Saved ✓</span>;
@@ -1202,4 +1283,28 @@ function Palette({
       })}
     </ol>
   );
+}
+
+/** Server-minus-device clock offset (ms) using the request midpoint; 0 if unknown. */
+function estimateClockOffset(serverTime: string | undefined, sentAt: number, receivedAt: number): number {
+  if (!serverTime) return 0;
+  const server = Date.parse(serverTime);
+  if (Number.isNaN(server)) return 0;
+  const offset = server - (sentAt + receivedAt) / 2;
+  // Ignore sub-second noise; skew that small cannot change the outcome.
+  return Math.abs(offset) < 1000 ? 0 : Math.round(offset);
+}
+
+function sameDraft(a: AnswerDraft, b: AnswerDraft): boolean {
+  if (!a || !b) return !a && !b;
+  const norm = (d: Record<string, unknown>) => {
+    const ids = d["option_ids"];
+    return JSON.stringify({
+      option_id: d["option_id"] ?? null,
+      option_ids: Array.isArray(ids) ? [...(ids as string[])].sort() : null,
+      value: d["value"] === undefined || d["value"] === null ? null : String(d["value"]),
+      unit: d["unit"] === undefined || d["unit"] === null ? null : String(d["unit"]),
+    });
+  };
+  return norm(a) === norm(b);
 }

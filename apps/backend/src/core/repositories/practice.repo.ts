@@ -126,6 +126,7 @@ export function completeSession(
   userId: string,
   score?: Prisma.Decimal,
   inTransaction?: (tx: Prisma.TransactionClient) => Promise<void>,
+  recomputeScore?: (tx: Prisma.TransactionClient) => Promise<Prisma.Decimal>,
 ) {
   return prisma.$transaction(async (tx) => {
     const result = await tx.practiceSession.updateMany({
@@ -138,6 +139,16 @@ export function completeSession(
     });
     if (result.count === 0) {
       throw errors.conflict("SESSION_ALREADY_COMPLETED", "Session is already completed");
+    }
+    // The UPDATE above holds the session row lock. Answer writes take a share
+    // lock on the same row (see upsertAnswerOnce), so every save that raced the
+    // pre-computed score has committed by now — re-score inside the lock so a
+    // concurrent save can never be counted as attempted but missing from score.
+    if (recomputeScore) {
+      const fresh = await recomputeScore(tx);
+      if (score === undefined || !fresh.equals(score)) {
+        await tx.practiceSession.update({ where: { id: sessionId }, data: { score: fresh } });
+      }
     }
     if (inTransaction) await inTransaction(tx);
     return tx.practiceSession.findUniqueOrThrow({ where: { id: sessionId } });
@@ -253,10 +264,12 @@ export async function upsertAnswer(input: AnswerUpsertInput) {
 
 function upsertAnswerOnce(input: AnswerUpsertInput) {
   return prisma.$transaction(async (tx) => {
-    const live = await tx.practiceSession.findFirst({
-      where: { id: input.sessionId, userId: input.userId },
-      select: { status: true },
-    });
+    // FOR SHARE: blocks while a completion holds the row lock and then re-reads
+    // the committed status, so no answer can land after the final score.
+    const [live] = await tx.$queryRaw<Array<{ status: string }>>`
+      SELECT status FROM practice_sessions
+      WHERE id = ${input.sessionId} AND user_id = ${input.userId}
+      FOR SHARE`;
     if (!live || live.status !== "in_progress") {
       throw errors.conflict("SUBMITTED_SESSION_IMMUTABLE", "Cannot modify answers for a submitted, completed, or abandoned session");
     }
@@ -401,9 +414,13 @@ export function getQuestionVersionsWithSnapshotByIds(questionVersionIds: string[
   });
 }
 
-export async function calculateSessionScore(sessionId: string, frozenQuestionVersionIds: string[]) {
+export async function calculateSessionScore(
+  sessionId: string,
+  frozenQuestionVersionIds: string[],
+  db: Prisma.TransactionClient | PrismaClient = prisma,
+) {
   if (frozenQuestionVersionIds.length === 0) return new Prisma.Decimal(0);
-  const attempts = await prisma.attempt.findMany({
+  const attempts = await db.attempt.findMany({
     where: {
       sessionId,
       questionVersionId: { in: frozenQuestionVersionIds },

@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { Icon } from "@/components/ui/icon";
 
 const CONTROL_BASE =
-  "w-full rounded-md2 border border-line bg-[color:var(--input-bg)] px-3.5 py-2.5 text-sm text-ink placeholder:text-muted transition-colors duration-150 hover:border-line-strong focus:border-primary focus:outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-primary aria-[invalid=true]:border-danger/60";
+  "w-full rounded-md2 border border-[color:var(--input-border)] bg-[color:var(--input-bg)] px-3.5 py-2.5 text-sm text-ink placeholder:text-muted transition-colors duration-150 hover:border-[color:var(--input-border-hover)] focus:border-primary focus:outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-primary aria-[invalid=true]:border-danger/60";
 
 export interface FieldShellProps {
   id: string;
