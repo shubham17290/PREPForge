@@ -1303,6 +1303,7 @@ function sameDraft(a: AnswerDraft, b: AnswerDraft): boolean {
       option_id: d["option_id"] ?? null,
       option_ids: Array.isArray(ids) ? [...(ids as string[])].sort() : null,
       value: d["value"] === undefined || d["value"] === null ? null : String(d["value"]),
+      unit: d["unit"] === undefined || d["unit"] === null ? null : String(d["unit"]),
     });
   };
   return norm(a) === norm(b);
