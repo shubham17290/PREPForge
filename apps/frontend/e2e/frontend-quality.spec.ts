@@ -320,12 +320,14 @@ test("CSP nonces every script, blocks un-nonced inline scripts, and hydrates wit
 // ── 2. Open redirect rejection + query preservation ──────────────────────────
 test("Rejects external/encoded open redirects and preserves ?query through guest login", async ({
   page,
+  baseURL,
 }) => {
   for (const evil of ["//evil.com/phish", "/%5cevil.com", "/%2f%2fevil.com", "/%09/evil.com"]) {
     await page.goto(`/login?next=${encodeURIComponent(evil)}`);
     await page.getByRole("button", { name: /Log in/i }).click();
     await expect(page).toHaveURL(/\/login/);
-    expect(new URL(page.url()).origin).toBe("http://localhost:3001");
+    // Must stay on this app's origin — never follow the attacker host.
+    expect(new URL(page.url()).origin).toBe(new URL(baseURL ?? "http://localhost:3000").origin);
   }
 
   await page.goto("/practice?mode=weakness&difficulty=hard");
