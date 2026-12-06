@@ -39,9 +39,24 @@ const ASSURANCES: ReadonlyArray<{ icon: IconName; title: string; desc: string }>
   },
 ];
 
-function safeNext(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
-  return raw;
+const DEFAULT_NEXT = "/dashboard";
+
+/**
+ * Same-origin post-login redirect target. Rejects protocol-relative ("//x"),
+ * backslash ("/\\x" — browsers normalise it to "//x"), control characters, and
+ * anything that resolves to another origin.
+ */
+export function safeNext(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return DEFAULT_NEXT;
+  if (/[\\\u0000-\u001f\u007f]/.test(raw)) return DEFAULT_NEXT;
+  try {
+    const base = "https://prepforge.invalid";
+    const url = new URL(raw, base);
+    if (url.origin !== base) return DEFAULT_NEXT;
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return DEFAULT_NEXT;
+  }
 }
 
 function AuthCard({ title, subtitle, children }: AuthCardProps) {
@@ -167,11 +182,16 @@ const DEMO_STUDENT = {
   password: "dev-passw0rd-1",
 } as const;
 
+/** Reads ?next= (client-only) and renders the login view. */
 export function LoginPage() {
+  const params = useSearchParams();
+  return <LoginView next={safeNext(params.get("next"))} />;
+}
+
+/** Search-param-free login view — also used as the server-rendered fallback. */
+export function LoginView({ next = DEFAULT_NEXT }: { next?: string }) {
   const { login } = useAuth();
   const router = useRouter();
-  const params = useSearchParams();
-  const next = safeNext(params.get("next"));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -268,11 +288,16 @@ LoginPage.displayName = "LoginPage";
 
 // ─── Register ───────────────────────────────────────────────────────────────
 
+/** Reads ?next= (client-only) and renders the registration view. */
 export function RegisterPage() {
+  const params = useSearchParams();
+  return <RegisterView next={safeNext(params.get("next"))} />;
+}
+
+/** Search-param-free registration view — also used as the server-rendered fallback. */
+export function RegisterView({ next = DEFAULT_NEXT }: { next?: string }) {
   const { register, login } = useAuth();
   const router = useRouter();
-  const params = useSearchParams();
-  const next = safeNext(params.get("next"));
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
