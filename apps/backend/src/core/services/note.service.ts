@@ -40,7 +40,7 @@ export async function listNotes(
   userId: string,
   page: number,
   pageSize: number,
-  filters: { questionId?: string } = {},
+  filters: { questionId?: string; questionIds?: string[] } = {},
 ) {
   return noteRepo.listNotes(userId, page, pageSize, filters);
 }

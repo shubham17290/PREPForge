@@ -111,7 +111,7 @@ export async function performanceTopics(
   const stats = new Map<string | null, GroupStats>();
   fold(stats, facts, (row) => row.topicId);
 
-  const info = await topicInfoLookup();
+  const info = stats.size > 0 ? await topicInfoLookup() : new Map<string, { name: string; subjectId: string; subjectName: string }>();
   const all: TopicPerformanceItem[] = [...stats.entries()]
     .filter(([topicId]) => topicId !== null && info.has(topicId as string))
     .map(([topicId, entry]) => {
@@ -182,6 +182,7 @@ export async function dashboardWeakTopics(userId: string, limit: number) {
   const stats = new Map<string | null, GroupStats>();
   fold(stats, facts, (row) => row.topicId);
 
+  if (stats.size === 0) return [];
   const info = await topicInfoLookup();
   const now = Date.now();
   const ranked = [...stats.entries()]

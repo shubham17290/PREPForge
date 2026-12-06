@@ -26,17 +26,12 @@ export type {
 // -----------------------------------------------------------------------------
 
 /** Login screen — `/login`. Reads `?next=` for post-login redirect. */
-export { LoginPage } from "./auth-pages";
+export { LoginPage } from "./login-page";
 
 /** Registration screen — `/register`. Auto-logs in after success. */
-export { RegisterPage } from "./auth-pages";
+export { RegisterPage } from "./register-page";
 
 /** Password reset request screen — `/reset-password`. */
-export { ResetPasswordPage } from "./auth-pages";
-
-// -----------------------------------------------------------------------------
-// Hooks — feature-local
-// -----------------------------------------------------------------------------
-
-/** Encapsulates login form state, validation, and submit flow. */
-export { useLogin } from "./use-login";
+export { ResetPasswordPage } from "./reset-password-page";
+export { describeError, EMPTY_FORM_ERROR } from "./auth-errors";
+export type { FormErrorState } from "./auth-errors";

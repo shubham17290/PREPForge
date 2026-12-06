@@ -132,7 +132,7 @@ test.afterAll(async () => {
 async function loginAs(page: Page, email: string) {
   await page.goto("/login");
   await page.locator('input[type="email"]').fill(email);
-  await page.locator('input[autocomplete="current-password"]').fill(PASSWORD);
+  await page.locator('input[autocomplete="current-password"]:visible').fill(PASSWORD);
   await page.getByRole("button", { name: /Sign in|Log in/i }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
 }
@@ -147,9 +147,9 @@ test("student reports question on result → moderator gated UI → resolve in r
 
   // 1. Student registers and completes a 1-question session.
   await page.goto("/register");
-  await page.getByLabel("Full name").fill(`[QREP-STU-${RUN}] Student`);
+  await page.getByRole("textbox", { name: "Full name", exact: true }).fill(`[QREP-STU-${RUN}] Student`);
   await page.locator('input[type="email"]').fill(`qrep-stu-${RUN}@test.local`);
-  await page.locator('input[autocomplete="new-password"]').fill(PASSWORD);
+  await page.locator('input[autocomplete="new-password"]:visible').fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
 

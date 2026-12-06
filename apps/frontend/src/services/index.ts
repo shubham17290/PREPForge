@@ -1,5 +1,6 @@
 // PHASE 5 §14 — typed API functions, one per Phase 8 endpoint used by the UI.
 import { api, qs } from "@/lib/api";
+import { invalidateQueries, setQueryData } from "@/lib/query-cache";
 import type {
   AttemptResponse,
   AdminQuestion,
@@ -97,13 +98,22 @@ export interface PracticeFilters {
   question_types?: string[];
 }
 
+const PRACTICE_INVALIDATIONS = ["dash:", "perf:", "history:", "mistakes:", "subjects:"] as const;
+
 export const practiceService = {
-  create: (body: { mode: string; filters: PracticeFilters; timed: boolean; question_count: number }) =>
-    api.post<CreatedSession>("/practice-sessions", body),
-  start: (sessionId: string) => api.post<SessionState>(`/practice-sessions/${sessionId}/start`),
+  create: async (body: { mode: string; filters: PracticeFilters; timed: boolean; question_count: number }) => {
+    const created = await api.post<CreatedSession>("/practice-sessions", body);
+    invalidateQueries("history:");
+    return created;
+  },
+  start: async (sessionId: string) => {
+    const started = await api.post<SessionState>(`/practice-sessions/${sessionId}/start`);
+    invalidateQueries("history:", "dash:");
+    return started;
+  },
   state: (sessionId: string) => api.get<SessionState>(`/practice-sessions/${sessionId}`),
   questions: (sessionId: string) => api.get<SessionQuestion[]>(`/practice-sessions/${sessionId}/questions`),
-  attempt: (
+  attempt: async (
     sessionId: string,
     body: {
       question_id: string;
@@ -111,8 +121,12 @@ export const practiceService = {
       time_taken_seconds: number;
       marked_for_review?: boolean;
     },
-  ) => api.post<AttemptResponse>(`/practice-sessions/${sessionId}/attempts`, body),
-  saveDraft: (
+  ) => {
+    const result = await api.post<AttemptResponse>(`/practice-sessions/${sessionId}/attempts`, body);
+    invalidateQueries(...PRACTICE_INVALIDATIONS);
+    return result;
+  },
+  saveDraft: async (
     sessionId: string,
     body: {
       question_id: string;
@@ -120,10 +134,19 @@ export const practiceService = {
       time_taken_seconds: number;
       marked_for_review?: boolean;
     },
-  ) => api.post<PersistedAttempt>(`/practice-sessions/${sessionId}/draft`, body),
+  ) => {
+    const saved = await api.post<PersistedAttempt>(`/practice-sessions/${sessionId}/draft`, body);
+    invalidateQueries("history:");
+    return saved;
+  },
   attempts: (sessionId: string) => api.get<PersistedAttempt[]>(`/practice-sessions/${sessionId}/attempts`),
-  complete: (sessionId: string) =>
-    api.post<SessionResult>(`/practice-sessions/${sessionId}/complete`, { unanswered_policy: "skipped" }),
+  complete: async (sessionId: string) => {
+    const result = await api.post<SessionResult>(`/practice-sessions/${sessionId}/complete`, { unanswered_policy: "skipped" });
+    // Prime the result cache so navigating to /results/:id paints instantly.
+    setQueryData(`results:${sessionId}`, () => result);
+    invalidateQueries(...PRACTICE_INVALIDATIONS);
+    return result;
+  },
   result: (sessionId: string) => api.get<SessionResult>(`/practice-sessions/${sessionId}/result`),
   history: (params: { page?: number; page_size?: number; status?: string; mode?: string } = {}) =>
     api.get<Paginated<HistoryItem>>(`/practice-sessions${qs(params as Record<string, string | number | undefined>)}`),
@@ -148,28 +171,67 @@ export const studentService = {
     }
     return map;
   },
-  addBookmark: (questionId: string) => api.post<{ id: string; question_id: string }>("/bookmarks", { question_id: questionId }),
-  reportQuestion: (body: { question_id: string; reason: QuestionReportReason; detail?: string }) =>
-    api.post<{ id: string; question_id: string; status: QuestionReportStatus }>("/question-reports", body),
-  removeBookmark: (id: string) => api.del<void>(`/bookmarks/${id}`),
+  /** Single-query lookup of bookmark IDs for a set of questions (e.g. one session). */
+  bookmarksForQuestions: async (questionIds: readonly string[]): Promise<Record<string, string>> => {
+    const unique = [...new Set(questionIds)].filter(Boolean).slice(0, 100);
+    if (unique.length === 0) return {};
+    const res = await api.get<{
+      items: Array<{ id: string; question: { id: string } }>;
+    }>(`/bookmarks${qs({ question_ids: unique })}`);
+    const map: Record<string, string> = {};
+    for (const item of res.items ?? []) map[item.question.id] = item.id;
+    return map;
+  },
+  addBookmark: async (questionId: string) => {
+    const created = await api.post<{ id: string; question_id: string }>("/bookmarks", { question_id: questionId });
+    invalidateQueries("bookmarks:");
+    return created;
+  },
+  reportQuestion: async (body: { question_id: string; reason: QuestionReportReason; detail?: string }) => {
+    const report = await api.post<{ id: string; question_id: string; status: QuestionReportStatus }>("/question-reports", body);
+    invalidateQueries("admin:");
+    return report;
+  },
+  removeBookmark: async (id: string) => {
+    await api.del<void>(`/bookmarks/${id}`);
+    invalidateQueries("bookmarks:");
+  },
   mistakes: (page = 1, filters: { topic_id?: string; subject_id?: string } = {}) =>
     api.get<Paginated<MistakeItem>>(`/mistakes${qs({ page, page_size: 20, ...filters })}`),
 };
 
 export const notesService = {
-  list: (params: { page?: number; page_size?: number; question_id?: string } = {}) =>
+  list: (params: { page?: number; page_size?: number; question_id?: string; question_ids?: readonly string[] } = {}) =>
     api.get<Paginated<NoteItem>>(`/notes${qs(params)}`),
   /** Finds the current user's note for a specific question without scanning pages. */
   forQuestion: async (questionId: string): Promise<NoteItem | null> => {
     const res = await notesService.list({ question_id: questionId, page: 1, page_size: 1 });
     return res.items[0] ?? null;
   },
+  /** Batch-loads all of the current user's notes for a set of question IDs. */
+  forQuestions: async (questionIds: readonly string[]): Promise<Record<string, NoteItem>> => {
+    const unique = [...new Set(questionIds)].filter(Boolean).slice(0, 100);
+    if (unique.length === 0) return {};
+    const res = await notesService.list({ question_ids: unique, page: 1, page_size: 100 });
+    const map: Record<string, NoteItem> = {};
+    for (const item of res.items ?? []) map[item.question_id] = item;
+    return map;
+  },
   get: (id: string) => api.get<NoteItem>(`/notes/${id}`),
-  create: (body: { question_id: string; body: string }) =>
-    api.post<NoteItem>("/notes", body),
-  update: (id: string, body: { body: string }) =>
-    api.patch<NoteItem>(`/notes/${id}`, body),
-  remove: (id: string) => api.del<void>(`/notes/${id}`),
+  create: async (body: { question_id: string; body: string }) => {
+    const created = await api.post<NoteItem>("/notes", body);
+    invalidateQueries("notes:");
+    return created;
+  },
+  update: async (id: string, body: { body: string }) => {
+    const updated = await api.patch<NoteItem>(`/notes/${id}`, body);
+    invalidateQueries("notes:");
+    return updated;
+  },
+  remove: async (id: string) => {
+    await api.del<void>(`/notes/${id}`);
+    invalidateQueries("notes:");
+  },
 };
 
 export const analyticsService = {
@@ -195,7 +257,15 @@ export interface AdminUserRow {
   deleted_at: string | null;
 }
 
-export const adminService = {
+function withAdminInvalidation<T extends (...args: never[]) => Promise<unknown>>(fn: T): T {
+  return (async (...args: Parameters<T>) => {
+    const result = await fn(...args);
+    invalidateQueries("admin:", "subjects:", "questions:", "perf:", "dash:");
+    return result;
+  }) as T;
+}
+
+const rawAdminService = {
   subjects: (page = 1) => api.get<Paginated<AdminSubject>>(`/admin/subjects${qs({ page })}`),
   createSubject: (body: { code: string; name: string; sort_order?: number }) =>
     api.post<AdminSubject>("/admin/subjects", body),
@@ -232,3 +302,17 @@ export const adminService = {
     body: { status: "reviewed" | "resolved" | "dismissed"; resolution?: string },
   ) => api.patch<{ id: string; status: QuestionReportStatus; resolution: string | null }>(`/admin/question-reports/${id}`, body),
 };
+
+const MUTATING_ADMIN_METHODS = new Set([
+  "createSubject", "updateSubject", "deactivateSubject",
+  "createTopic", "updateTopic", "deactivateTopic",
+  "createQuestion", "updateQuestion", "publishQuestion", "rejectQuestion",
+  "updateUser", "resolveQuestionReport",
+]);
+
+export const adminService = Object.fromEntries(
+  Object.entries(rawAdminService).map(([name, fn]) => [
+    name,
+    MUTATING_ADMIN_METHODS.has(name) ? withAdminInvalidation(fn as (...args: never[]) => Promise<unknown>) : fn,
+  ]),
+) as unknown as typeof rawAdminService;

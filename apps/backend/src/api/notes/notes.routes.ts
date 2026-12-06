@@ -101,8 +101,14 @@ notesRouter.get(
   requireAuth,
   asyncHandler(async (req, res) => {
     const v = new Validator(req.query);
-    v.strictKeys(["page", "page_size", "question_id"]);
+    v.strictKeys(["page", "page_size", "question_id", "question_ids"]);
     const questionId = v.uuid("question_id");
+    const questionIds = v.uuidList("question_ids", { maxItems: 100 });
+    if (questionId && questionIds) {
+      throw errors.validation([
+        { field: "question_ids", code: "VALIDATION_CONFLICTING_FILTERS", message: "Pass either question_id or question_ids, not both." },
+      ]);
+    }
     v.finish();
     const query = pageParams(req.query["page"], req.query["page_size"]);
 
@@ -110,7 +116,7 @@ notesRouter.get(
       req.principal?.id as string,
       query.page,
       query.pageSize,
-      questionId ? { questionId } : {},
+      questionIds ? { questionIds } : questionId ? { questionId } : {},
     );
     ok(res, 200, {
       items: items.map((n) => toListDto(n as unknown as Parameters<typeof toListDto>[0])),

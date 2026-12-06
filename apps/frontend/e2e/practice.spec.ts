@@ -186,9 +186,9 @@ test("REGISTER → PRACTICE SETUP → START → QUESTION → ANSWER → COMPLETE
   // 1. REGISTER via real UI
   await page.goto("/register");
   await expect(page.getByRole("heading", { name: "Create your free account" })).toBeVisible();
-  await page.getByLabel("Full name").fill(fullName);
-  await page.getByLabel("Email").fill(email);
-  await page.locator('input[autocomplete="new-password"]').fill(password);
+  await page.getByRole("textbox", { name: "Full name", exact: true }).fill(fullName);
+  await page.getByRole("textbox", { name: "Email", exact: true }).fill(email);
+  await page.locator('input[autocomplete="new-password"]:visible').fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
 

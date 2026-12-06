@@ -103,7 +103,13 @@ authRouter.get(
   "/me",
   authenticate,
   asyncHandler(async (req, res) => {
-    const user = await findUserById(req.principal?.id as string);
+    // `authenticate` already joined the active user row alongside the session;
+    // reuse that snapshot so /me costs one DB round-trip instead of two.
+    const snapshot = req.authUser;
+    const user =
+      snapshot && snapshot.createdAt instanceof Date
+        ? snapshot
+        : await findUserById(req.principal?.id as string);
     if (!user || user.deletedAt !== null || user.status !== "active") throw errors.unauthenticated();
     ok(res, 200, {
       id: user.id,

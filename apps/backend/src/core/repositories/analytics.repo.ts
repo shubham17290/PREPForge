@@ -2,6 +2,7 @@
 import { Prisma } from "./prisma-client";
 import { prisma } from "./prisma";
 import { isDraftSelectedAnswers } from "./practice.repo";
+import { createSingleFlightCache } from "../utils/async-cache";
 
 export interface AttemptFactRow {
   isCorrect: boolean;
@@ -26,7 +27,24 @@ export const GRADED_ATTEMPT_WHERE = {
   ],
 } satisfies Prisma.AttemptWhereInput;
 
-export async function attemptFactsForUser(userId: string): Promise<AttemptFactRow[]> {
+const IS_TEST = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
+
+// Concurrent dashboard/analytics requests share one in-flight query; outside
+// tests a 3s TTL also absorbs sequential reads. Always invalidated on writes.
+const factsCache = createSingleFlightCache<string, AttemptFactRow[]>({
+  ttlMs: IS_TEST ? 0 : 3_000,
+  maxEntries: 500,
+});
+
+export function invalidateAttemptFacts(userId: string): void {
+  factsCache.invalidate(userId);
+}
+
+export function attemptFactsForUser(userId: string): Promise<AttemptFactRow[]> {
+  return factsCache.get(userId, loadAttemptFactsForUser);
+}
+
+async function loadAttemptFactsForUser(userId: string): Promise<AttemptFactRow[]> {
   const rows = await prisma.attempt.findMany({
     where: { userId, ...GRADED_ATTEMPT_WHERE },
     orderBy: { answeredAt: "asc" },

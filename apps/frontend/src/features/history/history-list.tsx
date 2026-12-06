@@ -11,8 +11,9 @@ import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/layout/page-header";
 import { Pagination } from "@/components/layout/navigation";
 import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
-import { formatDateTime, formatMarks } from "@/utils/format";
+import { formatDateTime, formatMarks } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { pushWithProgress } from "@/lib/route-progress-store";
 
 const STATUS_FILTERS = [
   { value: "", label: "All" },
@@ -59,6 +60,7 @@ export function HistoryList() {
         ...(mode ? { mode } : {}),
       }),
     [page, status, mode],
+    { key: `history:${page}:${status}:${mode}` },
   );
 
   return (
@@ -91,7 +93,7 @@ export function HistoryList() {
           icon="history"
           message={status || mode ? "No sessions match these filters." : "No practice sessions yet. Start one →"}
           cta="Start practice"
-          onCta={() => router.push("/practice")}
+          onCta={() => pushWithProgress(router, "/practice")}
         />
       ) : (
         <div className={cn("transition-opacity", fetching && "opacity-70")}>
@@ -151,7 +153,7 @@ export function HistoryList() {
               );
             })}
           </ul>
-          <Pagination meta={data?.meta} onPage={setPage} />
+          <Pagination meta={data?.meta} onPage={setPage} busy={fetching} />
         </div>
       )}
     </div>

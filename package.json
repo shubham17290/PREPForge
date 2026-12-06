@@ -18,7 +18,9 @@
     "prisma:migrate": "npm run prisma:migrate:wasm --workspace backend",
     "prisma:seed": "npm run prisma:seed --workspace backend",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "verify": "npm run typecheck --workspaces --if-present && npm run lint --workspaces --if-present && npm run test:unit --workspaces --if-present",
+    "verify:full": "npm run verify && npm run build --workspaces --if-present"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",

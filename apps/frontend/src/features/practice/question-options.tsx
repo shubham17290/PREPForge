@@ -1,5 +1,6 @@
 "use client";
 // Per-type answer inputs (MCQ single, MSQ multi, NAT numeric) with graded feedback states.
+import { memo } from "react";
 import type { AttemptResponse, PublicQuestion, SessionQuestion } from "@/types/api";
 import { CONTROL_BASE } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
@@ -15,7 +16,7 @@ interface Props {
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
-export function QuestionOptions({ question, selected, onSelect, disabled, gradedResult }: Props) {
+export const QuestionOptions = memo(function QuestionOptions({ question, selected, onSelect, disabled, gradedResult }: Props) {
   if (question.type_code === "mcq" || question.type_code === "msq") {
     const multi = question.type_code === "msq";
     const revealed =
@@ -62,7 +63,7 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
             <span className="text-xs font-medium text-secondary">{currentIds.size} selected</span>
           )}
         </div>
-        <div role="group" className="flex flex-col gap-2.5">
+        <div role={multi ? "group" : "radiogroup"} aria-label={multi ? "Options (select all that apply)" : "Options (select one)"} className="flex flex-col gap-2.5">
           {question.options.map((option, index) => {
             const isSelected = currentIds.has(option.id);
             let stateClass =
@@ -86,11 +87,12 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
 
             return (
               <button
-                key={`${option.id}-${gradedResult?.attempt_id ?? "draft"}`}
+                key={option.id}
                 type="button"
                 data-testid={`option-${option.id}`}
                 role={multi ? "checkbox" : "radio"}
                 aria-checked={isSelected}
+                aria-keyshortcuts={String(index + 1)}
                 disabled={disabled}
                 onClick={() => toggle(option.id)}
                 className={cn(
@@ -145,7 +147,6 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
         <label className="min-w-48 flex-1 text-xs font-semibold uppercase tracking-wider text-muted">
           Numerical answer
           <input
-            key={gradedResult?.attempt_id ?? "draft"}
             type="text"
             data-testid="nat-input"
             inputMode="decimal"
@@ -173,6 +174,8 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
           <input
             type="text"
             data-testid="nat-unit-input"
+            autoComplete="off"
+            spellCheck={false}
             disabled={disabled}
             value={unit}
             onChange={(event) => {
@@ -192,7 +195,7 @@ export function QuestionOptions({ question, selected, onSelect, disabled, graded
       </p>
     </div>
   );
-}
+});
 
 export function questionMeta(question: PublicQuestion): string[] {
   return [

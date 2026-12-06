@@ -14,8 +14,9 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Pagination } from "@/components/layout/navigation";
 import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
 import { Modal, useToast } from "@/components/ui/overlay";
-import { formatDate } from "@/utils/format";
+import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { pushWithProgress } from "@/lib/route-progress-store";
 
 export function NotesPage() {
   const [page, setPage] = useState(1);
@@ -24,6 +25,7 @@ export function NotesPage() {
   const { data, initialLoading, fetching, error, retry } = useApi(
     () => notesService.list({ page, page_size: 20 }),
     [page],
+    { key: `notes:page:${page}` },
   );
 
   const [editing, setEditing] = useState<NoteItem | null>(null);
@@ -94,7 +96,7 @@ export function NotesPage() {
           icon="notes"
           message="No notes yet — add one while practicing."
           cta="Start practice"
-          onCta={() => router.push("/practice")}
+          onCta={() => pushWithProgress(router, "/practice")}
         />
       ) : (
         <>
@@ -134,7 +136,7 @@ export function NotesPage() {
               </li>
             ))}
           </ul>
-          <Pagination meta={data?.meta} onPage={setPage} />
+          <Pagination meta={data?.meta} onPage={setPage} busy={fetching} />
         </>
       )}
 

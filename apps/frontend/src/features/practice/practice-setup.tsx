@@ -16,6 +16,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
 import { useToast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
+import { pushWithProgress } from "@/lib/route-progress-store";
 
 type Mode = "topic" | "subject" | "mistake";
 
@@ -50,11 +51,11 @@ export function PracticeSetupPage() {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<ApiError | null>(null);
 
-  const subjects = useApi(() => subjectsService.list(), []);
+  const subjects = useApi(() => subjectsService.list(), [], { key: "subjects:list", staleTime: 120_000 });
   const topics = useApi<Paginated<TopicSummary> | null>(
     () => (subjectId ? subjectsService.topics(subjectId) : Promise.resolve(null)),
     [subjectId],
-    { enabled: Boolean(subjectId) },
+    { key: `subjects:topics:${subjectId}`, enabled: Boolean(subjectId), staleTime: 120_000 },
   );
 
   // Resolve a topic-only deep link (e.g. dashboard weak-topics) to its owning subject.
@@ -133,7 +134,7 @@ export function PracticeSetupPage() {
         question_count: questionCount,
       });
       notify(`Session ready — ${session.total_questions} question(s) queued.`, "success");
-      router.push(`/practice/${session.id}`);
+      pushWithProgress(router, `/practice/${session.id}`);
     } catch (error) {
       setCreateError(
         error instanceof ApiError ? error : new ApiError(500, "UNKNOWN", "Could not start the session."),
@@ -164,7 +165,7 @@ export function PracticeSetupPage() {
           icon="subjects"
           message="No subjects are published yet. Check back soon to start practicing."
           cta="Back to dashboard"
-          onCta={() => router.push("/dashboard")}
+          onCta={() => pushWithProgress(router, "/dashboard")}
         />
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
@@ -344,7 +345,6 @@ export function PracticeSetupPage() {
                     type="button"
                     role="switch"
                     aria-checked={timed}
-                    aria-label="Timed session"
                     onClick={() => setTimed((v) => !v)}
                     className={cn(
                       "flex w-full items-center gap-3 rounded-md2 border p-3 text-left transition-colors",

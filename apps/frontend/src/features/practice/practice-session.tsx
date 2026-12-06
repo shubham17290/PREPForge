@@ -1,5 +1,6 @@
 "use client";
-// Focus-mode live practice: solve, palette, timer, autosave-on-nav, bookmark & notes.
+// Focus-mode live practice: solve, palette, isolated timer, race-free autosave,
+// batch-hydrated bookmarks & notes, optimistic toggles, full keyboard control.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -18,14 +19,31 @@ import { Icon } from "@/components/ui/icon";
 import { BrandMark } from "@/components/layout/brand-logo";
 import { CONTROL_BASE } from "@/components/ui/field";
 import { EmptyState, ErrorState, PageLoading } from "@/components/ui/states";
-import { Modal, useToast } from "@/components/ui/overlay";
-import { formatClock, formatMarks } from "@/utils/format";
+import { ConfirmDialog, Modal, useToast } from "@/components/ui/overlay";
+import { formatMarks } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useOnlineStatus } from "@/hooks/use-online-status";
+import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
+import { useExamShortcuts } from "./use-exam-shortcuts";
+import { OfflineBanner, ShortcutHelpDialog } from "./exam-overlays";
 import { QuestionOptions } from "./question-options";
-
-type AnswerDraft = Record<string, unknown> | null;
-type SaveStatus = "idle" | "dirty" | "saving" | "saved" | "error";
+import {
+  ExamSaveQueue,
+  isRetryableSaveError,
+  type AnswerDraft,
+  type SaveStatus,
+  type SnapshotReader,
+} from "./exam-save-queue";
+import {
+  ExamClock,
+  Palette,
+  PaletteLegend,
+  SaveIndicator,
+  SummaryTile,
+  type PaletteCellState,
+} from "./exam-parts";
+import { pushWithProgress } from "@/lib/route-progress-store";
 
 const NOT_LIVE_CODES = new Set([
   "CONFLICT_SESSION_NOT_LIVE",
@@ -66,7 +84,9 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [notLive, setNotLive] = useState<"completed" | "abandoned" | null>(null);
-  const [now, setNow] = useState(0);
+  const [timeUp, setTimeUp] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const online = useOnlineStatus();
   const isDesktop = useMediaQuery("(min-width: 1280px)");
 
   // Refs mirror mutable state so navigation/timeout/unmount never read stale closures.
@@ -75,12 +95,27 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const draftsRef = useRef<Record<string, AnswerDraft>>({});
   const resultsRef = useRef<Record<string, AttemptResponse>>({});
   const markedRef = useRef<Set<string>>(new Set());
-  const savedMarksRef = useRef<Set<string>>(new Set());
-  const dirtyRef = useRef<Set<string>>(new Set());
   const timeSpentMsRef = useRef<Map<string, number>>(new Map());
   const activeSinceRef = useRef<number>(0);
   const autoSubmittedRef = useRef(false);
-  const flushInFlightRef = useRef<Map<string, Promise<boolean>>>(new Map());
+  const stateRef = useRef<SessionState | null>(null);
+  const notifyRef = useRef(notify);
+  const explicitSavesRef = useRef<Set<string>>(new Set());
+  const bookmarkBusyRef = useRef<Set<string>>(new Set());
+  const autosaveTimerRef = useRef<number | undefined>(undefined);
+  const timeUpRef = useRef(false);
+  const retryableErrorRef = useRef(false);
+  const wasOfflineRef = useRef(false);
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+  useEffect(() => {
+    timeUpRef.current = timeUp;
+  }, [timeUp]);
+  useEffect(() => {
+    notifyRef.current = notify;
+  }, [notify]);
 
   const syncDrafts = useCallback((next: Record<string, AnswerDraft>) => {
     draftsRef.current = next;
@@ -116,10 +151,90 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     return Math.min(3600, Math.max(1, Math.round((banked + live) / 1000)));
   }, []);
 
+  const readSnapshot: SnapshotReader = useCallback(
+    (qid: string) => {
+      const draft = draftsRef.current[qid] ?? null;
+      return {
+        draft,
+        markedForReview: markedRef.current.has(qid),
+        timeTakenSeconds: elapsedSecondsFor(qid, Boolean(draft)),
+      };
+    },
+    [elapsedSecondsFor],
+  );
+
+  // Stable per-mount save queue (created once in effect; transport reads refs).
+  const saveQueueRef = useRef<ExamSaveQueue | null>(null);
+  useEffect(() => {
+    const queue = new ExamSaveQueue({
+        save: async (qid, snapshot) => {
+          const currentState = stateRef.current;
+          if (!currentState || currentState.status !== "in_progress") return null;
+          if (snapshot.draft) {
+            return practiceService.attempt(currentState.id, {
+              question_id: qid,
+              answer: snapshot.draft,
+              time_taken_seconds: snapshot.timeTakenSeconds,
+              marked_for_review: snapshot.markedForReview,
+            });
+          }
+          await practiceService.saveDraft(currentState.id, {
+            question_id: qid,
+            answer: null,
+            time_taken_seconds: 0,
+            marked_for_review: snapshot.markedForReview,
+          });
+          return null;
+        },
+        onSaved: (qid, _snapshot, result) => {
+          const next = { ...resultsRef.current };
+          if (result) next[qid] = result;
+          else delete next[qid];
+          syncResults(next);
+
+          if (explicitSavesRef.current.delete(qid) && result) {
+            const q = questionsRef.current.find((item) => item.id === qid);
+            if (result.is_correct === null || result.is_correct === undefined) {
+              notifyRef.current("Answer saved — verdict revealed after submit", "info");
+            } else if (result.is_correct) {
+              notifyRef.current(`Correct! +${formatMarks(result.marks)} marks`, "success");
+            } else {
+              notifyRef.current(
+                q?.type_code === "msq"
+                  ? "Incorrect — MSQ needs the exact set (no partial credit)"
+                  : "Saved — incorrect",
+                "error",
+              );
+            }
+          }
+        },
+        onError: (qid, error) => {
+          retryableErrorRef.current = isRetryableSaveError(error);
+          if (isNotLiveError(error)) {
+            setNotLive("completed");
+            setConfirmOpen(false);
+          } else if (explicitSavesRef.current.delete(qid)) {
+            notifyRef.current(
+              error instanceof ApiError ? error.message : "Could not save answer.",
+              "error",
+            );
+          }
+        },
+        onStatus: setSaveStatus,
+      });
+    saveQueueRef.current = queue;
+    return () => {
+      saveQueueRef.current = null;
+    };
+  }, [syncResults]);
+
   // ── Bootstrap session ─────────────────────────────────────────────────────
   const bootstrap = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
+    setNotLive(null);
+    setTimeUp(false);
+    autoSubmittedRef.current = false;
     try {
       let sessionState: SessionState;
       try {
@@ -138,7 +253,14 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       }
 
       setState(sessionState);
-      setNow(Date.now());
+      stateRef.current = sessionState;
+      setTimeUp(
+        Boolean(
+          sessionState.timed &&
+            sessionState.expires_at &&
+            new Date(sessionState.expires_at).getTime() <= Date.now(),
+        ),
+      );
 
       const [fetchedQuestions, persisted] = await Promise.all([
         practiceService.questions(sessionId),
@@ -171,15 +293,20 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                 ? { option_id: selected[0] }
                 : { option_ids: selected };
         }
+        // Draft rows (ungraded autosaves) restore the selection without a verdict.
+        const hasVerdict = attempt.isCorrect !== null && attempt.isCorrect !== undefined;
+        const isSealedTimed = Boolean(sessionState.timed) && attempt.answerState === "answered";
         if (draft) {
           hydratedDrafts[qid] = draft;
-          hydratedResults[qid] = {
-            attempt_id: attempt.attemptId,
-            question_id: qid,
-            is_correct: attempt.isCorrect,
-            marks: attempt.marks,
-            time_taken_seconds: attempt.timeTakenSeconds ?? 0,
-          };
+          if (hasVerdict || isSealedTimed || !attempt.attemptId) {
+            hydratedResults[qid] = {
+              attempt_id: attempt.attemptId,
+              question_id: qid,
+              is_correct: attempt.isCorrect,
+              marks: attempt.marks,
+              time_taken_seconds: attempt.timeTakenSeconds ?? 0,
+            };
+          }
         }
         if (attempt.markedForReview) hydratedMarked.add(qid);
       }
@@ -187,10 +314,22 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       syncDrafts(hydratedDrafts);
       syncResults(hydratedResults);
       syncMarked(hydratedMarked);
-      savedMarksRef.current = new Set(hydratedMarked);
-      dirtyRef.current.clear();
+      saveQueueRef.current?.hydrate(hydratedMarked);
       activeSinceRef.current = Date.now();
-      setSaveStatus("idle");
+
+      // Batch-load bookmarks & notes for the whole session in 2 requests total
+      // (previously up to 20 paginated bookmark requests + 1 note request per Q).
+      const ids = fetchedQuestions.map((q) => q.id);
+      if (ids.length > 0) {
+        void studentService
+          .bookmarksForQuestions(ids)
+          .then((map) => setBookmarksByQuestion((prev) => ({ ...map, ...prev })))
+          .catch(() => undefined);
+        void notesService
+          .forQuestions(ids)
+          .then((map) => setNotesByQuestion((prev) => ({ ...map, ...prev })))
+          .catch(() => undefined);
+      }
     } catch (error) {
       setLoadError(
         error instanceof ApiError ? error : new ApiError(500, "UNKNOWN", "Unexpected error."),
@@ -202,158 +341,66 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
   useEffect(() => {
     const timer = window.setTimeout(() => void bootstrap(), 0);
-    void studentService.allBookmarks().then(setBookmarksByQuestion).catch(() => undefined);
     return () => window.clearTimeout(timer);
   }, [bootstrap]);
 
-  // Load note lazily for the active question.
-  const question = questions[current];
-  const activeQuestionId = question?.id;
-  useEffect(() => {
-    if (!activeQuestionId || notesByQuestion[activeQuestionId]) return;
-    let cancelled = false;
-    void notesService
-      .forQuestion(activeQuestionId)
-      .then((note) => {
-        if (cancelled || !note) return;
-        setNotesByQuestion((prev) => ({ ...prev, [activeQuestionId]: note }));
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [activeQuestionId, notesByQuestion]);
-
-  // ── Timer tick ────────────────────────────────────────────────────────────
   const isLiveSession = state?.status === "in_progress";
-  useEffect(() => {
-    if (!isLiveSession) return;
-    const interval = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(interval);
-  }, [isLiveSession]);
+  const handleExpire = useCallback(() => setTimeUp(true), []);
 
-  const displaySeconds = useMemo(() => {
-    if (!state) return 0;
-    if (state.timed && state.expires_at) {
-      return Math.max(0, Math.ceil((new Date(state.expires_at).getTime() - now) / 1000));
+  const cancelScheduledAutosave = useCallback(() => {
+    if (autosaveTimerRef.current !== undefined) {
+      window.clearTimeout(autosaveTimerRef.current);
+      autosaveTimerRef.current = undefined;
     }
-    return Math.max(0, Math.floor((now - new Date(state.started_at).getTime()) / 1000));
-  }, [state, now]);
+  }, []);
 
-  const timeUp = Boolean(
-    isLiveSession && state?.timed && state.expires_at && displaySeconds <= 0,
-  );
+  // Persist answer edits (including NAT keystrokes and rapid MSQ toggles) 1.2s
+  // after the student pauses, instead of waiting until they leave the question.
+  // ExamSaveQueue serializes per-question tails so mid-flight edits re-drain.
+  const scheduleAutosave = useCallback(() => {
+    cancelScheduledAutosave();
+    autosaveTimerRef.current = window.setTimeout(() => {
+      autosaveTimerRef.current = undefined;
+      if (!saveQueueRef.current?.hasUnsavedChanges) return;
+      bankActiveTime();
+      void saveQueueRef.current.flushAll(readSnapshot);
+    }, 1_200);
+  }, [bankActiveTime, cancelScheduledAutosave, readSnapshot]);
 
-  // ── Persist helpers ───────────────────────────────────────────────────────
-  const persistQuestion = useCallback(
-    async (
-      qid: string,
-      opts: { explicit?: boolean; silent?: boolean } = {},
-    ): Promise<boolean> => {
-      if (!state || state.status !== "in_progress") return false;
-      const q = questionsRef.current.find((item) => item.id === qid);
-      if (!q) return false;
-      const draft = draftsRef.current[qid] ?? null;
-      const markedForReview = markedRef.current.has(qid);
-
-      if (!draft && opts.explicit) {
-        notify("Select an answer first", "error");
-        return false;
-      }
-
-      const inFlight = flushInFlightRef.current.get(qid);
-      if (inFlight) return inFlight;
-
-      const task = (async () => {
-        if (opts.explicit) setSaving(true);
-        setSaveStatus("saving");
-        bankActiveTime();
-        try {
-          if (draft) {
-            const result = await practiceService.attempt(state.id, {
-              question_id: qid,
-              answer: draft,
-              time_taken_seconds: elapsedSecondsFor(qid, true),
-              marked_for_review: markedForReview,
-            });
-            syncResults({ ...resultsRef.current, [qid]: result });
-            if (!opts.silent) {
-              if (result.is_correct === null || result.is_correct === undefined) {
-                notify("Answer saved — verdict revealed after submit", "info");
-              } else {
-                notify(
-                  result.is_correct
-                    ? `Correct! +${formatMarks(result.marks)} marks`
-                    : q.type_code === "msq"
-                      ? "Incorrect — MSQ needs the exact set (no partial credit)"
-                      : "Saved — incorrect",
-                  result.is_correct ? "success" : "error",
-                );
-              }
-            }
-          } else {
-            // Cleared selection or mark-only update: persist as an ungraded draft.
-            await practiceService.saveDraft(state.id, {
-              question_id: qid,
-              answer: null,
-              time_taken_seconds: 0,
-              marked_for_review: markedForReview,
-            });
-            if (resultsRef.current[qid]) {
-              const nextResults = { ...resultsRef.current };
-              delete nextResults[qid];
-              syncResults(nextResults);
-            }
-          }
-          if (markedForReview) savedMarksRef.current.add(qid);
-          else savedMarksRef.current.delete(qid);
-          dirtyRef.current.delete(qid);
-          setSaveStatus(dirtyRef.current.size > 0 ? "dirty" : "saved");
-          return true;
-        } catch (error) {
-          setSaveStatus("error");
-          if (isNotLiveError(error)) {
-            setNotLive("completed");
-            setConfirmOpen(false);
-          } else if (!opts.silent) {
-            notify(error instanceof ApiError ? error.message : "Could not save answer.", "error");
-          }
-          return false;
-        } finally {
-          flushInFlightRef.current.delete(qid);
-          if (opts.explicit) setSaving(false);
-        }
-      })();
-
-      flushInFlightRef.current.set(qid, task);
-      return task;
-    },
-    [bankActiveTime, elapsedSecondsFor, notify, state, syncResults],
-  );
-
-  const flushAllDirty = useCallback(async () => {
-    bankActiveTime();
-    const pending = [...dirtyRef.current];
-    await Promise.all(pending.map((qid) => persistQuestion(qid, { silent: true })));
-  }, [bankActiveTime, persistQuestion]);
+  useEffect(() => cancelScheduledAutosave, [cancelScheduledAutosave]);
 
   const onComplete = useCallback(async () => {
     if (!state) return;
+    cancelScheduledAutosave();
     setCompleting(true);
     try {
-      await flushAllDirty();
+      bankActiveTime();
+      // Drain all dirty + in-flight writes before completing so submission
+      // can never race an in-flight answer upsert. If a save failed during a
+      // MANUAL submit, keep the session open and preserve the student's latest
+      // selections instead of silently scoring stale answers. At the timed
+      // deadline we still complete so the server seals pre-deadline attempts.
+      const flushed = (await saveQueueRef.current?.flushAll(readSnapshot)) ?? true;
+      if (!flushed && !timeUpRef.current) {
+        notify(
+          "Some answers haven't saved yet — check your connection and retry. Your selections are still here.",
+          "error",
+        );
+        setCompleting(false);
+        autoSubmittedRef.current = false;
+        return;
+      }
       await practiceService.complete(state.id);
-      router.push(`/results/${state.id}`);
+      pushWithProgress(router, `/results/${state.id}`);
     } catch (error) {
       if (error instanceof ApiError && error.code === "SESSION_ALREADY_COMPLETED") {
-        router.push(`/results/${state.id}`);
+        pushWithProgress(router, `/results/${state.id}`);
         return;
       }
       if (isNotLiveError(error)) {
-        // Session expired or was finalized elsewhere — result may exist.
         try {
           await practiceService.result(state.id);
-          router.push(`/results/${state.id}`);
+          pushWithProgress(router, `/results/${state.id}`);
           return;
         } catch {
           setNotLive("completed");
@@ -365,28 +412,84 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       setCompleting(false);
       autoSubmittedRef.current = false;
     }
-  }, [flushAllDirty, notify, router, state]);
+  }, [bankActiveTime, cancelScheduledAutosave, notify, readSnapshot, router, state]);
+
+  // Auto-flush pending writes immediately when connectivity returns, and retry
+  // transient save failures with capped exponential backoff (3s → 6s → 12s → 30s)
+  // while online. Non-retryable 4xx errors wait for an explicit user action.
+  useEffect(() => {
+    if (!isLiveSession) return;
+    if (!online) {
+      wasOfflineRef.current = true;
+      return;
+    }
+    if (wasOfflineRef.current) {
+      wasOfflineRef.current = false;
+      if (saveQueueRef.current?.hasUnsavedChanges) {
+        void saveQueueRef.current.flushAll(readSnapshot);
+      }
+    }
+    if (saveStatus !== "error" || !retryableErrorRef.current) return;
+
+    let cancelled = false;
+    let timer: number | undefined;
+    let attempt = 0;
+    const schedule = () => {
+      const delay = Math.min(30_000, 3_000 * 2 ** attempt);
+      attempt += 1;
+      timer = window.setTimeout(() => {
+        void (async () => {
+          if (cancelled || !navigator.onLine) return;
+          const ok = (await saveQueueRef.current?.flushAll(readSnapshot)) ?? true;
+          if (!cancelled && !ok && retryableErrorRef.current && navigator.onLine) schedule();
+        })();
+      }, delay);
+    };
+    schedule();
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [isLiveSession, online, saveStatus, readSnapshot]);
+
+  const retrySavesNow = useCallback(() => {
+    cancelScheduledAutosave();
+    bankActiveTime();
+    void saveQueueRef.current?.flushAll(readSnapshot);
+  }, [bankActiveTime, cancelScheduledAutosave, readSnapshot]);
 
   // Timed auto-submit exactly once at zero.
   useEffect(() => {
-    if (!timeUp || autoSubmittedRef.current || completing) return;
+    if (!timeUp || !isLiveSession || autoSubmittedRef.current || completing) return;
     autoSubmittedRef.current = true;
     notify("Time's up — submitting your session…", "info");
     void onComplete();
-  }, [timeUp, completing, notify, onComplete]);
+  }, [timeUp, isLiveSession, completing, notify, onComplete]);
 
-  // Warn on tab close while unsaved changes exist; best-effort keepalive flush.
+  // Warn on tab close with unsaved work; flush immediately when tab is hidden.
   useEffect(() => {
     if (!isLiveSession) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (dirtyRef.current.size > 0) {
+      if (saveQueueRef.current?.hasUnsavedChanges) {
         e.preventDefault();
         e.returnValue = "";
       }
     };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden" && saveQueueRef.current?.hasUnsavedChanges) {
+        bankActiveTime();
+        void saveQueueRef.current?.flushAll(readSnapshot);
+      } else if (document.visibilityState === "visible") {
+        activeSinceRef.current = Date.now();
+      }
+    };
     window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [isLiveSession]);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [isLiveSession, bankActiveTime, readSnapshot]);
 
   const goTo = useCallback(
     (index: number) => {
@@ -396,129 +499,164 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         return;
       }
       const leavingId = questionsRef.current[currentRef.current]?.id;
+      cancelScheduledAutosave();
       bankActiveTime();
-      if (leavingId && dirtyRef.current.has(leavingId)) {
-        void persistQuestion(leavingId, { silent: true });
+      if (leavingId && saveQueueRef.current?.isDirty(leavingId)) {
+        void saveQueueRef.current?.flush(leavingId, readSnapshot);
       }
       currentRef.current = target;
       setCurrent(target);
       setPaletteOpen(false);
       activeSinceRef.current = Date.now();
+      window.scrollTo({ top: 0, behavior: "auto" });
     },
-    [bankActiveTime, persistQuestion],
+    [bankActiveTime, cancelScheduledAutosave, readSnapshot],
   );
+
+  const question = questions[current];
 
   const onSelectAnswer = useCallback(
     (answer: AnswerDraft) => {
       if (!question) return;
       const qid = question.id;
       syncDrafts({ ...draftsRef.current, [qid]: answer });
-      dirtyRef.current.add(qid);
-      setSaveStatus("dirty");
+      saveQueueRef.current?.markAnswerChanged(qid);
+      scheduleAutosave();
     },
-    [question, syncDrafts],
+    [question, scheduleAutosave, syncDrafts],
   );
+
+  const saveCurrentExplicit = useCallback(async () => {
+    if (!question) return;
+    const qid = question.id;
+    if (!draftsRef.current[qid]) {
+      notify("Select an answer first", "error");
+      return;
+    }
+    cancelScheduledAutosave();
+    bankActiveTime();
+    saveQueueRef.current?.markAnswerChanged(qid);
+    explicitSavesRef.current.add(qid);
+    setSaving(true);
+    try {
+      await saveQueueRef.current?.flush(qid, readSnapshot);
+    } finally {
+      explicitSavesRef.current.delete(qid);
+      setSaving(false);
+    }
+  }, [bankActiveTime, cancelScheduledAutosave, notify, question, readSnapshot]);
 
   const toggleMark = useCallback(() => {
     if (!question) return;
     const qid = question.id;
     const next = new Set(markedRef.current);
-    if (next.has(qid)) next.delete(qid);
-    else next.add(qid);
+    const nextValue = !next.has(qid);
+    if (nextValue) next.add(qid);
+    else next.delete(qid);
     syncMarked(next);
-    if (savedMarksRef.current.has(qid) !== next.has(qid)) {
-      dirtyRef.current.add(qid);
-      setSaveStatus("dirty");
-      // Persist mark flag silently in the background so reloads never lose it.
-      void persistQuestion(qid, { silent: true });
-    } else {
-      dirtyRef.current.delete(qid);
+    saveQueueRef.current?.markReviewChanged(qid, nextValue);
+    if (saveQueueRef.current?.isDirty(qid)) {
+      if (autosaveTimerRef.current !== undefined) {
+        // An answer autosave is already scheduled and flushAll will include this mark.
+        scheduleAutosave();
+      } else {
+        bankActiveTime();
+        void saveQueueRef.current?.flush(qid, readSnapshot);
+      }
     }
     setMarkPulse((k) => k + 1);
-  }, [persistQuestion, question, syncMarked]);
+  }, [bankActiveTime, question, readSnapshot, scheduleAutosave, syncMarked]);
 
-  // Keyboard shortcuts (ignored while typing in inputs/textareas or when modals are open).
-  useEffect(() => {
-    if (!question || !isLiveSession || timeUp) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      if (e.metaKey || e.ctrlKey || confirmOpen || noteModalOpen || paletteOpen) return;
-
-      if (e.key === "ArrowRight" && e.altKey) {
-        e.preventDefault();
-        goTo(current + 1);
-      } else if (e.key === "ArrowLeft" && e.altKey) {
-        e.preventDefault();
-        goTo(current - 1);
-      } else if (e.key.toLowerCase() === "m" && !e.altKey) {
-        e.preventDefault();
-        toggleMark();
-      } else if ((question.type_code === "mcq" || question.type_code === "msq") && /^[1-6]$/.test(e.key)) {
-        const opt = question.options[Number(e.key) - 1];
-        if (opt) {
-          e.preventDefault();
-          if (question.type_code === "mcq") {
-            const currentSelected = draftsRef.current[question.id]?.["option_id"];
-            onSelectAnswer(currentSelected === opt.id ? null : { option_id: opt.id });
-          } else {
-            const existing = new Set(
-              (draftsRef.current[question.id]?.["option_ids"] as string[] | undefined) ?? [],
-            );
-            if (existing.has(opt.id)) existing.delete(opt.id);
-            else existing.add(opt.id);
-            onSelectAnswer(existing.size > 0 ? { option_ids: [...existing] } : null);
-          }
-        }
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [
-    confirmOpen,
-    current,
-    goTo,
-    isLiveSession,
-    noteModalOpen,
-    onSelectAnswer,
-    paletteOpen,
-    question,
-    timeUp,
-    toggleMark,
-  ]);
-
-  // ── Bookmark & notes ──────────────────────────────────────────────────────
-  async function toggleBookmark() {
+  // ── Optimistic bookmark & notes ───────────────────────────────────────────
+  const toggleBookmark = useCallback(async () => {
     if (!question) return;
+    const qid = question.id;
+    if (bookmarkBusyRef.current.has(qid)) return;
+    bookmarkBusyRef.current.add(qid);
+
+    const previousId = bookmarksByQuestion[qid];
+    // Optimistic paint: icon updates on the same frame as the click.
+    setBookmarksByQuestion((curr) => {
+      const next = { ...curr };
+      if (previousId) delete next[qid];
+      else next[qid] = "pending";
+      return next;
+    });
+    setBookmarkPulse((k) => k + 1);
+
     try {
-      const existingId = bookmarksByQuestion[question.id];
-      if (existingId) {
-        await studentService.removeBookmark(existingId);
+      if (previousId) {
+        await studentService.removeBookmark(previousId);
         setBookmarksByQuestion((curr) => {
+          if (curr[qid] !== undefined) return curr;
           const next = { ...curr };
-          delete next[question.id];
+          delete next[qid];
           return next;
         });
-        setBookmarkPulse((k) => k + 1);
         notify("Bookmark removed", "info");
       } else {
-        const created = await studentService.addBookmark(question.id);
+        const created = await studentService.addBookmark(qid);
         setBookmarksByQuestion((curr) => ({ ...curr, [created.question_id]: created.id }));
-        setBookmarkPulse((k) => k + 1);
         notify("Bookmarked", "success");
       }
     } catch (error) {
+      // Roll back optimistic state on failure.
+      setBookmarksByQuestion((curr) => {
+        const next = { ...curr };
+        if (previousId) next[qid] = previousId;
+        else delete next[qid];
+        return next;
+      });
       notify(error instanceof ApiError ? error.message : "Bookmark failed", "error");
+    } finally {
+      bookmarkBusyRef.current.delete(qid);
     }
-  }
+  }, [bookmarksByQuestion, notify, question]);
+
+  const toggleHelp = useCallback(() => setHelpOpen((v) => !v), []);
+  const selectOptionByIndex = useCallback(
+    (index: number) => {
+      if (!question || (question.type_code !== "mcq" && question.type_code !== "msq")) return;
+      const opt = question.options[index];
+      if (!opt) return;
+      if (question.type_code === "mcq") {
+        const currentSelected = draftsRef.current[question.id]?.["option_id"];
+        onSelectAnswer(currentSelected === opt.id ? null : { option_id: opt.id });
+      } else {
+        const existing = new Set(
+          (draftsRef.current[question.id]?.["option_ids"] as string[] | undefined) ?? [],
+        );
+        if (existing.has(opt.id)) existing.delete(opt.id);
+        else existing.add(opt.id);
+        onSelectAnswer(existing.size > 0 ? { option_ids: [...existing] } : null);
+      }
+    },
+    [onSelectAnswer, question],
+  );
+
+  useExamShortcuts({
+    enabled: Boolean(question && isLiveSession && !timeUp),
+    blockedByModal: confirmOpen || noteModalOpen || paletteOpen,
+    helpOpen,
+    onToggleHelp: toggleHelp,
+    onPrev: () => goTo(current - 1),
+    onNext: () => goTo(current + 1),
+    onToggleMark: toggleMark,
+    onToggleBookmark: () => void toggleBookmark(),
+    onSelectOptionIndex: selectOptionByIndex,
+  });
+
+  const savedNoteBody = question ? (notesByQuestion[question.id]?.body ?? "") : "";
+  const noteDirty = noteModalOpen && noteDraft !== savedNoteBody;
+  const {
+    confirmOpen: noteConfirmOpen,
+    requestNavigation: requestNoteNavigation,
+    cancelNavigation: cancelNoteNavigation,
+    confirmNavigation: confirmNoteNavigation,
+  } = useUnsavedChangesGuard(noteDirty && !noteSaving);
+  const requestCloseNote = useCallback(() => {
+    requestNoteNavigation(() => setNoteModalOpen(false));
+  }, [requestNoteNavigation]);
 
   function openNoteModal() {
     if (!question) return;
@@ -571,6 +709,30 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     }
   }
 
+  const questionIds = useMemo(() => questions.map((q) => q.id), [questions]);
+  const paletteCells = useMemo<PaletteCellState[]>(
+    () =>
+      questions.map((item) => {
+        const r = results[item.id];
+        const verdict: PaletteCellState["verdict"] = !r
+          ? "unanswered"
+          : r.is_correct === null || r.is_correct === undefined
+            ? "answered"
+            : r.is_correct
+              ? "correct"
+              : "incorrect";
+        return { verdict, flagged: marked.has(item.id) };
+      }),
+    [questions, results, marked],
+  );
+  const segmentStates = useMemo(
+    () =>
+      questions.map((item, i) =>
+        marked.has(item.id) ? ("marked" as const) : paletteCells[i].verdict,
+      ),
+    [questions, marked, paletteCells],
+  );
+
   // ── Render gates ──────────────────────────────────────────────────────────
   if (loading) return <PageLoading label="Preparing your questions…" />;
   if (loadError) {
@@ -616,7 +778,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
           icon="inbox"
           message="This session has no questions."
           cta="Set up a new one."
-          onCta={() => router.push("/practice")}
+          onCta={() => pushWithProgress(router, "/practice")}
         />
       </div>
     );
@@ -630,27 +792,6 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const isLocked = state?.status !== "in_progress" || timeUp;
   const answeredCount = Object.keys(results).length;
   const unansweredCount = questions.length - answeredCount;
-  const totalDurationSec =
-    state?.timed && state.expires_at
-      ? Math.max(
-          1,
-          (new Date(state.expires_at).getTime() - new Date(state.started_at).getTime()) / 1000,
-        )
-      : 0;
-  const urgentTimer = Boolean(
-    state?.timed && displaySeconds <= Math.min(300, totalDurationSec * 0.2),
-  );
-  const criticalTimer = Boolean(
-    state?.timed && displaySeconds <= Math.min(60, totalDurationSec * 0.1),
-  );
-
-  const statesForProgress = questions.map((item) => {
-    if (marked.has(item.id)) return "marked" as const;
-    const r = results[item.id];
-    if (!r) return "unanswered" as const;
-    if (r.is_correct === null || r.is_correct === undefined) return "answered" as const;
-    return r.is_correct ? ("correct" as const) : ("incorrect" as const);
-  });
 
   const penaltyText =
     question.type_code !== "mcq"
@@ -658,17 +799,12 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       : `−${formatMarks(question.negative_marks ?? question.marks / 3)} if wrong`;
 
   const paletteNode = (
-    <Palette
-      ids={questions.map((q) => q.id)}
-      current={current}
-      isMarked={(id) => marked.has(id)}
-      isGraded={(id) => results[id]}
-      onGo={goTo}
-    />
+    <Palette ids={questionIds} current={current} cells={paletteCells} onGo={goTo} />
   );
 
   return (
     <div className="min-h-dvh pb-24 xl:pb-10">
+      <OfflineBanner online={online} />
       {/* ── Focus HUD ─────────────────────────────────────────────────────── */}
       <header className="sticky top-0 z-30 border-b border-line-subtle bg-navbar">
         <div className="mx-auto max-w-[88rem] px-4 sm:px-6 lg:px-8">
@@ -697,27 +833,20 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                     {state?.timed ? "Timed" : "Practice"}
                   </Badge>
                 </div>
-                <SaveIndicator status={saveStatus} />
+                <SaveIndicator status={saveStatus} online={online} onRetry={retrySavesNow} />
               </div>
             </div>
 
             <div className="flex items-center gap-2">
-              <span
-                data-testid="timer"
-                className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-md2 border px-3 font-mono text-sm font-semibold tabular-nums",
-                  state?.timed
-                    ? criticalTimer
-                      ? "border-danger/50 bg-danger-soft text-danger"
-                      : urgentTimer
-                        ? "border-warning/50 bg-warning-soft text-warning"
-                        : "border-line bg-surface-2 text-ink"
-                    : "border-line bg-surface-2 text-ink",
-                )}
-              >
-                <Icon name="clock" size={15} />
-                {formatClock(displaySeconds)}
-              </span>
+              {state && (
+                <ExamClock
+                  startedAt={state.started_at}
+                  expiresAt={state.expires_at ?? null}
+                  timed={Boolean(state.timed)}
+                  live={Boolean(isLiveSession) && !timeUp}
+                  onExpire={handleExpire}
+                />
+              )}
 
               <button
                 type="button"
@@ -725,7 +854,8 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                 onClick={() => void toggleBookmark()}
                 aria-label={isBookmarked ? "Remove bookmark" : "Bookmark this question"}
                 aria-pressed={isBookmarked}
-                title={isBookmarked ? "Remove bookmark" : "Bookmark question"}
+                aria-keyshortcuts="b"
+                title={isBookmarked ? "Remove bookmark (B)" : "Bookmark question (B)"}
                 className={cn(
                   "flex h-10 w-10 items-center justify-center rounded-md2 border transition-colors sm:h-9 sm:w-9",
                   isBookmarked
@@ -759,6 +889,18 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
                 <Icon name="notes" size={17} />
               </button>
 
+              <button
+                type="button"
+                data-testid="shortcut-help-button"
+                onClick={toggleHelp}
+                aria-label="Keyboard shortcuts"
+                aria-keyshortcuts="?"
+                title="Keyboard shortcuts (?)"
+                className="hidden h-9 w-9 items-center justify-center rounded-md2 border border-line bg-surface font-mono text-xs font-semibold text-muted transition-colors hover:border-line-strong hover:text-ink sm:flex"
+              >
+                ?
+              </button>
+
               <Button
                 size="sm"
                 variant="secondary"
@@ -771,7 +913,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
             </div>
           </div>
           <div className="pb-2">
-            <SegmentProgress states={statesForProgress} />
+            <SegmentProgress states={segmentStates} />
           </div>
         </div>
       </header>
@@ -808,7 +950,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
           {/* Question card */}
           <section
             key={question.id}
-            className="mt-4 rounded-lg2 border border-line bg-surface p-5 sm:p-7"
+            className="anm5-qenter mt-4 rounded-lg2 border border-line bg-surface p-5 sm:p-7"
           >
             <div className="flex items-start gap-4">
               <span className="hidden h-8 w-8 shrink-0 place-items-center rounded-md2 border border-line bg-surface-2 font-mono text-xs font-semibold text-secondary sm:grid">
@@ -863,6 +1005,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
               data-testid="mark-review-button"
               onClick={toggleMark}
               aria-pressed={isMarked}
+              aria-keyshortcuts="m"
               className={cn(
                 "inline-flex min-h-11 items-center justify-center gap-2 rounded-md2 border px-4 text-sm font-semibold transition-colors",
                 isMarked
@@ -883,7 +1026,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
               <Button
                 data-testid="save-answer-button"
                 className="anm5-press w-full sm:w-auto"
-                onClick={() => void persistQuestion(question.id, { explicit: true })}
+                onClick={() => void saveCurrentExplicit()}
                 loading={saving}
                 disabled={isLocked}
               >
@@ -895,13 +1038,14 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
           {/* Desktop prev/next */}
           <div className="mt-6 hidden items-center justify-between border-t border-line-subtle pt-5 xl:flex">
-            <Button variant="secondary" disabled={current === 0} onClick={() => goTo(current - 1)}>
+            <Button variant="secondary" aria-keyshortcuts="ArrowLeft" disabled={current === 0} onClick={() => goTo(current - 1)}>
               <Icon name="arrow-left" size={16} />
               Previous
             </Button>
             <p className="hidden items-center gap-2 text-[11px] text-muted lg:flex">
-              <span className="kbd">1</span>–<span className="kbd">4</span> select ·{" "}
-              <span className="kbd">M</span> mark · <span className="kbd">Alt</span>+<span className="kbd">←</span>/<span className="kbd">→</span> navigate
+              <span className="kbd">←</span>/<span className="kbd">→</span> navigate ·{" "}
+              <span className="kbd">1</span>–<span className="kbd">6</span> select ·{" "}
+              <span className="kbd">M</span> mark · <span className="kbd">B</span> bookmark · <span className="kbd">?</span> help
             </p>
             {current < questions.length - 1 ? (
               <Button onClick={() => goTo(current + 1)}>
@@ -1028,7 +1172,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         open={noteModalOpen}
         title={hasNote ? "Edit note" : "Add note"}
         description="Private to you — visible whenever you revisit this question."
-        onClose={() => setNoteModalOpen(false)}
+        onClose={requestCloseNote}
       >
         <label htmlFor="practice-note-body" className="text-[13px] font-semibold text-ink">
           Your note (plain text, 1–1000 chars)
@@ -1036,6 +1180,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         <textarea
           id="practice-note-body"
           data-testid="note-editor"
+          data-autofocus
           className={cn(CONTROL_BASE, "mt-2 min-h-[140px] leading-relaxed")}
           value={noteDraft}
           onChange={(e) => setNoteDraft(e.target.value)}
@@ -1052,7 +1197,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
             <span />
           )}
           <div className="flex gap-2">
-            <Button variant="secondary" onClick={() => setNoteModalOpen(false)} disabled={noteSaving}>
+            <Button variant="secondary" onClick={requestCloseNote} disabled={noteSaving}>
               Cancel
             </Button>
             <Button data-testid="note-save-button" onClick={() => void saveNote()} loading={noteSaving} disabled={noteDraft.trim().length === 0}>
@@ -1061,145 +1206,18 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
           </div>
         </div>
       </Modal>
+
+      <ShortcutHelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+
+      <ConfirmDialog
+        open={noteConfirmOpen}
+        title="Discard unsaved note?"
+        description="Your edits to this note haven't been saved yet."
+        confirmLabel="Discard note edits"
+        cancelLabel="Keep editing"
+        onCancel={cancelNoteNavigation}
+        onConfirm={confirmNoteNavigation}
+      />
     </div>
-  );
-}
-
-function SaveIndicator({ status }: { status: SaveStatus }) {
-  if (status === "saving") {
-    return (
-      <span className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-[11px] text-muted">
-        <span className="h-1.5 w-1.5 rounded-full bg-muted" />
-        Saving…
-      </span>
-    );
-  }
-  if (status === "dirty") {
-    return <span className="mt-0.5 block whitespace-nowrap text-[11px] text-warning">Unsaved changes</span>;
-  }
-  if (status === "error") {
-    return <span className="mt-0.5 block whitespace-nowrap text-[11px] text-danger">Save failed — retrying</span>;
-  }
-  if (status === "saved") {
-    return <span className="mt-0.5 block whitespace-nowrap text-[11px] text-muted">Saved ✓</span>;
-  }
-  return (
-    <span className="mt-0.5 hidden whitespace-nowrap text-[11px] text-muted sm:block">
-      Answers auto-save on navigation
-    </span>
-  );
-}
-
-function SummaryTile({ label, value, tone }: { label: string; value: number; tone: string }) {
-  return (
-    <div className="rounded-md2 border border-line bg-bg px-3 py-3 text-center">
-      <p className={cn("text-xl font-semibold tabular-nums", tone)}>{value}</p>
-      <p className="mt-0.5 text-[11px] font-medium text-muted">{label}</p>
-    </div>
-  );
-}
-
-function PaletteLegend({ timed }: { timed: boolean }) {
-  return (
-    <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2.5 text-[11px] text-secondary">
-      <span className="flex items-center gap-2">
-        <span
-          className={cn(
-            "h-3 w-3 shrink-0 rounded-[3px] border",
-            timed ? "border-primary bg-primary" : "border-success/60 bg-success-soft",
-          )}
-        />
-        {timed ? "Answered" : "Correct"}
-      </span>
-      <span className="flex items-center gap-2">
-        <span className="h-3 w-3 shrink-0 rounded-[3px] border border-line bg-bg" />
-        Unanswered
-      </span>
-      {!timed && (
-        <span className="flex items-center gap-2">
-          <span className="h-3 w-3 shrink-0 rounded-[3px] border border-danger/60 bg-danger-soft" />
-          Incorrect
-        </span>
-      )}
-      <span className="flex items-center gap-2">
-        <span className="relative h-3 w-3 shrink-0 rounded-[3px] border border-line bg-bg">
-          <span className="absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full bg-warning" />
-        </span>
-        Marked
-      </span>
-      <span className="flex items-center gap-2">
-        <span className="h-3 w-3 shrink-0 rounded-[3px] border border-line bg-bg outline-1 outline-offset-1 outline-primary" />
-        Current
-      </span>
-    </div>
-  );
-}
-
-function Palette({
-  current,
-  ids,
-  isMarked,
-  isGraded,
-  onGo,
-}: {
-  current: number;
-  ids: string[];
-  isMarked: (id: string) => boolean;
-  isGraded: (id: string) => AttemptResponse | undefined;
-  onGo: (index: number) => void;
-}) {
-  return (
-    <ol
-      className="grid grid-cols-5 gap-2"
-      aria-label="Question palette"
-      data-testid="palette"
-    >
-      {ids.map((id, index) => {
-        const itemResult = isGraded(id);
-        const flagged = isMarked(id);
-        const stateClass = itemResult
-          ? itemResult.is_correct === null || itemResult.is_correct === undefined
-            ? "border-primary bg-primary text-fill-ink"
-            : itemResult.is_correct
-              ? "border-success/60 bg-success-soft text-success"
-              : "border-danger/60 bg-danger-soft text-danger"
-          : "border-line bg-bg text-secondary hover:border-line-strong hover:text-ink";
-
-        return (
-          <li key={id} className="relative">
-            <button
-              type="button"
-              data-testid={`palette-cell-${index + 1}`}
-              onClick={() => onGo(index)}
-              aria-label={`Question ${index + 1}${
-                itemResult
-                  ? itemResult.is_correct === null || itemResult.is_correct === undefined
-                    ? ", answered"
-                    : itemResult.is_correct
-                      ? ", correct"
-                      : ", incorrect"
-                  : flagged
-                    ? ", marked for review"
-                    : ", unanswered"
-              }`}
-              aria-current={index === current || undefined}
-              className={cn(
-                "relative h-10 w-full rounded-md2 border font-mono text-xs font-semibold tabular-nums transition-colors duration-150",
-                stateClass,
-                index === current && "outline-2 outline-offset-2 outline-primary",
-              )}
-            >
-              {index + 1}
-              {flagged && (
-                <span
-                  aria-hidden="true"
-                  className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border border-[color:var(--surface-rgb)] bg-warning"
-                />
-              )}
-            </button>
-          </li>
-        );
-      })}
-    </ol>
   );
 }

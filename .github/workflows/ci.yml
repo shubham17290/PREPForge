@@ -134,6 +134,9 @@ jobs:
       - name: Typecheck (gate)
         run: npm run typecheck --workspace frontend
 
+      - name: Unit tests (gate)
+        run: npm run test:unit --workspace frontend
+
       - name: Build (gate)
         run: npm run build --workspace frontend
         env:

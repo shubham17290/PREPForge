@@ -10,21 +10,22 @@ import { Select } from "@/components/ui/field";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccuracyRing, TrendAreaChart, accuracyToneClass } from "@/components/ui/charts";
 import { ErrorState, SkeletonList } from "@/components/ui/states";
-import { formatAccuracy, formatSeconds } from "@/utils/format";
+import { formatAccuracy, formatSeconds } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function AnalyticsPage() {
   const [subjectFilter, setSubjectFilter] = useState("");
-  const overview = useApi(() => analyticsService.overview(), []);
-  const subjects = useApi(() => analyticsService.subjects(1), []);
+  const overview = useApi(() => analyticsService.overview(), [], { key: "perf:overview", staleTime: 60_000 });
+  const subjects = useApi(() => analyticsService.subjects(1), [], { key: "perf:subjects:1", staleTime: 60_000 });
   const topics = useApi(
     () => analyticsService.topics(1, subjectFilter ? { subject_id: subjectFilter } : {}),
     [subjectFilter],
+    { key: `perf:topics:1:${subjectFilter || "all"}`, staleTime: 60_000 },
   );
-  const weak = useApi(() => analyticsService.dashboardWeak(10), []);
-  const difficulty = useApi(() => analyticsService.difficulty(), []);
-  const types = useApi(() => analyticsService.types(), []);
-  const trend = useApi(() => analyticsService.trend(12), []);
+  const weak = useApi(() => analyticsService.dashboardWeak(10), [], { key: "dash:weak:10", staleTime: 60_000 });
+  const difficulty = useApi(() => analyticsService.difficulty(), [], { key: "perf:difficulty", staleTime: 60_000 });
+  const types = useApi(() => analyticsService.types(), [], { key: "perf:types", staleTime: 60_000 });
+  const trend = useApi(() => analyticsService.trend(12), [], { key: "perf:trend:12", staleTime: 60_000 });
 
   const initialLoading =
     overview.initialLoading || subjects.initialLoading || weak.initialLoading;
@@ -35,6 +36,9 @@ export function AnalyticsPage() {
     subjects.retry();
     topics.retry();
     weak.retry();
+    difficulty.retry();
+    types.retry();
+    trend.retry();
   }
 
   if (initialLoading) {
@@ -315,7 +319,7 @@ function BarRows({
 function BarFill({ percent, tone }: { percent: number; tone: string }) {
   return (
     <div
-      className={cn("h-full rounded-full", tone)}
+      className={cn("bar-grow h-full rounded-full", tone)}
       style={{ width: `${percent}%` }}
     />
   );

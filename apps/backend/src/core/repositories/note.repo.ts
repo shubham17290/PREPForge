@@ -7,11 +7,15 @@ export async function listNotes(
   userId: string,
   page: number,
   pageSize: number,
-  filters: { questionId?: string } = {},
+  filters: { questionId?: string; questionIds?: string[] } = {},
 ) {
   const where: Prisma.NoteWhereInput = {
     userId,
-    ...(filters.questionId ? { questionId: filters.questionId } : {}),
+    ...(filters.questionIds
+      ? { questionId: { in: filters.questionIds } }
+      : filters.questionId
+        ? { questionId: filters.questionId }
+        : {}),
   };
   const [items, total] = await prisma.$transaction([
     prisma.note.findMany({

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { PageLoading } from "@/components/ui/states";
 import { Icon } from "@/components/ui/icon";
@@ -38,7 +38,7 @@ function AccessDenied({ adminOnly = false }: { adminOnly?: boolean }) {
   );
 }
 
-export function RequireAuth({ children }: GuardProps) {
+function AuthGate({ children }: GuardProps) {
   const auth = useRequireAuth();
   if (auth.status === "unauthenticated" || auth.status === "guest") return null;
   if (auth.status !== "authenticated") {
@@ -47,7 +47,7 @@ export function RequireAuth({ children }: GuardProps) {
   return <>{children}</>;
 }
 
-export function RequireAdmin({ children, allowModerator = true }: GuardProps) {
+function AdminGate({ children, allowModerator = true }: GuardProps) {
   const auth = useRequireAuth();
   if (auth.status === "unauthenticated" || auth.status === "guest") return null;
   if (auth.status !== "authenticated") {
@@ -60,4 +60,20 @@ export function RequireAdmin({ children, allowModerator = true }: GuardProps) {
 
   if (!isAuthorized) return <AccessDenied adminOnly={!allowModerator} />;
   return <>{children}</>;
+}
+
+export function RequireAuth({ children }: GuardProps) {
+  return (
+    <Suspense fallback={<PageLoading label="Checking your session…" />}>
+      <AuthGate>{children}</AuthGate>
+    </Suspense>
+  );
+}
+
+export function RequireAdmin({ children, allowModerator = true }: GuardProps) {
+  return (
+    <Suspense fallback={<PageLoading label="Checking your session…" />}>
+      <AdminGate allowModerator={allowModerator}>{children}</AdminGate>
+    </Suspense>
+  );
 }

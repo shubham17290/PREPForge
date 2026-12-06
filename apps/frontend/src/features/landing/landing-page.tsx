@@ -74,7 +74,7 @@ const STEPS: ReadonlyArray<{
 ];
 
 export function LandingPage() {
-  const { data, initialLoading, error, retry } = useApi(() => subjectsService.list(), []);
+  const { data, initialLoading, error, retry } = useApi(() => subjectsService.list(), [], { key: "subjects:list", staleTime: 120_000 });
   const { status } = useAuth();
   const authenticated = status === "authenticated";
   const primaryHref = authenticated ? "/practice" : "/register?next=/practice";
@@ -322,7 +322,7 @@ export function LandingPage() {
       <footer className="border-t border-line-subtle bg-navbar px-4 py-10 sm:px-8">
         <div className="mx-auto flex max-w-content flex-col items-center justify-between gap-6 sm:flex-row">
           <div className="flex flex-col items-center gap-3 sm:items-start">
-            <Link href="/" aria-label="PREPForge home" className="rounded-md2">
+            <Link href="/" className="rounded-md2">
               <BrandLockup markSize={28} />
             </Link>
             <p className="text-xs text-muted">

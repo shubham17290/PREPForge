@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { AccuracyRing, accuracyToneClass } from "@/components/ui/charts";
 import { ErrorState, SkeletonList } from "@/components/ui/states";
-import { formatAccuracy, formatSeconds } from "@/utils/format";
+import { formatAccuracy, formatSeconds } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const formatCount = (n: number) => String(Math.round(n));
@@ -23,10 +23,10 @@ function greeting(): string {
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const summary = useApi(() => analyticsService.dashboardSummary(), []);
-  const subjects = useApi(() => analyticsService.subjects(1), []);
-  const topics = useApi(() => analyticsService.topics(1), []);
-  const weak = useApi(() => analyticsService.dashboardWeak(5), []);
+  const summary = useApi(() => analyticsService.dashboardSummary(), [], { key: "dash:summary", staleTime: 60_000 });
+  const subjects = useApi(() => analyticsService.subjects(1), [], { key: "perf:subjects:1", staleTime: 60_000 });
+  const topics = useApi(() => analyticsService.topics(1), [], { key: "perf:topics:1:all", staleTime: 60_000 });
+  const weak = useApi(() => analyticsService.dashboardWeak(5), [], { key: "dash:weak:5", staleTime: 60_000 });
 
   const initialLoading =
     summary.initialLoading || subjects.initialLoading || topics.initialLoading || weak.initialLoading;
@@ -366,7 +366,7 @@ export function BarList({
 function BarFill({ percent, tone }: { percent: number; tone: string }) {
   return (
     <div
-      className={cn("h-full rounded-full", tone)}
+      className={cn("bar-grow h-full rounded-full", tone)}
       style={{ width: `${percent}%` }}
     />
   );

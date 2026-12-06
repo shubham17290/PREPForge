@@ -32,6 +32,16 @@ export async function listBookmarks(userId: string, page: number, pageSize: numb
   return { items, total };
 }
 
+/** Lightweight bookmark IDs for a set of question IDs (single indexed query). */
+export async function listBookmarkRefsForQuestions(userId: string, questionIds: string[]) {
+  if (questionIds.length === 0) return [];
+  return prisma.bookmark.findMany({
+    where: { userId, questionId: { in: questionIds } },
+    select: { id: true, questionId: true, createdAt: true },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
 export async function findBookmarkById(id: string) {
   return prisma.bookmark.findUnique({ where: { id }, select: { id: true, userId: true, questionId: true } });
 }

@@ -13,7 +13,9 @@
     "prisma:generate": "prisma generate",
     "prisma:seed": "tsx prisma/seed.ts",
     "test": "vitest run",
-    "prisma:migrate:wasm": "node --no-warnings scripts/migrate-wasm.mjs deploy"
+    "prisma:migrate:wasm": "node --no-warnings scripts/migrate-wasm.mjs deploy",
+    "test:unit": "vitest run --exclude \"**/*.integration.test.ts\" --exclude \"**/content-integrity.test.ts\" --exclude \"**/gamification.repo.test.ts\" --exclude \"**/gamification.routes.test.ts\" --exclude \"**/pyq-import.test.ts\"",
+    "test:integration": "vitest run"
   },
   "dependencies": {
     "@napi-rs/canvas": "^0.1.80",

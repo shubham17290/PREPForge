@@ -169,6 +169,7 @@ export type SegmentState =
 
 export type SegmentProgressProps = {
   className?: string;
+  label?: string;
 } & (
   | { states: readonly SegmentState[]; attempted?: never; total?: never; flagged?: never }
   | { states?: never; attempted: number; total: number; flagged?: number }
@@ -182,7 +183,7 @@ const SEGMENT_COLORS: Record<Exclude<SegmentState, "unanswered">, string> = {
 };
 
 export function SegmentProgress(props: SegmentProgressProps) {
-  const { className } = props;
+  const { className, label = "Session progress" } = props;
   if (props.states) {
     const total = props.states.length;
     const answered = props.states.filter((s) => s !== "unanswered").length;
@@ -190,9 +191,11 @@ export function SegmentProgress(props: SegmentProgressProps) {
       <div
         className={cn("flex h-1.5 w-full gap-[2px]", className)}
         role="progressbar"
+        aria-label={label}
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={answered}
+        aria-valuetext={`${answered} of ${total} answered`}
       >
         {props.states.map((s, i) => (
           <span
@@ -218,9 +221,11 @@ export function SegmentProgress(props: SegmentProgressProps) {
         className,
       )}
       role="progressbar"
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={attempted}
+      aria-valuetext={`${attempted} of ${total} attempted${flagged > 0 ? `, ${flagged} marked` : ""}`}
     >
       <span
         className="anm5-progress h-full bg-primary"
@@ -239,11 +244,13 @@ export function ProgressBar({
   max = 100,
   tone = "primary",
   className,
+  label = "Progress",
 }: {
   value: number;
   max?: number;
   tone?: "primary" | "success" | "warning" | "danger" | "forge" | "info";
   className?: string;
+  label?: string;
 }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   const toneClass = {
@@ -258,9 +265,11 @@ export function ProgressBar({
     <div
       className={cn("h-1.5 w-full overflow-hidden rounded-[3px] bg-surface-3", className)}
       role="progressbar"
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={max}
       aria-valuenow={value}
+      aria-valuetext={`${Math.round(pct)}%`}
     >
       <div
         className={cn("anm5-progress h-full rounded-[3px]", toneClass)}
