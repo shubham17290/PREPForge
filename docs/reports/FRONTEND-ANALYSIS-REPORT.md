@@ -1153,3 +1153,14 @@ A full diff review before commit caught and fixed six additional edge cases (all
 | Production build (`next build`) | **PASS** |
 | Live preview smoke (`:3000` → `:4000` on `prepforge_dev`, real Chromium login + 5 authenticated routes) | **PASS** — `/login`, `/favicon.ico`, `/icon.svg`, `/robots.txt`, `/sitemap.xml`, `/api/v1/health` all `200`; correct per-route `<title>`s; CSP/Permissions-Policy headers present; **0 console errors, 0 page errors, 0 ≥400 responses** |
 | Modern-browser transfer on `/login` | ~**170 KB gz** JS+CSS (39.5 KB gz `noModule` legacy polyfill chunk is not downloaded by modern browsers; `framer-motion` 0 bytes) |
+
+### Follow-up fixes (commit `8cc11d3`)
+
+- Stale `dash:`/`perf:` SWR invalidation prefixes repointed at `analytics:`.
+- Cross-tab `profile-updated` channel event; `query-cache` 10-minute hard TTL; coverage gate (v8 floor 60/50/60/60, wired into CI); axe + `/profile` + `/reset-password`; consolidated e2e helpers; `upload-artifact@v5`; consolidated this report; CSP reporting endpoint; reset-confirm rate limit env-tunable.
+
+### Open recommendations (explicitly not implemented)
+
+1. **Vercel preview CSP carve-out** (`VERCEL_ENV=preview`): kept intentionally. Preview branches need relaxed script/style allowances to work behind Vercel's ephemeral domains and remote-font subresource patterns; production builds remain strict `strict-dynamic` + nonce. The carve-out is gated on `VERCEL_ENV` and cannot activate in production. Revisit only if `VERCEL_ENV` semantics change.
+2. **`next/image`**: not applicable — this app ships no raster imagery (all icons/logos are inline SVG/favicon). If product imagery is later introduced, adopt `next/image` with explicit `sizes` instead of raw `<img>`.
+3. **HSTS**: terminate at the hosting edge (Vercel/Render) in production; app-level HSTS left out intentionally to avoid dual-authority confusion.
