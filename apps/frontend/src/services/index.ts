@@ -132,7 +132,7 @@ export const practiceService = {
   },
   start: async (sessionId: string) => {
     const started = await api.post<SessionState>(`/practice-sessions/${sessionId}/start`);
-    invalidateQueries("history:", "dash:");
+    invalidateQueries("history:", "analytics:");
     return started;
   },
   state: (sessionId: string) => api.get<SessionState>(`/practice-sessions/${sessionId}`),
@@ -312,7 +312,7 @@ export interface AdminUserRow {
 function withAdminInvalidation<T extends (...args: never[]) => Promise<unknown>>(fn: T): T {
   return (async (...args: Parameters<T>) => {
     const result = await fn(...args);
-    invalidateQueries("admin:", "subjects:", "questions:", "perf:", "dash:");
+    invalidateQueries("admin:", "subjects:", "questions:", "analytics:");
     return result;
   }) as T;
 }

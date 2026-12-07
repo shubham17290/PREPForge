@@ -10,7 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { ErrorState, SkeletonList } from "@/components/ui/states";
 import { BrandLockup, BrandMark } from "@/components/layout/brand-logo";
-import { formatNumber } from "@/utils/format";
+import { formatNumber } from "@/lib/format";
 import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 

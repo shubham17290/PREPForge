@@ -26,7 +26,7 @@ export function AnalyticsPage() {
   const topics = useApi(
     () => analyticsService.topics(1, subjectFilter ? { subject_id: subjectFilter } : {}),
     [subjectFilter],
-    { key: `perf:topics:1:${subjectFilter || "all"}`, staleTime: 60_000 },
+    { key: `analytics:topics:1:${subjectFilter || "all"}`, staleTime: 60_000 },
   );
   const weak = useApi(() => analyticsService.dashboardWeak(10), [], {
     key: "analytics:weak:10",

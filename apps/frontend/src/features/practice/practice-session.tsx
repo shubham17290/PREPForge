@@ -13,7 +13,7 @@ import type {
   SessionQuestion,
   SessionState,
 } from "@/types/api";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge, SegmentProgress } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { BrandMark } from "@/components/layout/brand-logo";
@@ -575,6 +575,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
   const toggleMark = useCallback(() => {
     if (!question) return;
+    if (state?.status !== "in_progress" || timeUp) return; // session locked: no marks on a completed exam
     const qid = question.id;
     const next = new Set(markedRef.current);
     const nextValue = !next.has(qid);
@@ -592,7 +593,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       }
     }
     setMarkPulse((k) => k + 1);
-  }, [bankActiveTime, question, readSnapshot, scheduleAutosave, syncMarked]);
+  }, [bankActiveTime, question, readSnapshot, scheduleAutosave, syncMarked, state?.status, timeUp]);
 
   // ── Optimistic bookmark & notes ───────────────────────────────────────────
   const toggleBookmark = useCallback(async () => {
@@ -786,11 +787,11 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
             Review your score, per-topic breakdown, and detailed explanations.
           </p>
           <div className="mt-6 flex flex-col justify-center gap-2.5 sm:flex-row">
-            <Link href="/practice">
-              <Button variant="secondary">New session</Button>
+            <Link href="/practice" className={buttonVariants({ variant: "secondary" })}>
+              New session
             </Link>
-            <Link href={`/results/${sessionId}`}>
-              <Button>View result</Button>
+            <Link href={`/results/${sessionId}`} className={buttonVariants({ variant: "primary" })}>
+              View result
             </Link>
           </div>
         </div>
@@ -1038,11 +1039,16 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
               onClick={toggleMark}
               aria-pressed={isMarked}
               aria-keyshortcuts="m"
+              aria-disabled={isLocked || undefined}
+              disabled={isLocked}
+              title={isLocked ? "Session locked — marks can no longer be changed" : undefined}
               className={cn(
                 "inline-flex min-h-11 items-center justify-center gap-2 rounded-md2 border px-4 text-sm font-semibold transition-colors",
-                isMarked
-                  ? "border-warning/50 bg-warning-soft text-warning"
-                  : "border-line bg-surface text-secondary hover:border-line-strong hover:text-ink",
+                isLocked
+                  ? "cursor-not-allowed border-line bg-surface text-muted opacity-60"
+                  : isMarked
+                    ? "border-warning/50 bg-warning-soft text-warning"
+                    : "border-line bg-surface text-secondary hover:border-line-strong hover:text-ink",
               )}
             >
               <span
@@ -1074,6 +1080,14 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
               </Button>
             </div>
           </div>
+          {/* Autosave is implicit: marking for review, navigating away, hiding the
+              tab or submitting all flush pending selections for grading. Make that
+              explicit so "Save answer" doesn't read as the only persistence path. */}
+          <p className="mt-2 text-[11px] leading-snug text-muted">
+            Answers auto-save as you go — marking for review, moving to another question or leaving
+            the tab also saves a pending selection (wrong MCQ answers cost negative marks). Use
+            “Save answer” to force an immediate save.
+          </p>
 
           {/* Desktop prev/next */}
           <div className="mt-6 hidden items-center justify-between border-t border-line-subtle pt-5 xl:flex">
