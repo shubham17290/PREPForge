@@ -43,7 +43,10 @@ const resetLimiter = rateLimiter({ windowMs: 60_000, max: 3 });
 
 // Separate instance from resetLimiter so confirm attempts do not consume the
 // request budget (and vice versa); same 3/min pattern (Backlog Item 3, C1).
-const resetConfirmLimiter = rateLimiter({ windowMs: 60_000, max: 3 });
+const resetConfirmLimiter = rateLimiter({
+  windowMs: config.rateLimit.windowMs,
+  max: config.rateLimit.resetConfirmPerMinute,
+});
 
 const changePasswordLimiter = rateLimiter({
   windowMs: 60_000,

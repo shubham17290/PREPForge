@@ -116,7 +116,8 @@ export interface PracticeFilters {
   question_types?: string[];
 }
 
-const PRACTICE_INVALIDATIONS = ["dash:", "perf:", "history:", "mistakes:", "subjects:"] as const;
+// Client SWR keys use the `analytics:` namespace (Dashboard/Topbar/exam pick these up).
+const PRACTICE_INVALIDATIONS = ["analytics:", "history:", "mistakes:", "subjects:"] as const;
 
 export const practiceService = {
   create: async (body: {

@@ -1,5 +1,6 @@
 // F6 — Profile self-service: edit name, change password (keeps this session), sign in with it.
 import { test, expect, type Page } from "@playwright/test";
+import { fillEmail } from "./helpers";
 
 const RUN = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const EMAIL = `e2e-profile-${RUN}@test.local`;
@@ -52,7 +53,7 @@ test("edit profile name and change password", async ({ page }) => {
   // Sign out, then sign in with the new password.
   await page.getByRole("main").getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL(/\/login/, { timeout: 15000 });
-  await page.locator('input[type="email"]').fill(EMAIL);
+  await fillEmail(page, EMAIL);
   await page.locator('input[autocomplete="current-password"]').fill(NEW_PASSWORD);
   await page.getByRole("button", { name: /Sign in|Log in/i }).click();
   // The guard preserved ?next=/profile, so a successful sign-in returns here.

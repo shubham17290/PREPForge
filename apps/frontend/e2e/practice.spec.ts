@@ -7,6 +7,7 @@
 // can still create a one-question frozen pool without changing product UI/backend.
 // @ts-nocheck
 import { test, expect } from "@playwright/test";
+import { fillNewPassword } from "./helpers";
 
 // Per-run isolated identifier — deterministic for this run, unique across runs.
 const RUN = Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 5);
@@ -237,7 +238,7 @@ test("REGISTER → PRACTICE SETUP → START → QUESTION → ANSWER → COMPLETE
   await expect(page.getByRole("heading", { name: "Create your free account" })).toBeVisible();
   await page.getByRole("textbox", { name: "Full name", exact: true }).fill(fullName);
   await page.getByRole("textbox", { name: "Email", exact: true }).fill(email);
-  await page.locator('input[autocomplete="new-password"]:visible').fill(password);
+  await fillNewPassword(page, password);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
 

@@ -65,9 +65,12 @@ describe("auth-channel", () => {
     publishAuthEvent("signed-in");
     expect(received).toEqual(["signed-out", "signed-in"]);
 
+    publishAuthEvent("profile-updated");
+    expect(received).toEqual(["signed-out", "signed-in", "profile-updated"]);
+
     unsub();
     publishAuthEvent("signed-out");
-    expect(received).toEqual(["signed-out", "signed-in"]);
+    expect(received).toEqual(["signed-out", "signed-in", "profile-updated"]);
   });
 
   it("falls back to the storage event when BroadcastChannel is unavailable", () => {
@@ -102,7 +105,8 @@ describe("auth-channel", () => {
     expect(received).toEqual([]);
 
     fire("prepforge-auth-sync", JSON.stringify({ v: 1, id: "valid-2", event: "signed-out" }));
-    expect(received).toEqual(["signed-out"]);
+    fire("prepforge-auth-sync", JSON.stringify({ v: 1, id: "valid-3", event: "profile-updated" }));
+    expect(received).toEqual(["signed-out", "profile-updated"]);
   });
 
   it("still accepts bare intent strings on BroadcastChannel and ignores unknown payloads", () => {

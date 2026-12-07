@@ -35,6 +35,29 @@ describe("query-cache", () => {
     vi.unstubAllGlobals();
   });
 
+  it("evicts entries older than the 10-minute hard TTL even if unused", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_000_000);
+    setQueryData("ttl:ancient", () => "old");
+    vi.setSystemTime(1_000_000 + 10 * 60 * 1000 + 1);
+    expect(peekQuery("ttl:ancient", Number.MAX_SAFE_INTEGER)).toBeNull();
+    // Re-set, confirm the reaper also clears in-flight bookkeeping, not just peeks.
+    setQueryData("ttl:ancient2", () => "old2");
+    vi.setSystemTime(1_000_000 + (10 * 60 * 1000 + 1) * 2);
+    let resolve!: (v: string) => void;
+    const fetcher = vi.fn(
+      () =>
+        new Promise<string>((r) => {
+          resolve = r;
+        }),
+    );
+    const pending = runQuery("ttl:ancient2", fetcher);
+    resolve("fresh");
+    await pending;
+    expect(peekQuery("ttl:ancient2", Number.MAX_SAFE_INTEGER)?.data).toBe("fresh");
+    vi.useRealTimers();
+  });
+
   it("deduplicates concurrent in-flight requests for the same key", async () => {
     let resolve!: (v: string) => void;
     const fetcher = vi.fn(

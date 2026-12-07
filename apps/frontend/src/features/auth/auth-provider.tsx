@@ -131,6 +131,21 @@ export function AuthProvider({ children, initialAuth = DEFAULT_BOOTSTRAP }: Auth
         if (statusRef.current !== "unauthenticated") expireSession();
         return;
       }
+      if (event === "profile-updated") {
+        // Another tab edited this account's profile: refresh the cached record
+        // silently. Never clear the query cache or flip status for this event.
+        const profileEpoch = ++authEpochRef.current;
+        authService
+          .me()
+          .then((me) => {
+            if (cancelled || profileEpoch !== authEpochRef.current) return;
+            applyAuthenticated(me);
+          })
+          .catch(() => {
+            /* transient failure: keep the current record */
+          });
+        return;
+      }
       const epoch = ++authEpochRef.current;
       clearQueryCache();
       authService
@@ -207,6 +222,8 @@ export function AuthProvider({ children, initialAuth = DEFAULT_BOOTSTRAP }: Auth
   // Profile self-service: swap the cached user in place (no refetch, no broadcast).
   const updateUser = useCallback((me: CurrentUser) => {
     setUser(toAuthUser(me));
+    // Notify other tabs so they re-resolve the account (no PII on the wire).
+    publishAuthEvent("profile-updated");
   }, []);
 
   // On the server (and during hydration) we keep "loading" so the guard shows

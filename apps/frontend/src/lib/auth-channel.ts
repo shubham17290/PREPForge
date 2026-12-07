@@ -8,7 +8,7 @@
 // Both transports carry the same envelope `id`; subscribers deduplicate by `id`
 // so browsers supporting BroadcastChannel AND `storage` handle each intent once.
 
-export type AuthChannelEvent = "signed-in" | "signed-out";
+export type AuthChannelEvent = "signed-in" | "signed-out" | "profile-updated";
 
 interface AuthEnvelope {
   readonly v: 1;
@@ -21,7 +21,7 @@ const STORAGE_KEY = "prepforge-auth-sync";
 const MAX_SEEN_IDS = 32;
 
 function isAuthEvent(value: unknown): value is AuthChannelEvent {
-  return value === "signed-in" || value === "signed-out";
+  return value === "signed-in" || value === "signed-out" || value === "profile-updated";
 }
 
 function parseEnvelope(value: unknown): AuthEnvelope | null {

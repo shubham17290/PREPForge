@@ -16,6 +16,8 @@ interface CacheEntry {
 }
 
 const MAX_ENTRIES = 150;
+/** Hard upper bound on cache lifetime; SWR staleTime governs freshness before this. */
+const MAX_ENTRY_AGE_MS = 10 * 60 * 1000;
 const entries = new Map<string, CacheEntry>();
 const listeners = new Set<(event: QueryEvent) => void>();
 let visibilityBound = false;
@@ -65,10 +67,22 @@ export interface CachedQuery<T> {
   readonly stale: boolean;
 }
 
+/** Lazily evict entries older than MAX_ENTRY_AGE_MS (called on cache touch paths). */
+function sweepExpired(): void {
+  const cutoff = Date.now() - MAX_ENTRY_AGE_MS;
+  for (const [key, entry] of entries) {
+    if (entry.updatedAt > 0 && entry.updatedAt < cutoff) entries.delete(key);
+  }
+}
+
 export function peekQuery<T>(key: string | undefined, staleTime: number): CachedQuery<T> | null {
   if (!key || !isClient()) return null;
   const entry = entries.get(key);
   if (!entry) return null;
+  if (entry.updatedAt > 0 && Date.now() - entry.updatedAt >= MAX_ENTRY_AGE_MS) {
+    entries.delete(key);
+    return null;
+  }
   touch(key, entry);
   return {
     data: entry.data as T,
@@ -83,6 +97,7 @@ export function peekQuery<T>(key: string | undefined, staleTime: number): Cached
  */
 export function runQuery<T>(key: string | undefined, fetcher: () => Promise<T>): Promise<T> {
   if (!key || !isClient()) return fetcher();
+  sweepExpired();
   const existing = entries.get(key);
   if (existing?.inFlight) return existing.inFlight as Promise<T>;
 

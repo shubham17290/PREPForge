@@ -1,6 +1,7 @@
 // T24.3 — Analytics E2E: difficulty, types, trend + NAV + empty state
 // @ts-nocheck
 import { test, expect } from "@playwright/test";
+import { fillNewPassword } from "./helpers";
 
 const RUN = Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 5);
 const PREFIX = `[T24-ANA-${RUN}]`;
@@ -168,7 +169,7 @@ async function registerUser(page, email, password, fullName) {
   await expect(page.getByRole("heading", { name: "Create your free account" })).toBeVisible();
   await page.getByRole("textbox", { name: "Full name", exact: true }).fill(fullName);
   await page.getByRole("textbox", { name: "Email", exact: true }).fill(email);
-  await page.locator('input[autocomplete="new-password"]:visible').fill(password);
+  await fillNewPassword(page, password);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
 }

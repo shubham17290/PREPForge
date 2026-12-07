@@ -9,6 +9,7 @@ import { rateLimiter } from "./core/middleware/rate-limit";
 import { prisma } from "./core/repositories/prisma";
 
 import { authRouter } from "./api/auth/auth.routes";
+import { cspReportRouter } from "./api/csp-report/csp-report.routes";
 import { subjectsRouter } from "./api/subjects/subjects.routes";
 import { questionsRouter } from "./api/questions/questions.routes";
 import { questionReportsRouter } from "./api/questions/question-reports.routes";
@@ -129,6 +130,7 @@ api.get("/health/db", (_req: Request, res: Response) => {
     });
 });
 
+api.use("/csp-report", cspReportRouter);
 api.use("/auth", authRouter);
 api.use("/subjects", subjectsRouter);
 api.use("/questions", questionsRouter);

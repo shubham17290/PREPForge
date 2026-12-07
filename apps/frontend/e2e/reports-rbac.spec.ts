@@ -1,5 +1,6 @@
 // FR-QREP-01/02 + Moderator RBAC E2E: student flags from result review → moderator triages queue.
 import { test, expect, type Page } from "@playwright/test";
+import { fillCurrentPassword, fillNewPassword } from "./helpers";
 
 const RUN = Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 5);
 const PREFIX = `[QREP-E2E-${RUN}]`;
@@ -178,7 +179,7 @@ test.afterAll(async () => {
 async function loginAs(page: Page, email: string) {
   await page.goto("/login");
   await page.getByRole("textbox", { name: "Email", exact: true }).fill(email);
-  await page.locator('input[autocomplete="current-password"]:visible').fill(PASSWORD);
+  await fillCurrentPassword(page, PASSWORD);
   await page.getByRole("button", { name: /Sign in|Log in/i }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
 }
@@ -201,7 +202,7 @@ test("student reports question on result → moderator gated UI → resolve in r
   await page
     .getByRole("textbox", { name: "Email", exact: true })
     .fill(`qrep-stu-${RUN}@test.local`);
-  await page.locator('input[autocomplete="new-password"]:visible').fill(PASSWORD);
+  await fillNewPassword(page, PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
 

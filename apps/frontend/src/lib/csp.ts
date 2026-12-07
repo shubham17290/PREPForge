@@ -85,6 +85,9 @@ export function buildCsp({
     "form-action 'self'",
     `frame-src ${isVercelPreview ? "https://vercel.live" : "'none'"}`,
     "frame-ancestors 'none'",
+    // Browsers POST violations to the backend; it is rate-limited and always
+    // answers 204. No third-party reporting endpoint is configured.
+    "report-uri /api/v1/csp-report",
   ];
   if (!isDev && isHttps) directives.push("upgrade-insecure-requests");
   return directives.join("; ");

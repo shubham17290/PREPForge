@@ -9,6 +9,7 @@
 // 8. Mobile 390×844 shell drawer + zero horizontal overflow in light theme
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { fillCurrentPassword, fillNewPassword } from "./helpers";
 
 const RUN = Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 5);
 const PREFIX = `[FQ-${RUN}]`;
@@ -210,7 +211,7 @@ async function registerUser(page: Page, suffix: string) {
   await page.goto("/register");
   await page.getByRole("textbox", { name: "Full name", exact: true }).fill(`FQ ${suffix}`);
   await page.getByRole("textbox", { name: "Email", exact: true }).fill(email);
-  await page.locator('input[autocomplete="new-password"]:visible').first().fill(PASSWORD);
+  await fillNewPassword(page, PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
   return email;
@@ -219,7 +220,7 @@ async function registerUser(page: Page, suffix: string) {
 async function loginWith(page: Page, email: string, password: string) {
   await page.goto("/login");
   await page.getByRole("textbox", { name: "Email", exact: true }).fill(email);
-  await page.locator('input[autocomplete="current-password"]:visible').fill(password);
+  await fillCurrentPassword(page, password);
   await page.getByRole("button", { name: /Log in/i }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
 }
@@ -339,7 +340,7 @@ test("Rejects external/encoded open redirects and preserves ?query through guest
     .getByRole("textbox", { name: "Email", exact: true })
     .fill(`fq-redirect-${RUN}@test.local`);
   // Register first in a fresh flow if user doesn't exist, otherwise log in.
-  await page.locator('input[autocomplete="current-password"]:visible').fill(PASSWORD);
+  await fillCurrentPassword(page, PASSWORD);
   await page.getByRole("button", { name: /Log in/i }).click();
   // If account doesn't exist yet, register then re-test query preservation.
   if (page.url().includes("/login")) {
@@ -348,7 +349,7 @@ test("Rejects external/encoded open redirects and preserves ?query through guest
     await page
       .getByRole("textbox", { name: "Email", exact: true })
       .fill(`fq-redirect-${RUN}@test.local`);
-    await page.locator('input[autocomplete="new-password"]:visible').first().fill(PASSWORD);
+    await fillNewPassword(page, PASSWORD);
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
     // Sign out then verify guest redirect with query lands on /practice?...
@@ -356,7 +357,7 @@ test("Rejects external/encoded open redirects and preserves ?query through guest
     await page
       .getByRole("textbox", { name: "Email", exact: true })
       .fill(`fq-redirect-${RUN}@test.local`);
-    await page.locator('input[autocomplete="current-password"]:visible').fill(PASSWORD);
+    await fillCurrentPassword(page, PASSWORD);
     await page.getByRole("button", { name: /Log in/i }).click();
   }
   await expect(page).toHaveURL(/\/practice\?mode=weakness&difficulty=hard/, { timeout: 15_000 });
@@ -383,6 +384,25 @@ test("Axe WCAG AA: zero violations on login, dashboard, and live exam (dark + li
   await expectNoAxeViolations(page, "/dashboard (light)");
   await page.getByRole("button", { name: /Switch to dark/i }).click();
   await expectNoAxeViolations(page, "/dashboard (dark)");
+
+  // Profile carries the new edit-profile + change-password forms (dark + light).
+  // Note: topbar and the in-page ThemeToggle both expose "Switch to …"; scope to main.
+  await page.goto("/profile");
+  await expect(page.locator("main#main-content")).toHaveCount(1);
+  await expectNoAxeViolations(page, "/profile (dark)");
+  await page
+    .locator("#main-content")
+    .getByRole("button", { name: /Switch to light/i })
+    .click();
+  await expectNoAxeViolations(page, "/profile (light)");
+  await page
+    .locator("#main-content")
+    .getByRole("button", { name: /Switch to dark/i })
+    .click();
+
+  // Public reset-password page.
+  await page.goto("/reset-password");
+  await expectNoAxeViolations(page, "/reset-password (dark)");
 
   await startSession(page);
   await expectNoAxeViolations(page, "/practice/[id] (dark)");

@@ -4,6 +4,7 @@
 // - Live exam DOM stability across timer ticks + focus retention on save
 // - Mid-flight answer edit race (latest selection must never be lost)
 import { test, expect, type Page } from "@playwright/test";
+import { fillNewPassword } from "./helpers";
 
 const RUN = Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 5);
 const PREFIX = `[SMOOTH-${RUN}]`;
@@ -170,7 +171,7 @@ async function registerAndLogin(page: Page, suffix: string) {
   await page
     .getByRole("textbox", { name: "Email", exact: true })
     .fill(`smooth-${RUN}-${suffix}@test.local`);
-  await page.locator('input[autocomplete="new-password"]:visible').fill(`SmoothTest123${RUN}`);
+  await fillNewPassword(page, `SmoothTest123${RUN}`);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
 }
