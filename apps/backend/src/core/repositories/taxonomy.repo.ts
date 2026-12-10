@@ -1,6 +1,7 @@
 // PHASE 8 — Taxonomy (subjects/chapters/topics/subtopics) + lookup data access (Phase 3 §6.5–6.9, §6.15)
 import { Prisma } from "./prisma-client";
 import { prisma } from "./prisma";
+import { createSingleFlightCache } from "../utils/async-cache";
 
 const publishedCount = { where: { status: "published" as const } };
 
@@ -63,7 +64,33 @@ export interface TopicInfo {
   subjectName: string;
 }
 
-export async function topicInfoMap(): Promise<Map<string, TopicInfo>> {
+const IS_TEST = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
+const topicInfoCache = createSingleFlightCache<"all", Map<string, TopicInfo>>({
+  ttlMs: IS_TEST ? 0 : 15_000,
+  maxEntries: 1,
+});
+
+export function invalidateTaxonomyInfoCache(): void {
+  topicInfoCache.clear();
+}
+
+export function topicInfoMap(): Promise<Map<string, TopicInfo>> {
+  return topicInfoCache.get("all", loadTopicInfoMap);
+}
+
+/** Scoped topic lookup for a known set of IDs (avoids full-table taxonomy scans). */
+export async function topicNamesByIds(
+  ids: string[],
+): Promise<Map<string, { id: string; name: string }>> {
+  if (ids.length === 0) return new Map();
+  const rows = await prisma.topic.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, name: true },
+  });
+  return new Map(rows.map((row) => [row.id, { id: row.id, name: row.name }]));
+}
+
+async function loadTopicInfoMap(): Promise<Map<string, TopicInfo>> {
   const topics = await prisma.topic.findMany({
     select: { id: true, name: true, subjectId: true, subject: { select: { name: true } } },
   });
@@ -101,7 +128,7 @@ export interface SubjectWriteInput {
 }
 
 export async function createSubject(input: SubjectWriteInput) {
-  return prisma.subject.create({
+  const created = await prisma.subject.create({
     data: {
       code: input.code,
       name: input.name,
@@ -109,6 +136,8 @@ export async function createSubject(input: SubjectWriteInput) {
       isActive: input.isActive ?? true,
     },
   });
+  invalidateTaxonomyInfoCache();
+  return created;
 }
 
 export async function updateSubject(id: string, patch: Partial<SubjectWriteInput>) {
@@ -119,12 +148,15 @@ export async function updateSubject(id: string, patch: Partial<SubjectWriteInput
     data.isActive = patch.isActive;
     if (patch.isActive && !("deletedAt" in data)) data.deletedAt = null;
   }
-  return prisma.subject.update({ where: { id }, data });
+  const updated = await prisma.subject.update({ where: { id }, data });
+  invalidateTaxonomyInfoCache();
+  return updated;
 }
 
 /** Phase 4 §3.1: DELETE = deactivate (soft delete per Phase 3 §13.4). */
 export async function deactivateSubject(id: string): Promise<void> {
   await prisma.subject.update({ where: { id }, data: { isActive: false, deletedAt: new Date() } });
+  invalidateTaxonomyInfoCache();
 }
 
 export interface TopicWriteInput {
@@ -161,10 +193,12 @@ export async function createTopic(input: TopicWriteInput) {
     subject: { connect: { id: input.subjectId } },
     ...(input.chapterId ? { chapter: { connect: { id: input.chapterId } } } : {}),
   };
-  return prisma.topic.create({
+  const created = await prisma.topic.create({
     data,
     include: { subject: { select: { code: true, name: true } } },
   });
+  invalidateTaxonomyInfoCache();
+  return created;
 }
 
 export async function updateTopic(id: string, patch: Partial<TopicWriteInput>) {
@@ -176,15 +210,18 @@ export async function updateTopic(id: string, patch: Partial<TopicWriteInput>) {
     data.chapter =
       patch.chapterId === null ? { disconnect: true } : { connect: { id: patch.chapterId } };
   }
-  return prisma.topic.update({
+  const updated = await prisma.topic.update({
     where: { id },
     data,
     include: { subject: { select: { code: true, name: true } } },
   });
+  invalidateTaxonomyInfoCache();
+  return updated;
 }
 
 export async function deactivateTopic(id: string): Promise<void> {
   await prisma.topic.update({ where: { id }, data: { isActive: false } });
+  invalidateTaxonomyInfoCache();
 }
 
 /**

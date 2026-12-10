@@ -7,6 +7,10 @@ import { findSessionWithUserByTokenHash } from "../repositories/sessions.repo";
 import { parseCookies } from "../utils/http";
 import { sha256Hex } from "../utils/crypto";
 
+type SessionUserSnapshot = NonNullable<
+  Awaited<ReturnType<typeof findSessionWithUserByTokenHash>>
+>["user"];
+
 export interface Principal {
   id: string;
   email: string;
@@ -19,13 +23,15 @@ declare global {
     interface Request {
       principal?: Principal;
       sessionId?: string;
+      /** User row already joined during session resolution (avoids a second query in /me). */
+      authUser?: SessionUserSnapshot;
     }
   }
 }
 
 async function resolvePrincipal(
   req: Request,
-): Promise<{ principal: Principal; sessionId: string } | null> {
+): Promise<{ principal: Principal; sessionId: string; user: SessionUserSnapshot } | null> {
   const cookies = parseCookies(req.headers.cookie);
   const raw = cookies[config.session.cookieName];
   if (!raw) return null;
@@ -38,6 +44,7 @@ async function resolvePrincipal(
   return {
     principal: { id: session.user.id, email: session.user.email, roleCode: session.user.role.code },
     sessionId: session.id,
+    user: session.user,
   };
 }
 
@@ -54,6 +61,7 @@ export const authenticate: RequestHandler = (
       }
       req.principal = resolved.principal;
       req.sessionId = resolved.sessionId;
+      req.authUser = resolved.user;
       next();
     })
     .catch(next);
@@ -70,6 +78,7 @@ export const optionalAuthenticate: RequestHandler = (
       if (resolved) {
         req.principal = resolved.principal;
         req.sessionId = resolved.sessionId;
+        req.authUser = resolved.user;
       }
       next();
     })

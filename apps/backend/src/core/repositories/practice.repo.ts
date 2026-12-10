@@ -102,9 +102,37 @@ export async function listSessionsForUser(
   }>;
   total: number;
 }> {
+  // Deadlines are stored as UTC `Date.toISOString()` strings in config.deadline,
+  // so lexicographic comparison in Postgres is chronologically exact. Treat an
+  // expired timed session as logically completed for status filtering so
+  // `?status=completed` includes it (and lazy-finalises it) and `?status=in_progress`
+  // hides it, while unstarted timed sessions (no deadline yet) stay in_progress.
+  const nowIso = new Date().toISOString();
+  const expiredTimed: Prisma.PracticeSessionWhereInput = {
+    timed: true,
+    status: "in_progress",
+    config: { path: ["deadline"], lte: nowIso },
+  };
+  let statusFilter: Prisma.PracticeSessionWhereInput = {};
+  if (params.status === "in_progress") {
+    statusFilter = {
+      status: "in_progress",
+      OR: [
+        { timed: false },
+        { config: { path: ["deadline"], equals: Prisma.DbNull } },
+        { config: { path: ["deadline"], equals: Prisma.AnyNull } },
+        { config: { path: ["deadline"], equals: "" } },
+        { config: { path: ["deadline"], gt: nowIso } },
+      ],
+    };
+  } else if (params.status === "completed") {
+    statusFilter = { OR: [{ status: "completed" }, expiredTimed] };
+  } else if (params.status) {
+    statusFilter = { status: params.status };
+  }
   const where: Prisma.PracticeSessionWhereInput = {
     userId,
-    ...(params.status ? { status: params.status } : {}),
+    ...statusFilter,
     ...(params.mode ? { mode: { code: params.mode } } : {}),
   };
   const [rows, total] = await prisma.$transaction([

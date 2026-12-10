@@ -17,9 +17,10 @@ export function Topbar() {
   const pathname = usePathname() ?? "/";
   const { status, user } = useAuth();
   const inLiveSession = /^\/practice\/[^/]+/.test(pathname);
-  const summary = useApi(() => analyticsService.dashboardSummary(), [pathname], {
+  const summary = useApi(() => analyticsService.dashboardSummary(), [], {
     enabled: status === "authenticated" && !inLiveSession,
-    cacheKey: "analytics:summary",
+    key: "analytics:summary",
+    staleTime: 60_000,
   });
 
   if (status !== "authenticated" || inLiveSession) return null;
@@ -52,15 +53,18 @@ export function Topbar() {
         <ThemeToggle />
         <Link
           href="/profile"
-          aria-label="Open profile"
           className="flex items-center gap-2 rounded-md2 border border-transparent p-1 pr-2.5 transition-colors hover:bg-surface-2"
         >
-          <span className="grid h-7 w-7 place-items-center rounded-md2 border border-line bg-surface-2 text-xs font-semibold text-ink">
+          <span
+            aria-hidden="true"
+            className="grid h-7 w-7 place-items-center rounded-md2 border border-line bg-surface-2 text-xs font-semibold text-ink"
+          >
             {(user?.full_name || user?.email || "U").slice(0, 1).toUpperCase()}
           </span>
           <span className="max-w-[120px] truncate text-xs font-medium text-secondary">
             {(user?.full_name || "Account").split(" ")[0]}
           </span>
+          <span className="sr-only"> — Open profile</span>
         </Link>
       </div>
     </header>
@@ -81,7 +85,7 @@ export function MarketingHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-line-subtle bg-navbar">
       <div className="mx-auto flex h-16 max-w-content items-center justify-between gap-4 px-4 sm:px-8">
-        <Link href="/" aria-label="PREPForge home" className="rounded-md2">
+        <Link href="/" className="rounded-md2">
           <BrandLockup markSize={30} />
         </Link>
         <nav

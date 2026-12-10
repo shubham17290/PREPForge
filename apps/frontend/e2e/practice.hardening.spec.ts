@@ -1,6 +1,7 @@
 // T23.5 — Practice E2E Hardening: MSQ, NAT, Bookmark, Refresh Rehydration
 // Reuses seeding + intercept pattern from practice.spec.ts, no new fixtures.
 import { test, expect } from "@playwright/test";
+import { fillNewPassword } from "./helpers";
 
 const RUN = Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 5);
 const PREFIX = `[T23.5-${RUN}]`;
@@ -413,9 +414,9 @@ async function registerAndLogin(page: import("@playwright/test").Page, run: stri
   const password = `T23.5Test123${run}`;
   await page.goto("/register");
   await expect(page.getByRole("heading", { name: "Create your free account" })).toBeVisible();
-  await page.getByLabel("Full name").fill(`T23.5 ${run}`);
-  await page.getByLabel("Email").fill(email);
-  await page.locator('input[autocomplete="new-password"]').fill(password);
+  await page.getByRole("textbox", { name: "Full name", exact: true }).fill(`T23.5 ${run}`);
+  await page.getByRole("textbox", { name: "Email", exact: true }).fill(email);
+  await fillNewPassword(page, password);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
   return { email, password };

@@ -168,9 +168,16 @@ async function request<T>(
       signal: combinedSignal,
     });
   } catch (error) {
-    if (isAbortError(error)) {
+    // AbortController.abort(reason) rejects fetch with that exact reason
+    // (TimeoutError for our timer), so check the signal rather than only
+    // DOMException.name === "AbortError".
+    if (combinedSignal.aborted || isAbortError(error)) {
       const reason = combinedSignal.reason;
-      const isTimeout = reason instanceof DOMException && reason.name === "TimeoutError";
+      const isTimeout =
+        (reason instanceof DOMException && reason.name === "TimeoutError") ||
+        (typeof reason === "object" &&
+          reason !== null &&
+          (reason as { name?: unknown }).name === "TimeoutError");
       throw new ApiError(
         0,
         isTimeout ? "TIMEOUT" : "ABORTED",
@@ -202,6 +209,16 @@ async function request<T>(
   }
 
   if (!response.ok || !payload?.success) {
+    // A 401 on an already-authenticated endpoint means the session cookie
+    // expired or was revoked; let AuthProvider transition guards smoothly.
+    if (
+      response.status === 401 &&
+      path !== "/auth/login" &&
+      path !== "/auth/me" &&
+      path !== "/auth/reset-password/confirm"
+    ) {
+      notifyUnauthorized();
+    }
     const error = payload?.error;
     const fallbackCode = parseFailed ? "INVALID_RESPONSE" : `HTTP_${response.status}`;
     throw new ApiError(
@@ -213,6 +230,23 @@ async function request<T>(
   }
 
   return payload.data as T;
+}
+
+// -----------------------------------------------------------------------------
+// Session-expiry events
+// -----------------------------------------------------------------------------
+
+const unauthorizedListeners = new Set<() => void>();
+
+export function onUnauthorized(listener: () => void): () => void {
+  unauthorizedListeners.add(listener);
+  return () => {
+    unauthorizedListeners.delete(listener);
+  };
+}
+
+function notifyUnauthorized(): void {
+  for (const listener of unauthorizedListeners) listener();
 }
 
 // -----------------------------------------------------------------------------

@@ -85,6 +85,9 @@ vi.mock("../core/repositories/taxonomy.repo", () => ({
         ["topic-1", { id: "topic-1", name: "Topic 1", subjectId: "subj-1", subjectName: "CS" }],
       ]),
     ),
+  topicNamesByIds: vi
+    .fn()
+    .mockResolvedValue(new Map([["topic-1", { id: "topic-1", name: "Topic 1" }]])),
 }));
 
 import {

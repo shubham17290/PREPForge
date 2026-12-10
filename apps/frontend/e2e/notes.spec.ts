@@ -1,5 +1,6 @@
 // T24.4 — Notes E2E: empty, create/edit/delete, NAV
 import { test, expect } from "@playwright/test";
+import { fillNewPassword } from "./helpers";
 
 const RUN = Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 5);
 const PREFIX = `[T24-NOTE-${RUN}]`;
@@ -173,9 +174,9 @@ async function registerUser(
 ) {
   await page.goto("/register");
   await expect(page.getByRole("heading", { name: "Create your free account" })).toBeVisible();
-  await page.getByLabel("Full name").fill(fullName);
-  await page.getByLabel("Email").fill(email);
-  await page.locator('input[autocomplete="new-password"]').fill(password);
+  await page.getByRole("textbox", { name: "Full name", exact: true }).fill(fullName);
+  await page.getByRole("textbox", { name: "Email", exact: true }).fill(email);
+  await fillNewPassword(page, password);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
 }

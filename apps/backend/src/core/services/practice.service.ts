@@ -5,8 +5,9 @@ import {
   findActiveSubject,
   findTopicById,
   subjectNamesByIds,
-  topicInfoMap,
+  topicNamesByIds,
 } from "../repositories/taxonomy.repo";
+import { invalidateAttemptFacts } from "../repositories/analytics.repo";
 
 import {
   createSession as createSessionRepo,
@@ -881,6 +882,7 @@ export async function recordAttemptRoute(
     },
   });
 
+  invalidateAttemptFacts(userId);
   const shouldHideVerdict = session.timed && session.status === STATUS.IN_PROGRESS;
   return {
     created: true,
@@ -935,6 +937,7 @@ export async function saveDraftAttempt(
     isDraft: true,
   });
 
+  invalidateAttemptFacts(userId);
   const state = readAttemptState(attempt.selectedAnswers);
   return {
     questionId: input.question_id,
@@ -1035,7 +1038,7 @@ async function taxonomyLookupForSnapshots(snapshots: Array<Record<string, unknow
   }
   const [subjects, topics] = await Promise.all([
     subjectNamesByIds([...subjectIds]),
-    topicInfoMap(),
+    topicNamesByIds([...topicIds]),
   ]);
   return { subjects, topics };
 }
@@ -1184,6 +1187,7 @@ export async function completeSession(sessionId: string, userId: string): Promis
     },
     (tx) => calculateSessionScore(sessionId, frozenVersionIds, tx),
   );
+  invalidateAttemptFacts(userId);
   return await toSessionDTO(updated);
 }
 
@@ -1574,13 +1578,23 @@ export async function listPracticeSessions(
           row as unknown as PracticeSession,
           userId,
         ).catch(() => null);
-        return (finalized as unknown as typeof row) ?? row;
+        // finalizeExpiredSession reloads without the `mode` include — preserve
+        // the relation already fetched by listSessionsForUser.
+        return finalized ? ({ ...finalized, mode: row.mode } as unknown as typeof row) : row;
       }
       return row;
     }),
   );
 
-  const sessionIds = refreshedRows.map((r) => r.id);
+  // If lazy finalisation failed transiently for an expired row matched under
+  // ?status=completed, do not leak an in_progress row into a completed filter.
+  const visibleRows = query.status
+    ? refreshedRows.filter((row) => row.status === query.status)
+    : refreshedRows;
+  const adjustedTotal = Math.max(0, total - (rows.length - visibleRows.length));
+  if (visibleRows.length === 0) return { items: [], total: adjustedTotal };
+
+  const sessionIds = visibleRows.map((r) => r.id);
   const allAttempts = await listAttemptsForSessions(sessionIds);
   const attemptsBySession = new Map<string, typeof allAttempts>();
   for (const a of allAttempts) {
@@ -1592,7 +1606,7 @@ export async function listPracticeSessions(
 
   const versionIdsBySession = new Map<string, string[]>();
   const allVersionIds: string[] = [];
-  for (const row of refreshedRows) {
+  for (const row of visibleRows) {
     let ids: string[] = [];
     try {
       const cfg = await parseSessionConfig(row.config);
@@ -1612,8 +1626,8 @@ export async function listPracticeSessions(
   }
 
   const items: HistoryItemDTO[] = [];
-  for (const row of refreshedRows) {
-    let mode = row.mode.code;
+  for (const row of visibleRows) {
+    let mode = row.mode?.code ?? "topic";
     try {
       const cfg = await parseSessionConfig(row.config);
       if (cfg.mode && cfg.mode !== "default") mode = cfg.mode;
@@ -1680,7 +1694,7 @@ export async function listPracticeSessions(
     });
   }
 
-  return { items, total };
+  return { items, total: adjustedTotal };
 }
 
 // Compatibility aliases for routes

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AdminAuditPage } from "@/features/admin/admin-dashboard-pages";
+import { AdminAuditPage } from "@/features/admin/admin-audit-page";
 import { RequireAdmin } from "@/components/layout/guards";
 
 export const metadata: Metadata = {

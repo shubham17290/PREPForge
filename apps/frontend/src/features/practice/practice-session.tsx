@@ -1,39 +1,66 @@
 "use client";
-// Focus-mode live practice: solve, palette, timer, autosave-on-nav, bookmark & notes.
-import { useCallback, useEffect, useRef, useState } from "react";
+// Focus-mode live practice: solve, palette, isolated timer, race-free autosave,
+// batch-hydrated bookmarks & notes, optimistic toggles, full keyboard control.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { ApiError } from "@/lib/api";
-import { practiceService } from "@/services";
-import type { AttemptResponse, PersistedAttempt, SessionQuestion, SessionState } from "@/types/api";
-import { Button } from "@/components/ui/button";
+import { notesService, practiceService, studentService } from "@/services";
+import type {
+  AttemptResponse,
+  NoteItem,
+  PersistedAttempt,
+  SessionQuestion,
+  SessionState,
+} from "@/types/api";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Badge, SegmentProgress } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
+import { BrandMark } from "@/components/layout/brand-logo";
+import { CONTROL_BASE } from "@/components/ui/field";
 import { EmptyState, ErrorState, PageLoading } from "@/components/ui/states";
-import { Modal, useToast } from "@/components/ui/overlay";
-import { formatMarks } from "@/utils/format";
-import { invalidateApiCache } from "@/lib/api-cache";
+import { ConfirmDialog, Modal, useToast } from "@/components/ui/overlay";
+import { formatMarks } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useOnlineStatus } from "@/hooks/use-online-status";
+import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
+import { useExamShortcuts } from "./use-exam-shortcuts";
+import { OfflineBanner, ShortcutHelpDialog } from "./exam-overlays";
+import { QuestionOptions } from "./question-options";
 import {
-  hydrateAttempts,
-  isNotLiveError,
-  sameDraft,
+  ExamSaveQueue,
+  isRetryableSaveError,
   type AnswerDraft,
-  type PersistOutcome,
   type SaveStatus,
-} from "./session/session-model";
-import { Palette, PaletteLegend } from "./session/session-palette";
-import { NoteEditorModal, SessionNotLive, SubmitConfirmModal } from "./session/session-dialogs";
-import { SessionHud } from "./session/session-hud";
-import { SessionQuestionPanel } from "./session/session-question";
-import { useSessionClock } from "./session/use-session-clock";
-import { useBookmarkToggle } from "./session/use-bookmark-toggle";
-import { useQuestionNotes } from "./session/use-question-notes";
+  type SnapshotReader,
+} from "./exam-save-queue";
+import {
+  ExamClock,
+  Palette,
+  PaletteLegend,
+  SaveIndicator,
+  SummaryTile,
+  type PaletteCellState,
+} from "./exam-parts";
+import { pushWithProgress } from "@/lib/route-progress-store";
+import { invalidateQueries } from "@/lib/query-cache";
+
+const NOT_LIVE_CODES = new Set([
+  "CONFLICT_SESSION_NOT_LIVE",
+  "SUBMITTED_SESSION_IMMUTABLE",
+  "INVALID_SESSION_STATE",
+  "SESSION_EXPIRED",
+  "SESSION_ALREADY_COMPLETED",
+]);
+
+function isNotLiveError(error: unknown): boolean {
+  return error instanceof ApiError && (NOT_LIVE_CODES.has(error.code) || error.status === 409);
+}
 
 export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const router = useRouter();
   const { notify } = useToast();
-
-  // Answers change XP, streaks and accuracy: drop cached analytics on the way out.
-  useEffect(() => () => invalidateApiCache("analytics:"), []);
 
   const [state, setState] = useState<SessionState | null>(null);
   const [questions, setQuestions] = useState<SessionQuestion[]>([]);
@@ -42,24 +69,33 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
   const [current, setCurrent] = useState(0);
   const [drafts, setDrafts] = useState<Record<string, AnswerDraft>>({});
+
+  // Answers change XP, streaks and accuracy: revalidate analytics on the way out.
+  useEffect(() => () => invalidateQueries("analytics:"), []);
   const [results, setResults] = useState<Record<string, AttemptResponse>>({});
   const [marked, setMarked] = useState<Set<string>>(new Set());
+  const [bookmarksByQuestion, setBookmarksByQuestion] = useState<Record<string, string>>({});
+  const [notesByQuestion, setNotesByQuestion] = useState<Record<string, NoteItem>>({});
 
+  const [noteModalOpen, setNoteModalOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [noteDraft, setNoteDraft] = useState("");
+  const [noteSaving, setNoteSaving] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+  const [bookmarkPulse, setBookmarkPulse] = useState(0);
   const [markPulse, setMarkPulse] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [notLive, setNotLive] = useState<"completed" | "abandoned" | null>(null);
-  // Render-safe mirror of dirtyRef (questions with unsaved local changes).
-  const [dirtyIds, setDirtyIds] = useState<ReadonlySet<string>>(new Set());
+  const [timeUp, setTimeUp] = useState(false);
+  // Server clock minus device clock (ms): skewed device clocks can neither
+  // submit early nor keep inputs live past the server deadline.
+  const [clockOffsetMs, setClockOffsetMs] = useState(0);
+  const [unsavedAnsweredCount, setUnsavedAnsweredCount] = useState(0);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const online = useOnlineStatus();
   const isDesktop = useMediaQuery("(min-width: 1280px)");
-
-  const question = questions[current];
-  const { displaySeconds, timeUp, isLiveSession, syncClock } = useSessionClock(state);
-  const { isBookmarked, bookmarkPulse, toggleBookmark } = useBookmarkToggle(question?.id);
-  const notes = useQuestionNotes(question?.id);
 
   // Refs mirror mutable state so navigation/timeout/unmount never read stale closures.
   const questionsRef = useRef<SessionQuestion[]>([]);
@@ -67,24 +103,28 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
   const draftsRef = useRef<Record<string, AnswerDraft>>({});
   const resultsRef = useRef<Record<string, AttemptResponse>>({});
   const markedRef = useRef<Set<string>>(new Set());
-  const savedMarksRef = useRef<Set<string>>(new Set());
-  // Last answer the server has stored per question (to tell real edits from no-ops).
-  const savedDraftsRef = useRef<Record<string, AnswerDraft>>({});
-  const dirtyRef = useRef<Set<string>>(new Set());
   const timeSpentMsRef = useRef<Map<string, number>>(new Map());
   const activeSinceRef = useRef<number>(0);
   const autoSubmittedRef = useRef(false);
-  const flushInFlightRef = useRef<Map<string, Promise<PersistOutcome>>>(new Map());
+  const stateRef = useRef<SessionState | null>(null);
+  const notifyRef = useRef(notify);
+  const explicitSavesRef = useRef<Set<string>>(new Set());
+  const bookmarkBusyRef = useRef<Set<string>>(new Set());
+  const autosaveTimerRef = useRef<number | undefined>(undefined);
+  const lastSavedDraftsRef = useRef<Record<string, AnswerDraft>>({});
+  const timeUpRef = useRef(false);
+  const retryableErrorRef = useRef(false);
+  const wasOfflineRef = useRef(false);
 
-  const markDirty = useCallback((qid: string, dirty: boolean) => {
-    if (dirty) dirtyRef.current.add(qid);
-    else dirtyRef.current.delete(qid);
-    setDirtyIds(new Set(dirtyRef.current));
-  }, []);
-  const clearDirty = useCallback(() => {
-    dirtyRef.current.clear();
-    setDirtyIds(new Set());
-  }, []);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+  useEffect(() => {
+    timeUpRef.current = timeUp;
+  }, [timeUp]);
+  useEffect(() => {
+    notifyRef.current = notify;
+  }, [notify]);
 
   const syncDrafts = useCallback((next: Record<string, AnswerDraft>) => {
     draftsRef.current = next;
@@ -120,10 +160,98 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     return Math.min(3600, Math.max(1, Math.round((banked + live) / 1000)));
   }, []);
 
+  const readSnapshot: SnapshotReader = useCallback(
+    (qid: string) => {
+      const draft = draftsRef.current[qid] ?? null;
+      return {
+        draft,
+        markedForReview: markedRef.current.has(qid),
+        timeTakenSeconds: elapsedSecondsFor(qid, Boolean(draft)),
+      };
+    },
+    [elapsedSecondsFor],
+  );
+
+  // Stable per-mount save queue (created once in effect; transport reads refs).
+  const saveQueueRef = useRef<ExamSaveQueue | null>(null);
+  useEffect(() => {
+    const queue = new ExamSaveQueue({
+      save: async (qid, snapshot) => {
+        const currentState = stateRef.current;
+        if (!currentState || currentState.status !== "in_progress") return null;
+        if (snapshot.draft) {
+          return practiceService.attempt(currentState.id, {
+            question_id: qid,
+            answer: snapshot.draft,
+            time_taken_seconds: snapshot.timeTakenSeconds,
+            marked_for_review: snapshot.markedForReview,
+          });
+        }
+        await practiceService.saveDraft(currentState.id, {
+          question_id: qid,
+          answer: null,
+          time_taken_seconds: 0,
+          marked_for_review: snapshot.markedForReview,
+        });
+        return null;
+      },
+      onSaved: (qid, snapshot, result) => {
+        lastSavedDraftsRef.current = { ...lastSavedDraftsRef.current, [qid]: snapshot.draft };
+        invalidateQueries("analytics:");
+        const next = { ...resultsRef.current };
+        if (result) next[qid] = result;
+        else delete next[qid];
+        syncResults(next);
+
+        if (explicitSavesRef.current.delete(qid) && result) {
+          const q = questionsRef.current.find((item) => item.id === qid);
+          if (result.is_correct === null || result.is_correct === undefined) {
+            notifyRef.current("Answer saved — verdict revealed after submit", "info");
+          } else if (result.is_correct) {
+            notifyRef.current(`Correct! +${formatMarks(result.marks)} marks`, "success");
+          } else {
+            notifyRef.current(
+              q?.type_code === "msq"
+                ? "Incorrect — MSQ needs the exact set (no partial credit)"
+                : "Saved — incorrect",
+              "error",
+            );
+          }
+        }
+      },
+      onError: (qid, error) => {
+        retryableErrorRef.current = isRetryableSaveError(error);
+        if (isNotLiveError(error)) {
+          setNotLive("completed");
+          setConfirmOpen(false);
+        } else if (explicitSavesRef.current.delete(qid)) {
+          notifyRef.current(
+            error instanceof ApiError ? error.message : "Could not save answer.",
+            "error",
+          );
+        }
+      },
+      onStatus: (status) => {
+        setSaveStatus(status);
+        const dirty = saveQueueRef.current?.dirtyIds ?? new Set<string>();
+        let pending = 0;
+        for (const qid of dirty) if (draftsRef.current[qid]) pending += 1;
+        setUnsavedAnsweredCount(pending);
+      },
+    });
+    saveQueueRef.current = queue;
+    return () => {
+      saveQueueRef.current = null;
+    };
+  }, [syncResults]);
+
   // ── Bootstrap session ─────────────────────────────────────────────────────
   const bootstrap = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
+    setNotLive(null);
+    setTimeUp(false);
+    autoSubmittedRef.current = false;
     try {
       let sessionState: SessionState;
       let requestStartedAt = Date.now();
@@ -144,8 +272,17 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       }
 
       const receivedAt = Date.now();
-      syncClock(sessionState.server_time, requestStartedAt, receivedAt);
+      const offsetMs = estimateClockOffset(sessionState.server_time, requestStartedAt, receivedAt);
+      setClockOffsetMs(offsetMs);
       setState(sessionState);
+      stateRef.current = sessionState;
+      setTimeUp(
+        Boolean(
+          sessionState.timed &&
+          sessionState.expires_at &&
+          new Date(sessionState.expires_at).getTime() <= receivedAt + offsetMs,
+        ),
+      );
 
       const [fetchedQuestions, persisted] = await Promise.all([
         practiceService.questions(sessionId),
@@ -154,19 +291,68 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
       setQuestions(fetchedQuestions);
       questionsRef.current = fetchedQuestions;
 
-      const hydrated = hydrateAttempts(persisted, fetchedQuestions);
-      for (const [qid, ms] of hydrated.timeSpentMs) timeSpentMsRef.current.set(qid, ms);
-      const hydratedDrafts = hydrated.drafts;
-      const hydratedMarked = hydrated.marked;
+      const hydratedDrafts: Record<string, AnswerDraft> = {};
+      const hydratedResults: Record<string, AttemptResponse> = {};
+      const hydratedMarked = new Set<string>();
+      const questionMap = new Map(fetchedQuestions.map((q) => [q.id, q]));
+
+      for (const attempt of persisted) {
+        const qid = attempt.questionId;
+        if (!qid || !questionMap.has(qid)) continue;
+        const question = questionMap.get(qid)!;
+        timeSpentMsRef.current.set(qid, Math.max(0, (attempt.timeTakenSeconds ?? 0) * 1000));
+
+        const selected = attempt.selectedAnswers as unknown as string[] | null;
+        const numeric = attempt.numericAnswer as unknown as number | null;
+        let draft: AnswerDraft = null;
+        if (numeric !== null && numeric !== undefined) {
+          draft = { value: String(numeric) };
+        } else if (Array.isArray(selected) && selected.length > 0) {
+          draft =
+            question.type_code === "msq"
+              ? { option_ids: selected }
+              : selected.length === 1
+                ? { option_id: selected[0] }
+                : { option_ids: selected };
+        }
+        // Draft rows (ungraded autosaves) restore the selection without a verdict.
+        const hasVerdict = attempt.isCorrect !== null && attempt.isCorrect !== undefined;
+        const isSealedTimed = Boolean(sessionState.timed) && attempt.answerState === "answered";
+        if (draft) {
+          hydratedDrafts[qid] = draft;
+          if (hasVerdict || isSealedTimed || !attempt.attemptId) {
+            hydratedResults[qid] = {
+              attempt_id: attempt.attemptId,
+              question_id: qid,
+              is_correct: attempt.isCorrect,
+              marks: attempt.marks,
+              time_taken_seconds: attempt.timeTakenSeconds ?? 0,
+            };
+          }
+        }
+        if (attempt.markedForReview) hydratedMarked.add(qid);
+      }
 
       syncDrafts(hydratedDrafts);
-      syncResults(hydrated.results);
+      lastSavedDraftsRef.current = { ...hydratedDrafts };
+      syncResults(hydratedResults);
       syncMarked(hydratedMarked);
-      savedMarksRef.current = new Set(hydratedMarked);
-      savedDraftsRef.current = { ...hydratedDrafts };
-      clearDirty();
+      saveQueueRef.current?.hydrate(hydratedMarked);
       activeSinceRef.current = Date.now();
-      setSaveStatus("idle");
+
+      // Batch-load bookmarks & notes for the whole session in 2 requests total
+      // (previously up to 20 paginated bookmark requests + 1 note request per Q).
+      const ids = fetchedQuestions.map((q) => q.id);
+      if (ids.length > 0) {
+        void studentService
+          .bookmarksForQuestions(ids)
+          .then((map) => setBookmarksByQuestion((prev) => ({ ...map, ...prev })))
+          .catch(() => undefined);
+        void notesService
+          .forQuestions(ids)
+          .then((map) => setNotesByQuestion((prev) => ({ ...map, ...prev })))
+          .catch(() => undefined);
+      }
     } catch (error) {
       setLoadError(
         error instanceof ApiError ? error : new ApiError(500, "UNKNOWN", "Unexpected error."),
@@ -174,190 +360,159 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     } finally {
       setLoading(false);
     }
-  }, [clearDirty, sessionId, syncClock, syncDrafts, syncMarked, syncResults]);
+  }, [sessionId, syncDrafts, syncMarked, syncResults]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void bootstrap(), 0);
     return () => window.clearTimeout(timer);
   }, [bootstrap]);
 
-  // ── Persist helpers ───────────────────────────────────────────────────────
-  const persistQuestion = useCallback(
-    async (
-      qid: string,
-      opts: { explicit?: boolean; silent?: boolean } = {},
-    ): Promise<PersistOutcome> => {
-      if (!state || state.status !== "in_progress") return "not-live";
-      const q = questionsRef.current.find((item) => item.id === qid);
-      if (!q) return "skipped";
-      const draft = draftsRef.current[qid] ?? null;
-      const markedForReview = markedRef.current.has(qid);
+  const isLiveSession = state?.status === "in_progress";
+  const handleExpire = useCallback(() => setTimeUp(true), []);
 
-      if (!draft && opts.explicit) {
-        notify("Select an answer first", "error");
-        return "skipped";
-      }
+  const cancelScheduledAutosave = useCallback(() => {
+    if (autosaveTimerRef.current !== undefined) {
+      window.clearTimeout(autosaveTimerRef.current);
+      autosaveTimerRef.current = undefined;
+    }
+  }, []);
 
-      const inFlight = flushInFlightRef.current.get(qid);
-      if (inFlight) return inFlight;
+  // Persist answer edits (including NAT keystrokes and rapid MSQ toggles) 1.2s
+  // after the student pauses, instead of waiting until they leave the question.
+  // ExamSaveQueue serializes per-question tails so mid-flight edits re-drain.
+  const scheduleAutosave = useCallback(() => {
+    cancelScheduledAutosave();
+    autosaveTimerRef.current = window.setTimeout(() => {
+      autosaveTimerRef.current = undefined;
+      if (!saveQueueRef.current?.hasUnsavedChanges) return;
+      bankActiveTime();
+      void saveQueueRef.current.flushAll(readSnapshot);
+    }, 1_200);
+  }, [bankActiveTime, cancelScheduledAutosave, readSnapshot]);
 
-      const task = (async () => {
-        if (opts.explicit) setSaving(true);
-        setSaveStatus("saving");
-        bankActiveTime();
-        try {
-          if (draft) {
-            const result = await practiceService.attempt(state.id, {
-              question_id: qid,
-              answer: draft,
-              time_taken_seconds: elapsedSecondsFor(qid, true),
-              marked_for_review: markedForReview,
-            });
-            syncResults({ ...resultsRef.current, [qid]: result });
-            if (!opts.silent) {
-              if (result.is_correct === null || result.is_correct === undefined) {
-                notify("Answer saved — verdict revealed after submit", "info");
-              } else {
-                notify(
-                  result.is_correct
-                    ? `Correct! +${formatMarks(result.marks)} marks`
-                    : q.type_code === "msq"
-                      ? "Incorrect — MSQ needs the exact set (no partial credit)"
-                      : "Saved — incorrect",
-                  result.is_correct ? "success" : "error",
-                );
-              }
-            }
-          } else {
-            // Cleared selection or mark-only update: persist as an ungraded draft.
-            await practiceService.saveDraft(state.id, {
-              question_id: qid,
-              answer: null,
-              time_taken_seconds: 0,
-              marked_for_review: markedForReview,
-            });
-            if (resultsRef.current[qid]) {
-              const nextResults = { ...resultsRef.current };
-              delete nextResults[qid];
-              syncResults(nextResults);
-            }
-          }
-          if (markedForReview) savedMarksRef.current.add(qid);
-          else savedMarksRef.current.delete(qid);
-          savedDraftsRef.current = { ...savedDraftsRef.current, [qid]: draft };
-          // Only clear the dirty flag if nothing changed while the request was in flight.
-          const unchanged =
-            sameDraft(draftsRef.current[qid] ?? null, draft) &&
-            markedRef.current.has(qid) === markedForReview;
-          if (unchanged) markDirty(qid, false);
-          setSaveStatus(dirtyRef.current.size > 0 ? "dirty" : "saved");
-          return "ok";
-        } catch (error) {
-          setSaveStatus("error");
-          if (isNotLiveError(error)) {
-            setNotLive("completed");
-            setConfirmOpen(false);
-            return "not-live";
-          }
-          if (!opts.silent) {
-            notify(error instanceof ApiError ? error.message : "Could not save answer.", "error");
-          }
-          return "failed";
-        } finally {
-          flushInFlightRef.current.delete(qid);
-          if (opts.explicit) setSaving(false);
-        }
-      })();
+  useEffect(() => cancelScheduledAutosave, [cancelScheduledAutosave]);
 
-      flushInFlightRef.current.set(qid, task);
-      return task;
-    },
-    [bankActiveTime, elapsedSecondsFor, markDirty, notify, state, syncResults],
-  );
-
-  /** Persists every dirty question; reports which ones could not be saved. */
-  const flushAllDirty = useCallback(async (): Promise<{ failed: string[]; notLive: boolean }> => {
-    bankActiveTime();
-    const pending = [...dirtyRef.current];
-    const outcomes = await Promise.all(
-      pending.map(async (qid) => [qid, await persistQuestion(qid, { silent: true })] as const),
-    );
-    return {
-      failed: outcomes.filter(([, outcome]) => outcome === "failed").map(([qid]) => qid),
-      notLive: outcomes.some(([, outcome]) => outcome === "not-live"),
-    };
-  }, [bankActiveTime, persistQuestion]);
-
-  const onComplete = useCallback(
-    async (opts: { auto?: boolean } = {}) => {
-      if (!state) return;
-      setCompleting(true);
-      try {
-        let flush = await flushAllDirty();
-        if (flush.failed.length > 0 && !flush.notLive) {
-          // One quick retry absorbs transient network blips.
-          flush = await flushAllDirty();
-        }
-        if (flush.failed.length > 0 && !flush.notLive && !opts.auto) {
-          // Never complete over unsaved answers on a manual submit — the student
-          // would silently lose them. Keep the dialog open so they can retry.
-          notify(
-            `${flush.failed.length} answer${flush.failed.length === 1 ? "" : "s"} could not be saved. Check your connection and submit again.`,
-            "error",
-          );
-          setCompleting(false);
-          return;
-        }
-        if (flush.failed.length > 0 && opts.auto) {
-          notify("Time's up — some answers could not be saved before the deadline.", "error");
-        }
-        await practiceService.complete(state.id);
-        router.push(`/results/${state.id}`);
-      } catch (error) {
-        if (error instanceof ApiError && error.code === "SESSION_ALREADY_COMPLETED") {
-          router.push(`/results/${state.id}`);
-          return;
-        }
-        if (isNotLiveError(error)) {
-          // Session expired or was finalized elsewhere — result may exist.
-          try {
-            await practiceService.result(state.id);
-            router.push(`/results/${state.id}`);
-            return;
-          } catch {
-            setNotLive("completed");
-            setConfirmOpen(false);
-          }
-        } else {
-          notify(error instanceof ApiError ? error.message : "Could not submit session.", "error");
-        }
+  const onComplete = useCallback(async () => {
+    if (!state) return;
+    cancelScheduledAutosave();
+    setCompleting(true);
+    try {
+      bankActiveTime();
+      // Drain all dirty + in-flight writes before completing so submission
+      // can never race an in-flight answer upsert. If a save failed during a
+      // MANUAL submit, keep the session open and preserve the student's latest
+      // selections instead of silently scoring stale answers. At the timed
+      // deadline we still complete so the server seals pre-deadline attempts.
+      const flushed = (await saveQueueRef.current?.flushAll(readSnapshot)) ?? true;
+      if (!flushed && !timeUpRef.current) {
+        notify(
+          "Some answers haven't saved yet — check your connection and retry. Your selections are still here.",
+          "error",
+        );
         setCompleting(false);
         autoSubmittedRef.current = false;
+        return;
       }
-    },
-    [flushAllDirty, notify, router, state],
-  );
+      await practiceService.complete(state.id);
+      pushWithProgress(router, `/results/${state.id}`);
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "SESSION_ALREADY_COMPLETED") {
+        pushWithProgress(router, `/results/${state.id}`);
+        return;
+      }
+      if (isNotLiveError(error)) {
+        try {
+          await practiceService.result(state.id);
+          pushWithProgress(router, `/results/${state.id}`);
+          return;
+        } catch {
+          setNotLive("completed");
+          setConfirmOpen(false);
+        }
+      } else {
+        notify(error instanceof ApiError ? error.message : "Could not submit session.", "error");
+      }
+      setCompleting(false);
+      autoSubmittedRef.current = false;
+    }
+  }, [bankActiveTime, cancelScheduledAutosave, notify, readSnapshot, router, state]);
+
+  // Auto-flush pending writes immediately when connectivity returns, and retry
+  // transient save failures with capped exponential backoff (3s → 6s → 12s → 30s)
+  // while online. Non-retryable 4xx errors wait for an explicit user action.
+  useEffect(() => {
+    if (!isLiveSession) return;
+    if (!online) {
+      wasOfflineRef.current = true;
+      return;
+    }
+    if (wasOfflineRef.current) {
+      wasOfflineRef.current = false;
+      if (saveQueueRef.current?.hasUnsavedChanges) {
+        void saveQueueRef.current.flushAll(readSnapshot);
+      }
+    }
+    if (saveStatus !== "error" || !retryableErrorRef.current) return;
+
+    let cancelled = false;
+    let timer: number | undefined;
+    let attempt = 0;
+    const schedule = () => {
+      const delay = Math.min(30_000, 3_000 * 2 ** attempt);
+      attempt += 1;
+      timer = window.setTimeout(() => {
+        void (async () => {
+          if (cancelled || !navigator.onLine) return;
+          const ok = (await saveQueueRef.current?.flushAll(readSnapshot)) ?? true;
+          if (!cancelled && !ok && retryableErrorRef.current && navigator.onLine) schedule();
+        })();
+      }, delay);
+    };
+    schedule();
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [isLiveSession, online, saveStatus, readSnapshot]);
+
+  const retrySavesNow = useCallback(() => {
+    cancelScheduledAutosave();
+    bankActiveTime();
+    void saveQueueRef.current?.flushAll(readSnapshot);
+  }, [bankActiveTime, cancelScheduledAutosave, readSnapshot]);
 
   // Timed auto-submit exactly once at zero.
   useEffect(() => {
-    if (!timeUp || autoSubmittedRef.current || completing) return;
+    if (!timeUp || !isLiveSession || autoSubmittedRef.current || completing) return;
     autoSubmittedRef.current = true;
     notify("Time's up — submitting your session…", "info");
-    void onComplete({ auto: true });
-  }, [timeUp, completing, notify, onComplete]);
+    void onComplete();
+  }, [timeUp, isLiveSession, completing, notify, onComplete]);
 
-  // Warn on tab close while unsaved changes exist; best-effort keepalive flush.
+  // Warn on tab close with unsaved work; flush immediately when tab is hidden.
   useEffect(() => {
     if (!isLiveSession) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (dirtyRef.current.size > 0) {
+      if (saveQueueRef.current?.hasUnsavedChanges) {
         e.preventDefault();
         e.returnValue = "";
       }
     };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden" && saveQueueRef.current?.hasUnsavedChanges) {
+        bankActiveTime();
+        void saveQueueRef.current?.flushAll(readSnapshot);
+      } else if (document.visibilityState === "visible") {
+        activeSinceRef.current = Date.now();
+      }
+    };
     window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [isLiveSession]);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [isLiveSession, bankActiveTime, readSnapshot]);
 
   const goTo = useCallback(
     (index: number) => {
@@ -367,107 +522,244 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         return;
       }
       const leavingId = questionsRef.current[currentRef.current]?.id;
+      cancelScheduledAutosave();
       bankActiveTime();
-      if (leavingId && dirtyRef.current.has(leavingId)) {
-        void persistQuestion(leavingId, { silent: true });
+      if (leavingId && saveQueueRef.current?.isDirty(leavingId)) {
+        void saveQueueRef.current?.flush(leavingId, readSnapshot);
       }
       currentRef.current = target;
       setCurrent(target);
       setPaletteOpen(false);
       activeSinceRef.current = Date.now();
+      window.scrollTo({ top: 0, behavior: "auto" });
     },
-    [bankActiveTime, persistQuestion],
+    [bankActiveTime, cancelScheduledAutosave, readSnapshot],
   );
+
+  const question = questions[current];
 
   const onSelectAnswer = useCallback(
     (answer: AnswerDraft) => {
       if (!question) return;
       const qid = question.id;
+      const unchanged =
+        sameDraft(answer, lastSavedDraftsRef.current[qid] ?? null) &&
+        !saveQueueRef.current?.isDirty(qid);
+      if (unchanged) return;
       syncDrafts({ ...draftsRef.current, [qid]: answer });
-      markDirty(qid, true);
-      setSaveStatus("dirty");
+      saveQueueRef.current?.markAnswerChanged(qid);
+      scheduleAutosave();
     },
-    [markDirty, question, syncDrafts],
+    [question, scheduleAutosave, syncDrafts],
   );
 
+  const saveCurrentExplicit = useCallback(async () => {
+    if (!question) return;
+    const qid = question.id;
+    if (!draftsRef.current[qid]) {
+      notify("Select an answer first", "error");
+      return;
+    }
+    cancelScheduledAutosave();
+    bankActiveTime();
+    saveQueueRef.current?.markAnswerChanged(qid);
+    explicitSavesRef.current.add(qid);
+    setSaving(true);
+    try {
+      await saveQueueRef.current?.flush(qid, readSnapshot);
+    } finally {
+      explicitSavesRef.current.delete(qid);
+      setSaving(false);
+    }
+  }, [bankActiveTime, cancelScheduledAutosave, notify, question, readSnapshot]);
+
   const toggleMark = useCallback(() => {
-    if (!question || state?.status !== "in_progress" || timeUp) return;
+    if (!question) return;
+    if (state?.status !== "in_progress" || timeUp) return; // session locked: no marks on a completed exam
     const qid = question.id;
     const next = new Set(markedRef.current);
-    if (next.has(qid)) next.delete(qid);
-    else next.add(qid);
+    const nextValue = !next.has(qid);
+    if (nextValue) next.add(qid);
+    else next.delete(qid);
     syncMarked(next);
-    if (savedMarksRef.current.has(qid) !== next.has(qid)) {
-      markDirty(qid, true);
-      setSaveStatus("dirty");
-      // Persist mark flag silently in the background so reloads never lose it.
-      void persistQuestion(qid, { silent: true });
-    } else if (sameDraft(draftsRef.current[qid] ?? null, savedDraftsRef.current[qid] ?? null)) {
-      markDirty(qid, false);
+    saveQueueRef.current?.markReviewChanged(qid, nextValue);
+    if (saveQueueRef.current?.isDirty(qid)) {
+      if (autosaveTimerRef.current !== undefined) {
+        // An answer autosave is already scheduled and flushAll will include this mark.
+        scheduleAutosave();
+      } else {
+        bankActiveTime();
+        void saveQueueRef.current?.flush(qid, readSnapshot);
+      }
     }
     setMarkPulse((k) => k + 1);
-  }, [markDirty, persistQuestion, question, state?.status, syncMarked, timeUp]);
+  }, [bankActiveTime, question, readSnapshot, scheduleAutosave, syncMarked, state?.status, timeUp]);
 
-  // Keyboard shortcuts (ignored while typing in inputs/textareas or when modals are open).
-  useEffect(() => {
-    if (!question || !isLiveSession || timeUp) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      if (e.metaKey || e.ctrlKey || confirmOpen || notes.noteModalOpen || paletteOpen) return;
+  // ── Optimistic bookmark & notes ───────────────────────────────────────────
+  const toggleBookmark = useCallback(async () => {
+    if (!question) return;
+    const qid = question.id;
+    if (bookmarkBusyRef.current.has(qid)) return;
+    bookmarkBusyRef.current.add(qid);
 
-      if (e.key === "ArrowRight" && e.altKey) {
-        e.preventDefault();
-        goTo(current + 1);
-      } else if (e.key === "ArrowLeft" && e.altKey) {
-        e.preventDefault();
-        goTo(current - 1);
-      } else if (e.key.toLowerCase() === "m" && !e.altKey) {
-        e.preventDefault();
-        toggleMark();
-      } else if (
-        (question.type_code === "mcq" || question.type_code === "msq") &&
-        /^[1-6]$/.test(e.key)
-      ) {
-        const opt = question.options[Number(e.key) - 1];
-        if (opt) {
-          e.preventDefault();
-          if (question.type_code === "mcq") {
-            const currentSelected = draftsRef.current[question.id]?.["option_id"];
-            onSelectAnswer(currentSelected === opt.id ? null : { option_id: opt.id });
-          } else {
-            const existing = new Set(
-              (draftsRef.current[question.id]?.["option_ids"] as string[] | undefined) ?? [],
-            );
-            if (existing.has(opt.id)) existing.delete(opt.id);
-            else existing.add(opt.id);
-            onSelectAnswer(existing.size > 0 ? { option_ids: [...existing] } : null);
-          }
-        }
+    const previousId = bookmarksByQuestion[qid];
+    // Optimistic paint: icon updates on the same frame as the click.
+    setBookmarksByQuestion((curr) => {
+      const next = { ...curr };
+      if (previousId) delete next[qid];
+      else next[qid] = "pending";
+      return next;
+    });
+    setBookmarkPulse((k) => k + 1);
+
+    try {
+      if (previousId) {
+        await studentService.removeBookmark(previousId);
+        setBookmarksByQuestion((curr) => {
+          if (curr[qid] !== undefined) return curr;
+          const next = { ...curr };
+          delete next[qid];
+          return next;
+        });
+        notify("Bookmark removed", "info");
+      } else {
+        const created = await studentService.addBookmark(qid);
+        setBookmarksByQuestion((curr) => ({ ...curr, [created.question_id]: created.id }));
+        notify("Bookmarked", "success");
       }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [
-    confirmOpen,
-    current,
-    goTo,
-    isLiveSession,
-    notes.noteModalOpen,
-    onSelectAnswer,
-    paletteOpen,
-    question,
-    timeUp,
-    toggleMark,
-  ]);
+    } catch (error) {
+      // Roll back optimistic state on failure.
+      setBookmarksByQuestion((curr) => {
+        const next = { ...curr };
+        if (previousId) next[qid] = previousId;
+        else delete next[qid];
+        return next;
+      });
+      notify(error instanceof ApiError ? error.message : "Bookmark failed", "error");
+    } finally {
+      bookmarkBusyRef.current.delete(qid);
+    }
+  }, [bookmarksByQuestion, notify, question]);
+
+  const toggleHelp = useCallback(() => setHelpOpen((v) => !v), []);
+  const selectOptionByIndex = useCallback(
+    (index: number) => {
+      if (!question || (question.type_code !== "mcq" && question.type_code !== "msq")) return;
+      const opt = question.options[index];
+      if (!opt) return;
+      if (question.type_code === "mcq") {
+        const currentSelected = draftsRef.current[question.id]?.["option_id"];
+        onSelectAnswer(currentSelected === opt.id ? null : { option_id: opt.id });
+      } else {
+        const existing = new Set(
+          (draftsRef.current[question.id]?.["option_ids"] as string[] | undefined) ?? [],
+        );
+        if (existing.has(opt.id)) existing.delete(opt.id);
+        else existing.add(opt.id);
+        onSelectAnswer(existing.size > 0 ? { option_ids: [...existing] } : null);
+      }
+    },
+    [onSelectAnswer, question],
+  );
+
+  useExamShortcuts({
+    enabled: Boolean(question && isLiveSession && !timeUp),
+    blockedByModal: confirmOpen || noteModalOpen || paletteOpen,
+    helpOpen,
+    onToggleHelp: toggleHelp,
+    onPrev: () => goTo(current - 1),
+    onNext: () => goTo(current + 1),
+    onToggleMark: toggleMark,
+    onToggleBookmark: () => void toggleBookmark(),
+    onSelectOptionIndex: selectOptionByIndex,
+  });
+
+  const savedNoteBody = question ? (notesByQuestion[question.id]?.body ?? "") : "";
+  const noteDirty = noteModalOpen && noteDraft !== savedNoteBody;
+  const {
+    confirmOpen: noteConfirmOpen,
+    requestNavigation: requestNoteNavigation,
+    cancelNavigation: cancelNoteNavigation,
+    confirmNavigation: confirmNoteNavigation,
+  } = useUnsavedChangesGuard(noteDirty && !noteSaving);
+  const requestCloseNote = useCallback(() => {
+    requestNoteNavigation(() => setNoteModalOpen(false));
+  }, [requestNoteNavigation]);
+
+  function openNoteModal() {
+    if (!question) return;
+    setNoteDraft(notesByQuestion[question.id]?.body ?? "");
+    setNoteModalOpen(true);
+  }
+
+  async function saveNote() {
+    if (!question) return;
+    const trimmed = noteDraft.trim();
+    if (trimmed.length === 0 || trimmed.length > 1000) {
+      notify("Note must be 1–1000 characters.", "error");
+      return;
+    }
+    setNoteSaving(true);
+    try {
+      const existing = notesByQuestion[question.id];
+      const saved = existing
+        ? await notesService.update(existing.id, { body: trimmed })
+        : await notesService.create({ question_id: question.id, body: trimmed });
+      setNotesByQuestion((prev) => ({ ...prev, [question.id]: saved }));
+      notify(existing ? "Note updated" : "Note saved", "success");
+      setNoteModalOpen(false);
+    } catch (error) {
+      notify(error instanceof ApiError ? error.message : "Could not save note.", "error");
+    } finally {
+      setNoteSaving(false);
+    }
+  }
+
+  async function deleteNote() {
+    if (!question) return;
+    const existing = notesByQuestion[question.id];
+    if (!existing) return;
+    setNoteSaving(true);
+    try {
+      await notesService.remove(existing.id);
+      setNotesByQuestion((prev) => {
+        const next = { ...prev };
+        delete next[question.id];
+        return next;
+      });
+      notify("Note deleted", "info");
+      setNoteModalOpen(false);
+      setNoteDraft("");
+    } catch (error) {
+      notify(error instanceof ApiError ? error.message : "Could not delete note.", "error");
+    } finally {
+      setNoteSaving(false);
+    }
+  }
+
+  const questionIds = useMemo(() => questions.map((q) => q.id), [questions]);
+  const paletteCells = useMemo<PaletteCellState[]>(
+    () =>
+      questions.map((item) => {
+        const r = results[item.id];
+        const verdict: PaletteCellState["verdict"] = !r
+          ? "unanswered"
+          : r.is_correct === null || r.is_correct === undefined
+            ? "answered"
+            : r.is_correct
+              ? "correct"
+              : "incorrect";
+        return { verdict, flagged: marked.has(item.id) };
+      }),
+    [questions, results, marked],
+  );
+  const segmentStates = useMemo(
+    () =>
+      questions.map((item, i) =>
+        marked.has(item.id) ? ("marked" as const) : paletteCells[i].verdict,
+      ),
+    [questions, marked, paletteCells],
+  );
 
   // ── Render gates ──────────────────────────────────────────────────────────
   if (loading) return <PageLoading label="Preparing your questions…" />;
@@ -479,7 +771,33 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
     );
   }
 
-  if (notLive) return <SessionNotLive sessionId={sessionId} reason={notLive} />;
+  if (notLive) {
+    return (
+      <div className="mx-auto flex min-h-[80dvh] max-w-md flex-col justify-center px-4 py-16 text-center">
+        <div className="rounded-lg2 border border-line bg-surface p-8">
+          <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-md2 border border-line bg-surface-2 text-ink">
+            <Icon name={notLive === "abandoned" ? "clock" : "check-circle"} size={26} />
+          </div>
+          <h1 className="text-xl font-semibold tracking-tight text-ink">
+            {notLive === "abandoned"
+              ? "This session was abandoned"
+              : "This session is already completed"}
+          </h1>
+          <p className="mt-2 text-sm text-secondary">
+            Review your score, per-topic breakdown, and detailed explanations.
+          </p>
+          <div className="mt-6 flex flex-col justify-center gap-2.5 sm:flex-row">
+            <Link href="/practice" className={buttonVariants({ variant: "secondary" })}>
+              New session
+            </Link>
+            <Link href={`/results/${sessionId}`} className={buttonVariants({ variant: "primary" })}>
+              View result
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!question) {
     return (
@@ -488,7 +806,7 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
           icon="inbox"
           message="This session has no questions."
           cta="Set up a new one."
-          onCta={() => router.push("/practice")}
+          onCta={() => pushWithProgress(router, "/practice")}
         />
       </div>
     );
@@ -496,98 +814,297 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
 
   const draft = drafts[question.id] ?? null;
   const graded = results[question.id];
+  const isBookmarked = Boolean(bookmarksByQuestion[question.id]);
+  const hasNote = Boolean(notesByQuestion[question.id]);
   const isMarked = marked.has(question.id);
   const isLocked = state?.status !== "in_progress" || timeUp;
-  // A dirty question counts by its local selection (it is persisted and graded
-  // on submit); a clean one counts by what the server has stored.
-  const answeredCount = questions.filter((item) =>
-    dirtyIds.has(item.id) ? Boolean(drafts[item.id]) : Boolean(results[item.id]),
-  ).length;
-  const pendingCount = questions.filter(
-    (item) => dirtyIds.has(item.id) && Boolean(drafts[item.id]),
-  ).length;
+  const answeredCount = Object.keys(results).length;
   const unansweredCount = questions.length - answeredCount;
-  const totalDurationSec =
-    state?.timed && state.expires_at
-      ? Math.max(
-          1,
-          (new Date(state.expires_at).getTime() - new Date(state.started_at).getTime()) / 1000,
-        )
-      : 0;
-  const urgentTimer = Boolean(
-    state?.timed && displaySeconds <= Math.min(300, totalDurationSec * 0.2),
-  );
-  const criticalTimer = Boolean(
-    state?.timed && displaySeconds <= Math.min(60, totalDurationSec * 0.1),
-  );
 
-  const statesForProgress = questions.map((item) => {
-    if (marked.has(item.id)) return "marked" as const;
-    const r = results[item.id];
-    if (!r) return "unanswered" as const;
-    if (r.is_correct === null || r.is_correct === undefined) return "answered" as const;
-    return r.is_correct ? ("correct" as const) : ("incorrect" as const);
-  });
+  const penaltyText =
+    question.type_code !== "mcq"
+      ? "No negative"
+      : `−${formatMarks(question.negative_marks ?? question.marks / 3)} if wrong`;
 
   const paletteNode = (
-    <Palette
-      ids={questions.map((q) => q.id)}
-      current={current}
-      isMarked={(id) => marked.has(id)}
-      isGraded={(id) => results[id]}
-      onGo={goTo}
-    />
+    <Palette ids={questionIds} current={current} cells={paletteCells} onGo={goTo} />
   );
 
   return (
     <div className="min-h-dvh pb-24 xl:pb-10">
+      <OfflineBanner online={online} />
       {/* ── Focus HUD ─────────────────────────────────────────────────────── */}
-      <SessionHud
-        index={current}
-        total={questions.length}
-        timed={Boolean(state?.timed)}
-        saveStatus={saveStatus}
-        displaySeconds={displaySeconds}
-        urgentTimer={urgentTimer}
-        criticalTimer={criticalTimer}
-        isBookmarked={isBookmarked}
-        bookmarkPulse={bookmarkPulse}
-        onToggleBookmark={() => void toggleBookmark()}
-        hasNote={notes.hasNote}
-        onOpenNote={notes.openNoteModal}
-        onSubmit={() => setConfirmOpen(true)}
-        completing={completing}
-        statesForProgress={statesForProgress}
-      />
+      <header className="sticky top-0 z-30 border-b border-line-subtle bg-navbar">
+        <div className="mx-auto max-w-[88rem] px-4 sm:px-6 lg:px-8">
+          <div className="flex h-16 items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <Link
+                href="/history"
+                aria-label="Exit to practice history"
+                title="Save & exit to history"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md2 border border-line bg-surface text-secondary transition-colors hover:border-line-strong hover:text-ink sm:h-9 sm:w-9"
+              >
+                <Icon name="arrow-left" size={16} />
+              </Link>
+              <BrandMark size={30} className="hidden sm:inline-flex" />
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <p
+                    aria-live="polite"
+                    className="whitespace-nowrap text-sm font-semibold text-ink"
+                  >
+                    <span className="sm:hidden">
+                      Q{current + 1} / {questions.length}
+                    </span>
+                    <span className="hidden sm:inline">
+                      Question {current + 1} of {questions.length}
+                    </span>
+                  </p>
+                  <Badge tone="neutral" className="hidden sm:inline-flex">
+                    {state?.timed ? "Timed" : "Practice"}
+                  </Badge>
+                </div>
+                <SaveIndicator status={saveStatus} online={online} onRetry={retrySavesNow} />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {state && (
+                <ExamClock
+                  startedAt={state.started_at}
+                  expiresAt={state.expires_at ?? null}
+                  timed={Boolean(state.timed)}
+                  live={Boolean(isLiveSession) && !timeUp}
+                  onExpire={handleExpire}
+                  serverOffsetMs={clockOffsetMs}
+                />
+              )}
+
+              <button
+                type="button"
+                data-testid="bookmark-button"
+                onClick={() => void toggleBookmark()}
+                aria-label={isBookmarked ? "Remove bookmark" : "Bookmark this question"}
+                aria-pressed={isBookmarked}
+                aria-keyshortcuts="b"
+                title={isBookmarked ? "Remove bookmark (B)" : "Bookmark question (B)"}
+                className={cn(
+                  "flex h-10 w-10 items-center justify-center rounded-md2 border transition-colors sm:h-9 sm:w-9",
+                  isBookmarked
+                    ? "border-line-strong bg-surface-3 text-ink"
+                    : "border-line bg-surface text-muted hover:border-line-strong hover:text-ink",
+                )}
+              >
+                <span key={bookmarkPulse} className={bookmarkPulse > 0 ? "anm5-pulse" : undefined}>
+                  <Icon name="bookmark" size={17} fill={isBookmarked ? "currentColor" : "none"} />
+                </span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="note-button"
+                onClick={openNoteModal}
+                aria-label={hasNote ? "Edit note" : "Add note"}
+                aria-pressed={hasNote}
+                title={hasNote ? "Edit note" : "Add note"}
+                className={cn(
+                  "flex h-10 w-10 items-center justify-center rounded-md2 border transition-colors sm:h-9 sm:w-9",
+                  hasNote
+                    ? "border-line-strong bg-surface-3 text-ink"
+                    : "border-line bg-surface text-muted hover:border-line-strong hover:text-ink",
+                )}
+              >
+                <Icon name="notes" size={17} />
+              </button>
+
+              <button
+                type="button"
+                data-testid="shortcut-help-button"
+                onClick={toggleHelp}
+                aria-label="Keyboard shortcuts"
+                aria-keyshortcuts="?"
+                title="Keyboard shortcuts (?)"
+                className="hidden h-9 w-9 items-center justify-center rounded-md2 border border-line bg-surface font-mono text-xs font-semibold text-muted transition-colors hover:border-line-strong hover:text-ink sm:flex"
+              >
+                ?
+              </button>
+
+              <Button
+                size="sm"
+                variant="secondary"
+                className="hidden xl:inline-flex"
+                onClick={() => setConfirmOpen(true)}
+                disabled={completing}
+              >
+                Submit session
+              </Button>
+            </div>
+          </div>
+          <div className="pb-2">
+            <SegmentProgress states={segmentStates} />
+          </div>
+        </div>
+      </header>
 
       {/* ── Body ──────────────────────────────────────────────────────────── */}
       <div className="mx-auto grid max-w-[88rem] gap-6 px-4 pt-6 sm:px-6 lg:px-8 xl:grid-cols-[minmax(0,1fr)_272px]">
         <div className="min-w-0">
-          <SessionQuestionPanel
-            question={question}
-            index={current}
-            draft={draft}
-            graded={graded}
-            isMarked={isMarked}
-            isLocked={isLocked}
-            markPulse={markPulse}
-            saveStatus={saveStatus}
-            saving={saving}
-            onSelect={onSelectAnswer}
-            onToggleMark={toggleMark}
-            onSave={() => void persistQuestion(question.id, { explicit: true })}
-          />
+          {/* Metadata strip */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className="text-xs text-secondary">
+              {[
+                question.subject?.name,
+                question.topic?.name,
+                `GATE ${question.gate_year}`,
+                question.difficulty,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="neutral">{question.type_code.toUpperCase()}</Badge>
+              <span className="font-mono text-xs text-secondary">
+                +{formatMarks(question.marks)} <span className="text-muted">/ {penaltyText}</span>
+              </span>
+              {graded && graded.is_correct !== null && graded.is_correct !== undefined && (
+                <Badge tone={graded.is_correct ? "success" : "danger"}>
+                  {graded.is_correct ? "✓ Correct" : "✗ Incorrect"}
+                </Badge>
+              )}
+              {isMarked && <Badge tone="warning">⚑ Marked</Badge>}
+            </div>
+          </div>
+
+          {/* Question card */}
+          <section
+            key={question.id}
+            className="anm5-qenter mt-4 rounded-lg2 border border-line bg-surface p-5 sm:p-7"
+          >
+            <div className="flex items-start gap-4">
+              <span className="hidden h-8 w-8 shrink-0 place-items-center rounded-md2 border border-line bg-surface-2 font-mono text-xs font-semibold text-secondary sm:grid">
+                {String(current + 1).padStart(2, "0")}
+              </span>
+              <p className="whitespace-pre-wrap text-[16px] font-medium leading-[1.75] text-ink sm:text-[17px]">
+                {question.body}
+              </p>
+            </div>
+
+            <div className="mt-7">
+              <QuestionOptions
+                question={question}
+                disabled={isLocked}
+                selected={draft}
+                onSelect={onSelectAnswer}
+                gradedResult={graded ?? null}
+              />
+            </div>
+
+            {graded && graded.is_correct !== null && graded.is_correct !== undefined && (
+              <div
+                role="status"
+                className={cn(
+                  "mt-5 flex items-start gap-3 rounded-md2 border px-4 py-3.5 text-sm font-medium",
+                  graded.is_correct
+                    ? "border-success/30 bg-success-soft text-success"
+                    : "border-danger/30 bg-danger-soft text-danger",
+                )}
+              >
+                <Icon
+                  name={graded.is_correct ? "check-circle" : "x-circle"}
+                  size={18}
+                  className="mt-0.5 shrink-0"
+                />
+                <div>
+                  {graded.is_correct ? (
+                    <p>Correct — +{formatMarks(graded.marks)} marks</p>
+                  ) : question.type_code === "msq" ? (
+                    <p>Incorrect — MSQ needs the exact set; no partial credit.</p>
+                  ) : (
+                    <p>
+                      Incorrect — {formatMarks(graded.marks)} marks
+                      {question.type_code === "mcq" &&
+                        ` (net −${formatMarks(question.negative_marks ?? question.marks / 3)})`}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Question actions */}
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <button
+              type="button"
+              data-testid="mark-review-button"
+              onClick={toggleMark}
+              aria-pressed={isMarked}
+              aria-keyshortcuts="m"
+              aria-disabled={isLocked || undefined}
+              disabled={isLocked}
+              title={isLocked ? "Session locked — marks can no longer be changed" : undefined}
+              className={cn(
+                "inline-flex min-h-11 items-center justify-center gap-2 rounded-md2 border px-4 text-sm font-semibold transition-colors",
+                isLocked
+                  ? "cursor-not-allowed border-line bg-surface text-muted opacity-60"
+                  : isMarked
+                    ? "border-warning/50 bg-warning-soft text-warning"
+                    : "border-line bg-surface text-secondary hover:border-line-strong hover:text-ink",
+              )}
+            >
+              <span
+                key={markPulse}
+                className={cn("inline-flex items-center gap-2", markPulse > 0 && "anm5-pulse")}
+              >
+                <Icon name="flag" size={16} fill={isMarked ? "currentColor" : "none"} />
+                {isMarked ? "Marked for review" : "Mark for review"}
+              </span>
+            </button>
+
+            <div className="flex items-center gap-3">
+              <span aria-live="polite" className="hidden text-xs text-muted sm:inline">
+                {saveStatus === "saved"
+                  ? "Saved ✓"
+                  : saveStatus === "dirty"
+                    ? "Unsaved change"
+                    : ""}
+              </span>
+              <Button
+                data-testid="save-answer-button"
+                className="anm5-press w-full sm:w-auto"
+                onClick={() => void saveCurrentExplicit()}
+                loading={saving}
+                disabled={isLocked}
+              >
+                <Icon name="check" size={16} />
+                {graded ? "Update answer" : "Save answer"}
+              </Button>
+            </div>
+          </div>
+          {/* Autosave is implicit: marking for review, navigating away, hiding the
+              tab or submitting all flush pending selections for grading. Make that
+              explicit so "Save answer" doesn't read as the only persistence path. */}
+          <p className="mt-2 text-[11px] leading-snug text-muted">
+            Answers auto-save as you go — marking for review, moving to another question or leaving
+            the tab also saves a pending selection (wrong MCQ answers cost negative marks). Use
+            “Save answer” to force an immediate save.
+          </p>
 
           {/* Desktop prev/next */}
           <div className="mt-6 hidden items-center justify-between border-t border-line-subtle pt-5 xl:flex">
-            <Button variant="secondary" disabled={current === 0} onClick={() => goTo(current - 1)}>
+            <Button
+              variant="secondary"
+              aria-keyshortcuts="ArrowLeft"
+              disabled={current === 0}
+              onClick={() => goTo(current - 1)}
+            >
               <Icon name="arrow-left" size={16} />
               Previous
             </Button>
             <p className="hidden items-center gap-2 text-[11px] text-muted lg:flex">
-              <span className="kbd">1</span>–<span className="kbd">4</span> select ·{" "}
-              <span className="kbd">M</span> mark · <span className="kbd">Alt</span>+
-              <span className="kbd">←</span>/<span className="kbd">→</span> navigate
+              <span className="kbd">←</span>/<span className="kbd">→</span> navigate ·{" "}
+              <span className="kbd">1</span>–<span className="kbd">6</span> select ·{" "}
+              <span className="kbd">M</span> mark · <span className="kbd">B</span> bookmark ·{" "}
+              <span className="kbd">?</span> help
             </p>
             {current < questions.length - 1 ? (
               <Button onClick={() => goTo(current + 1)}>
@@ -692,28 +1209,152 @@ export function PracticeSessionPage({ sessionId }: { sessionId: string }) {
         </Modal>
       )}
 
-      <SubmitConfirmModal
+      {/* Submit confirmation */}
+      <Modal
         open={confirmOpen}
+        title="Submit session?"
+        description="Once submitted, answers lock and full explanations are revealed."
         onClose={() => setConfirmOpen(false)}
-        onSubmit={() => void onComplete()}
-        completing={completing}
-        answeredCount={answeredCount}
-        unansweredCount={unansweredCount}
-        markedCount={marked.size}
-        pendingCount={pendingCount}
-        totalCount={questions.length}
-      />
+      >
+        <div className="grid grid-cols-3 gap-2.5">
+          <SummaryTile label="Answered" value={answeredCount} tone="text-ink" />
+          <SummaryTile
+            label="Unanswered"
+            value={unansweredCount}
+            tone={unansweredCount > 0 ? "text-warning" : "text-muted"}
+          />
+          <SummaryTile
+            label="Marked"
+            value={marked.size}
+            tone={marked.size > 0 ? "text-warning" : "text-muted"}
+          />
+        </div>
+        <p className="mt-4 text-sm text-secondary">
+          You answered <strong className="text-ink">{answeredCount}</strong> of{" "}
+          <strong className="text-ink">{questions.length}</strong> questions.
+          {unansweredCount > 0 && (
+            <>
+              {" "}
+              <strong className="text-warning">{unansweredCount} unanswered</strong> — they will be
+              skipped with zero penalty.
+            </>
+          )}
+        </p>
+        {unsavedAnsweredCount > 0 && (
+          <p
+            data-testid="submit-pending-notice"
+            className="mt-3 rounded-md2 border border-line bg-surface-2 px-3.5 py-2.5 text-sm text-secondary"
+          >
+            <strong className="text-ink">
+              {unsavedAnsweredCount} selection{unsavedAnsweredCount === 1 ? " is" : "s are"} not
+              saved yet.
+            </strong>{" "}
+            {unsavedAnsweredCount === 1 ? "It" : "They"} will be saved before submit — including
+            negative marking for wrong MCQ answers. Clear a selection first if you want to skip it.
+          </p>
+        )}
+        <div className="mt-6 flex justify-end gap-2">
+          <Button variant="secondary" onClick={() => setConfirmOpen(false)}>
+            Keep solving
+          </Button>
+          <Button loading={completing} onClick={() => void onComplete()}>
+            Submit &amp; view result
+          </Button>
+        </div>
+      </Modal>
 
-      <NoteEditorModal
-        open={notes.noteModalOpen}
-        hasNote={notes.hasNote}
-        draft={notes.noteDraft}
-        saving={notes.noteSaving}
-        onDraftChange={notes.setNoteDraft}
-        onClose={() => notes.setNoteModalOpen(false)}
-        onSave={() => void notes.saveNote()}
-        onDelete={() => void notes.deleteNote()}
+      {/* Note editor */}
+      <Modal
+        open={noteModalOpen}
+        title={hasNote ? "Edit note" : "Add note"}
+        description="Private to you — visible whenever you revisit this question."
+        onClose={requestCloseNote}
+      >
+        <label htmlFor="practice-note-body" className="text-[13px] font-semibold text-ink">
+          Your note (plain text, 1–1000 chars)
+        </label>
+        <textarea
+          id="practice-note-body"
+          data-testid="note-editor"
+          data-autofocus
+          className={cn(CONTROL_BASE, "mt-2 min-h-[140px] leading-relaxed")}
+          value={noteDraft}
+          onChange={(e) => setNoteDraft(e.target.value)}
+          maxLength={1000}
+          placeholder="Write a personal note for this question..."
+        />
+        <p className="mt-1 text-right text-xs text-muted">{noteDraft.length} / 1000</p>
+        <div className="mt-4 flex justify-between gap-2">
+          {hasNote ? (
+            <Button
+              variant="ghost"
+              className="text-danger hover:bg-danger-soft"
+              onClick={() => void deleteNote()}
+              disabled={noteSaving}
+            >
+              Delete
+            </Button>
+          ) : (
+            <span />
+          )}
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={requestCloseNote} disabled={noteSaving}>
+              Cancel
+            </Button>
+            <Button
+              data-testid="note-save-button"
+              onClick={() => void saveNote()}
+              loading={noteSaving}
+              disabled={noteDraft.trim().length === 0}
+            >
+              Save
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <ShortcutHelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+
+      <ConfirmDialog
+        open={noteConfirmOpen}
+        title="Discard unsaved note?"
+        description="Your edits to this note haven't been saved yet."
+        confirmLabel="Discard note edits"
+        cancelLabel="Keep editing"
+        onCancel={cancelNoteNavigation}
+        onConfirm={confirmNoteNavigation}
       />
     </div>
   );
+}
+
+/**
+ * Midpoint (NTP-style) server-minus-device clock offset from a single round trip.
+ * Sub-second skew is ignored as noise; backend remains the final deadline authority.
+ */
+function estimateClockOffset(
+  serverTime: string | undefined,
+  sentAt: number,
+  receivedAt: number,
+): number {
+  if (!serverTime) return 0;
+  const server = Date.parse(serverTime);
+  if (Number.isNaN(server)) return 0;
+  const offset = server - (sentAt + receivedAt) / 2;
+  return Math.abs(offset) < 1000 ? 0 : Math.round(offset);
+}
+
+/** Structural answer equality (MSQ order-insensitive; NAT unit edits count as real edits). */
+function sameDraft(a: AnswerDraft, b: AnswerDraft): boolean {
+  if (!a || !b) return !a && !b;
+  const norm = (d: Record<string, unknown>) => {
+    const ids = d["option_ids"];
+    return JSON.stringify({
+      option_id: d["option_id"] ?? null,
+      option_ids: Array.isArray(ids) ? [...(ids as string[])].sort() : null,
+      value: d["value"] === undefined || d["value"] === null ? null : String(d["value"]),
+      unit: d["unit"] === undefined || d["unit"] === null ? null : String(d["unit"]),
+    });
+  };
+  return norm(a) === norm(b);
 }

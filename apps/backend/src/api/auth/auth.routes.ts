@@ -43,7 +43,10 @@ const resetLimiter = rateLimiter({ windowMs: 60_000, max: 3 });
 
 // Separate instance from resetLimiter so confirm attempts do not consume the
 // request budget (and vice versa); same 3/min pattern (Backlog Item 3, C1).
-const resetConfirmLimiter = rateLimiter({ windowMs: 60_000, max: 3 });
+const resetConfirmLimiter = rateLimiter({
+  windowMs: config.rateLimit.windowMs,
+  max: config.rateLimit.resetConfirmPerMinute,
+});
 
 const changePasswordLimiter = rateLimiter({
   windowMs: 60_000,
@@ -51,7 +54,17 @@ const changePasswordLimiter = rateLimiter({
   keyFn: (req) => `pwchange:${req.principal?.id ?? req.ip ?? "unknown"}`,
 });
 
-function serializeMe(user: NonNullable<Awaited<ReturnType<typeof findUserById>>>) {
+// Structural minimum: both the `authenticate` snapshot (narrow select, reused to
+// save a round-trip) and freshly fetched/updated rows satisfy this.
+function serializeMe(user: {
+  id: string;
+  email: string;
+  fullName: string;
+  targetSubjectId: string | null;
+  emailVerifiedAt: Date | null;
+  createdAt: Date;
+  role: { code: string };
+}) {
   return {
     id: user.id,
     email: user.email,
@@ -147,7 +160,13 @@ authRouter.get(
   "/me",
   authenticate,
   asyncHandler(async (req, res) => {
-    const user = await findUserById(req.principal?.id as string);
+    // `authenticate` already joined the active user row alongside the session;
+    // reuse that snapshot so /me costs one DB round-trip instead of two.
+    const snapshot = req.authUser;
+    const user =
+      snapshot && snapshot.createdAt instanceof Date
+        ? snapshot
+        : await findUserById(req.principal?.id as string);
     if (!user || user.deletedAt !== null || user.status !== "active")
       throw errors.unauthenticated();
     ok(res, 200, serializeMe(user));

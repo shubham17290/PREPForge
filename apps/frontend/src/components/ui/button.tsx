@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/states";
 
 export const buttonVariants = cva(
-  "relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-40",
+  "relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:opacity-60",
   {
     variants: {
       variant: {
@@ -36,16 +36,38 @@ export interface ButtonProps
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { className, variant, size, loading = false, disabled, children, type = "button", ...props },
+  {
+    className,
+    variant,
+    size,
+    loading = false,
+    disabled,
+    children,
+    type = "button",
+    onClick,
+    ...props
+  },
   ref,
 ) {
+  // Keep native `disabled` strictly for non-interactive states. While `loading`
+  // we use aria-disabled + a click guard so an activated button retains focus
+  // instead of blurring to <body> mid-request (WAI-ARIA async button pattern).
   return (
     <button
       ref={ref}
       type={type}
       className={cn(buttonVariants({ variant, size }), className)}
-      disabled={disabled || loading}
+      disabled={disabled}
+      aria-disabled={disabled || loading || undefined}
       aria-busy={loading || undefined}
+      onClick={(event) => {
+        if (disabled || loading) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        onClick?.(event);
+      }}
       {...props}
     >
       {loading && (

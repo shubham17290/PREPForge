@@ -13,7 +13,7 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccuracyRing, accuracyToneClass } from "@/components/ui/charts";
 import { EmptyState, ErrorState, SkeletonList } from "@/components/ui/states";
-import { formatAccuracy, formatDateTime, formatMarks } from "@/utils/format";
+import { formatAccuracy, formatDateTime, formatMarks } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ReportQuestionDialog } from "./report-question-dialog";
 
@@ -22,10 +22,14 @@ type ReviewFilter = "all" | "incorrect" | "correct" | "skipped";
 export function ResultPage({ sessionId }: { sessionId?: string }) {
   const params = useParams<{ sessionId: string }>();
   const id = sessionId ?? params.sessionId;
-  const { data, initialLoading, error, retry } = useApi(() => {
-    if (!id) return Promise.reject(new Error("Missing session"));
-    return practiceService.result(id);
-  }, [id]);
+  const { data, initialLoading, error, retry } = useApi(
+    () => {
+      if (!id) return Promise.reject(new Error("Missing session"));
+      return practiceService.result(id);
+    },
+    [id],
+    { key: `results:${id}`, staleTime: 300_000 },
+  );
 
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>("all");
   const [openExplanation, setOpenExplanation] = useState<string | null>(null);

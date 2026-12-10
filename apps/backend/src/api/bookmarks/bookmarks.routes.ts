@@ -3,7 +3,7 @@ import { Router } from "express";
 import { requireAuth } from "../../core/middleware/auth";
 import { errors } from "../../core/errors";
 import * as bookmarkService from "../../core/services/bookmark.service";
-import { listBookmarks } from "../../core/repositories/student.repo";
+import { listBookmarkRefsForQuestions, listBookmarks } from "../../core/repositories/student.repo";
 import { asyncHandler, ok, pageParams, paginationMeta } from "../../core/utils/http";
 import { Validator, isUuid } from "../../core/validation/schema";
 
@@ -14,9 +14,23 @@ bookmarksRouter.get(
   requireAuth,
   asyncHandler(async (req, res) => {
     const v = new Validator(req.query);
-    v.strictKeys(["page", "page_size"]);
+    v.strictKeys(["page", "page_size", "question_ids"]);
+    const questionIds = v.uuidList("question_ids", { maxItems: 100 });
     v.finish();
     const query = pageParams(req.query["page"], req.query["page_size"]);
+
+    if (questionIds) {
+      const refs = await listBookmarkRefsForQuestions(req.principal?.id as string, questionIds);
+      ok(res, 200, {
+        items: refs.map((bookmark) => ({
+          id: bookmark.id,
+          created_at: bookmark.createdAt.toISOString(),
+          question: { id: bookmark.questionId },
+        })),
+        meta: { page: 1, page_size: Math.max(refs.length, 1), total: refs.length },
+      });
+      return;
+    }
 
     const { items, total } = await listBookmarks(
       req.principal?.id as string,

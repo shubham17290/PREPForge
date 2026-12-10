@@ -102,6 +102,7 @@ export const config = {
     loginPerMinute: positiveInt(process.env.RATE_LIMIT_LOGIN_PER_MIN, 5),
     registerPerMinute: positiveInt(process.env.RATE_LIMIT_REGISTER_PER_MIN, 10),
     globalPerMinute: positiveInt(process.env.RATE_LIMIT_GLOBAL_PER_MIN, 300),
+    resetConfirmPerMinute: positiveInt(process.env.RATE_LIMIT_RESET_CONFIRM_PER_MIN, 3),
     windowMs: 60 * 1000,
   },
 

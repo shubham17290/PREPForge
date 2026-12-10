@@ -2,6 +2,7 @@
 // Verifies timed in_progress withholds verdict, untimed shows instantly, refresh rehydrates without verdict.
 // @ts-nocheck
 import { test, expect } from "@playwright/test";
+import { fillNewPassword } from "./helpers";
 
 const RUN = Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 5);
 const PREFIX = `[T24.1-${RUN}]`;
@@ -171,9 +172,9 @@ async function registerAndLogin(page, run) {
   const email = `e2e-${run}@test.local`;
   await page.goto("/register");
   await expect(page.getByRole("heading", { name: "Create your free account" })).toBeVisible();
-  await page.getByLabel("Full name").fill(`T24.1 ${run}`);
-  await page.getByLabel("Email").fill(email);
-  await page.locator('input[autocomplete="new-password"]').fill(`T24.1Test123${run}`);
+  await page.getByRole("textbox", { name: "Full name", exact: true }).fill(`T24.1 ${run}`);
+  await page.getByRole("textbox", { name: "Email", exact: true }).fill(email);
+  await fillNewPassword(page, `T24.1Test123${run}`);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
 }

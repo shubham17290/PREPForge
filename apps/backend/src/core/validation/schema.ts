@@ -220,6 +220,54 @@ export class Validator {
     return items;
   }
 
+  /**
+   * Optional UUID list supplied as repeated query params (`?question_ids=a&question_ids=b`)
+   * or a comma-separated string (`?question_ids=a,b`). Deduplicated, capped at `maxItems`.
+   */
+  uuidList(key: string, options: { maxItems?: number } = {}): string[] | undefined {
+    const maxItems = options.maxItems ?? 100;
+    const record =
+      typeof this.body === "object" && this.body !== null && !Array.isArray(this.body)
+        ? (this.body as Record<string, unknown>)
+        : {};
+    if (!(key in record)) return undefined;
+    const raw = record[key];
+    const parts = (Array.isArray(raw) ? raw : [raw]).flatMap((item) =>
+      typeof item === "string"
+        ? item
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [],
+    );
+    if (parts.length === 0) {
+      this.details.push({
+        field: key,
+        code: "VALIDATION_EMPTY_LIST",
+        message: `"${key}" must contain at least one UUID.`,
+      });
+      return undefined;
+    }
+    if (parts.length > maxItems) {
+      this.details.push({
+        field: key,
+        code: "VALIDATION_TOO_MANY_ITEMS",
+        message: `"${key}" accepts at most ${maxItems} UUIDs.`,
+      });
+      return undefined;
+    }
+    const invalid = parts.find((item) => !isUuid(item));
+    if (invalid !== undefined) {
+      this.details.push({
+        field: key,
+        code: "VALIDATION_INVALID_UUID",
+        message: `"${key}" must contain only valid UUIDs.`,
+      });
+      return undefined;
+    }
+    return [...new Set(parts)];
+  }
+
   /** Rejects unknown/extra fields (Phase 4 §10: strict payloads). */
   strictKeys(allowed: readonly string[]): void {
     const body = this.body;

@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 export function AdminSubjectsPage() {
   const { notify } = useToast();
   const [page, setPage] = useState(1);
-  const list = useApi(() => adminService.subjects(page), [page]);
+  const list = useApi(() => adminService.subjects(page), [page], { key: `admin:subjects:${page}` });
   const [editing, setEditing] = useState<AdminSubject | null>(null);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -131,7 +131,7 @@ export function AdminSubjectsPage() {
         </Card>
       )}
 
-      <Pagination meta={list.data?.meta} onPage={setPage} />
+      <Pagination meta={list.data?.meta} onPage={setPage} busy={list.fetching} />
 
       <Modal open={creating} title="Create subject" onClose={() => setCreating(false)}>
         <form
@@ -222,8 +222,13 @@ export function AdminSubjectsPage() {
 export function AdminTopicsPage() {
   const { notify } = useToast();
   const [page, setPage] = useState(1);
-  const list = useApi(() => adminService.topics({ page }), [page]);
-  const subjects = useApi(() => adminService.subjects(1), []);
+  const list = useApi(() => adminService.topics({ page }), [page], {
+    key: `admin:topics:all:${page}`,
+  });
+  const subjects = useApi(() => adminService.subjects(1), [], {
+    key: "admin:subjects:1",
+    staleTime: 60_000,
+  });
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<AdminTopic | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState<AdminTopic | null>(null);
@@ -338,7 +343,7 @@ export function AdminTopicsPage() {
         </Card>
       )}
 
-      <Pagination meta={list.data?.meta} onPage={setPage} />
+      <Pagination meta={list.data?.meta} onPage={setPage} busy={list.fetching} />
 
       <Modal open={creating} title="Create topic" onClose={() => setCreating(false)}>
         <form

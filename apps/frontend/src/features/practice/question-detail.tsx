@@ -15,18 +15,25 @@ import { ErrorState, SkeletonList } from "@/components/ui/states";
 import { useToast } from "@/components/ui/overlay";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { formatMarks } from "@/utils/format";
+import { formatMarks } from "@/lib/format";
 
 export function QuestionDetailPage({ questionId }: { questionId: string }) {
   const { data, initialLoading, error, retry } = useApi(
     () => questionsService.get(questionId),
     [questionId],
+    { key: `questions:${questionId}`, staleTime: 120_000 },
   );
   const { notify } = useToast();
-  const noteQuery = useApi(() => notesService.forQuestion(questionId), [questionId]);
+  const noteQuery = useApi(() => notesService.forQuestion(questionId), [questionId], {
+    key: `notes:q:${questionId}`,
+  });
   const bookmarksQuery = useApi(
-    () => studentService.allBookmarks().catch(() => ({}) as Record<string, string>),
+    () =>
+      studentService
+        .bookmarksForQuestions([questionId])
+        .catch(() => ({}) as Record<string, string>),
     [questionId],
+    { key: `bookmarks:q:${questionId}` },
   );
   const [noteOverride, setNoteOverride] = useState<NoteItem | null | undefined>(undefined);
   const note = noteOverride !== undefined ? noteOverride : noteQuery.data;
@@ -38,6 +45,14 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
   const bookmarkId =
     bookmarkOverride !== undefined ? bookmarkOverride : (bookmarksQuery.data?.[questionId] ?? null);
   const [bookmarkBusy, setBookmarkBusy] = useState(false);
+  const [activeQuestionId, setActiveQuestionId] = useState(questionId);
+  if (activeQuestionId !== questionId) {
+    setActiveQuestionId(questionId);
+    setNoteOverride(undefined);
+    setBookmarkOverride(undefined);
+    setNoteEditing(false);
+    setNoteDraft("");
+  }
 
   async function toggleBookmark() {
     setBookmarkBusy(true);
@@ -237,6 +252,7 @@ export function QuestionDetailPage({ questionId }: { questionId: string }) {
             <textarea
               id="question-note-body"
               data-testid="note-editor"
+              data-autofocus
               className={cn(CONTROL_BASE, "mt-2 min-h-[110px] leading-relaxed")}
               value={noteDraft}
               onChange={(e) => setNoteDraft(e.target.value)}

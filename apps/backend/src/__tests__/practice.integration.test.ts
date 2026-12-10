@@ -550,6 +550,70 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     expect((compRes.body.error as Record<string, unknown>).code).toBe("SESSION_ALREADY_COMPLETED");
   }, 120_000);
 
+  it("History as first contact after timed expiry: lazy-finalises without crashing on missing mode include", async () => {
+    const createRes = await request(app)
+      .post("/api/v1/practice-sessions")
+      .set("Cookie", authCookie)
+      .send({
+        mode: "topic",
+        filters: { subject_id: testSubjectId, topic_id: testTopicId, question_types: ["mcq"] },
+        timed: true,
+        question_count: 1,
+      });
+    expect(createRes.status).toBe(201);
+    const expiredId = createRes.body.data.id as string;
+    const startRes = await request(app)
+      .post(`/api/v1/practice-sessions/${expiredId}/start`)
+      .set("Cookie", authCookie)
+      .send({});
+    expect(startRes.status).toBe(200);
+
+    const row = await testPrisma.practiceSession.findUniqueOrThrow({ where: { id: expiredId } });
+    const config = row.config as unknown as Record<string, unknown>;
+    await testPrisma.practiceSession.update({
+      where: { id: expiredId },
+      data: { config: { ...config, deadline: new Date(Date.now() - 60_000).toISOString() } },
+    });
+
+    // First contact is the history list (previously threw on `row.mode.code`
+    // because finalizeExpiredSession reloads without the mode relation).
+    const listRes = await request(app)
+      .get("/api/v1/practice-sessions?status=completed")
+      .set("Cookie", authCookie);
+    expect(listRes.status).toBe(200);
+    const item = (listRes.body.data.items as Array<Record<string, unknown>>).find(
+      (i) => i.id === expiredId,
+    );
+    expect(item).toBeDefined();
+    expect(item?.status).toBe("completed");
+    expect(item?.mode).toBe("topic");
+    expect(item?.summary).toMatchObject({ attempted: 0, correct: 0, incorrect: 0, skipped: 1 });
+
+    // Expired session must NOT appear under ?status=in_progress, whereas an
+    // unstarted timed session (deadline not anchored until START) still must.
+    const unstartedRes = await request(app)
+      .post("/api/v1/practice-sessions")
+      .set("Cookie", authCookie)
+      .send({
+        mode: "topic",
+        filters: { subject_id: testSubjectId, topic_id: testTopicId, question_types: ["mcq"] },
+        timed: true,
+        question_count: 1,
+      });
+    expect(unstartedRes.status).toBe(201);
+    const unstartedId = unstartedRes.body.data.id as string;
+
+    const inProgRes = await request(app)
+      .get("/api/v1/practice-sessions?status=in_progress&page_size=50")
+      .set("Cookie", authCookie);
+    expect(inProgRes.status).toBe(200);
+    const inProgIds = (inProgRes.body.data.items as Array<Record<string, unknown>>).map(
+      (i) => i.id,
+    );
+    expect(inProgIds).not.toContain(expiredId);
+    expect(inProgIds).toContain(unstartedId);
+  }, 120_000);
+
   describe("T24.2 History list — GET /practice-sessions (owner-scoped, paginated, snake_case)", () => {
     it("11. GET /practice-sessions unauthenticated → 401", async () => {
       const res = await request(app).get("/api/v1/practice-sessions");

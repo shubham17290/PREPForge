@@ -202,7 +202,7 @@ function AccountBlock({ collapsed }: { collapsed: boolean }) {
       <button
         type="button"
         onClick={() => setOpenedAt((prev) => (prev === pathname ? null : pathname))}
-        aria-label={`Account menu for ${displayName}`}
+        aria-label={collapsed ? `Account menu for ${displayName}` : undefined}
         aria-haspopup="menu"
         aria-expanded={open}
         title={collapsed ? displayName : undefined}
@@ -211,11 +211,15 @@ function AccountBlock({ collapsed }: { collapsed: boolean }) {
           collapsed && "justify-center border-transparent bg-transparent p-1 hover:bg-surface-2",
         )}
       >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md2 border border-line bg-surface-2 text-xs font-semibold text-ink">
+        <span
+          aria-hidden="true"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-md2 border border-line bg-surface-2 text-xs font-semibold text-ink"
+        >
           {initial}
         </span>
         {!collapsed && (
           <>
+            <span className="sr-only">Account menu — </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-semibold text-ink">
                 {displayName}
@@ -258,7 +262,7 @@ export function Rail() {
       >
         <Link
           href="/dashboard"
-          aria-label="PREPForge home"
+          title={collapsed ? "PREPForge — home" : undefined}
           className="rounded-md2 focus-visible:outline-primary"
         >
           <BrandLockup compact={collapsed} markSize={30} />

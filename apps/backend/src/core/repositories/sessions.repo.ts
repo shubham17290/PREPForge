@@ -29,8 +29,12 @@ export async function findSessionWithUserByTokenHash(tokenHash: string) {
         select: {
           id: true,
           email: true,
+          fullName: true,
           status: true,
           deletedAt: true,
+          targetSubjectId: true,
+          emailVerifiedAt: true,
+          createdAt: true,
           role: { select: { code: true } },
         },
       },
