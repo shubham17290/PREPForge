@@ -29,6 +29,7 @@ import {
   calculateSessionScore,
   getMaxPossibleMarks,
   listPriorAttemptFactsForQuestion,
+  listPriorAttemptFactsForQuestions,
 } from "../repositories/practice.repo";
 import { incorrectAttemptsForUser } from "../repositories/student.repo";
 import { Prisma, type PracticeSession } from "../../core/repositories/prisma-client";
@@ -1213,10 +1214,22 @@ async function grantDeferredAttemptXp(
       questionVersion: { select: { questionId: true } },
     },
   });
+  const correctQuestionIds = [
+    ...new Set(
+      attempts
+        .filter((a) => readAttemptState(a.selectedAnswers).__draft !== true)
+        .map((a) => a.questionVersion.questionId),
+    ),
+  ];
+  const priorFactsByQuestion = await listPriorAttemptFactsForQuestions(
+    userId,
+    correctQuestionIds,
+    tx,
+  );
   for (const attempt of attempts) {
     if (readAttemptState(attempt.selectedAnswers).__draft === true) continue;
     const questionId = attempt.questionVersion.questionId;
-    const priorFacts = await listPriorAttemptFactsForQuestion(userId, questionId, tx);
+    const priorFacts = priorFactsByQuestion.get(questionId) ?? [];
     const priorHistory = priorFacts.filter(
       (fact) =>
         fact.attemptId !== attempt.id && fact.answeredAt.getTime() <= attempt.answeredAt.getTime(),
