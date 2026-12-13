@@ -27,6 +27,8 @@ import {
   getMaxPossibleMarks,
   findEligiblePublishedQuestions,
   findPublishedQuestionsByIds,
+  listPriorAttemptFactsForQuestion,
+  listPriorAttemptFactsForQuestions,
 } from "../core/repositories/practice.repo";
 
 const input = {
@@ -125,6 +127,7 @@ describe("Practice repository compatibility", () => {
           __markedForReview: true,
           __draft: false,
         },
+        answeredAt: expect.any(Date),
       },
       create: {
         sessionId: "session-1",
@@ -175,6 +178,7 @@ describe("Practice repository compatibility", () => {
             __markedForReview: true,
             __draft: false,
           },
+          answeredAt: expect.any(Date),
         },
       }),
     );
@@ -193,6 +197,7 @@ describe("Practice repository compatibility", () => {
             __markedForReview: false,
             __draft: false,
           },
+          answeredAt: expect.any(Date),
         },
       }),
     );
@@ -327,5 +332,74 @@ describe("Practice repository compatibility", () => {
       }),
     );
     expect(db.question.findMany.mock.calls[0][0]).not.toHaveProperty("take");
+  });
+
+  it("graded update refreshes answeredAt; draft autosave leaves it untouched", async () => {
+    db.attempt.findUnique.mockResolvedValue({
+      id: "answer-1",
+      selectedAnswers: { values: ["B"], __draft: true },
+    });
+    db.attempt.upsert.mockResolvedValue({ id: "answer-1" });
+    const before = Date.now();
+    await upsertAnswer({ ...input, isDraft: false, isCorrect: true, marks: 1 });
+    const graded = db.attempt.upsert.mock.calls[0][0] as {
+      update: { answeredAt: Date };
+      create: Record<string, unknown>;
+    };
+    expect(graded.update.answeredAt).toBeInstanceOf(Date);
+    expect(graded.update.answeredAt.getTime()).toBeGreaterThanOrEqual(before);
+    // Create still uses the schema default.
+    expect(graded.create).not.toHaveProperty("answeredAt");
+
+    db.attempt.upsert.mockClear();
+    await upsertAnswer({ ...input, isDraft: true });
+    const draft = db.attempt.upsert.mock.calls[0][0] as { update: Record<string, unknown> };
+    expect(draft.update).not.toHaveProperty("answeredAt");
+  });
+
+  it("prior XP history excludes draft attempts (single question)", async () => {
+    const t = new Date("2026-01-01T00:00:00Z");
+    db.attempt.findMany.mockResolvedValue([
+      { id: "draft-1", isCorrect: false, answeredAt: t, selectedAnswers: { __draft: true } },
+      { id: "graded-1", isCorrect: true, answeredAt: t, selectedAnswers: { __draft: false } },
+      { id: "legacy-1", isCorrect: false, answeredAt: t, selectedAnswers: ["A"] },
+    ]);
+    const facts = await listPriorAttemptFactsForQuestion("user-1", "q-1");
+    expect(facts.map((f) => f.attemptId)).toEqual(["graded-1", "legacy-1"]);
+    expect(db.attempt.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({ selectedAnswers: true }),
+      }),
+    );
+  });
+
+  it("prior XP history excludes draft attempts (batch)", async () => {
+    const t = new Date("2026-01-01T00:00:00Z");
+    db.attempt.findMany.mockResolvedValue([
+      {
+        id: "draft-1",
+        isCorrect: false,
+        answeredAt: t,
+        selectedAnswers: { __draft: true },
+        questionVersion: { questionId: "q-1" },
+      },
+      {
+        id: "graded-1",
+        isCorrect: true,
+        answeredAt: t,
+        selectedAnswers: { __draft: false },
+        questionVersion: { questionId: "q-1" },
+      },
+      {
+        id: "draft-2",
+        isCorrect: false,
+        answeredAt: t,
+        selectedAnswers: { __draft: true },
+        questionVersion: { questionId: "q-2" },
+      },
+    ]);
+    const facts = await listPriorAttemptFactsForQuestions("user-1", ["q-1", "q-2"]);
+    expect(facts.get("q-1")?.map((f) => f.attemptId)).toEqual(["graded-1"]);
+    expect(facts.has("q-2")).toBe(false);
   });
 });

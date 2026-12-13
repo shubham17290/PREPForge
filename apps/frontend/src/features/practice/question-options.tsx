@@ -6,6 +6,7 @@ import { CONTROL_BASE } from "@/components/ui/field";
 import { MathText } from "@/components/ui/math-text";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
+import { buildNatAnswer } from "./nat-answer";
 
 interface Props {
   question: SessionQuestion;
@@ -142,12 +143,11 @@ export const QuestionOptions = memo(function QuestionOptions({
     );
   }
 
-  // NAT — numeric input + optional unit.
+  // NAT — numeric input only; the server accepts { value } and nothing else.
   const value =
     typeof selected?.["value"] === "string" || typeof selected?.["value"] === "number"
       ? String(selected["value"])
       : "";
-  const unit = typeof selected?.["unit"] === "string" ? (selected["unit"] as string) : "";
   const natCorrect =
     gradedResult && gradedResult.is_correct !== null && gradedResult.is_correct !== undefined
       ? gradedResult.is_correct
@@ -165,13 +165,7 @@ export const QuestionOptions = memo(function QuestionOptions({
             autoComplete="off"
             disabled={disabled}
             value={value}
-            onChange={(event) => {
-              const raw = event.target.value;
-              const base: Record<string, unknown> = { ...(selected ?? {}) };
-              if (raw.trim() === "") delete base["value"];
-              else base["value"] = raw;
-              onSelect(Object.keys(base).length > 0 ? base : null);
-            }}
+            onChange={(event) => onSelect(buildNatAnswer(event.target.value))}
             placeholder="e.g. 42 or 1.5e-3"
             className={cn(
               CONTROL_BASE,
@@ -181,26 +175,11 @@ export const QuestionOptions = memo(function QuestionOptions({
             )}
           />
         </label>
-        <label className="w-28 text-xs font-semibold uppercase tracking-wider text-muted">
-          Unit (optional)
-          <input
-            type="text"
-            data-testid="nat-unit-input"
-            autoComplete="off"
-            spellCheck={false}
-            disabled={disabled}
-            value={unit}
-            onChange={(event) => {
-              const rawUnit = event.target.value;
-              const base: Record<string, unknown> = { ...(selected ?? {}) };
-              if (rawUnit.trim() === "") delete base["unit"];
-              else base["unit"] = rawUnit;
-              onSelect(Object.keys(base).length > 0 ? base : null);
-            }}
-            placeholder={question.unit ?? "—"}
-            className={cn(CONTROL_BASE, "mt-2 h-12 font-mono text-sm normal-case tracking-normal")}
-          />
-        </label>
+        {question.unit ? (
+          <p className="pb-3 text-xs font-semibold uppercase tracking-wider text-muted">
+            Unit: <span className="font-mono normal-case text-secondary">{question.unit}</span>
+          </p>
+        ) : null}
       </div>
       <p className="mt-2.5 text-xs font-normal normal-case tracking-normal text-muted">
         Decimals and scientific notation accepted (e.g. 0.25, 1.5e3). Graded within official

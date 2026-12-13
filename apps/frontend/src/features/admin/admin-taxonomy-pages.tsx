@@ -4,7 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { useApi } from "@/hooks/use-api";
 import { ApiError } from "@/lib/api";
-import { adminService, type AdminSubject, type AdminTopic } from "@/services";
+import {
+  adminService,
+  COMPLETE_LIST_PAGE_SIZE,
+  type AdminSubject,
+  type AdminTopic,
+} from "@/services";
 import { Card, Badge } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
@@ -225,8 +230,8 @@ export function AdminTopicsPage() {
   const list = useApi(() => adminService.topics({ page }), [page], {
     key: `admin:topics:all:${page}`,
   });
-  const subjects = useApi(() => adminService.subjects(1), [], {
-    key: "admin:subjects:1",
+  const subjects = useApi(() => adminService.subjects(1, COMPLETE_LIST_PAGE_SIZE), [], {
+    key: "admin:subjects:1:100",
     staleTime: 60_000,
   });
   const [creating, setCreating] = useState(false);

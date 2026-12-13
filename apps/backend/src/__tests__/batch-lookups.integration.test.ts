@@ -209,4 +209,85 @@ describe("Batch bookmark & note lookups", () => {
       .set("Cookie", cookieA);
     expect(conflict.status).toBe(422);
   });
+
+  it("bookmark delete: non-owner and missing are the same 404, 0 rows is never 204", async () => {
+    const mine = await prisma.bookmark.findFirstOrThrow({
+      where: { userId: userAId, questionId: q1Id },
+    });
+    const nonOwner = await request(app)
+      .delete(`/api/v1/bookmarks/${mine.id}`)
+      .set("Cookie", cookieB);
+    expect(nonOwner.status).toBe(404);
+    expect(nonOwner.body.error.code).toBe("RESOURCE_NOT_FOUND");
+    // The bookmark survived the non-owner attempt.
+    expect(await prisma.bookmark.count({ where: { id: mine.id } })).toBe(1);
+
+    const missing = await request(app)
+      .delete("/api/v1/bookmarks/00000000-0000-4000-8000-0000000000ff")
+      .set("Cookie", cookieA);
+    expect(missing.status).toBe(404);
+    expect(missing.body.error).toEqual(nonOwner.body.error);
+
+    const removed = await request(app)
+      .delete(`/api/v1/bookmarks/${mine.id}`)
+      .set("Cookie", cookieA);
+    expect(removed.status).toBe(204);
+    // Second delete removes 0 rows and must be honoured as 404.
+    const again = await request(app).delete(`/api/v1/bookmarks/${mine.id}`).set("Cookie", cookieA);
+    expect(again.status).toBe(404);
+  });
+
+  it("bookmark create: unpublished question is the same 404 as a missing one", async () => {
+    const qtype = await prisma.questionType.findUniqueOrThrow({ where: { code: "mcq" } });
+    const draft = await prisma.question.create({
+      data: {
+        questionTypeId: qtype.id,
+        subjectId,
+        body: `[BATCH-${RUN}] unpublished`,
+        marks: 1,
+        difficulty: "easy",
+        status: "draft",
+        version: 1,
+        gateYear: 2099,
+        createdById: userAId,
+      },
+    });
+    const unpublished = await request(app)
+      .post("/api/v1/bookmarks")
+      .set("Cookie", cookieA)
+      .send({ question_id: draft.id });
+    expect(unpublished.status).toBe(404);
+    expect(unpublished.body.error.code).toBe("QUESTION_NOT_FOUND");
+
+    const missing = await request(app)
+      .post("/api/v1/bookmarks")
+      .set("Cookie", cookieA)
+      .send({ question_id: "00000000-0000-4000-8000-0000000000ff" });
+    expect(missing.status).toBe(404);
+    expect(missing.body.error).toEqual(unpublished.body.error);
+    expect(await prisma.bookmark.count({ where: { questionId: draft.id } })).toBe(0);
+  });
+
+  it("note detail and patch use the list wire casing (question.gate_year)", async () => {
+    const created = await request(app)
+      .post("/api/v1/notes")
+      .set("Cookie", cookieB)
+      .send({ question_id: q1Id, body: "casing check" });
+    expect(created.status).toBe(201);
+    const noteId = created.body.data.id as string;
+
+    const detail = await request(app).get(`/api/v1/notes/${noteId}`).set("Cookie", cookieB);
+    expect(detail.status).toBe(200);
+    expect(detail.body.data.question.gate_year).toBe(2099);
+    expect(detail.body.data.question).not.toHaveProperty("gateYear");
+
+    const patched = await request(app)
+      .patch(`/api/v1/notes/${noteId}`)
+      .set("Cookie", cookieB)
+      .send({ body: "casing check edited" });
+    expect(patched.status).toBe(200);
+    expect(patched.body.data.body).toBe("casing check edited");
+    expect(patched.body.data.question.gate_year).toBe(2099);
+    expect(patched.body.data.question).not.toHaveProperty("gateYear");
+  });
 });

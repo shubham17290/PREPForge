@@ -44,7 +44,8 @@ practiceRouter.post(
     fv.strictKeys(["subject_id", "topic_id", "year", "difficulty", "question_types"]);
     const subjectId = fv.uuid("subject_id");
     const topicId = fv.uuid("topic_id");
-    const year = fv.int("year", { min: 1990 });
+    // Max 2200 (not current year): dev seed/test fixtures use 2099.
+    const year = fv.int("year", { min: 1990, max: 2200 });
     const difficulty = fv.enumOf("difficulty", DIFFICULTIES);
     const questionTypes = fv.stringArray("question_types", { minItems: 1, unique: true });
     fv.finish();

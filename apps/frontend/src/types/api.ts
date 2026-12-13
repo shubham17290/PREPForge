@@ -498,8 +498,9 @@ export interface AdminQuestion {
   readonly id: string;
   readonly body: string;
   readonly explanation: string | null;
-  readonly marks: number;
-  readonly negativeMarks: number | null;
+  // Prisma Decimal columns on the raw admin row: JSON wire type is string.
+  readonly marks: string;
+  readonly negativeMarks: string | null;
   readonly difficulty: Difficulty;
   readonly status: QuestionStatus;
   readonly version: number;
@@ -528,8 +529,8 @@ export interface AdminQuestion {
   }[];
   readonly numericAnswers?: readonly {
     readonly id: string;
-    readonly numericValue: number;
-    readonly toleranceAbs: number;
+    readonly numericValue: string;
+    readonly toleranceAbs: string | null;
     readonly unit: string | null;
   }[];
 }

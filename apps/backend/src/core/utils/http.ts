@@ -68,12 +68,16 @@ export interface PageQuery {
   pageSize: number;
 }
 
+// Sane ceiling so a huge page cannot overflow skip/offset into a 500; far
+// beyond any real list here, and past-the-end pages stay empty pages.
+export const MAX_PAGE = 10_000;
+
 export function pageParams(rawPage: unknown, rawSize: unknown): PageQuery {
   const page = normalizeInt(rawPage, config.pagination.defaultPage);
   let pageSize = normalizeInt(rawSize, config.pagination.defaultPageSize);
   if (pageSize < 1) pageSize = config.pagination.defaultPageSize;
   if (pageSize > config.pagination.maxPageSize) pageSize = config.pagination.maxPageSize;
-  return { page: Math.max(1, page), pageSize };
+  return { page: Math.min(MAX_PAGE, Math.max(1, page)), pageSize };
 }
 
 function normalizeInt(value: unknown, fallback: number): number {

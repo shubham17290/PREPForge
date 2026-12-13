@@ -108,7 +108,7 @@ Safety rails:
 - The test DB helper refuses a `TEST_DATABASE_URL` that equals the original `DATABASE_URL`.
 - Test cleanup only deletes rows that the tests themselves created.
 
-CI (`.github/workflows/ci.yml`) runs lint, tests, typecheck and build for the backend against a throwaway Postgres service. It also runs lint, typecheck and build for the frontend.
+CI (`.github/workflows/ci.yml`) runs lint, tests, typecheck, build and a compiled-server smoke for the backend against a throwaway Postgres service. It also runs the format check, lint, typecheck, unit tests with a coverage floor and build for the frontend, plus a Playwright E2E job against its own throwaway Postgres.
 
 ---
 

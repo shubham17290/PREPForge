@@ -148,7 +148,7 @@ test.afterAll(async () => {
   const prisma = createTestPrismaClient();
   try {
     const e2eEmails = `hist-${RUN}`;
-    const creatorEmail = `t24-creator-${RUN}`;
+    const creatorEmail = `t24-creator-${RUN}@test.local`;
     const e2eUsers = await prisma.user
       .findMany({ where: { email: { contains: e2eEmails } }, select: { id: true } })
       .catch(() => []);
@@ -162,7 +162,6 @@ test.afterAll(async () => {
       await prisma.auditLog.deleteMany({ where: { actorId: uid } }).catch(() => {});
     }
     await prisma.user.deleteMany({ where: { email: { contains: e2eEmails } } }).catch(() => {});
-    await prisma.user.deleteMany({ where: { email: creatorEmail } }).catch(() => {});
     if (testQuestionId) {
       await prisma.questionVersion
         .deleteMany({ where: { questionId: testQuestionId } })
@@ -175,6 +174,8 @@ test.afterAll(async () => {
     if (testTopicId) await prisma.topic.deleteMany({ where: { id: testTopicId } }).catch(() => {});
     if (testSubjectId)
       await prisma.subject.deleteMany({ where: { id: testSubjectId } }).catch(() => {});
+    // Creator last: question/version createdBy FKs are onDelete: Restrict.
+    await prisma.user.deleteMany({ where: { email: creatorEmail } }).catch(() => {});
   } finally {
     await prisma.$disconnect().catch(() => {});
   }

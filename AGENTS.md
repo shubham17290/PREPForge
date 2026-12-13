@@ -145,11 +145,9 @@ Notes:
 
 **Known pre-existing failures — report separately, do not "fix" silently:**
 
-- Backend `npm run typecheck` fails with ~12 pre-existing errors confined to
-  the ESM-style ingestion layer (`src/ingestion/pdf-extractor.ts`,
-  `staging.ts`, `question-parser.ts`, `src/__tests__/pyq-import.test.ts`).
-  Documented in `docs/ARCHITECTURE-OVERVIEW.md` §10.2. The repository is
-  **not fully green** on backend typecheck today.
+- Backend `npm run typecheck` and build are clean and are required CI gates
+  (the earlier ingestion-layer typecheck errors have been fixed). Treat new
+  backend typecheck errors as yours.
 - Frontend typecheck is expected clean (0 errors) — treat new frontend
   typecheck errors as yours.
 - When reporting results, distinguish **pre-existing failures** from failures
@@ -413,11 +411,11 @@ fail.
 - **Informational/pre-existing failures** — must be documented and never
   falsely represented as green.
 
-Current baseline: backend lint and tests are required gates; frontend
-lint, typecheck, and build are required gates; backend typecheck and
-build contain documented pre-existing baseline errors (§6) and run as
-informational steps (`continue-on-error` in `ci.yml`). Do not silently
-convert an informational baseline failure into a new "green" claim.
+Current baseline: backend lint, tests, typecheck, build, and a
+compiled-server smoke are required gates; frontend format check, lint,
+typecheck, unit tests with a coverage floor, and build are required gates;
+the Playwright E2E job is also a required gate. `ci.yml` has no
+informational (`continue-on-error`) steps.
 
 ### Merge policy
 
