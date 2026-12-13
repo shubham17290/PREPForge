@@ -370,6 +370,9 @@ test("Rejects external/encoded open redirects and preserves ?query through guest
 test("Axe WCAG AA: zero violations on login, dashboard, and live exam (dark + light)", async ({
   page,
 }) => {
+  // Nine full axe scans across pages/themes; the 30s default is too tight
+  // under CI/VM load. Same budget sibling specs use — assertions unchanged.
+  test.setTimeout(120_000);
   await allowAxeInjection(page);
   // Guest 404 gets a SkipLink landmark from AppShell; auth pages own their own.
   await page.goto("/this-route-does-not-exist");

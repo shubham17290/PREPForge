@@ -285,12 +285,23 @@ export const notesService = {
   },
 };
 
+/**
+ * Backend page_size maximum (PAGE_SIZE_MAX, default 100; larger values are
+ * clamped). Call sites that render a list as complete (analytics, dashboard,
+ * admin dropdowns) request this instead of the backend default of 20.
+ * Residual limitation: a list with more than 100 rows is still truncated —
+ * those views have no pagination UI yet.
+ */
+export const COMPLETE_LIST_PAGE_SIZE = 100;
+
 export const analyticsService = {
   overview: () => api.get<PerformanceOverview>("/performance/overview"),
-  subjects: (page = 1) =>
-    api.get<Paginated<SubjectPerformance>>(`/performance/subjects${qs({ page })}`),
-  topics: (page = 1, filters: { subject_id?: string; topic_id?: string } = {}) =>
-    api.get<Paginated<TopicPerformance>>(`/performance/topics${qs({ page, ...filters })}`),
+  subjects: (page = 1, page_size?: number) =>
+    api.get<Paginated<SubjectPerformance>>(`/performance/subjects${qs({ page, page_size })}`),
+  topics: (
+    page = 1,
+    filters: { subject_id?: string; topic_id?: string; page_size?: number } = {},
+  ) => api.get<Paginated<TopicPerformance>>(`/performance/topics${qs({ page, ...filters })}`),
   dashboardSummary: () => api.get<PerformanceOverview>("/dashboard/summary"),
   dashboardWeak: (limit = 5) => api.get<WeakTopic[]>(`/dashboard/weak${qs({ limit })}`),
   difficulty: () => api.get<Paginated<DifficultyItem>>("/performance/difficulty"),
@@ -318,14 +329,15 @@ function withAdminInvalidation<T extends (...args: never[]) => Promise<unknown>>
 }
 
 const rawAdminService = {
-  subjects: (page = 1) => api.get<Paginated<AdminSubject>>(`/admin/subjects${qs({ page })}`),
+  subjects: (page = 1, page_size?: number) =>
+    api.get<Paginated<AdminSubject>>(`/admin/subjects${qs({ page, page_size })}`),
   createSubject: (body: { code: string; name: string; sort_order?: number }) =>
     api.post<AdminSubject>("/admin/subjects", body),
   updateSubject: (id: string, body: { name?: string; sort_order?: number; is_active?: boolean }) =>
     api.put<AdminSubject>(`/admin/subjects/${id}`, body),
   deactivateSubject: (id: string) => api.del<null>(`/admin/subjects/${id}`),
 
-  topics: (params: { subject_id?: string; page?: number } = {}) =>
+  topics: (params: { subject_id?: string; page?: number; page_size?: number } = {}) =>
     api.get<Paginated<AdminTopic>>(`/admin/topics${qs(params)}`),
   createTopic: (body: { subject_id: string; name: string; sort_order?: number }) =>
     api.post<AdminTopic>("/admin/topics", body),
@@ -333,8 +345,9 @@ const rawAdminService = {
     api.put<AdminTopic>(`/admin/topics/${id}`, body),
   deactivateTopic: (id: string) => api.del<null>(`/admin/topics/${id}`),
 
-  questions: (params: { status?: string; subject_id?: string; page?: number } = {}) =>
-    api.get<Paginated<AdminQuestion>>(`/admin/questions${qs(params)}`),
+  questions: (
+    params: { status?: string; subject_id?: string; page?: number; page_size?: number } = {},
+  ) => api.get<Paginated<AdminQuestion>>(`/admin/questions${qs(params)}`),
   getQuestion: (id: string) => api.get<AdminQuestion>(`/admin/questions/${id}`),
   createQuestion: (body: Record<string, unknown>) =>
     api.post<AdminQuestion>("/admin/questions", body),
@@ -345,18 +358,21 @@ const rawAdminService = {
   rejectQuestion: (id: string, reason: string) =>
     api.post<{ id: string; status: string }>(`/admin/questions/${id}/reject`, { reason }),
 
-  users: (page = 1) => api.get<Paginated<AdminUserRow>>(`/admin/users${qs({ page })}`),
+  users: (page = 1, page_size?: number) =>
+    api.get<Paginated<AdminUserRow>>(`/admin/users${qs({ page, page_size })}`),
   updateUser: (id: string, body: { status?: "active" | "disabled"; role_code?: string }) =>
     api.patch<{ id: string; email: string; full_name: string; role: string; status: string }>(
       `/admin/users/${id}`,
       body,
     ),
 
-  audit: (params: { entity_type?: string; actor_id?: string; page?: number } = {}) =>
-    api.get<Paginated<AuditEntry>>(`/admin/audit${qs(params)}`),
+  audit: (
+    params: { entity_type?: string; actor_id?: string; page?: number; page_size?: number } = {},
+  ) => api.get<Paginated<AuditEntry>>(`/admin/audit${qs(params)}`),
 
-  questionReports: (params: { status?: QuestionReportStatus; page?: number } = {}) =>
-    api.get<Paginated<QuestionReportItem>>(`/admin/question-reports${qs(params)}`),
+  questionReports: (
+    params: { status?: QuestionReportStatus; page?: number; page_size?: number } = {},
+  ) => api.get<Paginated<QuestionReportItem>>(`/admin/question-reports${qs(params)}`),
   resolveQuestionReport: (
     id: string,
     body: { status: "reviewed" | "resolved" | "dismissed"; resolution?: string },

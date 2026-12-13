@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useApi } from "@/hooks/use-api";
 import { useAuth } from "@/hooks/use-auth";
 import { ApiError } from "@/lib/api";
-import { adminService, type AdminQuestion } from "@/services";
+import { adminService, COMPLETE_LIST_PAGE_SIZE, type AdminQuestion } from "@/services";
 import type { Difficulty, QuestionTypeCode } from "@/types/api";
 import { Badge, Card, CardTitle, difficultyTone } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -299,8 +299,8 @@ function EditorForm({
 }) {
   const router = useRouter();
   const { notify } = useToast();
-  const subjects = useApi(() => adminService.subjects(1), [], {
-    key: "admin:subjects:1",
+  const subjects = useApi(() => adminService.subjects(1, COMPLETE_LIST_PAGE_SIZE), [], {
+    key: "admin:subjects:1:100",
     staleTime: 60_000,
   });
 
@@ -313,9 +313,15 @@ function EditorForm({
 
   const topics = useApi(
     () =>
-      formSubjectId ? adminService.topics({ subject_id: formSubjectId }) : Promise.resolve(null),
+      formSubjectId
+        ? adminService.topics({ subject_id: formSubjectId, page_size: COMPLETE_LIST_PAGE_SIZE })
+        : Promise.resolve(null),
     [formSubjectId],
-    { key: `admin:topics:${formSubjectId}`, enabled: Boolean(formSubjectId), staleTime: 60_000 },
+    {
+      key: `admin:topics:${formSubjectId}:100`,
+      enabled: Boolean(formSubjectId),
+      staleTime: 60_000,
+    },
   );
 
   const [topicId, setTopicId] = useState(initial?.topic?.id ?? "");

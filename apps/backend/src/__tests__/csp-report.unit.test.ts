@@ -37,4 +37,32 @@ describe("summarizeCspReport", () => {
     expect(summary.blockedUri).toHaveLength(200);
     expect(summary.violatedDirective).toBe("img-src");
   });
+
+  it("strips query and fragment from document and blocked URIs (reset-token safety)", () => {
+    const summary = summarizeCspReport({
+      "csp-report": {
+        "document-uri": "https://prepforge.app/reset-password?token=SECRETVALUE#frag",
+        "blocked-uri": "https://cdn.example/x.js?v=1&key=SECRETVALUE#y",
+        "violated-directive": "script-src",
+      },
+    });
+    expect(summary.documentUri).toBe("https://prepforge.app/reset-password");
+    expect(summary.blockedUri).toBe("https://cdn.example/x.js");
+    expect(JSON.stringify(summary)).not.toContain("SECRETVALUE");
+  });
+
+  it("drops userinfo and keeps non-URL blocked values without query/fragment", () => {
+    const summary = summarizeCspReport({
+      "csp-report": {
+        "document-uri": "https://user:SECRETVALUE@prepforge.app/practice?a=1",
+        "blocked-uri": "inline",
+      },
+    });
+    expect(summary.documentUri).toBe("https://prepforge.app/practice");
+    expect(summary.blockedUri).toBe("inline");
+    expect(
+      summarizeCspReport({ "csp-report": { "blocked-uri": "data:text/html,SECRETVALUE#x" } })
+        .blockedUri,
+    ).toBe("data:");
+  });
 });

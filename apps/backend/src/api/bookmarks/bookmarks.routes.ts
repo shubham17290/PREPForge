@@ -79,12 +79,11 @@ bookmarksRouter.delete(
     const id = req.params["id"];
     if (!id || !isUuid(id)) throw errors.notFound("RESOURCE_NOT_FOUND", "Bookmark not found.");
 
-    // IDOR check first (Phase 4 §5.3): existence vs ownership reported distinctly.
-    const bookmark = await bookmarkService.getOwnedBookmark(id);
-    if (!bookmark) throw errors.notFound("RESOURCE_NOT_FOUND", "Bookmark not found.");
-    if (bookmark.userId !== (req.principal?.id as string)) throw errors.notOwner();
-
-    await bookmarkService.removeBookmark(id, req.principal?.id as string);
+    // Owner-scoped delete: missing and non-owned are the same 404 (student-
+    // scoped convention, no existence leak), and 0 deleted rows is a 404,
+    // never a false 204.
+    const removed = await bookmarkService.removeBookmark(id, req.principal?.id as string);
+    if (!removed) throw errors.notFound("RESOURCE_NOT_FOUND", "Bookmark not found.");
     res.status(204).send();
   }),
 );

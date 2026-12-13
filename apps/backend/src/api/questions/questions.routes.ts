@@ -59,7 +59,8 @@ questionsRouter.get(
     ]);
     const subjectId = v.uuid("subject_id");
     const topicId = v.uuid("topic_id");
-    const year = v.int("year", { min: 1990 });
+    // Max 2200 (not current year): dev seed/test fixtures use 2099.
+    const year = v.int("year", { min: 1990, max: 2200 });
     const difficulty = v.enumOf("difficulty", DIFFICULTIES);
     const typeCode = v.enumOf("type", QUESTION_TYPE_CODES);
     const sort = v.string("sort", { max: 16 });
@@ -69,7 +70,9 @@ questionsRouter.get(
         : req.query["include_answer"] === undefined
           ? undefined
           : false;
-    const questionNumber = v.int("question_number", { min: 1 });
+    // Max matches the write side (content.service.ts rejects > 100000), so a
+    // storable question number is always queryable and absurd values 422.
+    const questionNumber = v.int("question_number", { min: 1, max: 100_000 });
     const sourceId = v.uuid("source_id");
     v.finish();
     if (includeAnswer === true && req.principal?.roleCode !== "admin") {

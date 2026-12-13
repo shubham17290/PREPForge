@@ -58,7 +58,8 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
 app.use((req: Request, res: Response, next: NextFunction) => {
   const origin = req.header("origin");
   const fetchSite = req.header("sec-fetch-site");
-  const originAllowed = origin ? allowedOrigins.has(origin) || isSameHostOrigin(req, origin) : true;
+  const originExplicitlyAllowed = origin ? allowedOrigins.has(origin) : false;
+  const originAllowed = origin ? originExplicitlyAllowed || isSameHostOrigin(req, origin) : true;
 
   res.setHeader(
     "Access-Control-Allow-Origin",
@@ -79,7 +80,11 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   }
 
   if (MUTATING_METHODS.has(req.method)) {
-    if (!originAllowed || fetchSite === "cross-site") {
+    // An explicitly allowlisted Origin (FRONTEND_ORIGIN / EXTRA_ALLOWED_ORIGINS)
+    // is the documented direct cross-site deployment, so Sec-Fetch-Site:
+    // cross-site alone must not reject it. Same-host trust does NOT get this
+    // exemption, and every non-allowlisted cross-site mutation stays rejected.
+    if (!originAllowed || (fetchSite === "cross-site" && !originExplicitlyAllowed)) {
       next(errors.forbiddenOrigin());
       return;
     }

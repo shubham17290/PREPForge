@@ -1,6 +1,10 @@
 import { createPrismaClient } from "../src/core/repositories/prisma-client";
+import { assertSeedTargetAllowed } from "../src/core/utils/seed-guard";
 import { pbkdf2Sync, randomBytes } from "node:crypto";
 
+// Refuse production/remote targets before any client is created; local and
+// CI databases pass, PREPFORGE_ALLOW_REMOTE_SEED=1 is the explicit override.
+assertSeedTargetAllowed(process.env);
 const prisma = createPrismaClient();
 const SUBJECT_ID = "00000000-0000-4000-8000-000000000001";
 const TOPIC_ALGO_ID = "00000000-0000-4000-8000-000000000011";

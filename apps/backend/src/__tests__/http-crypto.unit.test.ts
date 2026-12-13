@@ -1,6 +1,6 @@
 // Unit tests for cookie parsing and password hashing helpers (no DB access).
 import { describe, expect, it } from "vitest";
-import { parseCookies } from "../core/utils/http";
+import { MAX_PAGE, pageParams, parseCookies } from "../core/utils/http";
 import {
   hashPassword,
   hashPasswordAsync,
@@ -70,5 +70,14 @@ describe("session tokens", () => {
     expect(first.raw).not.toBe(second.raw);
     expect(first.hash).toBe(sha256Hex(first.raw));
     expect(first.hash).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+describe("pageParams", () => {
+  it("clamps a huge page to MAX_PAGE instead of overflowing offset", () => {
+    expect(pageParams("999999999", "100")).toEqual({ page: MAX_PAGE, pageSize: 100 });
+    expect(pageParams("3", "20")).toEqual({ page: 3, pageSize: 20 });
+    expect(pageParams("0", "9999").page).toBe(1);
+    expect(pageParams(undefined, undefined).page).toBe(1);
   });
 });

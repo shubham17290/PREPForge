@@ -33,9 +33,31 @@ export function summarizeCspReport(body: unknown): CspViolationSummary {
       // eslint-disable-next-line no-control-regex -- strip control chars so one report cannot forge log lines
       return value.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, MAX_FIELD);
     };
+    // URIs are logged as origin + path only: query/fragment can carry live
+    // secrets (e.g. the password-reset token in the reset page URL), and
+    // userinfo must not reach logs either. Non-URL values browsers send
+    // ("inline", "eval", ...) keep everything before any ? or #.
+    const pickUri = (key: string): string | undefined => {
+      const raw = payload[key];
+      if (typeof raw !== "string" || raw.length === 0) return undefined;
+      // eslint-disable-next-line no-control-regex -- strip control chars so one report cannot forge log lines
+      const cleaned = raw.replace(/[\u0000-\u001f\u007f]/g, " ");
+      let safe: string;
+      try {
+        const url = new URL(cleaned);
+        safe =
+          url.protocol === "http:" || url.protocol === "https:"
+            ? `${url.origin}${url.pathname}`
+            : // data:/blob:/about: etc.: the scheme is the only safe part.
+              url.protocol;
+      } catch {
+        safe = cleaned.split(/[?#]/)[0];
+      }
+      return safe.length === 0 ? undefined : safe.slice(0, MAX_FIELD);
+    };
     return {
-      documentUri: pick("document-uri"),
-      blockedUri: pick("blocked-uri"),
+      documentUri: pickUri("document-uri"),
+      blockedUri: pickUri("blocked-uri"),
       violatedDirective: pick("violated-directive"),
       effectiveDirective: pick("effective-directive"),
     };

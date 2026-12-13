@@ -614,6 +614,173 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     expect(inProgIds).toContain(unstartedId);
   }, 120_000);
 
+  it("Timed not started: questions/draft/attempt are 409 until START anchors the deadline", async () => {
+    const createRes = await request(app)
+      .post("/api/v1/practice-sessions")
+      .set("Cookie", authCookie)
+      .send({
+        mode: "topic",
+        filters: { subject_id: testSubjectId, topic_id: testTopicId, question_types: ["mcq"] },
+        timed: true,
+        question_count: 1,
+      });
+    expect(createRes.status).toBe(201);
+    const id = createRes.body.data.id as string;
+
+    // State read stays available (the UI needs it to decide to start).
+    const stateRes = await request(app)
+      .get(`/api/v1/practice-sessions/${id}`)
+      .set("Cookie", authCookie);
+    expect(stateRes.status).toBe(200);
+    expect(stateRes.body.data.status).toBe("in_progress");
+
+    const questionsRes = await request(app)
+      .get(`/api/v1/practice-sessions/${id}/questions`)
+      .set("Cookie", authCookie);
+    expect(questionsRes.status).toBe(409);
+    expect(questionsRes.body.error.code).toBe("SESSION_NOT_STARTED");
+
+    const draftRes = await request(app)
+      .post(`/api/v1/practice-sessions/${id}/draft`)
+      .set("Cookie", authCookie)
+      .send({ question_id: testQuestionId, answer: { option_id: correctOptionId } });
+    expect(draftRes.status).toBe(409);
+    expect(draftRes.body.error.code).toBe("SESSION_NOT_STARTED");
+
+    const attemptRes = await request(app)
+      .post(`/api/v1/practice-sessions/${id}/attempts`)
+      .set("Cookie", authCookie)
+      .send({
+        question_id: testQuestionId,
+        answer: { option_id: correctOptionId },
+        time_taken_seconds: 10,
+      });
+    expect(attemptRes.status).toBe(409);
+    expect(attemptRes.body.error.code).toBe("SESSION_NOT_STARTED");
+    expect(await testPrisma.attempt.count({ where: { sessionId: id } })).toBe(0);
+
+    // START anchors the deadline; the normal flow works from there.
+    const startRes = await request(app)
+      .post(`/api/v1/practice-sessions/${id}/start`)
+      .set("Cookie", authCookie)
+      .send({});
+    expect(startRes.status).toBe(200);
+    expect(typeof startRes.body.data.expires_at).toBe("string");
+    expect(
+      (
+        await request(app)
+          .get(`/api/v1/practice-sessions/${id}/questions`)
+          .set("Cookie", authCookie)
+      ).status,
+    ).toBe(200);
+    const startedDraft = await request(app)
+      .post(`/api/v1/practice-sessions/${id}/draft`)
+      .set("Cookie", authCookie)
+      .send({ question_id: testQuestionId, answer: { option_id: correctOptionId } });
+    expect(startedDraft.status).toBe(200);
+    const startedAttempt = await request(app)
+      .post(`/api/v1/practice-sessions/${id}/attempts`)
+      .set("Cookie", authCookie)
+      .send({
+        question_id: testQuestionId,
+        answer: { option_id: correctOptionId },
+        time_taken_seconds: 10,
+      });
+    expect(startedAttempt.status).toBe(201);
+    expect(startedAttempt.body.data.is_correct).toBeNull();
+
+    // Completed reads are unaffected by the guard.
+    const completeRes = await request(app)
+      .post(`/api/v1/practice-sessions/${id}/complete`)
+      .set("Cookie", authCookie)
+      .send({});
+    expect(completeRes.status).toBe(200);
+    expect(
+      (
+        await request(app)
+          .get(`/api/v1/practice-sessions/${id}/questions`)
+          .set("Cookie", authCookie)
+      ).status,
+    ).toBe(200);
+    expect(
+      (await request(app).get(`/api/v1/practice-sessions/${id}/result`).set("Cookie", authCookie))
+        .status,
+    ).toBe(200);
+  }, 120_000);
+
+  it("Untimed session needs no start: questions and attempt work straight after create", async () => {
+    const createRes = await request(app)
+      .post("/api/v1/practice-sessions")
+      .set("Cookie", authCookie)
+      .send({
+        mode: "topic",
+        filters: { subject_id: testSubjectId, topic_id: testTopicId, question_types: ["mcq"] },
+        timed: false,
+        question_count: 1,
+      });
+    expect(createRes.status).toBe(201);
+    const id = createRes.body.data.id as string;
+    expect(
+      (
+        await request(app)
+          .get(`/api/v1/practice-sessions/${id}/questions`)
+          .set("Cookie", authCookie)
+      ).status,
+    ).toBe(200);
+    const attemptRes = await request(app)
+      .post(`/api/v1/practice-sessions/${id}/attempts`)
+      .set("Cookie", authCookie)
+      .send({
+        question_id: testQuestionId,
+        answer: { option_id: correctOptionId },
+        time_taken_seconds: 10,
+      });
+    expect(attemptRes.status).toBe(201);
+    expect(attemptRes.body.data.is_correct).toBe(true);
+  }, 120_000);
+
+  it("Year inputs are bounded: huge years are 422, fixture year 2099 still filters", async () => {
+    const hugeCreate = await request(app)
+      .post("/api/v1/practice-sessions")
+      .set("Cookie", authCookie)
+      .send({
+        mode: "topic",
+        filters: { subject_id: testSubjectId, topic_id: testTopicId, year: 999_999_999 },
+        timed: false,
+        question_count: 1,
+      });
+    expect(hugeCreate.status).toBe(422);
+
+    const fixtureCreate = await request(app)
+      .post("/api/v1/practice-sessions")
+      .set("Cookie", authCookie)
+      .send({
+        mode: "topic",
+        filters: { subject_id: testSubjectId, topic_id: testTopicId, year: 2099 },
+        timed: false,
+        question_count: 1,
+      });
+    expect(fixtureCreate.status).toBe(201);
+
+    const hugeList = await request(app)
+      .get("/api/v1/questions?year=999999999")
+      .set("Cookie", authCookie);
+    expect(hugeList.status).toBe(422);
+    const fixtureList = await request(app)
+      .get(`/api/v1/questions?year=2099&topic_id=${testTopicId}`)
+      .set("Cookie", authCookie);
+    expect(fixtureList.status).toBe(200);
+    expect(fixtureList.body.data.meta.total).toBe(1);
+
+    // A huge page is clamped to an empty page, never a 500.
+    const hugePage = await request(app)
+      .get("/api/v1/questions?page=999999999&page_size=100")
+      .set("Cookie", authCookie);
+    expect(hugePage.status).toBe(200);
+    expect(hugePage.body.data.items).toEqual([]);
+    expect(hugePage.body.data.meta.page).toBe(10_000);
+  }, 120_000);
+
   describe("T24.2 History list — GET /practice-sessions (owner-scoped, paginated, snake_case)", () => {
     it("11. GET /practice-sessions unauthenticated → 401", async () => {
       const res = await request(app).get("/api/v1/practice-sessions");

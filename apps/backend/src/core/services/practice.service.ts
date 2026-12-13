@@ -317,6 +317,25 @@ function parseFrozenPool(parsedConfig: SessionConfig): FrozenPoolEntry[] {
   return frozenPool;
 }
 
+/**
+ * Timed integrity: a timed in-progress session has no deadline until START
+ * anchors it, and a missing deadline is not "expired" — without this guard
+ * an API client could read and answer every question with unlimited time,
+ * then start the clock. Untimed and terminal sessions are unaffected.
+ */
+async function assertTimedSessionStarted(session: PracticeSession): Promise<void> {
+  if (
+    session.timed &&
+    session.status === STATUS.IN_PROGRESS &&
+    (await getDeadlineForSession(session)) === null
+  ) {
+    throw errors.conflict(
+      "SESSION_NOT_STARTED",
+      "Timed session must be started before its questions can be accessed or answered",
+    );
+  }
+}
+
 async function assertSessionMutable(session: PracticeSession, userId: string): Promise<void> {
   if (
     session.status === STATUS.SUBMITTED ||
@@ -334,6 +353,7 @@ async function assertSessionMutable(session: PracticeSession, userId: string): P
       `Cannot save answer in status "${session.status}"`,
     );
   }
+  await assertTimedSessionStarted(session);
   if (session.timed && (await isTimedExpired(session))) {
     await finalizeExpiredSession(session, userId).catch(() => null);
     throw errors.sessionExpired();
@@ -778,6 +798,8 @@ export async function savePracticeAnswer(input: SaveAnswerInput): Promise<void> 
     );
   }
 
+  await assertTimedSessionStarted(session);
+
   if (session.timed && (await isTimedExpired(session))) {
     // Finalise first (best-effort) so the expired session shows up as
     // completed with its pre-deadline score; the attempt itself is still
@@ -1053,6 +1075,9 @@ export async function getSessionQuestions(
     throw errors.notFound("SESSION_NOT_FOUND", `Session ${sessionId} not found or not owned`);
   }
   await finalizeExpiredSession(session, userId).catch(() => null);
+  // Terminal/expired sessions carry a deadline (or are no longer
+  // in-progress), so completed/result reads are unaffected.
+  await assertTimedSessionStarted(session);
 
   let parsedConfig: SessionConfig;
   try {

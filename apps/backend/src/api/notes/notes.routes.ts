@@ -23,24 +23,6 @@ function rejectControlChars(body: string): void {
   }
 }
 
-function toDto(note: {
-  id: string;
-  questionId: string;
-  body: string;
-  createdAt: Date;
-  updatedAt: Date;
-  question?: unknown;
-}) {
-  return {
-    id: note.id,
-    question_id: note.questionId,
-    body: note.body,
-    created_at: note.createdAt.toISOString(),
-    updated_at: note.updatedAt.toISOString(),
-    ...(note.question ? { question: (note as unknown as { question: unknown }).question } : {}),
-  };
-}
-
 function toListDto(note: {
   id: string;
   questionId: string;
@@ -142,7 +124,7 @@ notesRouter.get(
     if (!id || !isUuid(id)) throw errors.notFound("RESOURCE_NOT_FOUND", "Note not found.");
 
     const note = await noteService.getNote(id, req.principal?.id as string);
-    ok(res, 200, toDto(note as unknown as Parameters<typeof toDto>[0]));
+    ok(res, 200, toListDto(note as unknown as Parameters<typeof toListDto>[0]));
   }),
 );
 
@@ -161,7 +143,7 @@ notesRouter.patch(
     if (body !== undefined) rejectControlChars(body);
 
     const updated = await noteService.updateNote(id, req.principal?.id as string, body as string);
-    ok(res, 200, toDto(updated as unknown as Parameters<typeof toDto>[0]));
+    ok(res, 200, toListDto(updated as unknown as Parameters<typeof toListDto>[0]));
   }),
 );
 

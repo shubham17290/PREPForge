@@ -1344,7 +1344,7 @@ function estimateClockOffset(
   return Math.abs(offset) < 1000 ? 0 : Math.round(offset);
 }
 
-/** Structural answer equality (MSQ order-insensitive; NAT unit edits count as real edits). */
+/** Structural answer equality (MSQ order-insensitive). */
 function sameDraft(a: AnswerDraft, b: AnswerDraft): boolean {
   if (!a || !b) return !a && !b;
   const norm = (d: Record<string, unknown>) => {
@@ -1353,7 +1353,6 @@ function sameDraft(a: AnswerDraft, b: AnswerDraft): boolean {
       option_id: d["option_id"] ?? null,
       option_ids: Array.isArray(ids) ? [...(ids as string[])].sort() : null,
       value: d["value"] === undefined || d["value"] === null ? null : String(d["value"]),
-      unit: d["unit"] === undefined || d["unit"] === null ? null : String(d["unit"]),
     });
   };
   return norm(a) === norm(b);

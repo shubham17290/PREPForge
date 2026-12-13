@@ -5,15 +5,9 @@ import * as studentRepo from "../repositories/student.repo";
 
 export async function addBookmark(userId: string, questionId: string) {
   const question = await studentRepo.findQuestionStatusById(questionId);
-  if (!question) throw errors.notFound("QUESTION_NOT_FOUND", "Question not found.");
-  if (question.status !== "published") {
-    throw errors.validation([
-      {
-        field: "question_id",
-        code: "VALIDATION_NOT_PUBLISHED",
-        message: "Only published questions can be bookmarked.",
-      },
-    ]);
+  // Missing and unpublished are the same 404, as in notes/reports/questions.
+  if (!question || question.status !== "published") {
+    throw errors.notFound("QUESTION_NOT_FOUND", "Question not found.");
   }
   if (await studentRepo.bookmarkExists(userId, questionId)) {
     throw errors.conflict("ALREADY_BOOKMARKED", "This question is already bookmarked.");
@@ -31,8 +25,4 @@ export async function addBookmark(userId: string, questionId: string) {
 
 export async function removeBookmark(bookmarkId: string, userId: string): Promise<boolean> {
   return (await studentRepo.deleteBookmarkOwned(bookmarkId, userId)) > 0;
-}
-
-export async function getOwnedBookmark(bookmarkId: string) {
-  return studentRepo.findBookmarkById(bookmarkId);
 }

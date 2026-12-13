@@ -347,6 +347,7 @@ function upsertAnswerOnce(input: AnswerUpsertInput) {
       previous !== null && typeof previous === "object" && !Array.isArray(previous)
         ? (previous as Record<string, unknown>)
         : {};
+    const isDraft = input.isDraft ?? prevObj.__draft === true;
     const selectedAnswers: Prisma.InputJsonObject = {
       ...(Array.isArray(previous) ? { values: previous } : {}),
       ...prevObj,
@@ -357,7 +358,7 @@ function upsertAnswerOnce(input: AnswerUpsertInput) {
       ...(input.negativeMarksApplied !== undefined
         ? { __negativeMarksApplied: input.negativeMarksApplied }
         : {}),
-      __draft: input.isDraft ?? prevObj.__draft === true,
+      __draft: isDraft,
     };
     const data = {
       sequence: input.sequence,
@@ -373,7 +374,11 @@ function upsertAnswerOnce(input: AnswerUpsertInput) {
           questionVersionId: input.questionVersionId,
         },
       },
-      update: data,
+      // answeredAt is the graded-answer time analytics/XP order by: refresh
+      // it on graded updates (the schema default only fires on create).
+      // Draft autosaves deliberately leave it untouched — a draft is not an
+      // answer, and grading the row later stamps the real answer time.
+      update: { ...data, ...(isDraft ? {} : { answeredAt: new Date() }) },
       create: {
         ...data,
         sessionId: input.sessionId,
@@ -397,7 +402,22 @@ export interface PriorAttemptFactRow {
   answeredAt: Date;
 }
 
-/** Attempt facts for one question (join Attempt → QuestionVersion → Question.id), ordered answeredAt asc. */
+/** Draft state lives in the attempt JSON (__draft); legacy array rows are graded. */
+function isDraftAttempt(selectedAnswers: unknown): boolean {
+  return (
+    selectedAnswers !== null &&
+    typeof selectedAnswers === "object" &&
+    !Array.isArray(selectedAnswers) &&
+    (selectedAnswers as Record<string, unknown>).__draft === true
+  );
+}
+
+/**
+ * Graded attempt facts for one question (join Attempt → QuestionVersion →
+ * Question.id), ordered answeredAt asc. Drafts are excluded: a draft row is
+ * stored incorrect, so counting it would turn first-correct XP into
+ * recovery XP.
+ */
 export async function listPriorAttemptFactsForQuestion(
   userId: string,
   questionId: string,
@@ -413,13 +433,16 @@ export async function listPriorAttemptFactsForQuestion(
       id: true,
       isCorrect: true,
       answeredAt: true,
+      selectedAnswers: true,
     },
   });
-  return rows.map((row) => ({
-    attemptId: row.id,
-    isCorrect: row.isCorrect,
-    answeredAt: row.answeredAt,
-  }));
+  return rows
+    .filter((row) => !isDraftAttempt(row.selectedAnswers))
+    .map((row) => ({
+      attemptId: row.id,
+      isCorrect: row.isCorrect,
+      answeredAt: row.answeredAt,
+    }));
 }
 
 /**
@@ -444,10 +467,12 @@ export async function listPriorAttemptFactsForQuestions(
       id: true,
       isCorrect: true,
       answeredAt: true,
+      selectedAnswers: true,
       questionVersion: { select: { questionId: true } },
     },
   });
   for (const row of rows) {
+    if (isDraftAttempt(row.selectedAnswers)) continue;
     const key = row.questionVersion.questionId;
     const entry = result.get(key) ?? [];
     entry.push({ attemptId: row.id, isCorrect: row.isCorrect, answeredAt: row.answeredAt });
