@@ -39,11 +39,7 @@ function subjectConflictField(error: unknown): "code" | "name" | null {
   return null;
 }
 
-function mapUniqueViolation(
-  error: unknown,
-  code: string,
-  message: string,
-): unknown {
+function mapUniqueViolation(error: unknown, code: string, message: string): unknown {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
     // A name-unique violation was historically reported as CONFLICT_CODE_EXISTS —
     // attribute it correctly instead of lying about the field. Unknown shape falls
