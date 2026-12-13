@@ -54,6 +54,18 @@ function toApiError(err: unknown): ApiError {
   return new ApiError(500, "UNKNOWN", "Unexpected error.");
 }
 
+/**
+ * Transient failures worth one silent retry: timeouts, network loss, and 5xx.
+ * Never retried: 4xx (deterministic), ABORTED (caller cancelled), and
+ * INVALID_RESPONSE (the proxy/CDN served a non-envelope page — retrying won't
+ * change the payload).
+ */
+export function isTransientRequest(err: unknown): boolean {
+  if (!(err instanceof ApiError)) return false;
+  if (err.code === "TIMEOUT" || err.code === "NETWORK_ERROR") return true;
+  return err.status >= 500;
+}
+
 export function isCancelledRequest(err: unknown): boolean {
   if (err instanceof ApiError) return err.code === "ABORTED";
   if (err instanceof DOMException) return err.name === "AbortError";
@@ -159,24 +171,37 @@ export function useApi<T>(
       setState((prev) => ({ status: "loading", data: prev.data }));
     });
 
-    runQuery(key ?? undefined, () =>
-      fetcherRef.current(controller?.signal ?? new AbortController().signal),
-    )
-      .then((data) => {
-        if (cancelled) return;
-        setHasLoaded(true);
-        setRefreshing(false);
-        setState({ status: "success", data });
-      })
-      .catch((err: unknown) => {
-        if (cancelled || isCancelledRequest(err)) return;
-        const error = toApiError(err);
-        setRefreshing(false);
-        setState((prev) => ({ status: "error", error, data: prev.data }));
-      });
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const execute = (attempt: number): void => {
+      runQuery(key ?? undefined, () =>
+        fetcherRef.current(controller?.signal ?? new AbortController().signal),
+      )
+        .then((data) => {
+          if (cancelled) return;
+          setHasLoaded(true);
+          setRefreshing(false);
+          setState({ status: "success", data });
+        })
+        .catch((err: unknown) => {
+          if (cancelled || isCancelledRequest(err)) return;
+          const error = toApiError(err);
+          // One silent retry on transient failures; the UI never sees an error card for it.
+          if (attempt === 0 && isTransientRequest(error)) {
+            retryTimer = setTimeout(() => {
+              if (!cancelled) execute(1);
+            }, 350);
+            return;
+          }
+          setRefreshing(false);
+          setState((prev) => ({ status: "error", error, data: prev.data }));
+        });
+    };
+    execute(0);
 
     return () => {
       cancelled = true;
+      if (retryTimer !== undefined) clearTimeout(retryTimer);
       controller?.abort();
     };
   }, [identity, key, tick, enabled, staleTime, forcedIdentity]);

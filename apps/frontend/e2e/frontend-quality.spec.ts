@@ -251,6 +251,9 @@ async function allowAxeInjection(page: Page) {
 }
 
 async function expectNoAxeViolations(page: Page, label: string) {
+  // Color transitions run ~150ms; scanning mid-interpolation yields bogus
+  // mid-transition contrast ratios (flaky color-contrast violations).
+  await page.waitForTimeout(250);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();

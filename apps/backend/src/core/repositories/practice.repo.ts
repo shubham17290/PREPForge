@@ -422,6 +422,40 @@ export async function listPriorAttemptFactsForQuestion(
   }));
 }
 
+/**
+ * Batch variant: one round trip for many questions, grouped by questionId.
+ * Used by deferred-XP grants at session completion (a full mock would otherwise
+ * issue one query per correct attempt inside the completion transaction).
+ */
+export async function listPriorAttemptFactsForQuestions(
+  userId: string,
+  questionIds: string[],
+  db: Prisma.TransactionClient | PrismaClient = prisma,
+): Promise<Map<string, PriorAttemptFactRow[]>> {
+  const result = new Map<string, PriorAttemptFactRow[]>();
+  if (questionIds.length === 0) return result;
+  const rows = await db.attempt.findMany({
+    where: {
+      userId,
+      questionVersion: { questionId: { in: questionIds } },
+    },
+    orderBy: { answeredAt: "asc" },
+    select: {
+      id: true,
+      isCorrect: true,
+      answeredAt: true,
+      questionVersion: { select: { questionId: true } },
+    },
+  });
+  for (const row of rows) {
+    const key = row.questionVersion.questionId;
+    const entry = result.get(key) ?? [];
+    entry.push({ attemptId: row.id, isCorrect: row.isCorrect, answeredAt: row.answeredAt });
+    result.set(key, entry);
+  }
+  return result;
+}
+
 export function listAnswersForSession(sessionId: string) {
   return prisma.attempt.findMany({
     where: { sessionId },
