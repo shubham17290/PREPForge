@@ -25,13 +25,28 @@ import { writeAuditEntry } from "../repositories/analytics.repo";
 
 const SUBJECT_CODE_RE = /^[a-z0-9_]{2,40}$/;
 
-function mapUniqueViolation(
-  error: unknown,
-  _field: string,
-  code: string,
-  message: string,
-): unknown {
+/** Which subject unique constraint fired on P2002 ("code" | "name"), or null when unknown. */
+function subjectConflictField(error: unknown): "code" | "name" | null {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return null;
+  let haystack = "";
+  try {
+    haystack = JSON.stringify(error.meta ?? {});
+  } catch {
+    return null;
+  }
+  if (haystack.includes("uq_subjects_name")) return "name";
+  if (haystack.includes("uq_subjects_code")) return "code";
+  return null;
+}
+
+function mapUniqueViolation(error: unknown, code: string, message: string): unknown {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+    // A name-unique violation was historically reported as CONFLICT_CODE_EXISTS —
+    // attribute it correctly instead of lying about the field. Unknown shape falls
+    // back to the historical code-conflict response.
+    if (subjectConflictField(error) === "name") {
+      return errors.conflict("CONFLICT_NAME_EXISTS", "A subject with this name already exists.");
+    }
     return errors.conflict(code, message);
   }
   if (error instanceof AppError) return error;
@@ -74,7 +89,6 @@ export async function createSubjectValidated(
   } catch (error) {
     throw mapUniqueViolation(
       error,
-      "code",
       "CONFLICT_CODE_EXISTS",
       "A subject with this code already exists.",
     );
