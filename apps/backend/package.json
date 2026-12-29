@@ -31,7 +31,7 @@
   },
   "devDependencies": {
     "@prisma/driver-adapter-utils": "^7.10.1",
-    "@prisma/schema-engine-wasm": "^8.1.0-1.d1b3f377ca835d73fd50954a5e22128b9ebdd6b8",
+    "@prisma/schema-engine-wasm": "^8.1.0-2.59be4fda12412a79eeb9c2ae727b6aa723593323",
     "@types/express": "^4.17.21",
     "@types/node": "^20.14.15",
     "@types/nodemailer": "^6.4.17",
