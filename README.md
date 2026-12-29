@@ -1,4 +1,9 @@
-# PrepForge
+# PREPForge
+
+[![CI](https://github.com/shubham17290/PREPForge/actions/workflows/ci.yml/badge.svg)](https://github.com/shubham17290/PREPForge/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%3E%3D20.12-brightgreen.svg)](https://nodejs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue.svg)](https://www.typescriptlang.org)
 
 Full-stack GATE CS practice platform. Every attempt is graded server-side against immutable question snapshots; every session is server-authoritative; every PYQ is traceable to its source paper.
 
@@ -157,3 +162,16 @@ When traffic goes through the proxy, the API sees two hops (Vercel, then Render'
 - Sessions: random 256-bit tokens. Only their SHA-256 is stored. A password reset revokes all sessions and any outstanding reset links in one transaction.
 - Rate limits: login, register, password reset, plus a global per-client limit. `TRUST_PROXY` must match your hosting (Render: `1`), so per-IP limits see real client addresses.
 - CSRF: SameSite=Lax cookies plus an `Origin` allow-list check on every state-changing request.
+
+---
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for local
+setup, the checks CI runs, and the pull-request process. Please follow the
+[Code of Conduct](CODE_OF_CONDUCT.md); report security issues privately as
+described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE) © 2026 Shubham Maurya
