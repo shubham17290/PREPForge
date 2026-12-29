@@ -45,7 +45,7 @@
     "verify:full": "npm run verify && npm run build --workspaces --if-present"
   },
   "devDependencies": {
-    "concurrently": "^8.2.2",
+    "concurrently": "^10.1.0",
     "prettier": "^3.3.3",
     "prettier-plugin-tailwindcss": "^0.6.14"
   },
