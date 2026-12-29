@@ -21,7 +21,7 @@
     "@napi-rs/canvas": "^0.1.80",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "dotenv": "^16.6.1",
+    "dotenv": "^18.0.10",
     "express": "^4.19.2",
     "nodemailer": "^6.10.1",
     "pdf-parse": "^2.4.5",
