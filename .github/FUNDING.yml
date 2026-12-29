@@ -1,16 +1,1 @@
-# One-Shot Funding Configuration - Fully Optimized
-github: [shubham17290] # REQUIRED: Your GitHub username (e.g., octocat)
-ko_fi: shubham1729 # PICK THIS: Your Ko-fi username (skip buy_me_a_coffee)
-buy_me_a_coffee: # LEAVE BLANK
-patreon: # LEAVE BLANK
-open_collective: # LEAVE BLANK (only for teams)
-custom: ["https://www.paypal.com/mep/dashboard"] # REQUIRED: Catch-all for non-GitHub users
-# -----------------------------------------------
-# DO NOT TOUCH ANYTHING BELOW THIS LINE (Leave blank)
-tidelift:
-community_bridge:
-liberapay:
-issuehunt:
-lfx_crowdfunding:
-polar:
-thanks_dev:
+github: [shubham17290]
