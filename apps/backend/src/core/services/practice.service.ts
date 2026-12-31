@@ -737,24 +737,30 @@ export async function activatePracticeSession(
     }
     // For timed sessions, anchor deadline at START (not CREATE). First START sets startedAt + deadline.
     if (session.timed) {
+      let cfg: SessionConfig | null = null;
       try {
         const cfgMaybe = parseSessionConfig(session.config) as
           SessionConfig | Promise<SessionConfig>;
-        const cfg = cfgMaybe instanceof Promise ? await cfgMaybe : cfgMaybe;
-        if (!cfg.deadline) {
-          const now = new Date();
-          const durationMs = getTimedDurationMs(session.totalQuestions);
-          const deadline = new Date(now.getTime() + durationMs);
-          const newConfig: SessionConfig = {
-            ...cfg,
-            timedDurationMs: durationMs,
-            deadline: deadline.toISOString(),
-          };
-          const updated = await updateSessionForStart(sessionId, userId, now, newConfig);
-          return await toPublicSessionDTO(updated);
-        }
+        cfg = cfgMaybe instanceof Promise ? await cfgMaybe : cfgMaybe;
       } catch {
         // If config malformed, fall back to existing session
+        cfg = null;
+      }
+      if (cfg && !cfg.deadline) {
+        const now = new Date();
+        const durationMs = getTimedDurationMs(session.totalQuestions);
+        const deadline = new Date(now.getTime() + durationMs);
+        const newConfig: SessionConfig = {
+          ...cfg,
+          timedDurationMs: durationMs,
+          deadline: deadline.toISOString(),
+        };
+        // Atomic claim: a concurrent start may already have anchored the
+        // deadline (returned unchanged), and a concurrent completion
+        // conflicts instead of being overwritten. Those outcomes must
+        // propagate — never fall back to the stale pre-start session.
+        const updated = await updateSessionForStart(sessionId, userId, now, newConfig);
+        return await toPublicSessionDTO(updated);
       }
     }
     return await toPublicSessionDTO(session);

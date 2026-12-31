@@ -550,6 +550,75 @@ describe("Practice API HTTP integration — CREATE → START → QUESTIONS → A
     expect((compRes.body.error as Record<string, unknown>).code).toBe("SESSION_ALREADY_COMPLETED");
   }, 120_000);
 
+  // Start atomicity: the deadline is anchored by the FIRST start only.
+  // Concurrent starts must all observe the same deadline, and a late/racing
+  // start write must never move an anchored deadline or touch a completed
+  // session's config (the old unconditional update allowed both).
+  it("Concurrent timed starts anchor one deadline; a racing start cannot move it or rewrite a completed session", async () => {
+    const createRes = await request(app)
+      .post("/api/v1/practice-sessions")
+      .set("Cookie", authCookie)
+      .send({
+        mode: "topic",
+        filters: { subject_id: testSubjectId, topic_id: testTopicId, question_types: ["mcq"] },
+        timed: true,
+        question_count: 1,
+      });
+    expect(createRes.status).toBe(201);
+    const sessionId = (createRes.body.data as Record<string, unknown>).id as string;
+
+    const starts = await Promise.all(
+      Array.from({ length: 8 }, () =>
+        request(app)
+          .post(`/api/v1/practice-sessions/${sessionId}/start`)
+          .set("Cookie", authCookie)
+          .send({}),
+      ),
+    );
+    for (const res of starts) expect(res.status).toBe(200);
+    const deadlines = new Set(
+      starts.map((res) => (res.body.data as Record<string, unknown>).expires_at as string),
+    );
+    expect(deadlines.size).toBe(1);
+    const anchoredDeadline = [...deadlines][0];
+
+    const rowAfterStarts = await testPrisma.practiceSession.findUniqueOrThrow({
+      where: { id: sessionId },
+    });
+    expect((rowAfterStarts.config as Record<string, unknown>).deadline).toBe(anchoredDeadline);
+
+    // Repo-level race: a second start claim carrying a LATER deadline (what a
+    // concurrent start that read the pre-start config would write) must be a
+    // no-op returning the anchored row, not an overwrite.
+    const { updateSessionForStart } = await import("../core/repositories/practice.repo");
+    const later = new Date(Date.now() + 3_600_000);
+    const claimed = await updateSessionForStart(sessionId, testUserId, later, {
+      ...(rowAfterStarts.config as Record<string, unknown>),
+      deadline: later.toISOString(),
+    } as never);
+    expect((claimed.config as Record<string, unknown>).deadline).toBe(anchoredDeadline);
+    expect(claimed.startedAt.getTime()).toBe(rowAfterStarts.startedAt.getTime());
+
+    // Complete, then a racing start claim must conflict and leave the
+    // completed session's config untouched.
+    const completeRes = await request(app)
+      .post(`/api/v1/practice-sessions/${sessionId}/complete`)
+      .set("Cookie", authCookie)
+      .send({});
+    expect(completeRes.status).toBe(200);
+    await expect(
+      updateSessionForStart(sessionId, testUserId, later, {
+        ...(rowAfterStarts.config as Record<string, unknown>),
+        deadline: later.toISOString(),
+      } as never),
+    ).rejects.toMatchObject({ code: "SUBMITTED_SESSION_IMMUTABLE" });
+    const rowAfterComplete = await testPrisma.practiceSession.findUniqueOrThrow({
+      where: { id: sessionId },
+    });
+    expect(rowAfterComplete.status).toBe("completed");
+    expect((rowAfterComplete.config as Record<string, unknown>).deadline).toBe(anchoredDeadline);
+  }, 120_000);
+
   it("History as first contact after timed expiry: lazy-finalises without crashing on missing mode include", async () => {
     const createRes = await request(app)
       .post("/api/v1/practice-sessions")

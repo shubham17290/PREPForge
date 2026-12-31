@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useApi } from "@/hooks/use-api";
 import { useAuth } from "@/hooks/use-auth";
-import { analyticsService, COMPLETE_LIST_PAGE_SIZE } from "@/services";
+import { analyticsService } from "@/services";
 import { Badge, Card, CardTitle, StatCard } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -27,18 +27,14 @@ export function DashboardPage() {
     key: "analytics:summary",
     staleTime: 60_000,
   });
-  const subjects = useApi(() => analyticsService.subjects(1, COMPLETE_LIST_PAGE_SIZE), [], {
-    key: "analytics:subjects:1:100",
+  const subjects = useApi(() => analyticsService.subjectsComplete(), [], {
+    key: "analytics:subjects:all",
     staleTime: 60_000,
   });
-  const topics = useApi(
-    () => analyticsService.topics(1, { page_size: COMPLETE_LIST_PAGE_SIZE }),
-    [],
-    {
-      key: "analytics:topics:1:100",
-      staleTime: 60_000,
-    },
-  );
+  const topics = useApi(() => analyticsService.topicsComplete(), [], {
+    key: "analytics:topics:all",
+    staleTime: 60_000,
+  });
   const weak = useApi(() => analyticsService.dashboardWeak(5), [], {
     key: "analytics:weak:5",
     staleTime: 60_000,
