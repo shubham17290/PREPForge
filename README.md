@@ -128,6 +128,8 @@ API_PROXY_TARGET=https://<your-api>.onrender.com
 NEXT_PUBLIC_API_BASE_URL=/api/v1
 ```
 
+`API_PROXY_TARGET` is required on Vercel: a hosted build fails if it is missing or points at a localhost/private host, instead of silently proxying `/api/*` to `127.0.0.1:4000` and 404ing every API call at runtime. (Local dev still defaults to `http://127.0.0.1:4000`.)
+
 With these settings, the browser only calls the frontend origin and Next.js proxies `/api/v1/*` to the API. This keeps the `HttpOnly; SameSite=Lax` session cookie first-party. Calling a different site directly (e.g. `*.vercel.app` → `*.onrender.com`) would silently drop the cookie. Set the backend's `FRONTEND_ORIGIN` to the Vercel URL. Add preview URLs to `EXTRA_ALLOWED_ORIGINS` if needed.
 
 When traffic goes through the proxy, the API sees two hops (Vercel, then Render's load balancer). Set `TRUST_PROXY=2` only after checking that Vercel passes the real client address in `X-Forwarded-For`. Otherwise, anonymous per-IP limits are shared across Vercel's egress addresses.

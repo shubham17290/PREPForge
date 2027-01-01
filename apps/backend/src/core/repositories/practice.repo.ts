@@ -156,15 +156,47 @@ export function updateSessionStatus(sessionId: string, status: string, userId: s
   return prisma.practiceSession.update({ where: { id: sessionId, userId }, data: { status } });
 }
 
+/**
+ * Atomic timed-start claim: the FIRST start anchors `startedAt` + the config
+ * deadline; every later/racing start is a no-op that returns the anchored
+ * row unchanged. The row lock (FOR UPDATE) serialises concurrent starts and
+ * start-vs-complete, so a racing start can neither move an anchored deadline
+ * (extending the exam) nor rewrite a completed session's config. A session
+ * that is no longer in progress conflicts, exactly like activating a
+ * completed session does at the service layer.
+ */
 export function updateSessionForStart(
   sessionId: string,
   userId: string,
   startedAt: Date,
   config: SessionConfig,
 ) {
-  return prisma.practiceSession.update({
-    where: { id: sessionId, userId },
-    data: { startedAt, config: config as unknown as Prisma.InputJsonObject },
+  return prisma.$transaction(async (tx) => {
+    const [live] = await tx.$queryRaw<Array<{ status: string; config: unknown }>>`
+      SELECT status, config FROM practice_sessions
+      WHERE id = ${sessionId} AND user_id = ${userId}
+      FOR UPDATE`;
+    if (!live) {
+      throw errors.notFound("SESSION_NOT_FOUND", `Session ${sessionId} not found or not owned`);
+    }
+    if (live.status !== "in_progress") {
+      throw errors.conflict(
+        "SUBMITTED_SESSION_IMMUTABLE",
+        "Cannot activate a submitted, completed, or abandoned session",
+      );
+    }
+    const liveConfig =
+      live.config !== null && typeof live.config === "object" && !Array.isArray(live.config)
+        ? (live.config as Record<string, unknown>)
+        : {};
+    if (typeof liveConfig.deadline === "string" && liveConfig.deadline) {
+      // Already anchored by an earlier/concurrent start — return as-is.
+      return tx.practiceSession.findUniqueOrThrow({ where: { id: sessionId } });
+    }
+    return tx.practiceSession.update({
+      where: { id: sessionId, userId },
+      data: { startedAt, config: config as unknown as Prisma.InputJsonObject },
+    });
   });
 }
 

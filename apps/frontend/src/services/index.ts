@@ -1,6 +1,7 @@
 // PHASE 5 §14 — typed API functions, one per Phase 8 endpoint used by the UI.
 import { api, qs } from "@/lib/api";
 import { invalidateQueries, setQueryData } from "@/lib/query-cache";
+import { fetchCompleteList } from "@/lib/complete-list";
 import type {
   AttemptResponse,
   AdminQuestion,
@@ -287,10 +288,10 @@ export const notesService = {
 
 /**
  * Backend page_size maximum (PAGE_SIZE_MAX, default 100; larger values are
- * clamped). Call sites that render a list as complete (analytics, dashboard,
- * admin dropdowns) request this instead of the backend default of 20.
- * Residual limitation: a list with more than 100 rows is still truncated —
- * those views have no pagination UI yet.
+ * clamped). The *Complete service methods below page through at this size
+ * until every row is collected, so views that render a list as complete
+ * (analytics, dashboard, admin dropdowns) are never silently truncated
+ * at 100 rows.
  */
 export const COMPLETE_LIST_PAGE_SIZE = 100;
 
@@ -302,6 +303,16 @@ export const analyticsService = {
     page = 1,
     filters: { subject_id?: string; topic_id?: string; page_size?: number } = {},
   ) => api.get<Paginated<TopicPerformance>>(`/performance/topics${qs({ page, ...filters })}`),
+  subjectsComplete: () =>
+    fetchCompleteList(
+      (page, page_size) => analyticsService.subjects(page, page_size),
+      COMPLETE_LIST_PAGE_SIZE,
+    ),
+  topicsComplete: (filters: { subject_id?: string; topic_id?: string } = {}) =>
+    fetchCompleteList(
+      (page, page_size) => analyticsService.topics(page, { ...filters, page_size }),
+      COMPLETE_LIST_PAGE_SIZE,
+    ),
   dashboardSummary: () => api.get<PerformanceOverview>("/dashboard/summary"),
   dashboardWeak: (limit = 5) => api.get<WeakTopic[]>(`/dashboard/weak${qs({ limit })}`),
   difficulty: () => api.get<Paginated<DifficultyItem>>("/performance/difficulty"),
@@ -339,6 +350,18 @@ const rawAdminService = {
 
   topics: (params: { subject_id?: string; page?: number; page_size?: number } = {}) =>
     api.get<Paginated<AdminTopic>>(`/admin/topics${qs(params)}`),
+  subjectsComplete: () =>
+    fetchCompleteList(
+      (page, page_size) =>
+        api.get<Paginated<AdminSubject>>(`/admin/subjects${qs({ page, page_size })}`),
+      COMPLETE_LIST_PAGE_SIZE,
+    ),
+  topicsComplete: (params: { subject_id?: string } = {}) =>
+    fetchCompleteList(
+      (page, page_size) =>
+        api.get<Paginated<AdminTopic>>(`/admin/topics${qs({ ...params, page, page_size })}`),
+      COMPLETE_LIST_PAGE_SIZE,
+    ),
   createTopic: (body: { subject_id: string; name: string; sort_order?: number }) =>
     api.post<AdminTopic>("/admin/topics", body),
   updateTopic: (id: string, body: { name?: string; sort_order?: number; is_active?: boolean }) =>

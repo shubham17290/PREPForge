@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useApi } from "@/hooks/use-api";
 import { useAuth } from "@/hooks/use-auth";
 import { ApiError } from "@/lib/api";
-import { adminService, COMPLETE_LIST_PAGE_SIZE, type AdminQuestion } from "@/services";
+import { adminService, type AdminQuestion } from "@/services";
 import type { Difficulty, QuestionTypeCode } from "@/types/api";
 import { Badge, Card, CardTitle, difficultyTone } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -299,8 +299,8 @@ function EditorForm({
 }) {
   const router = useRouter();
   const { notify } = useToast();
-  const subjects = useApi(() => adminService.subjects(1, COMPLETE_LIST_PAGE_SIZE), [], {
-    key: "admin:subjects:1:100",
+  const subjects = useApi(() => adminService.subjectsComplete(), [], {
+    key: "admin:subjects:all",
     staleTime: 60_000,
   });
 
@@ -314,11 +314,11 @@ function EditorForm({
   const topics = useApi(
     () =>
       formSubjectId
-        ? adminService.topics({ subject_id: formSubjectId, page_size: COMPLETE_LIST_PAGE_SIZE })
+        ? adminService.topicsComplete({ subject_id: formSubjectId })
         : Promise.resolve(null),
     [formSubjectId],
     {
-      key: `admin:topics:${formSubjectId}:100`,
+      key: `admin:topics:${formSubjectId}:all`,
       enabled: Boolean(formSubjectId),
       staleTime: 60_000,
     },

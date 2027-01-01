@@ -2,6 +2,12 @@ services:
   - type: web
     name: gate-pyq-backend
     runtime: node
+    # Explicit free plan: a Blueprint without `plan` defaults to a paid
+    # instance. Free spins down after 15 min idle and blocks outbound
+    # SMTP ports (25/465/587) — password-reset email needs an HTTPS
+    # email API or a paid instance. Singapore is closest to India.
+    plan: free
+    region: singapore
     # NODE_ENV=production makes `npm ci` skip devDependencies, but the build
     # needs typescript and the prisma CLI, so they are included explicitly.
     # Migrations run during the build via @prisma/schema-engine-wasm (Prisma 7,
